@@ -1,0 +1,801 @@
+
+.react-flow__node-explorer,
+.react-flow__node-bridge,
+.react-flow__node-provex,
+.react-flow__node-liberty,
+.react-flow__node-coast,
+.react-flow__node-kraken,
+.react-flow__node-coins,
+.react-flow__node-hex,
+.react-flow__node-portfolio,
+.react-flow__node-perch,
+.react-flow__node-nft,
+.react-flow__node-trezor-suite {
+  min-width: 210px;
+  border-color: #8a6a3a;
+}
+
+/* Physical-ish Trezor tile — shell color + screen, not a flat card. */
+.react-flow__node-trezor-wallet {
+  min-width: 196px;
+  padding: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.react-flow__node-trezor-wallet .trezor-device {
+  background: var(--trezor-shell, #1a1a1a);
+  color: var(--trezor-ink, #f2f2f2);
+  border-radius: 18px;
+  padding: 14px 14px 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.react-flow__node-trezor-wallet .trezor-bezel {
+  background: #0a0a0a;
+  border-radius: 10px;
+  padding: 6px;
+  margin-bottom: 12px;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen {
+  background: var(--trezor-screen, #0c0c0c);
+  border-radius: 6px;
+  padding: 8px 10px;
+  min-height: 88px;
+  color: #d8ffe8;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.react-flow__node-trezor-wallet .trezor-name {
+  width: 100%;
+  appearance: none;
+  border: 1px dashed rgba(216, 255, 232, 0.25);
+  background: transparent;
+  color: #d8ffe8;
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+.react-flow__node-trezor-wallet .trezor-name::placeholder {
+  color: rgba(216, 255, 232, 0.35);
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-line {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-status {
+  font-size: 10px;
+  opacity: 0.85;
+  margin-bottom: 4px;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-addr {
+  font-size: 10px;
+  word-break: break-all;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-addr.dim {
+  opacity: 0.45;
+}
+
+.react-flow__node-trezor-wallet .wallet-source-chip {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid #3a4558;
+  vertical-align: middle;
+}
+
+.react-flow__node-trezor-wallet .wallet-source-chip.lab-chip {
+  color: #c9b8ff;
+  border-color: #5a4a8a;
+  background: #2a2240;
+}
+
+.react-flow__node-trezor-wallet .wallet-source-chip.inject-chip {
+  color: #9fe8c4;
+  border-color: #3a7a5a;
+  background: #1a2e24;
+}
+
+.react-flow__node-trezor-wallet .wallet-source-chip.trezor-chip {
+  color: #9ed4ff;
+  border-color: #3a5a7a;
+  background: #1a2838;
+}
+
+.react-flow__node-trezor-wallet .trezor-btn-row {
+  display: flex;
+  justify-content: center;
+}
+
+.react-flow__node-trezor-wallet .trezor-hw-btn {
+  appearance: none;
+  min-width: 120px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--trezor-ink, #f2f2f2);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.react-flow__node-trezor-wallet .trezor-hw-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.react-flow__node-trezor-wallet .trezor-chrome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.react-flow__node-trezor-wallet .trezor-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1;
+}
+
+.react-flow__node-trezor-wallet .trezor-swatches .swatch {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 0;
+  cursor: pointer;
+}
+
+.react-flow__node-trezor-wallet .trezor-swatches .swatch.on {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.react-flow__node-trezor-wallet .trezor-chrome .ghost {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-trezor-wallet .hint.law {
+  margin-top: 6px;
+  opacity: 0.7;
+}
+
+.react-flow__node-explorer {
+  border-color: #4a8aaa;
+}
+
+.react-flow__node-coins {
+  border-color: #c9a227;
+  min-width: 280px;
+}
+
+.react-flow__node-coins .coin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.react-flow__node-coins .coin-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-coins .coin-chip img,
+.react-flow__node-coins .coin-logo-dex {
+  border-radius: 50%;
+  background: #0c0e12;
+}
+
+.react-flow__node-coins .coin-logo-dex {
+  cursor: alias;
+}
+
+.react-flow__node-coins .coin-logo-dex:hover {
+  outline: 1px solid #c9a227;
+  outline-offset: 1px;
+}
+
+.react-flow__node-coins .coin-chip.selected {
+  border-color: #c9a227;
+  background: #2a2410;
+}
+
+.react-flow__node-coins .coin-detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.react-flow__node-coins .coin-detail img {
+  border-radius: 50%;
+  background: #0c0e12;
+  display: block;
+}
+
+.react-flow__node-coins .coin-logo-dex-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: alias;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.react-flow__node-coins .coin-logo-dex-btn:hover {
+  outline: 1px solid #c9a227;
+  outline-offset: 2px;
+}
+
+.react-flow__node-coins .coin-dex-link {
+  display: block;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #7eb8ff;
+  font-size: 11px;
+  padding: 2px 0 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.react-flow__node-coins .coin-dex-link:hover {
+  text-decoration: underline;
+}
+
+.react-flow__node-coins .coin-suggest {
+  margin: 8px 0 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.react-flow__node-coins .coin-suggest-price {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: baseline;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.react-flow__node-coins .coin-delta.up {
+  color: #5dca7a;
+}
+
+.react-flow__node-coins .coin-delta.down {
+  color: #e86a6a;
+}
+
+.react-flow__node-coins .coin-suggest-label {
+  font-size: 10px;
+  color: var(--muted);
+  margin: 4px 0 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.react-flow__node-coins .coin-suggest-routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+}
+
+.react-flow__node-coins .coin-suggest-chip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 5px 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-coins .coin-suggest-chip:hover {
+  border-color: #c9a227;
+}
+
+.react-flow__node-coins .coin-suggest-chip.active {
+  border-color: #c9a227;
+  background: #2a2410;
+}
+
+.react-flow__node-coins .coin-intent-face {
+  margin-top: 4px;
+}
+
+.react-flow__node-coins .coin-limit-door {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: #7eb8ff;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.react-flow__node-coins .coin-limit-door:hover {
+  border-color: #7eb8ff;
+}
+
+.react-flow__node-coins .coin-name {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.react-flow__node-coins button.addr {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 0;
+  cursor: pointer;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.react-flow__node-hex {
+  border: 1px solid #ff3b3b;
+  border-color: #ff3b3b;
+  min-width: 300px;
+  max-width: 360px;
+  background: var(--panel);
+}
+
+.react-flow__node-hex.selected {
+  box-shadow: 0 0 0 1px #ff3b3b, 0 0 12px rgba(255, 59, 59, 0.35);
+}
+
+.react-flow__node-hex .hex-front {
+  margin: 6px 0;
+}
+
+.react-flow__node-hex .hex-front-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.react-flow__node-hex .hex-logo-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: alias;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.react-flow__node-hex .hex-logo-btn img {
+  border-radius: 50%;
+  background: #0c0e12;
+  display: block;
+}
+
+.react-flow__node-hex .hex-logo-btn:hover {
+  outline: 1px solid #ff3b3b;
+  outline-offset: 2px;
+}
+
+.react-flow__node-hex .hex-front-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.react-flow__node-hex .hex-front-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.react-flow__node-hex .hex-dex-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #7eb8ff;
+  font-size: 11px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.react-flow__node-hex .hex-dex-link:hover {
+  text-decoration: underline;
+}
+
+.react-flow__node-hex .hex-refresh {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-hex .hex-globals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11px;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+
+.react-flow__node-hex .hex-globals .muted,
+.react-flow__node-hex .hex-err {
+  color: var(--muted);
+}
+
+.react-flow__node-hex .hex-bal {
+  margin-bottom: 4px;
+}
+
+.react-flow__node-hex .hex-stake,
+.react-flow__node-portfolio .hex-stake {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.react-flow__node-hex .hex-stake-label,
+.react-flow__node-portfolio .hex-stake-label {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 6px 0 4px;
+}
+
+.react-flow__node-hex .hex-stake-form,
+.react-flow__node-portfolio .hex-stake-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.react-flow__node-hex .hex-field,
+.react-flow__node-portfolio .hex-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.react-flow__node-hex .hex-field input,
+.react-flow__node-portfolio .hex-field input {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #0c0e12;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.react-flow__node-hex .hex-stake-actions,
+.react-flow__node-portfolio .hex-stake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.react-flow__node-hex .hex-stake-actions button,
+.react-flow__node-portfolio .hex-stake-actions button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-hex .hex-stake-actions button:hover,
+.react-flow__node-portfolio .hex-stake-actions button:hover {
+  border-color: #ff3b3b;
+}
+
+.react-flow__node-hex .hex-stake-rows,
+.react-flow__node-portfolio .hex-stake-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.react-flow__node-hex .hex-stake-rows li,
+.react-flow__node-portfolio .hex-stake-rows li {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: #12161f;
+}
+
+.react-flow__node-hex .hex-stake-row-main,
+.react-flow__node-portfolio .hex-stake-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11px;
+  align-items: baseline;
+}
+
+.react-flow__node-hex .hex-stake-row-main .mature,
+.react-flow__node-portfolio .hex-stake-row-main .mature {
+  color: #5dca7a;
+}
+
+.react-flow__node-hex .hex-stake-row-actions,
+.react-flow__node-portfolio .hex-stake-row-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.react-flow__node-hex .hex-stake-row-actions button,
+.react-flow__node-portfolio .hex-stake-row-actions button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: #7eb8ff;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.react-flow__node-hex .hex-stake-row-main .ga-due {
+  color: #d4a85a;
+  font-size: 10px;
+}
+
+.react-flow__node-hex .hex-stake-row-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.react-flow__node-hex .hex-ga-other {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.react-flow__node-hex .hex-ga-other summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.react-flow__node-hex .hex-ga-other summary::-webkit-details-marker {
+  display: none;
+}
+
+.react-flow__node-hex .hex-ga-fill {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 10px;
+  margin: 4px 0 6px;
+  cursor: pointer;
+}
+
+.react-flow__node-hex .hex-ga-pick ul {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.react-flow__node-hex .hex-ga-pick button {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #12161f;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.react-flow__node-portfolio {
+  border-color: #5a9a6a;
+  min-width: 360px;
+  max-width: 560px;
+}
+
+.portfolio-hex-stakes {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.portfolio-hex-stakes-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.portfolio-hex-stakes .hex-stake {
+  border-top: none;
+  padding-top: 4px;
+  margin-top: 4px;
+}
+
+.portfolio-bag {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.portfolio-bag-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.portfolio-bag-meta {
+  font-size: 10px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 10rem;
+}
+
+.portfolio-bag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.portfolio-bag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #12161e;
+  font-size: 10px;
+  min-height: 0;
+}
+
+.portfolio-bag-card strong {
+  font-size: 11px;
+  color: var(--text);
+}
+
+.portfolio-bag-card.unpriced {
+  border-color: #6a4030;
+  opacity: 0.85;
+}
+
+.portfolio-bag-dust,
+.portfolio-bag-peers summary {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+}
+
+.portfolio-bag-peer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.portfolio-bag-peer-grid button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.portfolio-bag-peer-grid button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.react-flow__node-portfolio .venue-picks {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+
+.react-flow__node-portfolio .venue-picks button {
+  flex: 1;
+  min-width: 4.5rem;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-portfolio .venue-picks button.selected {
+  border-color: #5a9a6a;
+  background: #183020;
+}
+
+.react-flow__node-perch {
+  border-color: #c4a035;
+}
+
+.react-flow__node-trade {
+  border-color: #9a5a8a;
+  min-width: 210px;
+}

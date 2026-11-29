@@ -1,0 +1,132 @@
+/**
+ * HEX stakeStart / stakeEnd — prepare clear-sign calldata (viem encode).
+ * Same Connect broadcast path as PulseX. Not a bookmark.
+ */
+import { encodeFunctionData, parseUnits, type Address, type Hex } from "viem";
+import { HEX_TOKEN } from "./hexGlobal";
+import type { HexStakeRow } from "./hexStakes";
+
+/** Min/max stakedDays on HEX (protocol). */
+export const HEX_STAKE_DAYS_MIN = 1;
+export const HEX_STAKE_DAYS_MAX = 5555;
+
+export const HEX_STAKE_WRITE_ABI = [
+  {
+    type: "function",
+    name: "stakeStart",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "newStakedHearts", type: "uint256" },
+      { name: "newStakedDays", type: "uint256" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "stakeEnd",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "stakeIndex", type: "uint256" },
+      { name: "stakeIdParam", type: "uint40" },
+    ],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "stakeGoodAccounting",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "stakerAddr", type: "address" },
+      { name: "stakeIndex", type: "uint256" },
+      { name: "stakeIdParam", type: "uint40" },
+    ],
+    outputs: [],
+  },
+] as const;
+
+export type PreparedHexTx = {
+  to: Address;
+  data: Hex;
+  value: bigint;
+  label: string;
+};
+
+export function parseHexAmount(human: string): bigint | null {
+  const t = human.trim();
+  if (!t || !/^\d+(\.\d+)?$/.test(t)) return null;
+  try {
+    const v = parseUnits(t, 8);
+    return v > 0n ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function parseStakeDays(raw: string): number | null {
+  const n = Number(raw.trim());
+  if (!Number.isInteger(n)) return null;
+  if (n < HEX_STAKE_DAYS_MIN || n > HEX_STAKE_DAYS_MAX) return null;
+  return n;
+}
+
+export function prepareStakeStart(
+  hearts: bigint,
+  stakedDays: number,
+): PreparedHexTx {
+  const data = encodeFunctionData({
+    abi: HEX_STAKE_WRITE_ABI,
+    functionName: "stakeStart",
+    args: [hearts, BigInt(stakedDays)],
+  });
+  return {
+    to: HEX_TOKEN,
+    data,
+    value: 0n,
+    label: `stakeStart · ${stakedDays}d`,
+  };
+}
+
+export function prepareStakeEnd(
+  stakeIndex: number,
+  stakeId: number,
+): PreparedHexTx {
+  const data = encodeFunctionData({
+    abi: HEX_STAKE_WRITE_ABI,
+    functionName: "stakeEnd",
+    args: [BigInt(stakeIndex), stakeId],
+  });
+  return {
+    to: HEX_TOKEN,
+    data,
+    value: 0n,
+    label: `stakeEnd · #${stakeIndex} id ${stakeId}`,
+  };
+}
+
+/** Open stake, past end day — goodAccounting may apply (on-chain rules). */
+export function hexStakeGoodAccountingOpen(
+  row: HexStakeRow,
+  currentDay: number | null,
+): boolean {
+  if (currentDay == null) return false;
+  if (row.unlockedDay !== 0) return false;
+  return currentDay >= row.lockedDay + row.stakedDays;
+}
+
+export function prepareStakeGoodAccounting(
+  staker: Address,
+  stakeIndex: number,
+  stakeId: number,
+): PreparedHexTx {
+  const data = encodeFunctionData({
+    abi: HEX_STAKE_WRITE_ABI,
+    functionName: "stakeGoodAccounting",
+    args: [staker, BigInt(stakeIndex), stakeId],
+  });
+  return {
+    to: HEX_TOKEN,
+    data,
+    value: 0n,
+    label: `goodAccounting · #${stakeIndex}`,
+  };
+}

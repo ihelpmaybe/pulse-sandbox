@@ -1,0 +1,30 @@
+/**
+ * Batch revoke ERC-20 allowances — ClearSign Action Kit.
+ */
+import { encodeFunctionData, erc20Abi } from "viem";
+import type { ClearSignPlan } from "../../lab/clearSignFlow";
+import type { AllowanceRow } from "../walletApprovals";
+
+export function prepareBatchRevokePlan(
+  rows: AllowanceRow[],
+): ClearSignPlan | { error: string } {
+  if (!rows.length) return { error: "pick at least one allowance" };
+  const steps = rows.map((r) => {
+    const data = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: "approve",
+      args: [r.spender, 0n],
+    });
+    return {
+      label: `Revoke ${r.symbol} → ${r.spenderLabel}`,
+      to: r.token,
+      data,
+      value: 0n,
+    };
+  });
+  return {
+    id: "wallet.batchRevoke",
+    title: `Revoke ${rows.length} allowance${rows.length === 1 ? "" : "s"}`,
+    steps,
+  };
+}

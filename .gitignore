@@ -1,0 +1,40 @@
+# deps / build
+node_modules/
+dist/
+release/
+.tmp-perch-ref/
+*.local
+.DS_Store
+Thumbs.db
+sandbox-serve-url.txt
+sandbox-serve-error.txt
+
+# TypeScript / Vite
+*.tsbuildinfo
+.vite/
+node_modules/.vite-temp/
+
+# env / secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# logs / OS
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# lab smoke outs (keep docs; ignore volatile dumps if huge)
+lab/smoke-last.json
+lab/desk-reach-raw.json
+
+# one-shot CSS split backup
+src/styles.css.bak

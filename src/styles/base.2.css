@@ -1,0 +1,35 @@
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  --shelf-col: 252px;
+}
+
+@media (min-width: 1400px) {
+  .app {
+    --shelf-col: 300px;
+  }
+}
+
+@media (min-width: 1800px) {
+  .app {
+    --shelf-col: 360px;
+  }
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+
+/* Shelf rail width == --shelf-col; canvas starts at shelf right (no overlap). */
+.app.with-shelf .workspace {
+  grid-template-columns: var(--shelf-col) minmax(0, 1fr);
+}
+
+.app.with-shelf .module-shelf {
+  width: 100%;
+  max-width: var(--shelf-col);
+}

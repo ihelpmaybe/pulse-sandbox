@@ -1,0 +1,196 @@
+/**
+ * Thin Suite module — same wire as Perch:
+ * @trezor/connect-web v10 → Suite Desktop WS (:21335) or Suite Web popup.
+ * No soft seed. Device transport owned by Suite.
+ */
+import TrezorConnectImport from "@trezor/connect-web";
+import { probeSuiteHttp, suiteHttpPresent } from "./trezorProbes";
+
+type ConnectApi = typeof TrezorConnectImport & {
+  ethereumGetAddress?: (p: unknown) => Promise<unknown>;
+  getFeatures?: (p?: unknown) => Promise<unknown>;
+  dispose?: () => void;
+  cancel?: (reason?: string) => void;
+};
+
+function unwrapConnect(mod: unknown): ConnectApi {
+  const hasInit = (x: unknown): x is ConnectApi =>
+    !!x && typeof x === "object" && "init" in x;
+
+  if (hasInit(mod)) return mod;
+  const nest = mod as { default?: unknown };
+  const d1 = nest.default;
+  if (d1 && typeof d1 === "object" && d1 !== null && "default" in d1) {
+    const d2 = (d1 as { default?: unknown }).default;
+    if (hasInit(d2)) return d2;
+  }
+  if (hasInit(d1)) return d1;
+  return mod as ConnectApi;
+}
+
+const TrezorConnect = unwrapConnect(TrezorConnectImport);
+
+let initDone = false;
+let initPromise: Promise<void> | null = null;
+
+export function isSuiteConnectInited(): boolean {
+  return initDone;
+}
+
+export function resetSuiteConnect(): void {
+  initDone = false;
+  initPromise = null;
+  try {
+    TrezorConnect.dispose?.();
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Suite Desktop up — prefer proxied /status, fall back to connect-ws. */
+export async function probeSuiteDesktop(): Promise<"ok" | "missing" | "unknown"> {
+  const http = await probeSuiteHttp();
+  if (suiteHttpPresent(http)) return "ok";
+  if (http.state === "down") return "missing";
+
+  try {
+    const ws = new WebSocket("ws://127.0.0.1:21335/connect-ws");
+    return await new Promise<"ok" | "missing">((resolve) => {
+      let settled = false;
+      const done = (v: "ok" | "missing") => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(kill);
+        try {
+          ws.close();
+        } catch {
+          /* ignore */
+        }
+        resolve(v);
+      };
+      const kill = window.setTimeout(() => done("missing"), 800);
+      ws.addEventListener("open", () => done("ok"));
+      ws.addEventListener("error", () => done("missing"));
+    });
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function ensureSuiteConnect(appName = "Pulse Sandbox"): Promise<void> {
+  if (initDone) return;
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    try {
+      const origin =
+        typeof window !== "undefined"
+          ? window.location.origin
+          : "http://127.0.0.1:5179";
+      await TrezorConnect.init({
+        // Connect 10: Suite hosts core; desktop WS preferred when available.
+        coreMode: "auto",
+        manifest: {
+          appName,
+          appUrl: origin,
+          email: "pulse-sandbox@localhost",
+        },
+      });
+      initDone = true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/already\s*initialized/i.test(msg)) {
+        initDone = true;
+        return;
+      }
+      initPromise = null;
+      throw e;
+    }
+  })();
+
+  return initPromise;
+}
+
+export type SuiteWarmResult =
+  | { ok: true; channel: "desktop" | "web-or-missing" }
+  | { ok: false; error: string };
+
+/** Init Connect + report which Suite channel we hit. */
+export async function warmSuiteModule(): Promise<SuiteWarmResult> {
+  try {
+    const desktop = await probeSuiteDesktop();
+    await ensureSuiteConnect();
+    return {
+      ok: true,
+      channel: desktop === "ok" ? "desktop" : "web-or-missing",
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}
+
+/** MetaMask / Suite Ethereum #1 path — same as Perch default. */
+export function ethAddressPath(accountIndex = 0): string {
+  const i = Math.max(0, Math.floor(accountIndex));
+  return `m/44'/60'/0'/0/${i}`;
+}
+
+export type ExportAddressResult =
+  | {
+      ok: true;
+      address: string;
+      derivationPath: string;
+      derivationIndex: number;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Call from a click. Prefer Suite tile Init first so getAddress keeps user-gesture
+ * (Suite window.open needs activation).
+ */
+export async function exportAddressFromGesture(
+  accountIndex = 0,
+): Promise<ExportAddressResult> {
+  const derivationIndex = Math.max(0, Math.floor(accountIndex));
+  const derivationPath = ethAddressPath(derivationIndex);
+
+  try {
+    if (!initDone) {
+      await ensureSuiteConnect();
+    }
+    const getAddr = TrezorConnect.ethereumGetAddress;
+    if (!getAddr) {
+      return { ok: false, error: "ethereumGetAddress missing on Connect" };
+    }
+    const res = (await getAddr({
+      path: derivationPath,
+      showOnTrezor: false,
+    })) as {
+      success?: boolean;
+      payload?: { address?: string; error?: string; code?: string };
+    };
+
+    if (!res.success) {
+      const err =
+        res.payload?.error ||
+        res.payload?.code ||
+        "Trezor address export failed";
+      return { ok: false, error: String(err) };
+    }
+    const address = res.payload?.address;
+    if (!address) {
+      return { ok: false, error: "Trezor returned no address" };
+    }
+    return { ok: true, address, derivationPath, derivationIndex };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : String(e),
+    };
+  }
+}
+
+export { TrezorConnect };

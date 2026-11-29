@@ -1,0 +1,104 @@
+
+.react-flow__node-blank {
+  min-width: 72px;
+  max-width: 108px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px dashed var(--line);
+  background: #101218;
+  color: var(--text);
+  font-size: 10px;
+}
+
+.react-flow__node-blank .blank-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.react-flow__node-blank .blank-head .title {
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1.2;
+  margin: 0;
+  cursor: text;
+}
+
+.react-flow__node-blank .blank-rename {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 1px 3px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--text);
+  background: #0c0e12;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+}
+
+.react-flow__node-blank .blank-del {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #141820;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.react-flow__node-blank .blank-del:hover {
+  color: #e07a7a;
+  border-color: #6a4040;
+}
+
+.react-flow__node-blank .hint {
+  font-size: 9px;
+  margin: 0;
+}
+
+.react-flow__node-network,
+.react-flow__node-rpc,
+.react-flow__node-explorer,
+.react-flow__node-bridge,
+.react-flow__node-provex,
+.react-flow__node-liberty,
+.react-flow__node-coast,
+.react-flow__node-kraken,
+.react-flow__node-coins,
+.react-flow__node-hex,
+.react-flow__node-portfolio,
+.react-flow__node-perch,
+.react-flow__node-trade,
+.react-flow__node-nft,
+.react-flow__node-trezor-suite,
+.react-flow__node-wallet-watch,
+.react-flow__node-desk-reach {
+  min-width: 140px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.react-flow__node-wallet-watch {
+  min-width: 260px;
+  max-width: 320px;
+  border-color: #5a7aaa;
+}
+
+.react-flow__node-desk-reach {
+  min-width: 420px;
+  max-width: 720px;
+  border-color: #6a8a6a;
+}

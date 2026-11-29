@@ -1,0 +1,66 @@
+
+.door-fee {
+  margin: 4px 0 2px;
+  font-size: 11px;
+}
+
+.door-fee-face {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.door-fee-title {
+  font-weight: 600;
+}
+
+.door-fee-title-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.25;
+}
+
+.door-fee-face-sub {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.door-fee-grade,
+.door-fee-gas {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.door-fee-details {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.door-fee-details .swap-row {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.door-fee-details label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.door-fee-details input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #1a2030;
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 11px;
+}

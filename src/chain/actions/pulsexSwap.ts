@@ -1,0 +1,92 @@
+/**
+ * PulseX Router02 swaps — ClearSignPlan builders (Action Kit).
+ */
+import type { Address } from "viem";
+import type { ClearSignPlan } from "../../lab/clearSignFlow";
+import type { CoinDef } from "../../modules/coins";
+import {
+  parseAmount,
+  prepareExactInSwap,
+  prepareExactOutSwap,
+  PULSEX_V2_ROUTER,
+} from "../pulsex";
+import { preparedToPlan } from "./preparedToPlan";
+
+export function preparePulsexExactInPlan(args: {
+  tokenIn: CoinDef;
+  tokenOut: CoinDef;
+  amountInHuman: string;
+  amountOut: bigint;
+  recipient: Address;
+  slippageBps: number;
+  feeOnTransfer?: boolean;
+  router?: Address;
+}): ClearSignPlan | { error: string } {
+  if (args.tokenIn.id === args.tokenOut.id) {
+    return { error: "same token" };
+  }
+  const amountIn = parseAmount(args.amountInHuman, args.tokenIn.decimals);
+  if (amountIn === null) return { error: "bad amount in" };
+  if (amountIn <= 0n) return { error: "amount must be > 0" };
+  if (args.amountOut <= 0n) return { error: "quoted output must be > 0" };
+
+  let prepared;
+  try {
+    prepared = prepareExactInSwap({
+      tokenIn: args.tokenIn,
+      tokenOut: args.tokenOut,
+      amountIn,
+      amountOut: args.amountOut,
+      recipient: args.recipient,
+      slippageBps: args.slippageBps,
+      feeOnTransfer: args.feeOnTransfer,
+      router: args.router ?? PULSEX_V2_ROUTER,
+    });
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : "swap prepare failed",
+    };
+  }
+
+  const fot = args.feeOnTransfer ? " · fee-on-transfer" : "";
+  return preparedToPlan(
+    args.feeOnTransfer ? "dex.pulsex.feeOnTransfer" : "dex.pulsex.swapExactIn",
+    `PulseX exact-in · ${args.tokenIn.symbol} → ${args.tokenOut.symbol}${fot}`,
+    prepared,
+    `swapExact*${args.feeOnTransfer ? "SupportingFeeOnTransfer" : ""} · ${args.amountInHuman.trim()} ${args.tokenIn.symbol}`,
+    `Approve ${args.tokenIn.symbol} for Router02`,
+  );
+}
+
+export function preparePulsexExactOutPlan(args: {
+  tokenIn: CoinDef;
+  tokenOut: CoinDef;
+  amountOutHuman: string;
+  amountIn: bigint;
+  recipient: Address;
+  slippageBps: number;
+  router?: Address;
+}): ClearSignPlan | { error: string } {
+  const amountOut = parseAmount(args.amountOutHuman, args.tokenOut.decimals);
+  if (amountOut === null) return { error: "bad amount out" };
+  if (amountOut <= 0n) return { error: "amount must be > 0" };
+  if (args.amountIn <= 0n) return { error: "quoted input must be > 0" };
+
+  const prepared = prepareExactOutSwap({
+    tokenIn: args.tokenIn,
+    tokenOut: args.tokenOut,
+    amountOut,
+    amountIn: args.amountIn,
+    recipient: args.recipient,
+    slippageBps: args.slippageBps,
+    router: args.router ?? PULSEX_V2_ROUTER,
+  });
+
+  return preparedToPlan(
+    "dex.pulsex.exactOut",
+    `PulseX exact-out · ${args.tokenIn.symbol} → ${args.tokenOut.symbol}`,
+    prepared,
+    `swapTokensForExact* · ${args.amountOutHuman.trim()} ${args.tokenOut.symbol}`,
+    `Approve ${args.tokenIn.symbol} for Router02`,
+  );
+}

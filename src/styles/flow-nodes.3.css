@@ -1,0 +1,255 @@
+
+.react-flow__node-nft {
+  border-color: #7a5aaa;
+  min-width: 260px;
+}
+
+.react-flow__node-bridge {
+  border-color: #3a8a7a;
+  min-width: 280px;
+}
+
+.react-flow__node-nft .venue-picks,
+.react-flow__node-bridge .venue-picks {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+
+.react-flow__node-nft .venue-picks button,
+.react-flow__node-bridge .venue-picks button {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-nft .venue-picks button.selected {
+  border-color: #7a5aaa;
+  background: #221830;
+}
+
+.react-flow__node-bridge .venue-picks button.selected {
+  border-color: #3a8a7a;
+  background: #183028;
+}
+
+.react-flow__node-trezor-suite {
+  border-color: #6a7a9a;
+}
+
+.react-flow__node-trezor-suite .state-up,
+.react-flow__node-trezor-suite .connect-ready {
+  color: #7fd4a0;
+}
+
+/* /status alone — not Bridge+Connect path */
+.react-flow__node-trezor-suite .state-site,
+.react-flow__node-trezor-suite.suite-site .title {
+  color: #c4b87a;
+}
+
+.react-flow__node-trezor-suite .state-down,
+.react-flow__node-trezor-suite .connect-error {
+  color: #e87878;
+}
+
+.react-flow__node-trezor-wallet .trezor-unreach-banner {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: #3a1818;
+  border: 1px solid #a04040;
+  color: #ffb0b0;
+  font-size: 11px;
+  line-height: 1.35;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: baseline;
+}
+
+.react-flow__node-trezor-wallet .trezor-unreach-banner .suite-open-link {
+  color: #9ec8ff;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-addr .trezor-deriv {
+  opacity: 0.85;
+}
+
+.clear-sign-preview {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid #4a5a70;
+  border-radius: 6px;
+  background: #141a24;
+}
+
+.clear-sign-preview .clear-sign-title {
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #b8c8e0;
+}
+
+.clear-sign-preview .clear-sign-line {
+  padding: 4px 0;
+  border-top: 1px solid #2a3548;
+}
+
+.clear-sign-preview .clear-sign-line:first-of-type {
+  border-top: none;
+}
+
+.clear-sign-preview .clear-sign-label {
+  font-size: 11px;
+  color: #e8eef8;
+}
+
+.react-flow__node-explorer .title-row,
+.react-flow__node-portfolio .title-row,
+.react-flow__node-coins .title-row,
+.react-flow__node-hex .title-row,
+.react-flow__node-perch .title-row,
+.react-flow__node-trade .title-row,
+.react-flow__node-nft .title-row,
+.react-flow__node-bridge .title-row,
+.react-flow__node-trezor-suite .title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.react-flow__node-explorer .title-row .title,
+.react-flow__node-portfolio .title-row .title,
+.react-flow__node-coins .title-row .title,
+.react-flow__node-hex .title-row .title,
+.react-flow__node-perch .title-row .title,
+.react-flow__node-trade .title-row .title,
+.react-flow__node-nft .title-row .title,
+.react-flow__node-bridge .title-row .title,
+.react-flow__node-trezor-suite .title-row .title {
+  flex: 1;
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.fee-face-badge {
+  flex: 0 0 auto;
+  max-width: 9.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: #f0d78a;
+  background: #2a2410;
+  border: 1px solid #6a5a28;
+  border-radius: 4px;
+  padding: 2px 6px;
+  line-height: 1.2;
+}
+
+.react-flow__node-explorer button.nodrag,
+.react-flow__node-bridge button.nodrag,
+.react-flow__node-portfolio button.nodrag,
+.react-flow__node-perch button.nodrag,
+.react-flow__node-trade button.nodrag,
+.react-flow__node-nft button.nodrag,
+.react-flow__node-trezor-suite button.nodrag {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.react-flow__node-explorer button.primary,
+.react-flow__node-bridge button.primary,
+.react-flow__node-portfolio button.primary,
+.react-flow__node-perch button.primary,
+.react-flow__node-trade button.primary,
+.react-flow__node-nft button.primary,
+.react-flow__node-trezor-suite button.primary {
+  width: 100%;
+  border-color: #6a7a9a;
+}
+
+.react-flow__node-explorer button.primary {
+  border-color: #4a8aaa;
+}
+
+.react-flow__node-portfolio button.primary {
+  border-color: #5a9a6a;
+}
+
+.react-flow__node-perch button.primary {
+  border-color: #c4a035;
+}
+
+.react-flow__node-trade button.primary {
+  border-color: #9a5a8a;
+}
+
+.react-flow__node-nft button.primary {
+  border-color: #7a5aaa;
+}
+
+.react-flow__node-bridge button.primary {
+  border-color: #3a8a7a;
+}
+
+.react-flow__node-provex {
+  position: relative;
+  z-index: 2;
+  min-width: 280px;
+}
+
+.react-flow__node-provex.selected,
+.react-flow__node.selected.react-flow__node-provex {
+  z-index: 8 !important;
+}
+
+.react-flow__node-provex .door-actions {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 4px;
+  position: relative;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.react-flow__node-provex .door-actions .primary {
+  flex: 1;
+  margin-top: 0;
+}
+
+.react-flow__node-provex .door-actions button.nodrag {
+  margin-top: 0;
+}
+
+.react-flow__node-provex .door-checklist {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 2px 0 4px;
+  line-height: 1.35;
+}
+
+.react-flow__node-provex button.primary {
+  border-color: #3a8a7a;
+}

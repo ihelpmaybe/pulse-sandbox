@@ -1,0 +1,63 @@
+import { useCallback, useMemo } from "react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { feeFaceFromLegs } from "./fees/feeFace";
+import {
+  ONRAMP_COINBASE_ORIGIN,
+  ONRAMP_MODULE,
+  defaultOnrampNodeData,
+  type OnrampNodeData,
+} from "./modules/onramp";
+import { DoorPackOnlyHint } from "./ui/DoorPackOnlyHint";
+import { FeeFaceBadge } from "./ui/FeeFaceBadge";
+import { OnrampFeePanel } from "./ui/OnrampFeePanel";
+
+export type { OnrampNodeData } from "./modules/onramp";
+
+export type OnrampFlowNode = Node<OnrampNodeData, "onramp">;
+
+export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
+  const origin = data.origin || ONRAMP_COINBASE_ORIGIN;
+  const feeFace = useMemo(
+    () => feeFaceFromLegs(data.feeHop?.legs),
+    [data.feeHop?.legs],
+  );
+
+  const open = useCallback(() => {
+    window.open(origin, "_blank", "noopener,noreferrer");
+  }, [origin]);
+
+  return (
+    <div className="react-flow__node-trade venue-onramp">
+      <Handle type="target" position={Position.Left} id="in" />
+      <div className="title-row">
+        <div className="title">{data.label || ONRAMP_MODULE.label}</div>
+        <FeeFaceBadge face={feeFace} title="Fee pack on this door" />
+      </div>
+      <div className="meta">
+        door · {data.venueLabel} · fee pack manual · fiat → crypto
+      </div>
+      <div className="hint truncate" title={origin}>
+        reachable · {origin.replace(/^https:\/\//, "")}
+      </div>
+      <OnrampFeePanel nodeId={id} data={data} />
+      <DoorPackOnlyHint reason="no public quote API" />
+      <div className="hint">{data.law || ONRAMP_MODULE.law}</div>
+      <button type="button" className="nodrag primary" onClick={open}>
+        Open {data.venueLabel}
+      </button>
+      <Handle type="source" position={Position.Right} id="out" />
+    </div>
+  );
+}
+
+export function makeOnrampNode(
+  position = { x: 40, y: 80 },
+): OnrampFlowNode {
+  return {
+    id: ONRAMP_MODULE.id,
+    type: ONRAMP_MODULE.type,
+    position,
+    data: defaultOnrampNodeData(),
+    deletable: true,
+  };
+}

@@ -1,0 +1,207 @@
+/**
+ * Desk reality grades — HTTP up ≠ live product path.
+ * Used by shelf badges + Reach board.
+ */
+
+export type RealityGrade = "live" | "door" | "local" | "down" | "unknown";
+
+export const REALITY_LABELS: Record<RealityGrade, string> = {
+  live: "live",
+  door: "door",
+  local: "local",
+  down: "down",
+  unknown: "?",
+};
+
+/** Static claim for shelf modules (re-probe can override door/local). */
+export const MODULE_REALITY: Record<string, RealityGrade> = {
+  "network-pulsechain": "live",
+  "trade-pulsex": "live",
+  "trade-piteas": "live",
+  "wallet-watch": "live",
+  "trezor-from": "local",
+  "trezor-to": "local",
+  "wallet-send": "live",
+  "tx-history": "live",
+  "pulse-explorer": "live",
+  "fee-map-main": "live",
+  "route-opt-main": "live",
+  "trade-pulsex-lp": "live",
+  "pulse-coins": "live",
+  "entry-liberty": "live",
+  "desk-reach": "live",
+
+  // Ours face = local product; remote portfolio peers stay door UX in-node
+  "pulse-portfolio": "local",
+  "pulse-bridge": "door",
+  "bridge-provex": "door",
+  "entry-0xcoast": "door",
+  "entry-kraken": "door",
+  "onramp-coinbase": "door",
+  "entry-rampnow": "door",
+  "entry-changenow": "live",
+  "entry-simpleswap": "door",
+  "entry-rubic": "live",
+  // In-module Hyperlane IGP quote path (parity with Liberty live)
+  "entry-pulseswap": "live",
+  "entry-tokensexpress": "down",
+  "trade-9mm": "live",
+  "pulse-nft": "door",
+
+  "trezor-suite": "local",
+  "trezor-wallet": "local",
+  "pulse-perch": "local",
+};
+
+/** Desk Reach HTTP probe → module id (door/local down only; never live promote). */
+export const DESK_REACH_PROBE_TO_MODULE: Record<string, string> = {
+  bridge: "pulse-bridge",
+  provex: "bridge-provex",
+  coast: "entry-0xcoast",
+  simpleswap: "entry-simpleswap",
+  "pulseswap-bridge": "entry-pulseswap",
+  tokensex: "entry-tokensexpress",
+  suite: "trezor-suite",
+  "trezor-bridge": "trezor-wallet",
+  "ours-portfolio": "pulse-portfolio",
+};
+
+export type ReachProbeRow = {
+  id: string;
+  ok: boolean;
+  claim: string;
+};
+
+/** Runtime promote door → live when on-chain fee eth_call succeeds. */
+const ON_CHAIN_LIVE: Partial<Record<string, true>> = {};
+/** HTTP reach overlay — never stores `live`. */
+const REACH_OVERLAY: Partial<Record<string, RealityGrade>> = {};
+const realityListeners = new Set<() => void>();
+
+/** Modules added on shelf without a MODULE_REALITY row (e.g. new entry-* bots). */
+export function inferStaticReality(id: string): RealityGrade {
+  if (id.startsWith("entry-") || id.startsWith("onramp-")) return "door";
+  if (id.startsWith("hw-")) return "door";
+  if (id.startsWith("trezor-")) return "local";
+  return "unknown";
+}
+
+/** Static shelf claim (ignores reach overlay + on-chain promote). */
+export function staticRealityForModule(id: string): RealityGrade {
+  return MODULE_REALITY[id] ?? inferStaticReality(id);
+}
+
+function staticReality(id: string): RealityGrade {
+  return staticRealityForModule(id);
+}
+
+/** True when grade is live only because getFee / protocolFee eth_call succeeded. */
+export function isOnChainLive(id: string): boolean {
+  return ON_CHAIN_LIVE[id] === true;
+}
+
+/** Tooltip for shelf badge — includes eth_call reason when promoted. */
+export function realityBadgeTitle(id: string, grade: RealityGrade): string {
+  if (isOnChainLive(id) && grade === "live") {
+    return "live — on-chain eth_call (fee read) · HTTP up alone is not live";
+  }
+  const titles: Record<RealityGrade, string> = {
+    live: "live — real desk path (RPC, swap, or wired module)",
+    door: "door — origin bookmark / fee pack only; HTTP up ≠ product live",
+    local: "local — needs a process on this PC (Suite, bridge, Perch)",
+    down: "down — last probe failed",
+    unknown: "ungraded — no shelf claim yet",
+  };
+  return titles[grade];
+}
+
+export function subscribeReality(listener: () => void): () => void {
+  realityListeners.add(listener);
+  return () => {
+    realityListeners.delete(listener);
+  };
+}
+
+/** pulse-bridge + bridge-provex only — cleared on failed read. */
+export function publishOnChainReality(moduleId: string, live: boolean): void {
+  if (live) ON_CHAIN_LIVE[moduleId] = true;
+  else delete ON_CHAIN_LIVE[moduleId];
+  for (const fn of realityListeners) fn();
+}
+
+/**
+ * Merge Desk Reach reprobe into shelf badges.
+ * HTTP up ≠ live — only door→down, local up/down, down→door on recovery.
+ */
+export function publishDeskReachOverlay(rows: ReachProbeRow[]): void {
+  let changed = false;
+  for (const row of rows) {
+    const moduleId = DESK_REACH_PROBE_TO_MODULE[row.id];
+    if (!moduleId) continue;
+    const base = staticReality(moduleId);
+    if (base === "live" || ON_CHAIN_LIVE[moduleId]) continue;
+
+    const localProbe = row.claim === "local" || base === "local";
+    if (localProbe) {
+      const next: RealityGrade = row.ok ? "local" : "down";
+      if (REACH_OVERLAY[moduleId] !== next) {
+        REACH_OVERLAY[moduleId] = next;
+        changed = true;
+      }
+      continue;
+    }
+
+    if (!row.ok) {
+      if (REACH_OVERLAY[moduleId] !== "down") {
+        REACH_OVERLAY[moduleId] = "down";
+        changed = true;
+      }
+    } else if (base === "down") {
+      if (REACH_OVERLAY[moduleId] !== "door") {
+        REACH_OVERLAY[moduleId] = "door";
+        changed = true;
+      }
+    } else if (REACH_OVERLAY[moduleId] !== undefined) {
+      delete REACH_OVERLAY[moduleId];
+      changed = true;
+    }
+  }
+  if (changed) for (const fn of realityListeners) fn();
+}
+
+/** Stuck HTTP reach grades — does not clear on-chain eth_call promote. */
+export function clearReachOverlays(): number {
+  const keys = Object.keys(REACH_OVERLAY);
+  if (keys.length === 0) return 0;
+  for (const k of keys) delete REACH_OVERLAY[k];
+  for (const fn of realityListeners) fn();
+  return keys.length;
+}
+
+export function reachOverlayActiveCount(): number {
+  return Object.keys(REACH_OVERLAY).length;
+}
+
+export function realityForModule(id: string): RealityGrade {
+  if (ON_CHAIN_LIVE[id]) return "live";
+  const base = staticReality(id);
+  if (base === "live") return "live";
+  const overlay = REACH_OVERLAY[id];
+  if (overlay) return overlay;
+  return base;
+}
+
+/**
+ * Reach row helper — when static claim ≠ effective grade, show both.
+ * Probe HTTP claim alone never implies shelf live.
+ */
+export function reachGradeDiff(
+  probeId: string,
+): { staticGrade: RealityGrade; effective: RealityGrade } | null {
+  const moduleId = DESK_REACH_PROBE_TO_MODULE[probeId];
+  if (!moduleId) return null;
+  const staticGrade = staticRealityForModule(moduleId);
+  const effective = realityForModule(moduleId);
+  if (staticGrade === effective) return null;
+  return { staticGrade, effective };
+}

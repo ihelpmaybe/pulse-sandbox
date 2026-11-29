@@ -1,0 +1,7 @@
+
+/* Crash / stuck desk — always black (index.html + BootError) */
+.boot-fail {
+  min-height: 100%;
+  background: #000;
+  color: var(--text);
+}

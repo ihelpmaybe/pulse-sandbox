@@ -1,0 +1,178 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  clearReachOverlays,
+  publishDeskReachOverlay,
+  reachGradeDiff,
+  reachOverlayActiveCount,
+  subscribeReality,
+} from "../modules/reality";
+import { allowNow, msUntilAllowed, POLITE, politeStats } from "../lib/polite";
+import { AbiFacePanel } from "./AbiFacePanel";
+
+export type ReachRow = {
+  id: string;
+  label: string;
+  claim: string;
+  ok: boolean;
+  status: number | null;
+  ms: number;
+  note?: string;
+};
+
+type Props = {
+  /** bump to force refresh from parent */
+  tick?: number;
+};
+
+export function DeskReachPanel({ tick = 0 }: Props) {
+  const [rows, setRows] = useState<ReachRow[]>([]);
+  const [status, setStatus] = useState("idle");
+  const [realityRev, setRealityRev] = useState(0);
+  const booted = useRef(false);
+
+  useEffect(() => subscribeReality(() => setRealityRev((n) => n + 1)), []);
+
+  const run = useCallback(async (force: boolean) => {
+    if (!allowNow("desk-reach-client", POLITE.reachMinClientMs)) {
+      const wait = Math.ceil(
+        msUntilAllowed("desk-reach-client", POLITE.reachMinClientMs) / 1000,
+      );
+      // Cool-down = host-budget wait — not a hard fail / origin down.
+      setStatus(
+        force
+          ? `host-budget wait ${wait}s — not a hard fail`
+          : `host-budget cool-down ${wait}s`,
+      );
+      return;
+    }
+    setStatus("probing…");
+    try {
+      const q = force ? "?force=1" : "";
+      const r = await fetch(`/desk-reach${q}`, { method: "GET" });
+      if (!r.ok) {
+        setStatus(`hard fail · probe HTTP ${r.status}`);
+        setRows([]);
+        return;
+      }
+      const j = (await r.json()) as {
+        rows?: ReachRow[];
+        when?: string;
+        cached?: boolean;
+      };
+      const nextRows = j.rows ?? [];
+      setRows(nextRows);
+      publishDeskReachOverlay(nextRows);
+      const gradeDelta = nextRows.filter((r) => reachGradeDiff(r.id) != null)
+        .length;
+      const up = nextRows.filter((x) => x.ok).length;
+      const n = nextRows.length;
+      const reachCache =
+        r.headers.get("x-desk-reach-cache") === "hit" || j.cached
+          ? " · reach-cache"
+          : "";
+      const s = politeStats();
+      const p = import.meta.env.DEV
+        ? ` · ${s.hint}${s.hostWait > 0 ? ` · hostWaits ${s.hostWait}` : ""}`
+        : "";
+      const delta =
+        gradeDelta > 0 ? ` · ${gradeDelta} overlay≠static` : "";
+      setStatus(`${up}/${n} up · ${j.when ?? ""}${reachCache}${delta}${p}`);
+    } catch (e) {
+      setStatus(
+        `hard fail · ${e instanceof Error ? e.message : "probe failed"}`,
+      );
+      setRows([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (booted.current && tick === 0) return;
+    booted.current = true;
+    void run(false);
+  }, [run, tick]);
+
+  const live = rows.filter((r) => r.ok && r.claim === "live");
+  const door = rows.filter((r) => r.ok && r.claim === "door");
+  const localUp = rows.filter((r) => r.ok && r.claim === "local");
+  const down = rows.filter((r) => !r.ok);
+
+  const overlayDiffCount = useMemo(() => {
+    void realityRev;
+    return rows.filter((r) => reachGradeDiff(r.id) != null).length;
+  }, [rows, realityRev]);
+
+  const overlayStuck = useMemo(() => {
+    void realityRev;
+    return reachOverlayActiveCount();
+  }, [realityRev]);
+
+  const onClearOverlays = useCallback(() => {
+    const n = clearReachOverlays();
+    if (n > 0) setRealityRev((v) => v + 1);
+  }, []);
+
+  return (
+    <div className="desk-reach nodrag nowheel">
+      <div className="dr-bar">
+        <span className="dr-status">{status}</span>
+        {overlayDiffCount > 0 ? (
+          <span
+            className="dr-pill claim-diff"
+            title="Shelf grade differs from MODULE_REALITY static claim"
+          >
+            {overlayDiffCount} Δ
+          </span>
+        ) : null}
+        <button type="button" onClick={() => void run(true)}>
+          Reprobe
+        </button>
+        {overlayStuck > 0 ? (
+          <button
+            type="button"
+            className="dr-clear-overlay"
+            title="Reset HTTP reach overlays on shelf badges"
+            onClick={onClearOverlays}
+          >
+            clear overlays
+          </button>
+        ) : null}
+      </div>
+      <div className="dr-summary">
+        <span className="dr-pill live">{live.length} live-path</span>
+        <span className="dr-pill door">{door.length} door-up</span>
+        <span className="dr-pill local">{localUp.length} local-up</span>
+        <span className="dr-pill down">{down.length} down</span>
+      </div>
+      <div className="dr-grid">
+        {rows.map((r) => {
+          const diff = reachGradeDiff(r.id);
+          const claimFace = diff
+            ? `${diff.staticGrade}→${diff.effective}`
+            : r.claim;
+          const tip = diff
+            ? `static ${diff.staticGrade} · overlay ${diff.effective}${r.note ? ` · ${r.note}` : ""}`
+            : r.note || r.label;
+          return (
+            <div
+              key={r.id}
+              className={`dr-row ${r.ok ? "up" : "down"} claim-${r.claim}${diff ? " claim-diff" : ""}`}
+              title={tip}
+            >
+              <span className="dr-label">{r.label}</span>
+              <span className="dr-meta">
+                {r.ok ? `${r.status ?? "ok"} · ${r.ms}ms` : `down · ${r.ms}ms`}
+              </span>
+              <span className="dr-claim">{claimFace}</span>
+            </div>
+          );
+        })}
+      </div>
+      <AbiFacePanel />
+      <div className="hint">
+        polite · ~{POLITE.reachTtlMs / 1000}s cache · concurrency{" "}
+        {POLITE.reachConcurrency} · door-up ≠ live path ·{" "}
+        <strong>Save desk</strong> after Reprobe to keep map + quote stamps
+      </div>
+    </div>
+  );
+}

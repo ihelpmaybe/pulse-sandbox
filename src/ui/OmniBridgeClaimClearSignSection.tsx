@@ -1,0 +1,253 @@
+/**
+ * OmniBridge Pulse→ETH claim corridor — burn hash → load → sigs → preview → confirm.
+ */
+import { useCallback, useEffect, useState } from "react";
+import {
+  OMNI_CLAIM_ETH_NOTE,
+  OMNI_CLAIM_FETCH_HINT,
+  prepareOmniClaimEth,
+} from "../chain/omnibridgeTx";
+import { useDesk } from "../desk/DeskContext";
+import { useClearSignFlow } from "../lab/clearSignFlow";
+import { DEFAULT_ETH_RPC_URL, ETH_MAINNET_CHAIN_ID } from "../modules/ethereum-rpc-endpoints";
+import {
+  DEFAULT_RPC_URL,
+  PULSE_DESK_CHAIN_ID,
+} from "../modules/rpc-endpoints";
+import { pingHttpRpc } from "../lib/rpcPing";
+import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { DeskChainRpcHelper } from "./DeskChainRpcHelper";
+import {
+  useOmniClaimCorridor,
+  type OmniCorridorStep,
+} from "./useOmniClaimCorridor";
+
+const STEPS: { id: OmniCorridorStep; label: string }[] = [
+  { id: "burn", label: "Burn hash" },
+  { id: "load", label: "Load" },
+  { id: "sigs", label: "Fetch sigs" },
+  { id: "preview", label: "Preview" },
+  { id: "confirm", label: "Confirm" },
+];
+
+function hasMessageBytes(message: string): boolean {
+  const s = message.trim().replace(/\s/g, "");
+  if (!s) return false;
+  const with0x = s.startsWith("0x") ? s : `0x${s}`;
+  return with0x.length > 2;
+}
+
+type Props = {
+  /** Auto-filled after Pulse→ETH relay Confirm. */
+  burnTxSeed?: string;
+};
+
+export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
+  const { rpcUrl } = useDesk();
+  const flow = useClearSignFlow();
+  const [message, setMessage] = useState("");
+  const [signatures, setSignatures] = useState("");
+  const [burnTx, setBurnTx] = useState(burnTxSeed);
+  const [ethRpcOk, setEthRpcOk] = useState(false);
+
+  useEffect(() => {
+    if (burnTxSeed.trim()) setBurnTx(burnTxSeed.trim());
+  }, [burnTxSeed]);
+
+  const corridor = useOmniClaimCorridor({
+    rpcUrl,
+    burnTx,
+    message,
+    signatures,
+    setMessage,
+    setSignatures,
+  });
+
+  const onArm = useCallback(() => {
+    const plan = prepareOmniClaimEth({ message, signatures });
+    if ("error" in plan) {
+      flow.setError(plan.error);
+      return;
+    }
+    flow.arm(plan);
+  }, [flow, message, signatures]);
+
+  const canPreview =
+    hasMessageBytes(message) &&
+    hasMessageBytes(signatures) &&
+    corridor.phase !== "loading-msg" &&
+    corridor.phase !== "fetching-sigs" &&
+    corridor.phase !== "waiting-sigs";
+
+  const canConfirmEth =
+    flow.preview &&
+    flow.canBroadcast &&
+    ethRpcOk &&
+    flow.phase !== "signing";
+
+  return (
+    <details className="omni-clear-sign-claim nodrag" open>
+      <summary>Pulse→ETH claim corridor</summary>
+      <div className="hint law">{OMNI_CLAIM_ETH_NOTE}</div>
+      <div className="hint">{OMNI_CLAIM_FETCH_HINT}</div>
+
+      <div
+        className="title-row omni-corridor-steps"
+        style={{ flexWrap: "wrap", gap: 6, marginBottom: 8 }}
+      >
+        {STEPS.map((s, i) => {
+          const done = corridor.stepDone(s.id);
+          const active = corridor.activeStep === s.id;
+          return (
+            <span
+              key={s.id}
+              className={`hint${done ? " ok" : ""}${active ? " warn" : ""}`}
+              style={{ fontSize: "0.85em" }}
+            >
+              {i + 1}. {s.label}
+              {done ? " ✓" : active ? " …" : ""}
+            </span>
+          );
+        })}
+      </div>
+
+      <DeskChainRpcHelper
+        requiredChainId={PULSE_DESK_CHAIN_ID}
+        requiredLabel="PulseChain"
+        switchUrl={DEFAULT_RPC_URL}
+      />
+
+      <label className="hint">
+        ① Pulse burn tx hash
+        <input
+          value={burnTx}
+          onChange={(e) => setBurnTx(e.target.value)}
+          placeholder="0x… (auto-loads message + sigs)"
+          spellCheck={false}
+        />
+      </label>
+      <div className="title-row" style={{ gap: 6, marginBottom: 8 }}>
+        <button type="button" onClick={() => corridor.runCorridor()}>
+          Run corridor
+        </button>
+        {corridor.phase === "waiting-sigs" ? (
+          <button type="button" onClick={() => void corridor.manualRetrySigs()}>
+            Retry sigs now
+          </button>
+        ) : null}
+      </div>
+
+      <label className="hint">
+        ② Message (`encodedData`)
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="auto from burn tx"
+          rows={2}
+          spellCheck={false}
+          readOnly={corridor.phase === "loading-msg"}
+        />
+      </label>
+      <label className="hint">
+        ③ Signatures (validator blob)
+        <textarea
+          value={signatures}
+          onChange={(e) => setSignatures(e.target.value)}
+          placeholder="auto from Home AMB"
+          rows={2}
+          spellCheck={false}
+          readOnly={
+            corridor.phase === "fetching-sigs" ||
+            corridor.phase === "waiting-sigs"
+          }
+        />
+      </label>
+
+      {corridor.status ? <div className="hint">{corridor.status}</div> : null}
+      {corridor.pollHint ? (
+        <div className="hint warn">
+          {corridor.pollHint}
+          {corridor.pollCount > 0
+            ? ` · poll ${corridor.pollCount}/${24}`
+            : null}
+        </div>
+      ) : null}
+      {corridor.fetchErr ? (
+        <div className="hint law">{corridor.fetchErr}</div>
+      ) : null}
+
+      <div className="title-row" style={{ gap: 6, marginBottom: 8 }}>
+        <button type="button" disabled={!canPreview} onClick={onArm}>
+          ④ Preview claim
+        </button>
+      </div>
+
+      <EthRpcGate onOkChange={setEthRpcOk} />
+
+      {flow.preview ? (
+        <>
+          <ClearSignTxSummary
+            lines={flow.preview}
+            addressSource={flow.addressSource}
+            footer={flow.hint}
+          />
+          <div className="title-row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              disabled={!canConfirmEth}
+              onClick={() => void flow.confirm()}
+              title={
+                !ethRpcOk
+                  ? "Switch desk RPC to Ethereum (chainId 1) first"
+                  : undefined
+              }
+            >
+              {flow.phase === "signing" ? "Signing…" : "⑤ Confirm on Ethereum"}
+            </button>
+            <button type="button" onClick={flow.cancel}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : null}
+      {flow.error ? <div className="hint law">{flow.error}</div> : null}
+      {flow.txHashes.length > 0 ? (
+        <div className="hint">
+          claim tx {flow.txHashes.map((h) => h.slice(0, 10)).join(" · ")}…
+        </div>
+      ) : null}
+    </details>
+  );
+}
+
+/** Child so probe re-runs when user switches RPC from helper. */
+function EthRpcGate({ onOkChange }: { onOkChange: (ok: boolean) => void }) {
+  const { rpcUrl } = useDesk();
+  const [ok, setOk] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void pingHttpRpc(rpcUrl, ETH_MAINNET_CHAIN_ID).then((r) => {
+      if (cancelled) return;
+      const matched = r.ok && r.chainId === ETH_MAINNET_CHAIN_ID;
+      setOk(matched);
+      onOkChange(matched);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [onOkChange, rpcUrl]);
+
+  return (
+  <>
+      <DeskChainRpcHelper
+        requiredChainId={ETH_MAINNET_CHAIN_ID}
+        requiredLabel="Ethereum mainnet"
+        switchUrl={DEFAULT_ETH_RPC_URL}
+      />
+      {ok ? (
+        <div className="hint">Desk on Ethereum · ready for claim</div>
+      ) : null}
+    </>
+  );
+}

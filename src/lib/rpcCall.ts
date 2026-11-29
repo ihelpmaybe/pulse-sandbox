@@ -1,0 +1,70 @@
+/** JSON-RPC via allowlisted /rpc-proxy — coalesced + capped. */
+
+import {
+  coalesce,
+  maybeLogPoliteStats,
+  POLITE,
+  waitRpcHostBudget,
+  withRpcSlot,
+} from "./polite";
+
+const READ_METHODS = new Set([
+  "eth_call",
+  "eth_blockNumber",
+  "eth_chainId",
+  "eth_gasPrice",
+  "eth_getBalance",
+  "eth_getCode",
+  "eth_getTransactionCount",
+  "eth_estimateGas",
+]);
+
+export async function rpcCall<T = unknown>(
+  rpcUrl: string,
+  method: string,
+  params: unknown[] = [],
+  opts?: { ttlMs?: number; bypassCache?: boolean },
+): Promise<{ ok: true; result: T } | { ok: false; error: string }> {
+  const ttl =
+    opts?.bypassCache || !READ_METHODS.has(method)
+      ? 0
+      : (opts?.ttlMs ?? POLITE.rpcTtlMs);
+  const key = `rpc:${rpcUrl}:${method}:${JSON.stringify(params)}`;
+
+  const run = () =>
+    withRpcSlot(async () => {
+      await waitRpcHostBudget(rpcUrl);
+      try {
+        const proxy = `/rpc-proxy?url=${encodeURIComponent(rpcUrl)}`;
+        const r = await fetch(proxy, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method,
+            params,
+          }),
+        });
+        if (!r.ok) return { ok: false as const, error: `HTTP ${r.status}` };
+        const j = (await r.json()) as {
+          result?: T;
+          error?: { message?: string };
+        };
+        if (j.error) {
+          return { ok: false as const, error: j.error.message || "rpc error" };
+        }
+        return { ok: true as const, result: j.result as T };
+      } catch (e) {
+        return {
+          ok: false as const,
+          error: e instanceof Error ? e.message : String(e),
+        };
+      }
+    });
+
+  if (ttl <= 0) return run();
+  const out = await coalesce(key, ttl, run);
+  maybeLogPoliteStats("rpc");
+  return out;
+}

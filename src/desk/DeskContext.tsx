@@ -1,0 +1,167 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  DEFAULT_DESK_CHAIN_ID,
+  defaultRpcByChain,
+  deskChainProfile,
+} from "../modules/desk-chains";
+import { ETH_MAINNET_CHAIN_ID } from "../modules/ethereum-rpc-endpoints";
+import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
+import { PULSE_COINS, type CoinDef } from "../modules/coins";
+import type { DeskTradeIntent } from "../modules/coinSuggest";
+
+/** trezor = Connect device · lab = Test HD · injected = EIP-1193 browser wallet */
+export type AddressSource = "trezor" | "lab" | "injected" | null;
+
+export type DeskState = {
+  chainId: number;
+  rpcUrl: string;
+  coinId: string;
+  address: string | null;
+  derivationPath: string | null;
+  addressSource: AddressSource;
+  tradeIntent: DeskTradeIntent | null;
+};
+
+type DeskContextValue = DeskState & {
+  coin: CoinDef;
+  /** True when desk is on Pulse product home (369). */
+  isPulseHome: boolean;
+  /** True when desk is on Ethereum peer home (1). */
+  isEthHome: boolean;
+  setRpcUrl: (url: string) => void;
+  setCoinId: (id: string) => void;
+  setTradeIntent: (intent: DeskTradeIntent | null) => void;
+  setAddress: (
+    address: string | null,
+    derivationPathOrLab?: string | null,
+  ) => void;
+  /** Switch desk chain + recall last RPC for that id. */
+  setDeskChain: (chainId: number) => void;
+};
+
+const DeskContext = createContext<DeskContextValue | null>(null);
+
+export function DeskProvider({ children }: { children: ReactNode }) {
+  const [chainId, setChainIdState] = useState<number>(DEFAULT_DESK_CHAIN_ID);
+  const [, setRpcByChain] = useState(defaultRpcByChain);
+  const [rpcUrl, setRpcUrlState] = useState(DEFAULT_RPC_URL);
+  const [coinId, setCoinId] = useState(PULSE_COINS[0]?.id ?? "pls");
+  const [tradeIntent, setTradeIntent] = useState<DeskTradeIntent | null>(null);
+  const [address, setAddressRaw] = useState<string | null>(null);
+  const [derivationPath, setDerivationPath] = useState<string | null>(null);
+  const [addressSource, setAddressSource] = useState<AddressSource>(null);
+  const chainRef = useRef(chainId);
+  chainRef.current = chainId;
+
+  const setRpcUrl = useCallback((url: string) => {
+    setRpcUrlState(url);
+    const cid = chainRef.current;
+    setRpcByChain((prev) => ({ ...prev, [cid]: url }));
+  }, []);
+
+  const setDeskChain = useCallback((next: number) => {
+    const id = Number.isFinite(next) && next > 0 ? Math.floor(next) : DEFAULT_DESK_CHAIN_ID;
+    setChainIdState(id);
+    chainRef.current = id;
+    setRpcByChain((prev) => {
+      const profile = deskChainProfile(id);
+      const remembered =
+        prev[id] || profile.defaultRpcUrl || DEFAULT_RPC_URL;
+      setRpcUrlState(remembered);
+      return prev[id] ? prev : { ...prev, [id]: remembered };
+    });
+  }, []);
+
+  const setAddress = useCallback(
+    (next: string | null, derivationPathOrLab: string | null = null) => {
+      if (next === null) {
+        setAddressRaw(null);
+        setDerivationPath(null);
+        setAddressSource(null);
+        return;
+      }
+      if (derivationPathOrLab === "lab") {
+        setAddressRaw(next);
+        setDerivationPath(null);
+        setAddressSource("lab");
+        return;
+      }
+      if (derivationPathOrLab === "injected") {
+        setAddressRaw(next);
+        setDerivationPath(null);
+        setAddressSource("injected");
+        return;
+      }
+      setAddressRaw(next);
+      setDerivationPath(derivationPathOrLab);
+      setAddressSource("trezor");
+    },
+    [],
+  );
+
+  const coin = useMemo(
+    () => PULSE_COINS.find((c) => c.id === coinId) ?? PULSE_COINS[0],
+    [coinId],
+  );
+
+  const isPulseHome = chainId === DEFAULT_DESK_CHAIN_ID;
+  const isEthHome = chainId === ETH_MAINNET_CHAIN_ID;
+
+  const value = useMemo<DeskContextValue>(
+    () => ({
+      chainId,
+      rpcUrl,
+      coinId,
+      coin,
+      address,
+      derivationPath,
+      addressSource,
+      tradeIntent,
+      isPulseHome,
+      isEthHome,
+      setRpcUrl,
+      setCoinId,
+      setTradeIntent,
+      setAddress,
+      setDeskChain,
+    }),
+    [
+      chainId,
+      rpcUrl,
+      coinId,
+      coin,
+      address,
+      derivationPath,
+      addressSource,
+      tradeIntent,
+      isPulseHome,
+      isEthHome,
+      setRpcUrl,
+      setAddress,
+      setDeskChain,
+    ],
+  );
+
+  return <DeskContext.Provider value={value}>{children}</DeskContext.Provider>;
+}
+
+export function useDesk(): DeskContextValue {
+  const ctx = useContext(DeskContext);
+  if (!ctx) throw new Error("useDesk outside DeskProvider");
+  return ctx;
+}
+
+export function parsePersistedChainId(raw: unknown): number {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+    return Math.floor(raw);
+  }
+  return DEFAULT_DESK_CHAIN_ID;
+}
