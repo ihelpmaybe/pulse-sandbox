@@ -70,6 +70,45 @@
   border-radius: 4px;
 }
 
+.desk-donate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #141a24;
+  font-size: 11px;
+}
+
+.desk-donate-chip .desk-donate-label {
+  color: #9ed4ff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.desk-donate-chip .desk-donate-addr {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.desk-donate-chip button.ghost {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.desk-donate-chip button.ghost:hover {
+  border-color: var(--accent);
+}
+
 .topbar .spacer {
   flex: 1;
 }
