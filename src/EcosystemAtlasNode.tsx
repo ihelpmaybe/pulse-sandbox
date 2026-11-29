@@ -1,0 +1,138 @@
+import { useCallback } from "react";
+import {
+  Handle,
+  Position,
+  useReactFlow,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
+import {
+  ECOSYSTEM_ATLAS_MODULE,
+  defaultAtlasNodeData,
+  type EcosystemAtlasNodeData,
+} from "./modules/ecoDoor";
+import type { EcosystemItem } from "./modules/ecosystemCatalog";
+import { EcosystemAtlasPanel } from "./ui/EcosystemAtlasPanel";
+import { makeEcoDoorNode } from "./EcoDoorNode";
+
+export type EcosystemAtlasFlowNode = Node<
+  EcosystemAtlasNodeData,
+  "ecosystem-atlas"
+>;
+
+/**
+ * Atlas owns add-to-map for catalog rows.
+ * Deep/entry → registry make (dynamic import avoids cycle); atlas-only → eco-door.
+ */
+export function EcosystemAtlasNode({
+  data,
+}: NodeProps<EcosystemAtlasFlowNode>) {
+  const { getNodes, setNodes, fitView } = useReactFlow();
+
+  const onMapIds = new Set(getNodes().map((n) => n.id));
+
+  const onAddItem = useCallback(
+    (item: EcosystemItem) => {
+      if (item.status === "dead") return;
+      const nodes = getNodes();
+      const ids = new Set(nodes.map((n) => n.id));
+      const base = {
+        x: 120 + (nodes.length % 6) * 40,
+        y: 80 + Math.floor(nodes.length / 6) * 40,
+      };
+
+      if (item.moduleId && (item.wired === "deep" || item.wired === "entry")) {
+        /* ProveX rail rows: re-select even when bridge-provex is already on map */
+        if (
+          item.moduleId === "bridge-provex" &&
+          item.id.startsWith("provex-rail-") &&
+          ids.has("bridge-provex")
+        ) {
+          const railId = item.id.replace("provex-rail-", "");
+          setNodes((nds) =>
+            nds.map((n) =>
+              n.id === "bridge-provex"
+                ? {
+                    ...n,
+                    data: {
+                      ...(n.data as object),
+                      activeRailId: railId,
+                    },
+                  }
+                : n,
+            ),
+          );
+          return;
+        }
+        if (ids.has(item.moduleId)) return;
+        void import("./modules/registry").then(({ MODULE_REGISTRY }) => {
+          const mod = MODULE_REGISTRY.find((m) => m.id === item.moduleId);
+          if (!mod) return;
+          setNodes((nds) => {
+            if (nds.some((n) => n.id === mod.id)) return nds;
+            const node = mod.make(base);
+            if (
+              mod.id === "bridge-provex" &&
+              item.id.startsWith("provex-rail-")
+            ) {
+              const railId = item.id.replace("provex-rail-", "");
+              return [
+                ...nds,
+                {
+                  ...node,
+                  data: {
+                    ...(node.data as object),
+                    activeRailId: railId,
+                  },
+                },
+              ];
+            }
+            return [...nds, node];
+          });
+          window.requestAnimationFrame(() => {
+            void fitView({ padding: 0.2, duration: 200 });
+          });
+        });
+        return;
+      }
+
+      const ecoId = `eco-${item.id}`;
+      if (ids.has(ecoId)) return;
+      const door = makeEcoDoorNode(item.id, base);
+      setNodes((nds) => [...nds, door]);
+      window.requestAnimationFrame(() => {
+        void fitView({ padding: 0.2, duration: 200 });
+      });
+    },
+    [fitView, getNodes, setNodes],
+  );
+
+  return (
+    <div className="react-flow__node-ecosystem-atlas">
+      <Handle type="target" position={Position.Left} id="in" />
+      <div className="title-row">
+        <div className="title">
+          {data.label || ECOSYSTEM_ATLAS_MODULE.label}
+        </div>
+      </div>
+      <div className="meta">{data.law || ECOSYSTEM_ATLAS_MODULE.law}</div>
+      <EcosystemAtlasPanel onAddItem={onAddItem} onMapIds={onMapIds} />
+      <Handle type="source" position={Position.Right} id="out" />
+    </div>
+  );
+}
+
+export function makeEcosystemAtlasNode(
+  position = { x: 40, y: 40 },
+): EcosystemAtlasFlowNode {
+  return {
+    id: ECOSYSTEM_ATLAS_MODULE.id,
+    type: ECOSYSTEM_ATLAS_MODULE.type,
+    position,
+    data: defaultAtlasNodeData(),
+    deletable: true,
+    /* Stay under corridor / venue nodes after Suggest Apply */
+    zIndex: 0,
+    style: { width: 400, zIndex: 0 },
+  };
+}

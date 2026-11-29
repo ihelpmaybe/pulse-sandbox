@@ -1,0 +1,209 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import type { Edge, Node } from "@xyflow/react";
+import {
+  buildSnapshot,
+  downloadJson,
+  ensureLockedCore,
+  loadFromLocalStorage,
+  parseImportFile,
+  saveToLocalStorage,
+  type DeskPersistV1,
+} from "./deskPersist";
+import { syncBlankCountFromNodes } from "./syncBlankCount";
+import { clearFitNewSchedule } from "./scheduleFitNew";
+import { parsePersistedChainId, type AddressSource } from "./DeskContext";
+
+type DeskFields = {
+  rpcUrl: string;
+  coinId: string;
+  address: string | null;
+  derivationPath: string | null;
+  addressSource: AddressSource;
+  chainId: number;
+};
+
+type Args = DeskFields & {
+  nodes: Node[];
+  edges: Edge[];
+  setNodes: Dispatch<SetStateAction<Node[]>>;
+  setEdges: Dispatch<SetStateAction<Edge[]>>;
+  blankCount: React.MutableRefObject<number>;
+  setRpcUrl: (url: string) => void;
+  setCoinId: (id: string) => void;
+  setDeskChain: (chainId: number) => void;
+  setAddress: (
+    address: string | null,
+    derivationPathOrLab?: string | null,
+  ) => void;
+};
+
+export function useDeskCanvasPersistEffects({
+  nodes,
+  edges,
+  blankCount,
+  setNodes,
+  setEdges,
+  setRpcUrl,
+  setCoinId,
+  setDeskChain,
+  setAddress,
+  rpcUrl,
+  coinId,
+  address,
+  derivationPath,
+  addressSource,
+  chainId,
+}: Args) {
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [saveFlash, setSaveFlash] = useState(false);
+  const saveFlashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hydrated = useRef(false);
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const makeSnapshot = useCallback((): DeskPersistV1 => {
+    return buildSnapshot(nodes, edges, {
+      rpcUrl,
+      coinId,
+      address,
+      derivationPath,
+      addressSource,
+      chainId,
+    });
+  }, [
+    nodes,
+    edges,
+    rpcUrl,
+    coinId,
+    address,
+    derivationPath,
+    addressSource,
+    chainId,
+  ]);
+
+  const applySnapshot = useCallback(
+    (snap: DeskPersistV1) => {
+      const core = ensureLockedCore(snap.nodes, snap.edges);
+      setNodes(core.nodes);
+      setEdges(core.edges);
+      syncBlankCountFromNodes(core.nodes, blankCount);
+      if (snap.desk) {
+        const cid = parsePersistedChainId(snap.desk.chainId);
+        setDeskChain(cid);
+        setRpcUrl(snap.desk.rpcUrl);
+        setCoinId(snap.desk.coinId);
+        if (snap.desk.addressSource === "lab") {
+          setAddress(snap.desk.address, "lab");
+        } else if (snap.desk.addressSource === "injected") {
+          setAddress(snap.desk.address, "injected");
+        } else {
+          setAddress(snap.desk.address, snap.desk.derivationPath ?? "");
+        }
+      }
+    },
+    [
+      blankCount,
+      setAddress,
+      setCoinId,
+      setDeskChain,
+      setEdges,
+      setNodes,
+      setRpcUrl,
+    ],
+  );
+
+  const saveDesk = useCallback(() => {
+    saveToLocalStorage(makeSnapshot());
+    setSaveFlash(true);
+    if (saveFlashTimer.current) clearTimeout(saveFlashTimer.current);
+    saveFlashTimer.current = setTimeout(() => setSaveFlash(false), 1000);
+  }, [makeSnapshot]);
+
+  const loadDesk = useCallback(() => {
+    const snap = loadFromLocalStorage();
+    if (snap) applySnapshot(snap);
+  }, [applySnapshot]);
+
+  const exportDesk = useCallback(() => {
+    downloadJson(makeSnapshot());
+  }, [makeSnapshot]);
+
+  const openImport = useCallback(() => {
+    importInputRef.current?.click();
+  }, []);
+
+  const onImportFile = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      const snap = await parseImportFile(file);
+      if (snap) applySnapshot(snap);
+    },
+    [applySnapshot],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveDesk();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [saveDesk]);
+
+  useEffect(() => {
+    if (hydrated.current) return;
+    hydrated.current = true;
+    loadDesk();
+  }, [loadDesk]);
+
+  useEffect(() => () => clearFitNewSchedule(), []);
+
+  useEffect(
+    () => () => {
+      if (saveFlashTimer.current) clearTimeout(saveFlashTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!hydrated.current) return;
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    autosaveTimer.current = setTimeout(() => {
+      saveToLocalStorage(makeSnapshot());
+    }, 750);
+    return () => {
+      if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    };
+  }, [
+    nodes,
+    edges,
+    rpcUrl,
+    coinId,
+    address,
+    derivationPath,
+    addressSource,
+    chainId,
+    makeSnapshot,
+  ]);
+
+  return {
+    saveFlash,
+    saveDesk,
+    loadDesk,
+    exportDesk,
+    openImport,
+    onImportFile,
+    importInputRef,
+  };
+}

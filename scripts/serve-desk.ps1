@@ -1,0 +1,495 @@
+﻿# Pulse Sandbox — local static server for the portable web pack (normie zip).
+# Serves this folder on localhost and opens the browser. No Node.
+# Also forwards allowlisted POST /rpc-proxy (same idea as vite-rpc-proxy).
+# Hidden via Open-Pulse-Sandbox.vbs. Stops on Quit, tab close (bye+grace), or idle.
+
+$ErrorActionPreference = "Stop"
+$root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
+# Do not keep the pack folder as cwd — that locks the folder for delete on Windows.
+try { Set-Location -LiteralPath $env:TEMP } catch { }
+$preferredPorts = 5179..5189
+$script:ShouldStop = $false
+$script:LastBeat = [datetime]::UtcNow
+$script:StartedAt = [datetime]::UtcNow
+$script:SeenClient = $false
+$script:PendingBye = $false
+$script:ByeAt = $null
+$byeGraceSec = 3
+$idleQuitSec = 45
+$orphanQuitSec = 90
+
+function Get-ContentType([string]$path) {
+  switch -Regex ($path) {
+    '\.html$' { "text/html; charset=utf-8"; break }
+    '\.js$' { "text/javascript; charset=utf-8"; break }
+    '\.css$' { "text/css; charset=utf-8"; break }
+    '\.json$' { "application/json"; break }
+    '\.webmanifest$' { "application/manifest+json"; break }
+    '\.svg$' { "image/svg+xml"; break }
+    '\.png$' { "image/png"; break }
+    '\.jpe?g$' { "image/jpeg"; break }
+    '\.woff2?$' { "font/woff2"; break }
+    '\.ico$' { "image/x-icon"; break }
+    default { "application/octet-stream" }
+  }
+}
+
+function Write-JsonResponse($res, [int]$code, [string]$json) {
+  $bytes = [Text.Encoding]::UTF8.GetBytes($json)
+  $res.StatusCode = $code
+  $res.ContentType = "application/json; charset=utf-8"
+  $res.Headers.Add("Cache-Control", "no-store")
+  $res.ContentLength64 = $bytes.Length
+  $res.OutputStream.Write($bytes, 0, $bytes.Length)
+}
+
+function Touch-Beat {
+  $script:LastBeat = [datetime]::UtcNow
+  $script:SeenClient = $true
+  $script:PendingBye = $false
+  $script:ByeAt = $null
+}
+
+function Test-ShouldIdleQuit {
+  $now = [datetime]::UtcNow
+  if (-not $script:SeenClient) {
+    return (($now - $script:StartedAt).TotalSeconds -ge $orphanQuitSec)
+  }
+  $idle = ($now - $script:LastBeat).TotalSeconds
+  if ($idle -ge $idleQuitSec) { return $true }
+  if ($script:PendingBye -and $script:ByeAt) {
+    $sinceBye = ($now - $script:ByeAt).TotalSeconds
+    if ($sinceBye -ge $byeGraceSec -and $idle -ge ($byeGraceSec - 0.5)) {
+      return $true
+    }
+  }
+  return $false
+}
+
+function Get-RpcAllowHosts {
+  $hosts = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+  $pack = Join-Path $root "rpc-allow-hosts.json"
+  if (Test-Path -LiteralPath $pack -PathType Leaf) {
+    try {
+      $arr = Get-Content -LiteralPath $pack -Raw | ConvertFrom-Json
+      foreach ($h in $arr) { [void]$hosts.Add([string]$h) }
+    } catch { }
+  }
+  # Fallback core Pulse + ETH public hosts if pack file missing
+  foreach ($h in @(
+      "127.0.0.1:8545",
+      "localhost:8545",
+      "pulsechain-rpc.publicnode.com",
+      "rpc.pulsechain.com",
+      "rpc.hairylabs.io",
+      "rpc.lite.projectpi.xyz",
+      "ethereum-rpc.publicnode.com",
+      "eth.llamarpc.com",
+      "rpc.ankr.com",
+      "cloudflare-eth.com"
+    )) { [void]$hosts.Add($h) }
+  return $hosts
+}
+
+$script:RpcAllow = Get-RpcAllowHosts
+
+function Test-RpcUrlAllowed([string]$url) {
+  try {
+    $u = [Uri]$url
+    if ($u.Scheme -ne "http" -and $u.Scheme -ne "https") { return $false }
+    return $script:RpcAllow.Contains($u.Authority)
+  } catch {
+    return $false
+  }
+}
+
+function Get-QueryParam([uri]$uri, [string]$name) {
+  $q = $uri.Query.TrimStart("?")
+  if ([string]::IsNullOrWhiteSpace($q)) { return $null }
+  foreach ($pair in $q.Split("&")) {
+    $kv = $pair.Split("=", 2)
+    if ($kv.Count -ge 2 -and $kv[0] -eq $name) {
+      return [Uri]::UnescapeDataString($kv[1])
+    }
+  }
+  return $null
+}
+
+function Invoke-LocalGet([string]$target, $res) {
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $text = $wc.DownloadString($target)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $res.StatusCode = 200
+    $res.ContentType = "text/plain; charset=utf-8"
+    $res.ContentLength64 = $bytes.Length
+    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+  } catch {
+    Write-JsonResponse $res 502 ("{`"error`":`"" + ($_.Exception.Message -replace '"','''') + "`"}")
+  }
+}
+
+function Get-PortfolioProbeOrigin([string]$venue) {
+  switch ($venue) {
+    "ours" { "http://127.0.0.1:3131/"; break }
+    "blubox" { "https://blubox.watch/"; break }
+    "lume" { "https://lume.website/"; break }
+    "stats" { "https://www.pulsechainstats.com/"; break }
+    default { "http://127.0.0.1:3131/" }
+  }
+}
+
+function Invoke-PortfolioBag($req, $res) {
+  $address = Get-QueryParam $req.Url "address"
+  if ([string]::IsNullOrWhiteSpace($address) -or $address -notmatch '^0x[a-fA-F0-9]{40}$') {
+    Write-JsonResponse $res 400 '{"error":"need 0x address"}'
+    return
+  }
+  $url = "http://127.0.0.1:3131/api/agent/bag?address=$([Uri]::EscapeDataString($address))"
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $text = $wc.DownloadString($url)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $res.StatusCode = 200
+    $res.ContentType = "application/json; charset=utf-8"
+    $res.ContentLength64 = $bytes.Length
+    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+  } catch {
+    Write-JsonResponse $res 502 '{"error":"Ours bag unreachable (:3131)"}'
+  }
+}
+
+function Invoke-DefillamaPulseTvl($res) {
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $text = $wc.DownloadString("https://api.llama.fi/v2/chains")
+    $chains = $text | ConvertFrom-Json
+    $pulse = $null
+    foreach ($c in $chains) {
+      $n = ([string]$c.name).ToLowerInvariant()
+      if ($n -eq "pulse" -or $n -eq "pulsechain") { $pulse = $c; break }
+    }
+    if (-not $pulse) {
+      Write-JsonResponse $res 200 '{"error":"Pulse chain not in llama v2/chains"}'
+      return
+    }
+    $tvl = $pulse.tvl
+    $sym = if ($pulse.tokenSymbol) { [string]$pulse.tokenSymbol } else { "PLS" }
+    $name = [string]$pulse.name
+    $payload = "{`"tvl`":$tvl,`"tokenSymbol`":`"$sym`",`"name`":`"$name`",`"source`":`"defillama`"}"
+    Write-JsonResponse $res 200 $payload
+  } catch {
+    Write-JsonResponse $res 502 ("{`"error`":`"" + ($_.Exception.Message -replace '"','''') + "`"}")
+  }
+}
+
+function Invoke-TrezorSuite($res) {
+  foreach ($u in @("http://127.0.0.1:21335/status", "http://127.0.0.1:21335/")) {
+    try {
+      $wc = New-Object Net.WebClient
+      $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+      $text = $wc.DownloadString($u)
+      $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+      $res.StatusCode = 200
+      $res.ContentType = "application/json; charset=utf-8"
+      $res.ContentLength64 = $bytes.Length
+      $res.OutputStream.Write($bytes, 0, $bytes.Length)
+      return
+    } catch { }
+  }
+  Write-JsonResponse $res 502 '{"error":"Suite unreachable (:21335)"}'
+}
+
+function Invoke-TrezorBridge($res) {
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $text = $wc.DownloadString("http://127.0.0.1:21325/")
+    $safe = ($text.Substring(0, [Math]::Min(200, $text.Length))) -replace '"', ''''
+    Write-JsonResponse $res 200 ("{`"ok`":true,`"flavor`":`"classic`",`"port`":21325,`"body`":`"$safe`"}")
+    return
+  } catch { }
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $wc.Headers["Content-Type"] = "application/json"
+    $body = '{"jsonrpc":"2.0","method":"getInfo","params":{},"id":1}'
+    $text = $wc.UploadString("http://127.0.0.1:21328/", "POST", $body)
+    Write-JsonResponse $res 200 ("{`"ok`":true,`"flavor`":`"node-bridge`",`"port`":21328,`"info`":$text}")
+    return
+  } catch { }
+  Write-JsonResponse $res 502 '{"error":"unreachable","tried":[21325,21328]}'
+}
+
+function Invoke-UpstreamGetPassthrough([string]$target, $res) {
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $text = $wc.DownloadString($target)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $res.StatusCode = 200
+    $res.ContentType = "application/json; charset=utf-8"
+    $res.ContentLength64 = $bytes.Length
+    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+  } catch {
+    Write-JsonResponse $res 502 ("{`"error`":`"" + ($_.Exception.Message -replace '"','''') + "`"}")
+  }
+}
+
+function Invoke-RpcProxy($req, $res) {
+  $upstream = Get-QueryParam $req.Url "url"
+  if ([string]::IsNullOrWhiteSpace($upstream) -or -not (Test-RpcUrlAllowed $upstream)) {
+    Write-JsonResponse $res 403 '{"error":"rpc host not allowlisted"}'
+    return
+  }
+  $reader = New-Object IO.StreamReader($req.InputStream, $req.ContentEncoding)
+  try { $body = $reader.ReadToEnd() } finally { $reader.Close() }
+  if ([string]::IsNullOrWhiteSpace($body)) {
+    Write-JsonResponse $res 400 '{"error":"empty body"}'
+    return
+  }
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["Content-Type"] = "application/json"
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $text = $wc.UploadString($upstream, "POST", $body)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+    $res.StatusCode = 200
+    $res.ContentType = "application/json; charset=utf-8"
+    $res.ContentLength64 = $bytes.Length
+    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+  } catch {
+    Write-JsonResponse $res 502 ("{`"error`":`"" + ($_.Exception.Message -replace '"','''') + "`"}")
+  }
+}
+
+# HttpListener is already in System on Windows PowerShell 5.1.
+
+$listener = $null
+$prefix = $null
+foreach ($port in $preferredPorts) {
+  $tryPrefix = "http://127.0.0.1:$port/"
+  $try = [System.Net.HttpListener]::new()
+  $try.Prefixes.Add($tryPrefix)
+  try {
+    $try.Start()
+    $listener = $try
+    $prefix = $tryPrefix
+    break
+  } catch {
+    $try.Close()
+  }
+}
+
+if (-not $listener) {
+  $msg = "Pulse Sandbox could not start — ports 5179-5189 busy. Close other Sandbox copies and try again."
+  try {
+    Set-Content -LiteralPath (Join-Path $root "sandbox-serve-error.txt") -Value $msg
+  } catch { }
+  if ([Environment]::UserInteractive -and $Host.Name -eq "ConsoleHost") {
+    Write-Host $msg
+    pause
+  }
+  exit 1
+}
+
+try {
+  Set-Content -LiteralPath (Join-Path $root "sandbox-serve-url.txt") -Value $prefix
+} catch { }
+
+Start-Process $prefix
+
+while ($listener.IsListening -and -not $script:ShouldStop) {
+  $ar = $null
+  try {
+    $ar = $listener.BeginGetContext($null, $null)
+  } catch {
+    break
+  }
+  while (-not $ar.IsCompleted) {
+    if (Test-ShouldIdleQuit) {
+      $script:ShouldStop = $true
+      try { $listener.Stop() } catch { }
+      break
+    }
+    Start-Sleep -Milliseconds 200
+  }
+  if ($script:ShouldStop) { break }
+  try {
+    $ctx = $listener.EndGetContext($ar)
+  } catch {
+    break
+  }
+  $req = $ctx.Request
+  $res = $ctx.Response
+  try {
+    $path = $req.Url.AbsolutePath.TrimEnd("/")
+    if ([string]::IsNullOrWhiteSpace($path)) { $path = "/" }
+
+    if ($path -eq "/__sandbox/local") {
+      Touch-Beat
+      Write-JsonResponse $res 200 '{"local":true,"product":"pulse-sandbox","autoStop":true}'
+      continue
+    }
+
+    if ($path -eq "/__sandbox/ping" -and ($req.HttpMethod -eq "POST" -or $req.HttpMethod -eq "GET")) {
+      Touch-Beat
+      Write-JsonResponse $res 200 '{"ok":true}'
+      continue
+    }
+
+    if ($path -eq "/__sandbox/bye" -and ($req.HttpMethod -eq "POST" -or $req.HttpMethod -eq "GET")) {
+      $script:PendingBye = $true
+      $script:ByeAt = [datetime]::UtcNow
+      Write-JsonResponse $res 200 '{"ok":true,"bye":true}'
+      continue
+    }
+
+    if ($path -eq "/__sandbox/quit" -and ($req.HttpMethod -eq "POST" -or $req.HttpMethod -eq "GET")) {
+      Write-JsonResponse $res 200 '{"ok":true,"stopping":true}'
+      $script:ShouldStop = $true
+      try { $listener.Stop() } catch { }
+      continue
+    }
+
+    if ($path -eq "/rpc-proxy" -and $req.HttpMethod -eq "POST") {
+      Touch-Beat
+      Invoke-RpcProxy $req $res
+      continue
+    }
+
+    if ($path -eq "/portfolio-probe" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      $venue = Get-QueryParam $req.Url "venue"
+      if ([string]::IsNullOrWhiteSpace($venue)) { $venue = "ours" }
+      Invoke-LocalGet (Get-PortfolioProbeOrigin $venue) $res
+      continue
+    }
+
+    if ($path -eq "/portfolio-bag" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      Invoke-PortfolioBag $req $res
+      continue
+    }
+
+    if ($path -eq "/defillama-pulse-tvl" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      Invoke-DefillamaPulseTvl $res
+      continue
+    }
+
+    if ($path -eq "/trezor-suite" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      Invoke-TrezorSuite $res
+      continue
+    }
+
+    if ($path -eq "/trezor-bridge" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      Invoke-TrezorBridge $res
+      continue
+    }
+
+    if ($path -eq "/kraken-ticker" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      $pair = Get-QueryParam $req.Url "pair"
+      if ([string]::IsNullOrWhiteSpace($pair)) { $pair = "XETHZUSD" }
+      Invoke-UpstreamGetPassthrough ("https://api.kraken.com/0/public/Ticker?pair=$([Uri]::EscapeDataString($pair))") $res
+      continue
+    }
+
+    if ($path -eq "/liberty-quote" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      $q = $req.Url.Query
+      if ([string]::IsNullOrWhiteSpace($q)) { $q = "" }
+      Invoke-UpstreamGetPassthrough ("https://apis.libertyswap.finance/v3/swap/quote$q") $res
+      continue
+    }
+
+    if ($path -eq "/changenow-quote" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      $q = $req.Url.Query
+      if ([string]::IsNullOrWhiteSpace($q)) { $q = "" }
+      Invoke-UpstreamGetPassthrough ("https://vip-api.changenow.io/v3/exchange/estimate$q") $res
+      continue
+    }
+
+    if ($path -eq "/perch-probe" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      Invoke-LocalGet "http://127.0.0.1:5174/" $res
+      continue
+    }
+
+    if ($path -eq "/desk-reach" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      # Full probe fan-out lives in Vite; portable pack returns honest empty board.
+      Write-JsonResponse $res 200 '{"when":"","rows":[],"cached":false,"error":"desk-reach full probe is Vite-desk only · portable pack stub"}'
+      continue
+    }
+
+    if ($path -eq "/hyperlane-igp-quote" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      Write-JsonResponse $res 501 '{"ok":false,"error":"hyperlane IGP quote needs Vite desk proxy (eth_call) · not in portable pack yet"}'
+      continue
+    }
+
+    if ($path -eq "/rubic-quote" -and $req.HttpMethod -eq "POST") {
+      Touch-Beat
+      try {
+        $reader = New-Object IO.StreamReader($req.InputStream, $req.ContentEncoding)
+        try { $body = $reader.ReadToEnd() } finally { $reader.Close() }
+        if ([string]::IsNullOrWhiteSpace($body)) {
+          Write-JsonResponse $res 400 '{"error":"empty body"}'
+          continue
+        }
+        $wc = New-Object Net.WebClient
+        $wc.Headers["Content-Type"] = "application/json"
+        $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+        $text = $wc.UploadString("https://api-v2.rubic.exchange/api/routes/quoteBest", "POST", $body)
+        $bytes = [Text.Encoding]::UTF8.GetBytes($text)
+        $res.StatusCode = 200
+        $res.ContentType = "application/json; charset=utf-8"
+        $res.ContentLength64 = $bytes.Length
+        $res.OutputStream.Write($bytes, 0, $bytes.Length)
+      } catch {
+        Write-JsonResponse $res 502 ("{`"error`":`"" + ($_.Exception.Message -replace '"','''') + "`"}")
+      }
+      continue
+    }
+
+    if ($path -eq "/" -or $path -eq "/index.html") {
+      Touch-Beat
+    }
+
+    $rel = [Uri]::UnescapeDataString($req.Url.AbsolutePath.TrimStart("/"))
+    if ([string]::IsNullOrWhiteSpace($rel)) { $rel = "index.html" }
+    $candidate = Join-Path $root ($rel -replace "/", [IO.Path]::DirectorySeparatorChar)
+    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+      $candidate = Join-Path $root "index.html"
+    }
+    if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+      $res.StatusCode = 404
+      $bytes = [Text.Encoding]::UTF8.GetBytes("Not found")
+      $res.OutputStream.Write($bytes, 0, $bytes.Length)
+    } else {
+      $bytes = [IO.File]::ReadAllBytes($candidate)
+      $res.StatusCode = 200
+      $res.ContentType = Get-ContentType $candidate
+      $res.ContentLength64 = $bytes.Length
+      $res.OutputStream.Write($bytes, 0, $bytes.Length)
+    }
+  } catch {
+    try { $res.StatusCode = 500 } catch { }
+  } finally {
+    try { $res.OutputStream.Close() } catch { }
+  }
+}
+
+try { $listener.Close() } catch { }
+try {
+  Remove-Item -LiteralPath (Join-Path $root "sandbox-serve-url.txt") -Force -ErrorAction SilentlyContinue
+} catch { }
+try { Set-Location -LiteralPath $env:TEMP } catch { }

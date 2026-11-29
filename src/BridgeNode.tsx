@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Handle,
+  Position,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
+import {
+  DEFAULT_BRIDGE_VENUE,
+  PULSE_BRIDGE,
+} from "./modules/bridge";
+import type {
+  BridgeFeePack,
+  OfficialBridgeDirection,
+  OfficialBridgeFeePackMap,
+} from "./fees/bridgePacks";
+import { defaultOfficialBridgeFeePack } from "./fees/bridgePacks";
+import { feeFaceFromLegs } from "./fees/feeFace";
+import {
+  realityForModule,
+  subscribeReality,
+  type RealityGrade,
+} from "./modules/reality";
+import { BridgeFeePanel } from "./ui/BridgeFeePanel";
+import { BridgeOnChainFeePanel } from "./ui/BridgeOnChainFeePanel";
+import { FeeFaceBadge } from "./ui/FeeFaceBadge";
+import { OmniBridgeClearSignPanel } from "./ui/OmniBridgeClearSignPanel";
+
+export type BridgeLastOnChainFee = {
+  foreignToHomeBps: number;
+  homeToForeignBps: number;
+  at: number;
+};
+
+export type BridgeNodeData = {
+  label: string;
+  law: string;
+  venueId: "official";
+  /** Active direction fee pack (persisted) */
+  feePack?: BridgeFeePack;
+  bridgeDirection?: OfficialBridgeDirection;
+  /** Overrides per inbound/outbound */
+  officialFeePacks?: OfficialBridgeFeePackMap;
+  lastOnChainFee?: BridgeLastOnChainFee | null;
+};
+
+export type BridgeFlowNode = Node<BridgeNodeData, "bridge">;
+
+type Status = "checking" | "up" | "down";
+
+export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
+  const venue = DEFAULT_BRIDGE_VENUE;
+  const [status, setStatus] = useState<Status>("checking");
+  const [grade, setGrade] = useState<RealityGrade>(() =>
+    realityForModule("pulse-bridge"),
+  );
+  const feeFace = useMemo(() => {
+    if (data.lastOnChainFee) {
+      const dir = data.bridgeDirection ?? "eth-to-pulse";
+      const bps =
+        dir === "pulse-to-eth"
+          ? data.lastOnChainFee.homeToForeignBps
+          : data.lastOnChainFee.foreignToHomeBps;
+      return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}% live`;
+    }
+    return feeFaceFromLegs(data.feePack?.legs);
+  }, [data.bridgeDirection, data.feePack?.legs, data.lastOnChainFee]);
+
+  useEffect(
+    () => subscribeReality(() => setGrade(realityForModule("pulse-bridge"))),
+    [],
+  );
+
+  const recheck = useCallback(async () => {
+    setStatus("checking");
+    try {
+      const r = await fetch(
+        `/bridge-probe?venue=${encodeURIComponent(venue.id)}`,
+        { method: "GET" },
+      );
+      setStatus(r.ok ? "up" : "down");
+    } catch {
+      setStatus("down");
+    }
+  }, [venue.id]);
+
+  useEffect(() => {
+    void recheck();
+  }, [recheck]);
+
+  const open = useCallback(() => {
+    window.open(venue.origin, "_blank", "noopener,noreferrer");
+  }, [venue.origin]);
+
+  const statusLabel =
+    status === "checking"
+      ? "checking…"
+      : status === "up"
+        ? `reachable · ${venue.origin.replace(/^https:\/\//, "")}`
+        : "site unreachable (or blocked)";
+
+  return (
+    <div className={`react-flow__node-bridge status-${status}`}>
+      <Handle type="target" position={Position.Left} id="in" />
+      <div className="title-row">
+        <div className="title">{data.label}</div>
+        <FeeFaceBadge face={feeFace} title="OmniBridge fee (pack or on-chain)" />
+        <button type="button" className="nodrag" onClick={() => void recheck()}>
+          Recheck
+        </button>
+      </div>
+      <div className="meta">
+        {grade === "live"
+          ? "live · getFee eth_call ok"
+          : `${venue.role} · HTTP reachable ≠ shelf live`}
+      </div>
+      <div className={`status status-${status}`}>
+        {statusLabel}
+        {grade === "live" ? " · shelf live" : " · shelf door"}
+      </div>
+      <BridgeOnChainFeePanel nodeId={id} data={data} />
+      <BridgeFeePanel nodeId={id} data={data} />
+      <OmniBridgeClearSignPanel
+        direction={data.bridgeDirection ?? "eth-to-pulse"}
+      />
+      <div className="hint door-label">
+        after Coinbase: ETH lock here · then PulseX for PLS · door until getFee
+      </div>
+      <div className="hint">{data.law}</div>
+      <button type="button" className="nodrag primary" onClick={open}>
+        Open {venue.label}
+      </button>
+      <Handle type="source" position={Position.Right} id="out" />
+    </div>
+  );
+}
+
+export function makeBridgeNode(position = { x: 280, y: 420 }): BridgeFlowNode {
+  const inbound = defaultOfficialBridgeFeePack("eth-to-pulse");
+  const outbound = defaultOfficialBridgeFeePack("pulse-to-eth");
+  return {
+    id: "pulse-bridge",
+    type: "bridge",
+    position,
+    data: {
+      label: PULSE_BRIDGE.label,
+      law: PULSE_BRIDGE.law,
+      venueId: "official",
+      bridgeDirection: "eth-to-pulse",
+      feePack: inbound,
+      officialFeePacks: {
+        "eth-to-pulse": inbound,
+        "pulse-to-eth": outbound,
+      },
+    },
+    deletable: false,
+  };
+}

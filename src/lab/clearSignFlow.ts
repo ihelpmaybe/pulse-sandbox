@@ -1,0 +1,175 @@
+/**
+ * Clear-Sign Action Kit — one prepare → preview → (approve…) → broadcast loop.
+ * Every sovereign action should arm a ClearSignPlan; panels don’t re-invent signing.
+ */
+import { useCallback, useState } from "react";
+import type { Address, Hex } from "viem";
+import { useDesk } from "../desk/DeskContext";
+import { plainConnectError } from "../trezor/plainConnectError";
+import type { ClearSignTxLine } from "../ui/ClearSignTxSummary";
+import { missingSignerHint } from "../wallet/confirmCopy";
+import {
+  deskBroadcastHint,
+  deskCanBroadcast,
+  signAndBroadcastDesk,
+  type DeskAddressSource,
+} from "./signDeskTx";
+import { rememberTrustedDest } from "../lib/addressDefense";
+
+export type ClearSignStep = {
+  label: string;
+  to: Address;
+  data: Hex;
+  value: bigint;
+  /** Human destination when `to` is a token/router (poison / dust defense). */
+  payTo?: Address;
+};
+
+export type ClearSignPlan = {
+  /** Stable id for logs / backlog (e.g. wallet.sendPls). */
+  id: string;
+  /** Human title on the preview. */
+  title: string;
+  steps: ClearSignStep[];
+  /** When set, Confirm signs/broadcasts for this chain instead of desk Pulse (369). */
+  broadcastChainId?: number;
+};
+
+export type ClearSignPhase = "idle" | "preview" | "signing" | "done";
+
+export function planToPreviewLines(plan: ClearSignPlan): ClearSignTxLine[] {
+  return plan.steps.map((s) => ({
+    label: s.label,
+    to: s.to,
+    valueWei: s.value,
+    data: s.data,
+    ...(s.payTo ? { payTo: s.payTo } : {}),
+  }));
+}
+
+export function useClearSignFlow() {
+  const { address, addressSource, derivationPath, rpcUrl, chainId } = useDesk();
+  const [phase, setPhase] = useState<ClearSignPhase>("idle");
+  const [plan, setPlan] = useState<ClearSignPlan | null>(null);
+  const [preview, setPreview] = useState<ClearSignTxLine[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [txHashes, setTxHashes] = useState<string[]>([]);
+
+  const canBroadcast = deskCanBroadcast({
+    addressSource,
+    rpcUrl,
+    from: address,
+  });
+
+  const hint = deskBroadcastHint({
+    addressSource,
+    rpcUrl,
+    from: address,
+  });
+
+  const cancel = useCallback(() => {
+    setPlan(null);
+    setPreview(null);
+    setError(null);
+    setPhase((p) => (p === "preview" || p === "signing" ? "idle" : p));
+  }, []);
+
+  const arm = useCallback(
+    (next: ClearSignPlan) => {
+      setError(null);
+      setTxHashes([]);
+      if (!address) {
+        setError(missingSignerHint());
+        return false;
+      }
+      if (!next.steps.length) {
+        setError("Empty plan — nothing to sign");
+        return false;
+      }
+      setPlan(next);
+      setPreview(planToPreviewLines(next));
+      setPhase("preview");
+      return true;
+    },
+    [address],
+  );
+
+  const confirm = useCallback(async (): Promise<boolean> => {
+    if (!plan || !address) return false;
+    if (!canBroadcast) {
+      setError(hint);
+      return false;
+    }
+    setPhase("signing");
+    setError(null);
+    const hashes: string[] = [];
+    try {
+      for (const step of plan.steps) {
+        const broadcastChainId = plan.broadcastChainId ?? chainId;
+        const r = await signAndBroadcastDesk({
+          rpcUrl,
+          from: address as Address,
+          addressSource: addressSource as DeskAddressSource,
+          derivationPath,
+          tx: {
+            to: step.to,
+            data: step.data,
+            value: step.value,
+            chainId: broadcastChainId,
+          },
+        });
+        if (!r.ok) {
+          setError(
+            addressSource === "trezor"
+              ? plainConnectError(r.error)
+              : r.error,
+          );
+          setPhase("preview");
+          setTxHashes(hashes);
+          return false;
+        }
+        hashes.push(r.hash);
+        if (step.payTo) rememberTrustedDest(step.payTo);
+        else if (step.data === "0x" || step.data === "0x0") {
+          rememberTrustedDest(step.to);
+        }
+      }
+      setTxHashes(hashes);
+      setPhase("done");
+      setPlan(null);
+      setPreview(null);
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(addressSource === "trezor" ? plainConnectError(msg) : msg);
+      setPhase("preview");
+      setTxHashes(hashes);
+      return false;
+    }
+  }, [
+    address,
+    addressSource,
+    canBroadcast,
+    chainId,
+    derivationPath,
+    hint,
+    plan,
+    rpcUrl,
+  ]);
+
+  return {
+    address,
+    addressSource,
+    phase,
+    plan,
+    preview,
+    error,
+    txHashes,
+    canBroadcast,
+    hint,
+    arm,
+    confirm,
+    cancel,
+    setError,
+  };
+}

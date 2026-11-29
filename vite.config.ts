@@ -1,0 +1,27 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { pulseRpcProxy } from "./vite-rpc-proxy";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+
+export default defineConfig({
+  /* Relative assets so zip / GitHub Pages / nested paths all boot. */
+  base: "./",
+  plugins: [react(), pulseRpcProxy()],
+  resolve: {
+    // @trezor/connect-web pulls Node `events` — point at the npm browser build.
+    alias: {
+      events: path.resolve(root, "node_modules/events/events.js"),
+    },
+  },
+  optimizeDeps: {
+    include: ["events", "@trezor/connect-web"],
+  },
+  server: {
+    host: "127.0.0.1",
+    port: 5179,
+    strictPort: true,
+  },
+});

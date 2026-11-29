@@ -1,0 +1,46 @@
+import type { EcosystemItem } from "./ecosystemCatalogTypes";
+
+/** Liberty legs (not separate products). */
+export const ECOSYSTEM_CATALOG_LIBERTY: EcosystemItem[] = [
+  {
+    id: "liberty-bsc",
+    label: "Liberty · BSC leg",
+    group: "bridge",
+    url: "https://libertyswap.finance",
+    feeNote: "USDC/USDT/USD1 → Pulse · via Liberty",
+    spreadBps: 30,
+    status: "confirmed",
+    inApp: "quote",
+    wired: "deep",
+    moduleId: "entry-liberty",
+    chainsIn: ["bsc"],
+    capital: true,
+  },
+  {
+    id: "liberty-robinhood",
+    label: "Liberty · Robinhood leg",
+    group: "bridge",
+    url: "https://libertyswap.finance",
+    feeNote: "RH ETH/USDG → Pulse · via Liberty",
+    spreadBps: 30,
+    status: "confirmed",
+    inApp: "quote",
+    wired: "deep",
+    moduleId: "entry-liberty",
+    chainsIn: ["robinhood"],
+    capital: true,
+  },
+  {
+    id: "liberty-cex-deposit",
+    label: "Liberty · CEX Deposit",
+    group: "bridge",
+    url: "https://libertyswap.finance/cex-deposit",
+    feeNote: "deposit address · protocol fee",
+    spreadBps: 30,
+    status: "confirmed",
+    inApp: "link",
+    wired: "deep",
+    moduleId: "entry-liberty",
+    capital: true,
+  },
+];

@@ -1,0 +1,179 @@
+/** PHUX Vault — guided join + raw swap/join/exit clear-sign. */
+import { useEffect, useMemo, useState } from "react";
+import type { Address } from "viem";
+import {
+  PHUX_ETH_SENTINEL,
+  PHUX_ROUTE_FINDER,
+  PHUX_SWAP_USERDATA_GAP,
+  PHUX_VAULT,
+  digPhuxVaultFace,
+  formatPhuxDigFace,
+  phuxVaultWriteSummary,
+} from "../chain/phux";
+import { PULSE_COINS } from "../modules/coins";
+import { useClearSignFlow } from "../lab/clearSignFlow";
+import { useDesk } from "../desk/DeskContext";
+import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { PhuxVaultRawPaste } from "./PhuxVaultRawPaste";
+import { usePhuxVaultGuided } from "./usePhuxVaultGuided";
+
+type Op = "swap" | "join" | "exit";
+
+const PHUX_WPLS = PULSE_COINS.find((c) => c.id === "wpls")!.address as Address;
+
+export function PhuxVaultFold() {
+  const { rpcUrl, address } = useDesk();
+  const flow = useClearSignFlow();
+  const [op, setOp] = useState<Op>("join");
+  const [writeHint, setWriteHint] = useState(phuxVaultWriteSummary());
+  const [guidedLine, setGuidedLine] = useState<string | null>(null);
+  const [guidedBusy, setGuidedBusy] = useState(false);
+
+  const [poolId, setPoolId] = useState("");
+  const [userData, setUserData] = useState("0x");
+  const [kind, setKind] = useState("0");
+  const [assetIn, setAssetIn] = useState<string>(PHUX_ETH_SENTINEL);
+  const [assetOut, setAssetOut] = useState("");
+  const [amount, setAmount] = useState("");
+  const [limit, setLimit] = useState("0");
+  const [deadline, setDeadline] = useState(
+    String(Math.floor(Date.now() / 1000) + 3600),
+  );
+  const [sender, setSender] = useState("");
+  const [recipient, setRecipient] = useState("");
+  const [assets, setAssets] = useState("");
+  const [amounts, setAmounts] = useState("");
+  const [fromInternal, setFromInternal] = useState(false);
+  const [toInternal, setToInternal] = useState(false);
+  const [valueWei, setValueWei] = useState("");
+
+  useEffect(() => {
+    void (async () => {
+      const r = await digPhuxVaultFace();
+      if ("error" in r) return;
+      setWriteHint(formatPhuxDigFace(r));
+    })();
+  }, []);
+
+  const guidedSetters = useMemo(
+    () => ({
+      setOp,
+      setPoolId,
+      setUserData,
+      setKind,
+      setAssetIn,
+      setAssetOut,
+      setAmount,
+      setLimit,
+      setDeadline,
+      setSender,
+      setRecipient,
+      setAssets,
+      setAmounts,
+      setFromInternal,
+      setToInternal,
+      setGuidedLine,
+      setGuidedBusy,
+    }),
+    [],
+  );
+
+  const { oneClickGuidedJoin } = usePhuxVaultGuided(
+    rpcUrl,
+    address,
+    flow,
+    guidedSetters,
+  );
+
+  return (
+    <details className="phux-vault-fold nodrag" open>
+      <summary>PHUX Vault (guided join)</summary>
+      <div className="hint law">
+        {PHUX_VAULT.slice(0, 10)}…473c · verified Vault · routeFinder{" "}
+        {PHUX_ROUTE_FINDER.slice(0, 8)}…
+      </div>
+      <div className="hint fine law">{PHUX_SWAP_USERDATA_GAP}</div>
+      <div
+        className="title-row"
+        style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}
+      >
+        <button
+          type="button"
+          className="nodrag"
+          disabled={guidedBusy}
+          onClick={() => void oneClickGuidedJoin("usdc")}
+        >
+          {guidedBusy ? "Loading…" : "Join · USDC pool 0"}
+        </button>
+        <button
+          type="button"
+          className="nodrag"
+          disabled={guidedBusy}
+          onClick={() => void oneClickGuidedJoin("wpls")}
+        >
+          Join · WPLS pool 0
+        </button>
+      </div>
+      {guidedLine ? <div className="hint fine">{guidedLine}</div> : null}
+      <PhuxVaultRawPaste
+        op={op}
+        setOp={setOp}
+        poolId={poolId}
+        setPoolId={setPoolId}
+        userData={userData}
+        setUserData={setUserData}
+        kind={kind}
+        setKind={setKind}
+        assetIn={assetIn}
+        setAssetIn={setAssetIn}
+        assetOut={assetOut}
+        setAssetOut={setAssetOut}
+        amount={amount}
+        setAmount={setAmount}
+        limit={limit}
+        setLimit={setLimit}
+        deadline={deadline}
+        setDeadline={setDeadline}
+        sender={sender}
+        setSender={setSender}
+        recipient={recipient}
+        setRecipient={setRecipient}
+        assets={assets}
+        setAssets={setAssets}
+        amounts={amounts}
+        setAmounts={setAmounts}
+        fromInternal={fromInternal}
+        setFromInternal={setFromInternal}
+        toInternal={toInternal}
+        setToInternal={setToInternal}
+        valueWei={valueWei}
+        setValueWei={setValueWei}
+        writeHint={writeHint}
+        wpls={PHUX_WPLS}
+        flow={flow}
+      />
+      {flow.preview ? (
+        <>
+          <ClearSignTxSummary
+            lines={flow.preview}
+            addressSource={flow.addressSource}
+            footer={flow.hint}
+          />
+          <div className="title-row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              onClick={() => void flow.confirm()}
+            >
+              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+            </button>
+            <button type="button" onClick={flow.cancel}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : null}
+      {flow.error ? <div className="hint law">{flow.error}</div> : null}
+    </details>
+  );
+}

@@ -1,0 +1,424 @@
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Dispatch,
+  type MouseEvent as ReactMouseEvent,
+  type SetStateAction,
+} from "react";
+import {
+  addEdge,
+  useEdgesState,
+  useNodesState,
+  type Connection,
+  type Edge,
+  type Node,
+  type OnConnect,
+  type OnEdgesChange,
+  type OnNodesChange,
+  type ReactFlowInstance,
+} from "@xyflow/react";
+import { useDesk } from "./DeskContext";
+import {
+  buildSnapshot,
+  ensureLockedCore,
+  ensureStarterDesk,
+  saveToLocalStorage,
+} from "./deskPersist";
+import { placeNearDeskAnchor } from "./placeNearFlow";
+import {
+  clearDeskSelection,
+  scheduleFitNewNodes,
+} from "./scheduleFitNew";
+import { applyDeskModules, tidyAndWireDesk } from "./applyDeskModules";
+import { ROUTE_WALK_ID } from "../modules/route-walk";
+import {
+  mergeCorridorEdges,
+  shouldSyncCorridorEdges,
+} from "../fees/corridorEdges";
+import {
+  MODULE_REGISTRY,
+  lockedDeskEdges,
+  lockedDeskNodes,
+  suiteWalletEdge,
+  type ModuleDef,
+} from "../modules/registry";
+import { LOCKED_DESK_IDS } from "./deskLockedIds";
+import { useCorridorFlowEdges } from "./useCorridorFlowEdges";
+import { useDeskCanvasPersistEffects } from "./useDeskCanvasPersistEffects";
+import { useDeskCanvasStripHandlers } from "./useDeskCanvasStripHandlers";
+
+export type DeskCanvasApi = {
+  nodes: Node[];
+  onNodesChange: OnNodesChange;
+  edges: Edge[];
+  onEdgesChange: OnEdgesChange;
+  flowEdges: Edge[];
+  rfRef: React.MutableRefObject<ReactFlowInstance | null>;
+  setRf: (inst: ReactFlowInstance | null) => void;
+  setZoom: (z: number) => void;
+  shelfOpen: boolean;
+  setShelfOpen: Dispatch<SetStateAction<boolean>>;
+  saveFlash: boolean;
+  shelfDeskFocusId: string | null;
+  onMap: Set<string>;
+  onMinimapClick: (e: ReactMouseEvent, position: { x: number; y: number }) => void;
+  onConnect: OnConnect;
+  addModule: (mod: ModuleDef) => void;
+  removeModule: (id: string) => void;
+  addBlank: () => void;
+  resetDesk: () => void;
+  unlockCards: () => void;
+  tidyDesk: () => void;
+  ensureLocked: () => void;
+  /** Drop screenshot poster + Coinbase / Omni / PulseX corridor. */
+  stampCexWalk: () => void;
+  saveDesk: () => void;
+  loadDesk: () => void;
+  exportDesk: () => void;
+  openImport: () => void;
+  onImportFile: (e: ChangeEvent<HTMLInputElement>) => Promise<void>;
+  importInputRef: React.RefObject<HTMLInputElement | null>;
+  onStripAddModules: (ids: string[]) => void;
+  onStripRemoveModules: (ids: string[]) => void;
+  onStripFocusModules: (ids: string[]) => void;
+  onNodesDelete: (deleted: Node[]) => void;
+};
+
+export function useDeskCanvas(): DeskCanvasApi {
+  const {
+    rpcUrl,
+    coinId,
+    address,
+    derivationPath,
+    addressSource,
+    chainId,
+    setRpcUrl,
+    setCoinId,
+    setDeskChain,
+    setAddress,
+  } = useDesk();
+  const [nodes, setNodes, onNodesChange] = useNodesState(lockedDeskNodes());
+  const [edges, setEdges, onEdgesChange] = useEdgesState(lockedDeskEdges());
+  const [rf, setRf] = useState<ReactFlowInstance | null>(null);
+  const rfRef = useRef<ReactFlowInstance | null>(null);
+  rfRef.current = rf;
+  const [shelfOpen, setShelfOpen] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const blankCount = useRef(0);
+  const dropCount = useRef(0);
+  const [shelfDeskFocusId, setShelfDeskFocusId] = useState<string | null>(null);
+
+  const onMap = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);
+  const selectedNodeCount = useMemo(
+    () => nodes.filter((n) => n.selected).length,
+    [nodes],
+  );
+  const flowEdges = useCorridorFlowEdges(edges, zoom, selectedNodeCount);
+
+  const onMinimapClick = useCallback(
+    (_event: ReactMouseEvent, position: { x: number; y: number }) => {
+      const inst = rfRef.current;
+      if (!inst) return;
+      void inst.setCenter(position.x, position.y, {
+        zoom: inst.getZoom(),
+        duration: 200,
+      });
+    },
+    [],
+  );
+
+  const onConnect: OnConnect = useCallback(
+    (connection: Connection) => {
+      setEdges((eds) => addEdge({ ...connection, animated: true }, eds));
+    },
+    [setEdges],
+  );
+
+  const placeNearView = useCallback(() => {
+    dropCount.current += 1;
+    return placeNearDeskAnchor(nodes, dropCount.current);
+  }, [nodes]);
+
+  const addModule = useCallback(
+    (mod: ModuleDef) => {
+      const base = placeNearView();
+      const needsTrezorEdge =
+        mod.id === "trezor-wallet" ||
+        (mod.requires ?? []).includes("trezor-suite");
+      const needsCorridor =
+        shouldSyncCorridorEdges(mod.id) ||
+        (mod.requires ?? []).some((id) => shouldSyncCorridorEdges(id));
+      const addedIds: string[] = [];
+
+      setNodes((nds) => {
+        let next = nds;
+        const reqs = mod.requires ?? [];
+        for (let i = 0; i < reqs.length; i += 1) {
+          const depId = reqs[i];
+          if (next.some((n) => n.id === depId)) continue;
+          const dep = MODULE_REGISTRY.find((m) => m.id === depId);
+          if (!dep) continue;
+          next = [
+            ...next,
+            dep.make({ x: base.x - 40, y: base.y - 100 - i * 40 }),
+          ];
+          addedIds.push(depId);
+        }
+        if (!next.some((n) => n.id === mod.id)) {
+          next = [...next, mod.make(base)];
+          addedIds.push(mod.id);
+        }
+
+        if (needsCorridor || needsTrezorEdge) {
+          const onDesk = new Set(next.map((n) => n.id));
+          setEdges((eds) => {
+            let merged = needsCorridor ? mergeCorridorEdges(eds, onDesk) : eds;
+            if (
+              needsTrezorEdge &&
+              !merged.some((e) => e.id === "e-suite-wallet")
+            ) {
+              merged = [...merged, suiteWalletEdge()];
+            }
+            return merged;
+          });
+        }
+
+        return next;
+      });
+
+      if (addedIds.length > 0) {
+        const focusId = addedIds[addedIds.length - 1] ?? null;
+        scheduleFitNewNodes(() => rfRef.current, addedIds, {
+          onAfterSelect: (ids) => {
+            const id = ids[ids.length - 1] ?? focusId;
+            if (id && MODULE_REGISTRY.some((m) => m.id === id)) {
+              setShelfDeskFocusId(id);
+            }
+          },
+        });
+      }
+    },
+    [placeNearView, setEdges, setNodes],
+  );
+
+  const removeModule = useCallback(
+    (id: string) => {
+      if (LOCKED_DESK_IDS.has(id)) return;
+      setNodes((nds) => nds.filter((n) => n.id !== id));
+      setEdges((eds) =>
+        eds.filter((e) => e.source !== id && e.target !== id),
+      );
+    },
+    [setEdges, setNodes],
+  );
+
+  const addBlank = useCallback(() => {
+    blankCount.current += 1;
+    const id = `blank-${blankCount.current}`;
+    const position = placeNearView();
+    setNodes((nds) => [
+      ...nds,
+      {
+        id,
+        type: "blank",
+        position,
+        data: { label: `Blank ${blankCount.current}` },
+      },
+    ]);
+    scheduleFitNewNodes(() => rfRef.current, [id]);
+  }, [placeNearView, setNodes]);
+
+  const resetDesk = useCallback(() => {
+    const removable = nodes.filter((n) => !LOCKED_DESK_IDS.has(n.id)).length;
+    const msg =
+      removable > 3
+        ? `Reset clears ${removable} modules/doors (and all links). PulseChain network only — use Starter desk for the swap set. Cannot undo — Continue?`
+        : "Reset clears the canvas to PulseChain network only. Starter desk adds swaps, bag, stats, HEX, Trezor. Continue?";
+    if (!window.confirm(msg)) {
+      return;
+    }
+    const core = ensureLockedCore([], []);
+    setNodes(core.nodes);
+    setEdges(core.edges);
+    blankCount.current = 0;
+    dropCount.current = 0;
+    saveToLocalStorage(
+      buildSnapshot(core.nodes, core.edges, {
+        rpcUrl,
+        coinId,
+        address,
+        derivationPath,
+        addressSource,
+        chainId,
+      }),
+    );
+  }, [
+    address,
+    addressSource,
+    nodes,
+    coinId,
+    chainId,
+    derivationPath,
+    rpcUrl,
+    setEdges,
+    setNodes,
+  ]);
+
+  const unlockCards = useCallback(() => {
+    setNodes((nds) =>
+      nds.some((n) => n.selected)
+        ? nds.map((n) => (n.selected ? { ...n, selected: false } : n))
+        : nds,
+    );
+    clearDeskSelection(() => rfRef.current);
+  }, [setNodes]);
+
+  const tidyDesk = useCallback(() => {
+    setNodes((nds) => {
+      const wired = tidyAndWireDesk(nds, edges);
+      setEdges(wired.edges);
+      return wired.nodes.map((n) =>
+        n.selected ? { ...n, selected: false } : n,
+      );
+    });
+    window.setTimeout(() => {
+      const ids = (rfRef.current?.getNodes() ?? []).map((n) => n.id);
+      if (ids.length > 0) {
+        scheduleFitNewNodes(() => rfRef.current, ids, { selectMode: "none" });
+      }
+    }, 40);
+  }, [edges, setEdges, setNodes]);
+
+  const ensureLocked = useCallback(() => {
+    const starter = ensureStarterDesk(nodes, edges);
+    const wired = tidyAndWireDesk(starter.nodes, starter.edges);
+    setNodes(wired.nodes.map((n) => ({ ...n, selected: false })));
+    setEdges(wired.edges);
+    scheduleFitNewNodes(
+      () => rfRef.current,
+      wired.nodes.map((n) => n.id),
+      { selectMode: "none" },
+    );
+  }, [edges, nodes, setEdges, setNodes]);
+
+  const stampCexWalk = useCallback(() => {
+    const stamped = applyDeskModules(nodes, edges, [
+      "onramp-coinbase",
+      "network-ethereum",
+      "pulse-bridge",
+      ROUTE_WALK_ID,
+      "trade-pulsex",
+      "trade-piteas",
+      "trade-9mm",
+      "pulse-portfolio",
+      "ecosystem-stats",
+      "trezor-wallet",
+    ]);
+    setNodes(
+      stamped.nodes.map((n) => {
+        const eth = n.id === "network-ethereum";
+        return {
+          ...n,
+          selected: eth,
+          data: eth
+            ? {
+                ...(n.data as object),
+                armCue:
+                  "Coinbase path on map — Arm Ethereum here before Omni / withdraw",
+              }
+            : n.data,
+        };
+      }),
+    );
+    setEdges(stamped.edges);
+    scheduleFitNewNodes(
+      () => rfRef.current,
+      stamped.addedIds.length
+        ? stamped.addedIds
+        : ["onramp-coinbase", "network-ethereum", "pulse-bridge"],
+      { selectMode: "none" },
+    );
+  }, [edges, nodes, setEdges, setNodes]);
+
+  const {
+    saveFlash,
+    saveDesk,
+    loadDesk,
+    exportDesk,
+    openImport,
+    onImportFile,
+    importInputRef,
+  } = useDeskCanvasPersistEffects({
+    nodes,
+    edges,
+    blankCount,
+    setNodes,
+    setEdges,
+    setRpcUrl,
+    setCoinId,
+    setDeskChain,
+    setAddress,
+    rpcUrl,
+    coinId,
+    address,
+    derivationPath,
+    addressSource,
+    chainId,
+  });
+
+  const {
+    onStripAddModules,
+    onStripRemoveModules,
+    onStripFocusModules,
+    onNodesDelete,
+  } = useDeskCanvasStripHandlers({
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    removeModule,
+    ensureLocked,
+    rfRef,
+    setShelfDeskFocusId,
+    dropCount,
+  });
+
+  return {
+    nodes,
+    onNodesChange,
+    edges,
+    onEdgesChange,
+    flowEdges,
+    rfRef,
+    setRf,
+    setZoom,
+    shelfOpen,
+    setShelfOpen,
+    saveFlash,
+    shelfDeskFocusId,
+    onMap,
+    onMinimapClick,
+    onConnect,
+    addModule,
+    removeModule,
+    addBlank,
+    resetDesk,
+    unlockCards,
+    tidyDesk,
+    ensureLocked,
+    stampCexWalk,
+    saveDesk,
+    loadDesk,
+    exportDesk,
+    openImport,
+    onImportFile,
+    importInputRef,
+    onStripAddModules,
+    onStripRemoveModules,
+    onStripFocusModules,
+    onNodesDelete,
+  };
+}

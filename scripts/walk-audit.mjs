@@ -1,0 +1,310 @@
+/**
+ * Static walk auditor — feeds fixer-queue.json for the fix bot.
+ * npm run walk:audit
+ */
+import { existsSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
+import { join, dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const queuePath = join(root, "lab/walks/fixer-queue.json");
+const mdPath = join(root, "lab/walks/FIXER-QUEUE.md");
+
+function read(rel) {
+  const p = join(root, rel);
+  return existsSync(p) ? readFileSync(p, "utf8") : "";
+}
+
+function loadQueue() {
+  if (!existsSync(queuePath)) {
+    return { updated: null, items: [] };
+  }
+  try {
+    return JSON.parse(readFileSync(queuePath, "utf8"));
+  } catch {
+    return { updated: null, items: [] };
+  }
+}
+
+/** @type {{ id: string, sev: string, title: string, why: string, hint?: string }[]} */
+const findings = [];
+
+function find(id, sev, title, why, hint) {
+  findings.push({ id, sev, title, why, hint });
+}
+
+// --- scans ---
+const serve = read("scripts/serve-desk.ps1");
+const viteProxy = read("vite-rpc-proxy.ts");
+
+const viteRoutes = [...viteProxy.matchAll(/path === "(\/[^"]+)"/g)].map((m) => m[1]);
+const criticalZip = [
+  "/defillama-pulse-tvl",
+  "/trezor-suite",
+  "/trezor-bridge",
+  "/portfolio-bag",
+  "/kraken-ticker",
+  "/liberty-quote",
+  "/changenow-quote",
+  "/rubic-quote",
+  "/desk-reach",
+  "/hyperlane-igp-quote",
+  "/perch-probe",
+];
+for (const route of criticalZip) {
+  if (viteRoutes.includes(route) && !serve.includes(route)) {
+    find(
+      `zip-missing-${route.slice(1)}`,
+      route === "/desk-reach" || route.startsWith("/hyperlane") || route === "/perch-probe"
+        ? "P1"
+        : "P0",
+      `Zip serve-desk missing ${route}`,
+      "Vite has this route; portable pack will 404 / fall through to index.html",
+      "Port handler from vite-rpc-proxy.ts into scripts/serve-desk.ps1",
+    );
+  }
+}
+
+if (read("src/chain/changenow.ts").includes("import.meta.env?.DEV")) {
+  find(
+    "changenow-dev-only-proxy",
+    "P0",
+    "ChangeNOW still DEV-only desk proxy",
+    "Prod/zip may hit CORS",
+    "Always /changenow-quote",
+  );
+}
+
+const godWarn = 500;
+const godWatch = [
+  "src/ui/FeeMapPanel.tsx",
+  "src/ui/WalletWatchPanel.tsx",
+  "src/modules/registryShelf.ts",
+  "src/ui/PulseXTradePanel.tsx",
+];
+for (const rel of godWatch) {
+  const text = read(rel);
+  if (!text) continue;
+  const lines = text.split(/\r?\n/).length;
+  if (lines >= godWarn - 20) {
+    find(
+      `godfile-${rel.replace(/[\\/]/g, "-")}`,
+      "P2",
+      `${rel} at ${lines} lines (warn band)`,
+      "Approaching god-file hygiene threshold",
+      "Extract one panel/section module before it crosses 500",
+    );
+  }
+}
+
+if (
+  !existsSync(join(root, "src/chain/omnibridgeClaimFetch.ts")) ||
+  !read("src/ui/useOmniClaimCorridor.ts").includes("fetching-sigs")
+) {
+  find(
+    "omni-getSignatures-todo",
+    "P1",
+    "OmniBridge signatures still paste-only",
+    "Home AMB Helper getSignatures not fetched — footgun for relay clear-sign",
+    "Wire helper eth_call or honest blocked UI",
+  );
+}
+
+if (
+  !read("src/wallet/injectSession.ts").includes("pulse-desk-inject-rdns") &&
+  !read("src/desk/LabAddressBar.tsx").includes("rememberInjectRdns")
+) {
+  find(
+    "inject-preferred-lost-on-reload",
+    "P1",
+    "Preferred EIP-6963 provider lost on reload",
+    "Persisted addressSource=injected without rebound provider → broadcast may hit wrong injector",
+    "Persist rdns + rebind on load, or clear injected on boot until reconnect",
+  );
+}
+
+if (read("src/wallet/eip6963.ts").includes("timeoutMs = 120")) {
+  find(
+    "eip6963-timeout-tight",
+    "P2",
+    "EIP-6963 discover timeout 120ms may miss slow wallets",
+    "Some injectors announce late",
+    "Raise to ~300–500ms or retry once",
+  );
+}
+
+/* Phones: desk receive QR (Coinbase → Trezor), not WalletConnect-as-product.
+   Flag only if receive QR face is missing. */
+if (!read("src/ui/ReceiveQrFace.tsx").includes("ReceiveQrFace")) {
+  find(
+    "receive-qr-desk",
+    "P1",
+    "Desk receive QR missing for phone→CEX→Trezor",
+    "Sandbox is desktop; phone buys on CEX and scans the screen",
+    "Ship ReceiveQrFace on signer bar / Trezor Get address",
+  );
+}
+
+function readSyncSafe(p) {
+  try {
+    return readFileSync(p, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+if (!existsSync(join(root, "lab/docker/speculos/apps/eth.elf"))) {
+  find(
+    "speculos-no-eth-elf",
+    "P2",
+    "Speculos compose has no eth.elf mounted",
+    "Ledger lab profile cannot honestly smoke APDU",
+    "Drop real Nano ETH app ELF or deep-link-only until then",
+  );
+}
+
+/* evm-corridor — peer home honesty (not a third walker) */
+const ethNode = read("src/EthNetworkNode.tsx");
+const omniCs = read("src/ui/OmniBridgeClearSignPanel.tsx");
+const netNode = read("src/NetworkNode.tsx");
+if (!ethNode.includes("ensureInjectedChain")) {
+  find(
+    "evm-eth-arm-missing-inject",
+    "P1",
+    "Ethereum Arm desk does not switch browser wallet",
+    "Peer home requires wallet_switchEthereumChain when injected",
+    "Wire ensureInjectedChain in EthNetworkNode armDesk",
+  );
+}
+if (!omniCs.includes("deskOnEth") && !omniCs.includes("chainId === 1")) {
+  find(
+    "evm-omni-eth-arm-cue-missing",
+    "P1",
+    "Omni ETH→Pulse clear-sign missing desk-on-Ethereum cue",
+    "Must not Confirm ETH→Pulse while desk still on Pulse",
+    "Gate warn on desk chainId === 1",
+  );
+}
+if (
+  !netNode.includes("Back to PulseChain") ||
+  !netNode.includes("ensureInjectedChain")
+) {
+  find(
+    "evm-pulse-back-missing-inject",
+    "P1",
+    "Back to PulseChain missing or no inject switch",
+    "Symmetric with Ethereum arm for EVM-native desk",
+    "Primary Back button + ensureInjectedChain(369)",
+  );
+}
+if (!read("lab/EVM-NATIVE.md").includes("peer home")) {
+  find(
+    "evm-native-doctrine-missing",
+    "P2",
+    "lab/EVM-NATIVE.md doctrine missing",
+    "Forever loop needs written peer-home rule",
+    "Restore EVM-NATIVE.md",
+  );
+}
+
+// Lab≠costume leftovers
+const srcRoot = join(root, "src");
+function walkTs(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) walkTs(p, out);
+    else if (/\.(ts|tsx)$/.test(name)) out.push(p);
+  }
+  return out;
+}
+for (const file of walkTs(srcRoot)) {
+  const text = readFileSync(file, "utf8");
+  if (/Wallet \(Connect\)/.test(text)) {
+    find(
+      `stale-wallet-connect-copy-${relative(root, file).replace(/[\\/]/g, "-")}`,
+      "P1",
+      `Stale "Wallet (Connect)" copy in ${relative(root, file)}`,
+      "Lies to browser-wallet users",
+      "Use signerSourceLabel / missingSignerHint",
+    );
+  }
+}
+
+// Merge into queue
+const q = loadQueue();
+const byId = new Map(q.items.map((i) => [i.id, i]));
+const now = new Date().toISOString();
+let added = 0;
+for (const f of findings) {
+  const prev = byId.get(f.id);
+  if (prev) {
+    if (prev.status === "done" || prev.status === "wontfix") continue;
+    prev.seen = (prev.seen || 1) + 1;
+    prev.lastSeen = now;
+    continue;
+  }
+  byId.set(f.id, {
+    id: f.id,
+    sev: f.sev,
+    title: f.title,
+    why: f.why,
+    hint: f.hint || "",
+    status: "open",
+    seen: 1,
+    created: now,
+    lastSeen: now,
+  });
+  added += 1;
+}
+
+const items = [...byId.values()].sort((a, b) => {
+  const order = { P0: 0, P1: 1, P2: 2 };
+  const d = (order[a.sev] ?? 9) - (order[b.sev] ?? 9);
+  if (d !== 0) return d;
+  return String(a.id).localeCompare(String(b.id));
+});
+
+const open = items.filter((i) => i.status === "open");
+const body = {
+  updated: now,
+  tickNote: `walk-audit · +${added} new · ${open.length} open · ${items.length} total`,
+  items,
+};
+writeFileSync(queuePath, `${JSON.stringify(body, null, 2)}\n`, "utf8");
+
+const lines = [
+  `# Fixer queue — Pulse Sandbox`,
+  ``,
+  `> Auditor lane feeds this. Fixer bot pops **open** P0→P2, marks \`status: done\` in \`fixer-queue.json\`, re-runs check/smoke.`,
+  ``,
+  `**Last tick:** ${now}  `,
+  `**Note:** ${body.tickNote}`,
+  ``,
+  `## Open`,
+  ``,
+];
+for (const i of open) {
+  lines.push(`### ${i.sev} · \`${i.id}\``);
+  lines.push(`- **${i.title}**`);
+  lines.push(`- Why: ${i.why}`);
+  if (i.hint) lines.push(`- Hint: ${i.hint}`);
+  lines.push(`- Seen: ${i.seen}`);
+  lines.push(``);
+}
+const done = items.filter((i) => i.status === "done");
+if (done.length) {
+  lines.push(`## Done (recent)`);
+  lines.push(``);
+  for (const i of done.slice(0, 20)) {
+    lines.push(`- [x] ${i.sev} ${i.title} (\`${i.id}\`)`);
+  }
+  lines.push(``);
+}
+writeFileSync(mdPath, lines.join("\n"), "utf8");
+
+console.log(body.tickNote);
+for (const i of open.slice(0, 12)) {
+  console.log(`  ${i.sev} ${i.id} · ${i.title}`);
+}
+if (open.length > 12) console.log(`  … +${open.length - 12} more`);

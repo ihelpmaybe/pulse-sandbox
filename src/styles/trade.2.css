@@ -1,0 +1,59 @@
+
+.react-flow__node-trade.trade-live {
+  min-width: 320px;
+  max-width: 360px;
+}
+
+.react-flow__node-trade.venue-pulsex {
+  border-color: #9a5a8a;
+}
+
+.pulsex-trade {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+}
+
+.pulsex-trade .swap-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: end;
+}
+
+.pulsex-trade label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pulsex-trade select,
+.pulsex-trade input {
+  appearance: none;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.pulsex-trade .flip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  margin-bottom: 1px;
+}
+
+.pulsex-trade .amount-label,
+.pulsex-trade .slip-label,
+.pulsex-trade .swap-mode-label {
+  margin: 0;
+}

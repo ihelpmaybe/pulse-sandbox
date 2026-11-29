@@ -1,0 +1,106 @@
+{
+  "when": "2026-11-29T05:12:24.275Z",
+  "seed": 5262419,
+  "iters": 2000,
+  "labOnly": true,
+  "mainnet": false,
+  "buckets": [
+    {
+      "name": "wrap.failClosed",
+      "iters": 2000,
+      "pass": 2000,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "parseAmount.failClosed",
+      "iters": 2000,
+      "pass": 2000,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "pulsex.directHub",
+      "iters": 2000,
+      "pass": 2000,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "pulsex.exactIn.encodeOrReject",
+      "iters": 2000,
+      "pass": 2000,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "hex.stakeStart.encodeOrReject",
+      "iters": 2000,
+      "pass": 2000,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "anvilSim.gateRejectsForeign",
+      "iters": 2000,
+      "pass": 2000,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "signer.confirmCopy",
+      "iters": 2000,
+      "pass": 2000,
+      "fail": 0,
+      "samples": []
+    }
+  ],
+  "godFiles": {
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "lines": 8,
+        "over": false
+      },
+      {
+        "path": "src/WalletSendNode.tsx",
+        "lines": 223,
+        "over": false
+      },
+      {
+        "path": "src/TrezorSuiteNode.tsx",
+        "lines": 196,
+        "over": false
+      },
+      {
+        "path": "src/ui/PulseXTradePanel.tsx",
+        "lines": 367,
+        "over": false
+      },
+      {
+        "path": "src/ui/FeeMapPanel.tsx",
+        "lines": 489,
+        "over": false
+      },
+      {
+        "path": "src/ui/WalletWatchPanel.tsx",
+        "lines": 492,
+        "over": false
+      },
+      {
+        "path": "src/modules/registryShelf.ts",
+        "lines": 443,
+        "over": false
+      },
+      {
+        "path": "src/desk/tidyDeskLayout.ts",
+        "lines": 220,
+        "over": false
+      }
+    ],
+    "overCount": 0
+  },
+  "pass": true,
+  "softPass": true,
+  "note": "Footguns + god-file LOC within warn band"
+}

@@ -1,0 +1,309 @@
+/**
+ * In-desk HEX stakeStart / stakeEnd — clear-sign, same Connect spine as PulseX.
+ */
+import { useCallback, useState } from "react";
+import type { Address, Hex } from "viem";
+import { useDesk } from "../desk/DeskContext";
+import type { HexStakeRow } from "../chain/hexStakes";
+import {
+  HEX_STAKE_DAYS_MAX,
+  HEX_STAKE_DAYS_MIN,
+  parseHexAmount,
+  parseStakeDays,
+  hexStakeGoodAccountingOpen,
+  prepareStakeEnd,
+  prepareStakeGoodAccounting,
+  prepareStakeStart,
+  type PreparedHexTx,
+} from "../chain/hexStakeTx";
+import {
+  deskBroadcastHint,
+  deskCanBroadcast,
+  signAndBroadcastDesk,
+} from "../lab/signDeskTx";
+import { plainConnectError } from "../trezor/plainConnectError";
+import { HEX_TOKEN } from "../chain/hexGlobal";
+import {
+  confirmBroadcastLabel,
+  missingSignerHint,
+} from "../wallet/confirmCopy";
+import {
+  ClearSignTxSummary,
+  type ClearSignTxLine,
+} from "./ClearSignTxSummary";
+import { TxRiskStrip } from "./TxRiskStrip";
+
+type Phase = "idle" | "preview" | "signing" | "done";
+
+type Props = {
+  stakes: HexStakeRow[];
+  currentDay: number | null;
+  balLabel: string | null;
+  onRefresh: () => void;
+};
+
+export function HexStakePanel({
+  stakes,
+  currentDay,
+  balLabel,
+  onRefresh,
+}: Props) {
+  const { address, addressSource, derivationPath, chainId, rpcUrl } =
+    useDesk();
+  const [amount, setAmount] = useState("1000");
+  const [days, setDays] = useState("365");
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [preview, setPreview] = useState<ClearSignTxLine[] | null>(null);
+  const [pending, setPending] = useState<PreparedHexTx | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [txHash, setTxHash] = useState<string | null>(null);
+
+  const clearPreview = useCallback(() => {
+    setPreview(null);
+    setPending(null);
+    setPhase((p) => (p === "preview" || p === "signing" ? "idle" : p));
+  }, []);
+
+  const armTx = useCallback(
+    (tx: PreparedHexTx) => {
+      setError(null);
+      setTxHash(null);
+      if (!address) {
+        setError(missingSignerHint());
+        return;
+      }
+      setPreview([
+        {
+          label: tx.label,
+          to: tx.to,
+          valueWei: tx.value,
+          data: tx.data,
+        },
+      ]);
+      setPending(tx);
+      setPhase("preview");
+    },
+    [address],
+  );
+
+  const onPreviewStake = useCallback(() => {
+    const hearts = parseHexAmount(amount);
+    const d = parseStakeDays(days);
+    if (hearts == null) {
+      setError("bad HEX amount");
+      return;
+    }
+    if (d == null) {
+      setError(`days ${HEX_STAKE_DAYS_MIN}–${HEX_STAKE_DAYS_MAX}`);
+      return;
+    }
+    armTx(prepareStakeStart(hearts, d));
+  }, [amount, armTx, days]);
+
+  const onEnd = useCallback(
+    (row: HexStakeRow) => {
+      armTx(prepareStakeEnd(row.index, row.stakeId));
+    },
+    [armTx],
+  );
+
+  const onGoodAccounting = useCallback(
+    (row: HexStakeRow) => {
+      if (!address) {
+        setError("Need desk address for goodAccounting");
+        return;
+      }
+      armTx(
+        prepareStakeGoodAccounting(
+          address as Address,
+          row.index,
+          row.stakeId,
+        ),
+      );
+    },
+    [address, armTx],
+  );
+
+  const canBroadcast = deskCanBroadcast({
+    addressSource,
+    rpcUrl,
+    from: address,
+  });
+
+  const onConfirm = useCallback(async () => {
+    if (!pending || !address) return;
+    if (!canBroadcast) {
+      setError(deskBroadcastHint({ addressSource, rpcUrl, from: address }));
+      return;
+    }
+    setPhase("signing");
+    const r = await signAndBroadcastDesk({
+      rpcUrl,
+      from: address as Address,
+      addressSource,
+      derivationPath,
+      tx: {
+        to: pending.to,
+        data: pending.data as Hex,
+        value: pending.value,
+        chainId,
+      },
+    });
+    if (!r.ok) {
+      setError(
+        addressSource === "trezor"
+          ? plainConnectError(r.error)
+          : r.error,
+      );
+      setPhase("preview");
+      return;
+    }
+    setTxHash(r.hash);
+    setPreview(null);
+    setPending(null);
+    setPhase("done");
+    onRefresh();
+  }, [
+    address,
+    addressSource,
+    canBroadcast,
+    chainId,
+    derivationPath,
+    onRefresh,
+    pending,
+    rpcUrl,
+  ]);
+
+  return (
+    <div className="hex-stake nodrag nowheel">
+      <div className="hex-stake-label">Stake HEX</div>
+      {balLabel ? <div className="hint">bag {balLabel}</div> : null}
+      <div className="hex-stake-form">
+        <label className="hex-field">
+          <span>Amount</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => {
+              setAmount(e.target.value);
+              clearPreview();
+            }}
+            placeholder="HEX"
+          />
+        </label>
+        <label className="hex-field">
+          <span>Days</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={days}
+            onChange={(e) => {
+              setDays(e.target.value);
+              clearPreview();
+            }}
+            placeholder={`${HEX_STAKE_DAYS_MIN}–${HEX_STAKE_DAYS_MAX}`}
+          />
+        </label>
+      </div>
+      <div className="hex-stake-actions">
+        <button type="button" onClick={onPreviewStake}>
+          Preview stakeStart
+        </button>
+        <button type="button" onClick={onRefresh}>
+          Refresh stakes
+        </button>
+      </div>
+
+      <div className="hex-stake-label">Your stakes</div>
+      {stakes.length === 0 ? (
+        <div className="hint">No open stakes on this address</div>
+      ) : (
+        <ul className="hex-stake-rows">
+          {stakes.map((row) => {
+            const mature =
+              currentDay != null &&
+              row.unlockedDay === 0 &&
+              currentDay >= row.lockedDay + row.stakedDays;
+            const gaOpen = hexStakeGoodAccountingOpen(row, currentDay);
+            return (
+              <li key={`${row.index}-${row.stakeId}`}>
+                <div className="hex-stake-row-main">
+                  <span className="idx">#{row.index}</span>
+                  <span className="amt">{row.formattedHex} HEX</span>
+                  <span className="days">{row.stakedDays}d</span>
+                  {mature ? <span className="mature">mature</span> : null}
+                  {gaOpen ? <span className="ga-due">GA open</span> : null}
+                </div>
+                <div className="hex-stake-row-actions">
+                  <button
+                    type="button"
+                    title={
+                      mature
+                        ? "stakeEnd — unstake mature stake (clear-sign)"
+                        : "stakeEnd — early end pays penalty (clear-sign)"
+                    }
+                    onClick={() => onEnd(row)}
+                  >
+                    Unstake
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!gaOpen}
+                    title={
+                      gaOpen
+                        ? "stakeGoodAccounting — caller pays gas; rewards to staker"
+                        : "Not mature or stake already ended"
+                    }
+                    onClick={() => onGoodAccounting(row)}
+                  >
+                    Good acct
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {error ? <div className="hint hex-err">{error}</div> : null}
+      {txHash ? (
+        <div className="hint">
+          sent {txHash.slice(0, 10)}…{txHash.slice(-6)}
+        </div>
+      ) : null}
+
+      {preview ? (
+        <>
+          <ClearSignTxSummary
+            lines={preview}
+            addressSource={addressSource}
+          />
+          <TxRiskStrip tokenAddress={HEX_TOKEN} amountHuman={amount} />
+          <div className="hex-stake-actions">
+            {canBroadcast ? (
+              <button
+                type="button"
+                disabled={phase === "signing"}
+                onClick={() => void onConfirm()}
+              >
+                {confirmBroadcastLabel(addressSource, phase === "signing")}
+              </button>
+            ) : (
+              <div className="hint">
+                {deskBroadcastHint({
+                  addressSource,
+                  rpcUrl,
+                  from: address,
+                })}
+              </div>
+            )}
+            <button type="button" onClick={clearPreview}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
