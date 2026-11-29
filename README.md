@@ -2,15 +2,16 @@
 
 Local **PulseChain modular desk** (React Flow + Vite). Quote and read paths only unless you explicitly sign on device. No telemetry.
 
+**New here?** Read **[START-HERE.md](./START-HERE.md)** — install, first three clicks, How? guide.
+
 **License:** proprietary — all rights reserved. See [LICENSE](./LICENSE). No copying or redistribution without written permission.
 
 **Updates:** no silent upgrades — optional “Update available” chip only. See [lab/UPDATES.md](./lab/UPDATES.md).
 
-## Install (no npm)
+## Install
 
-See **[INSTALL.md](./INSTALL.md)** — Windows zip → double-click `Open-Pulse-Sandbox.cmd`, then hit **Install** in the desk if you want an app icon.
-
-Builders / collaborators (private repo — accept invite first):
+- Humans: **[START-HERE.md](./START-HERE.md)** then optional zip detail in **[INSTALL.md](./INSTALL.md)**.
+- Builders (private repo — accept invite first):
 
 ```bash
 git clone https://github.com/ihelpmaybe/pulse-sandbox.git
@@ -19,7 +20,7 @@ npm install
 npm run dev
 ```
 
-Open [http://127.0.0.1:5179/](http://127.0.0.1:5179/). Add modules from the shelf; Network node picks RPC.
+Open [http://127.0.0.1:5179/](http://127.0.0.1:5179/). First open shows the in-desk coach; reopen with **How?**.
 
 **Receive / Phone QR:** top bar keeps a short address only. Full address + QR is on the **Trezor Wallet** module → **Receive / QR**.
 

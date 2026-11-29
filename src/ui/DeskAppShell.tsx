@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import {
   Background,
   Controls,
@@ -12,6 +13,7 @@ import type { DeskCanvasApi } from "../desk/useDeskCanvas";
 import { ModuleShelf } from "../ModuleShelf";
 import { DeskChromeMenu } from "./DeskChromeMenu";
 import { DeskDonateChip } from "./DeskDonateChip";
+import { DeskFirstRun, DeskHowButton } from "./DeskFirstRun";
 import { DeskUpdateChip } from "./DeskUpdateChip";
 import { TxHistoryBar } from "./TxHistoryBar";
 
@@ -54,10 +56,21 @@ export function DeskAppShell(props: DeskAppShellProps) {
     onNodesDelete,
   } = props;
 
+  const [howForce, setHowForce] = useState(false);
+  const onHow = useCallback(() => setHowForce(true), []);
+  const onHowConsumed = useCallback(() => setHowForce(false), []);
+
   return (
     <div className={`app${shelfOpen ? " with-shelf" : ""}`}>
+      <DeskFirstRun
+        onCoinbasePath={stampCexWalk}
+        onStarterDesk={ensureLocked}
+        forceOpen={howForce}
+        onForceOpenConsumed={onHowConsumed}
+      />
       <header className="topbar">
         <h1>Pulse Sandbox</h1>
+        <DeskHowButton onOpen={onHow} />
         <DeskDonateChip />
         <DeskUpdateChip />
         <DeskStrip
