@@ -2,6 +2,7 @@
   "name": "pulse-sandbox",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "PulseChain modular desk — React Flow host. Local only, no telemetry.",
   "type": "module",
   "scripts": {
