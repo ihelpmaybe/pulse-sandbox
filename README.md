@@ -4,6 +4,8 @@ Local **PulseChain modular desk** (React Flow + Vite). Quote and read paths only
 
 **License:** proprietary — all rights reserved. See [LICENSE](./LICENSE). No copying or redistribution without written permission.
 
+**Updates:** no silent upgrades — optional “Update available” chip only. See [lab/UPDATES.md](./lab/UPDATES.md).
+
 ## Install (no npm)
 
 See **[INSTALL.md](./INSTALL.md)** — Windows zip → double-click `Open-Pulse-Sandbox.cmd`, then hit **Install** in the desk if you want an app icon.
