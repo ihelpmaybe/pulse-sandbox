@@ -1,7 +1,9 @@
 # Install Pulse Sandbox (no coding)
 
+**Start with [START-HERE.md](./START-HERE.md)** for first-open clicks and safety. This page is install detail only.
+
 **What you get:** the PulseChain modular desk in a browser — corridors, clear-sign, modules.  
-**What you don’t need:** Node, npm, or a terminal.
+**What you don’t need:** Node, npm, or a terminal (Option A).
 
 ---
 

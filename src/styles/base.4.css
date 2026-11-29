@@ -70,6 +70,130 @@
   border-radius: 4px;
 }
 
+.desk-how-btn {
+  appearance: none;
+  border: 1px solid var(--accent, #6af);
+  background: #142030;
+  color: #9ed4ff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.desk-how-btn:hover {
+  border-color: #9ed4ff;
+}
+
+.desk-first-run {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 8, 12, 0.72);
+}
+
+.desk-first-run-sheet {
+  width: min(520px, 100%);
+  max-height: min(90vh, 640px);
+  overflow: auto;
+  padding: 20px 22px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #12161e;
+  color: var(--text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+.desk-first-run-sheet h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.desk-first-run-sheet p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted, #a8b0c0);
+}
+
+.desk-first-run-sheet p strong {
+  color: var(--text);
+}
+
+.desk-first-run-primary {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.desk-first-run-paths {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.desk-first-run-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1a2030;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.desk-first-run-card:hover {
+  border-color: var(--accent, #6af);
+}
+
+.desk-first-run-card strong {
+  font-size: 14px;
+}
+
+.desk-first-run-card span {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted, #a8b0c0);
+}
+
+.desk-first-run-skip {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.desk-first-run-list {
+  margin: 8px 0 4px;
+  padding-left: 1.2em;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted, #a8b0c0);
+}
+
+.desk-first-run-list li {
+  margin-bottom: 6px;
+}
+
+.desk-first-run-list strong {
+  color: var(--text);
+}
+
 .desk-update-chip {
   display: inline-flex;
   align-items: center;
