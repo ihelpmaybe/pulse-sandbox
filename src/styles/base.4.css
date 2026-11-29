@@ -70,6 +70,39 @@
   border-radius: 4px;
 }
 
+.desk-update-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid #c9a227;
+  border-radius: 6px;
+  background: #1a1810;
+  font-size: 11px;
+}
+
+.desk-update-chip .desk-update-label {
+  color: #e0c060;
+  font-weight: 600;
+}
+
+.desk-update-chip button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.desk-update-chip button.primary {
+  border-color: #c9a227;
+  background: #2a2410;
+}
+
 .desk-donate-chip {
   display: inline-flex;
   align-items: center;

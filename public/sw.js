@@ -1,5 +1,8 @@
-/* Pulse Sandbox — offline shell. Cache app shell + same-origin assets; never RPC/API. */
-const CACHE = "pulse-sandbox-shell-v1";
+/* Pulse Sandbox — offline shell. Cache app shell + same-origin assets; never RPC/API.
+ * No silent upgrades: do NOT skipWaiting on install. User must opt in (SKIP_WAITING).
+ * See lab/UPDATES.md
+ */
+const CACHE = "pulse-sandbox-shell-v2";
 
 function scopeBase() {
   try {
@@ -30,9 +33,15 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE)
       .then((c) => c.addAll(SHELL))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting()),
+      .catch(() => undefined),
   );
+  /* stay waiting — no skipWaiting() here */
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

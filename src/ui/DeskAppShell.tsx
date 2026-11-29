@@ -12,6 +12,7 @@ import type { DeskCanvasApi } from "../desk/useDeskCanvas";
 import { ModuleShelf } from "../ModuleShelf";
 import { DeskChromeMenu } from "./DeskChromeMenu";
 import { DeskDonateChip } from "./DeskDonateChip";
+import { DeskUpdateChip } from "./DeskUpdateChip";
 import { TxHistoryBar } from "./TxHistoryBar";
 
 const nodeTypes = deskNodeTypes;
@@ -58,6 +59,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
       <header className="topbar">
         <h1>Pulse Sandbox</h1>
         <DeskDonateChip />
+        <DeskUpdateChip />
         <DeskStrip
           nodes={nodes}
           saveFlash={saveFlash}
