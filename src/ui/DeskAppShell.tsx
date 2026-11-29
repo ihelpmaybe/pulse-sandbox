@@ -11,6 +11,7 @@ import { minimapNodeColor } from "../desk/minimapReality";
 import type { DeskCanvasApi } from "../desk/useDeskCanvas";
 import { ModuleShelf } from "../ModuleShelf";
 import { DeskChromeMenu } from "./DeskChromeMenu";
+import { DeskDonateChip } from "./DeskDonateChip";
 import { TxHistoryBar } from "./TxHistoryBar";
 
 const nodeTypes = deskNodeTypes;
@@ -56,6 +57,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
     <div className={`app${shelfOpen ? " with-shelf" : ""}`}>
       <header className="topbar">
         <h1>Pulse Sandbox</h1>
+        <DeskDonateChip />
         <DeskStrip
           nodes={nodes}
           saveFlash={saveFlash}
