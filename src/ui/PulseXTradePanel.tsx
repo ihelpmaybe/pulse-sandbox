@@ -25,8 +25,14 @@ import {
   useSyncTradeLastQuote,
 } from "./useQuoteGate";
 import { usePulseXTradeSign } from "./usePulseXTradeSign";
+import { raceMs } from "../lib/raceMs";
 
 type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
+
+/** Quote button must not sit on Quoting forever (RPC budget / hung eth_call). */
+const PULSEX_QUOTE_MS = 15_000;
+/** Gas estimate is optional — never hold the quote face for this. */
+const PULSEX_GAS_EST_MS = 6_000;
 
 function isTradeableCoin(coins: CoinDef[], id: string): boolean {
   return coins.some((c) => c.id === id);
@@ -171,67 +177,72 @@ export function PulseXTradePanel({ nodeId }: PulseXPanelProps) {
     clearGas();
     setPhase("quoting");
     try {
-      if (swapMode === "exactIn") {
-        const amountIn = parseAmount(amountHuman, tokenIn.decimals);
-        if (amountIn === null) {
-          setError("bad amount");
-          return;
-        }
-        const q = await quoteExactIn(rpcUrl, tokenIn, tokenOut, amountIn);
-        if (!q.ok) {
-          setError(q.error);
-          return;
-        }
-        setQuoteOut(q.amountOut);
-        updateNodeData(nodeId, {
-          lastQuote: {
-            amountInWei: amountIn.toString(),
-            amountOutWei: q.amountOut.toString(),
-            at: Date.now(),
-            venueId: "pulsex",
-          },
-        });
-        if (address) {
-          const gas = await fetchSwapGasEstimate(
+      const quoteJob = (async () => {
+        if (swapMode === "exactIn") {
+          const amountIn = parseAmount(amountHuman, tokenIn.decimals);
+          if (amountIn === null) return { err: "bad amount" as const };
+          const q = await quoteExactIn(rpcUrl, tokenIn, tokenOut, amountIn);
+          if (!q.ok) return { err: q.error };
+          return {
+            mode: "exactIn" as const,
             amountIn,
-            q.amountOut,
-            address as Address,
-            "exactIn",
-          );
-          setGasEstimateWei(gas);
-          setGasEstimateAt(gas != null ? Date.now() : null);
+            amountOut: q.amountOut,
+          };
         }
+        const amountOut = parseAmount(amountHuman, tokenOut.decimals);
+        if (amountOut === null) return { err: "bad amount" as const };
+        const q = await quoteExactOut(rpcUrl, tokenIn, tokenOut, amountOut);
+        if (!q.ok) return { err: q.error };
+        return {
+          mode: "exactOut" as const,
+          amountIn: q.amountIn,
+          amountOut,
+        };
+      })();
+
+      const got = await raceMs(
+        quoteJob,
+        PULSEX_QUOTE_MS,
+        "PulseX quote timed out — RPC busy or hung; retry",
+      );
+      if ("err" in got) {
+        setError(got.err || "quote failed");
         return;
       }
 
-      const amountOut = parseAmount(amountHuman, tokenOut.decimals);
-      if (amountOut === null) {
-        setError("bad amount");
-        return;
+      if (got.mode === "exactIn") {
+        setQuoteOut(got.amountOut);
+      } else {
+        setQuoteIn(got.amountIn);
       }
-      const q = await quoteExactOut(rpcUrl, tokenIn, tokenOut, amountOut);
-      if (!q.ok) {
-        setError(q.error);
-        return;
-      }
-      setQuoteIn(q.amountIn);
       updateNodeData(nodeId, {
         lastQuote: {
-          amountInWei: q.amountIn.toString(),
-          amountOutWei: amountOut.toString(),
+          amountInWei: got.amountIn.toString(),
+          amountOutWei: got.amountOut.toString(),
           at: Date.now(),
           venueId: "pulsex",
         },
       });
+
+      /* Gas sketch after quote face is live — never block Quoting. */
       if (address) {
-        const gas = await fetchSwapGasEstimate(
-          q.amountIn,
-          amountOut,
-          address as Address,
-          "exactOut",
-        );
-        setGasEstimateWei(gas);
-        setGasEstimateAt(gas != null ? Date.now() : null);
+        void raceMs(
+          fetchSwapGasEstimate(
+            got.amountIn,
+            got.amountOut,
+            address as Address,
+            got.mode,
+          ),
+          PULSEX_GAS_EST_MS,
+          "gas estimate timed out",
+        )
+          .then((gas) => {
+            setGasEstimateWei(gas);
+            setGasEstimateAt(gas != null ? Date.now() : null);
+          })
+          .catch(() => {
+            /* optional */
+          });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "quote failed");

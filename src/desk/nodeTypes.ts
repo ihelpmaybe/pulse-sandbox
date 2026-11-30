@@ -33,54 +33,67 @@ import { EcosystemStatsNode } from "../EcosystemStatsNode";
 import { LiquidLoansNode } from "../LiquidLoansNode";
 import { PhiatNode } from "../PhiatNode";
 import { HedronNode } from "../HedronNode";
+import { IcosaNode } from "../IcosaNode";
 import { MaximusNode } from "../MaximusNode";
 import { PhuxNode } from "../PhuxNode";
 import { PhameNode } from "../PhameNode";
 import { PowercityNode } from "../PowercityNode";
-import { RouteWalkNode } from "../RouteWalkNode";
 import { LiteRpcNode } from "../LiteRpcNode";
 import { FeeMapNode } from "../FeeMapNode";
 import { RouteOptNode } from "../RouteOptNode";
+import { TapeNode } from "../TapeNode";
+import { GridBotNode } from "../GridBotNode";
+import { HoodiSwapNode } from "../HoodiSwapNode";
+import { TestMarketNode } from "../TestMarketNode";
+import { RevokeNode } from "../RevokeNode";
+import { withFacingHandles } from "./withFacingHandles";
+
+const face = withFacingHandles;
 
 export const deskNodeTypes = {
-  blank: BlankNode,
-  network: NetworkNode,
-  "network-eth": EthNetworkNode,
-  "trezor-hop": TrezorHopNode,
-  "wallet-send": WalletSendNode,
-  "tx-history": TxHistoryNode,
-  explorer: ExplorerNode,
-  bridge: BridgeNode,
-  coins: CoinsNode,
-  hex: HexNode,
-  portfolio: PortfolioNode,
-  perch: PerchNode,
-  trade: TradeNode,
-  "pulsex-lp": PulseXLpNode,
-  onramp: OnrampNode,
-  "entry-door": EntryDoorNode,
-  provex: ProveXNode,
-  liberty: LibertyNode,
-  coast: CoastNode,
-  kraken: KrakenNode,
-  nft: NftNode,
-  "trezor-suite": TrezorSuiteNode,
-  "trezor-wallet": TrezorWalletNode,
-  "hw-peer": HwPeerNode,
-  "wallet-watch": WalletWatchNode,
-  "desk-reach": DeskReachNode,
-  "eco-door": EcoDoorNode,
-  "ecosystem-atlas": EcosystemAtlasNode,
-  "ecosystem-stats": EcosystemStatsNode,
-  "liquid-loans": LiquidLoansNode,
-  phiat: PhiatNode,
-  hedron: HedronNode,
-  maximus: MaximusNode,
-  phux: PhuxNode,
-  phame: PhameNode,
-  powercity: PowercityNode,
-  "route-walk": RouteWalkNode,
-  "lite-rpc": LiteRpcNode,
-  "fee-map": FeeMapNode,
-  "route-opt": RouteOptNode,
+  blank: face(BlankNode),
+  network: face(NetworkNode),
+  "network-eth": face(EthNetworkNode),
+  "trezor-hop": face(TrezorHopNode),
+  "wallet-send": face(WalletSendNode),
+  "tx-history": face(TxHistoryNode),
+  explorer: face(ExplorerNode),
+  bridge: face(BridgeNode),
+  coins: face(CoinsNode),
+  hex: face(HexNode),
+  portfolio: face(PortfolioNode),
+  perch: face(PerchNode),
+  trade: face(TradeNode),
+  "pulsex-lp": face(PulseXLpNode),
+  onramp: face(OnrampNode),
+  "entry-door": face(EntryDoorNode),
+  provex: face(ProveXNode),
+  liberty: face(LibertyNode),
+  coast: face(CoastNode),
+  kraken: face(KrakenNode),
+  nft: face(NftNode),
+  "trezor-suite": face(TrezorSuiteNode),
+  "trezor-wallet": face(TrezorWalletNode),
+  "hw-peer": face(HwPeerNode),
+  "wallet-watch": face(WalletWatchNode),
+  "desk-reach": face(DeskReachNode),
+  "eco-door": face(EcoDoorNode),
+  "ecosystem-atlas": face(EcosystemAtlasNode),
+  "ecosystem-stats": face(EcosystemStatsNode),
+  "liquid-loans": face(LiquidLoansNode),
+  phiat: face(PhiatNode),
+  hedron: face(HedronNode),
+  icosa: face(IcosaNode),
+  maximus: face(MaximusNode),
+  phux: face(PhuxNode),
+  phame: face(PhameNode),
+  powercity: face(PowercityNode),
+  "lite-rpc": face(LiteRpcNode),
+  "fee-map": face(FeeMapNode),
+  "route-opt": face(RouteOptNode),
+  tape: face(TapeNode),
+  "grid-bot": face(GridBotNode),
+  "hoodi-swap": face(HoodiSwapNode),
+  "test-market": face(TestMarketNode),
+  revoke: face(RevokeNode),
 } as const;

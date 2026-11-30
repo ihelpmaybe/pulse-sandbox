@@ -7,6 +7,7 @@ import type { AllowanceRow } from "../walletApprovals";
 
 export function prepareBatchRevokePlan(
   rows: AllowanceRow[],
+  chainId?: number,
 ): ClearSignPlan | { error: string } {
   if (!rows.length) return { error: "pick at least one allowance" };
   const steps = rows.map((r) => {
@@ -26,5 +27,6 @@ export function prepareBatchRevokePlan(
     id: "wallet.batchRevoke",
     title: `Revoke ${rows.length} allowance${rows.length === 1 ? "" : "s"}`,
     steps,
+    ...(chainId != null ? { broadcastChainId: chainId } : {}),
   };
 }

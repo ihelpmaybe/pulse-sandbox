@@ -11,6 +11,7 @@ import {
 } from "../chain/nineMm";
 import { fetchNineMmPriceUsd } from "../lib/nineMmPrices";
 import { registerDeskQuote } from "../desk/deskQuoteBus";
+import { raceMs } from "../lib/raceMs";
 import { tradeModuleId, type TradeLastQuote } from "../modules/trade";
 import type { ClearSignTxLine } from "./ClearSignTxSummary";
 import { NineMmDeskExtras } from "./NineMmDeskExtras";
@@ -147,15 +148,11 @@ export function NineMmQuotePanel({ nodeId, lastQuote }: NineMmPanelProps) {
     }
     setPhase("quoting");
     try {
-      const q = await Promise.race([
+      const q = await raceMs(
         quoteNineMm(rpcUrl, tokenIn, tokenOut, amountIn),
-        new Promise<never>((_, reject) => {
-          window.setTimeout(
-            () => reject(new Error("9mm quote timed out (20s)")),
-            20_000,
-          );
-        }),
-      ]);
+        20_000,
+        "9mm quote timed out — RPC busy; retry",
+      );
       if (!q.ok) {
         setError(q.error);
         return;

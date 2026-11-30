@@ -10,6 +10,7 @@ import {
 import { DoorPackOnlyHint } from "./ui/DoorPackOnlyHint";
 import { FeeFaceBadge } from "./ui/FeeFaceBadge";
 import { OnrampFeePanel } from "./ui/OnrampFeePanel";
+import { RouteWalkPoster } from "./ui/RouteWalkPoster";
 
 export type { OnrampNodeData } from "./modules/onramp";
 
@@ -27,7 +28,7 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
   }, [origin]);
 
   return (
-    <div className="react-flow__node-trade venue-onramp">
+    <div className="venue-onramp">
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || ONRAMP_MODULE.label}</div>
@@ -40,6 +41,9 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
         reachable · {origin.replace(/^https:\/\//, "")}
       </div>
       <OnrampFeePanel nodeId={id} data={data} />
+      {id === "onramp-coinbase" || data.venueLabel === "Coinbase" ? (
+        <RouteWalkPoster />
+      ) : null}
       <DoorPackOnlyHint reason="no public quote API" />
       <div className="hint">{data.law || ONRAMP_MODULE.law}</div>
       <button type="button" className="nodrag primary" onClick={open}>

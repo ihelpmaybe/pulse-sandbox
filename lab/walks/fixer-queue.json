@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-29T06:13:09.151Z",
-  "tickNote": "SPEED · Phone QR verify-middle + chain",
+  "updated": "2026-11-29T06:54:34.845Z",
+  "tickNote": "walk-audit · +0 new · 0 open · 69 total",
   "items": [
     {
       "id": "atlas-default-size-covers-corridor",
@@ -73,6 +73,18 @@
       "created": "2026-11-29T06:08:04.037Z",
       "lastSeen": "2026-11-29T06:09:19.376Z",
       "doneAt": "2026-11-29T06:09:19.376Z"
+    },
+    {
+      "id": "defense-lookalike-confirm-ack",
+      "sev": "P1",
+      "title": "Lookalike To blocks Confirm until middle-digit ack",
+      "why": "SPEED defense hard gate",
+      "hint": "LookalikeAckGate on WalletActions + WalletSend",
+      "status": "done",
+      "seen": 1,
+      "created": "2026-11-29T06:12:12.381Z",
+      "lastSeen": "2026-11-29T06:12:12.381Z",
+      "doneAt": "2026-11-29T06:12:12.381Z"
     },
     {
       "id": "dex-quote-disabled-off-pulse",
@@ -158,6 +170,18 @@
       "created": "2026-11-29T05:04:32.690Z",
       "lastSeen": "2026-11-29T05:04:32.690Z",
       "doneAt": "2026-11-29T05:04:32.690Z"
+    },
+    {
+      "id": "receive-qr-verify-middle-chain",
+      "sev": "P1",
+      "title": "Phone QR: verify-middle + armed chain label + copy full",
+      "why": "SPEED money-path multi-wallet + defense",
+      "hint": "ReceiveQrFace",
+      "status": "done",
+      "seen": 1,
+      "created": "2026-11-29T06:13:09.151Z",
+      "lastSeen": "2026-11-29T06:13:09.151Z",
+      "doneAt": "2026-11-29T06:13:09.151Z"
     },
     {
       "id": "suggest-opt-opaque-label",
@@ -809,30 +833,6 @@
       "created": "2026-11-29T05:52:30.304Z",
       "lastSeen": "2026-11-29T05:52:30.304Z",
       "doneAt": "2026-11-29T05:53:05.641Z"
-    },
-    {
-      "id": "defense-lookalike-confirm-ack",
-      "sev": "P1",
-      "title": "Lookalike To blocks Confirm until middle-digit ack",
-      "why": "SPEED defense hard gate",
-      "hint": "LookalikeAckGate on WalletActions + WalletSend",
-      "status": "done",
-      "seen": 1,
-      "created": "2026-11-29T06:12:12.381Z",
-      "lastSeen": "2026-11-29T06:12:12.381Z",
-      "doneAt": "2026-11-29T06:12:12.381Z"
-    },
-    {
-      "id": "receive-qr-verify-middle-chain",
-      "sev": "P1",
-      "title": "Phone QR: verify-middle + armed chain label + copy full",
-      "why": "SPEED money-path multi-wallet + defense",
-      "hint": "ReceiveQrFace",
-      "status": "done",
-      "seen": 1,
-      "created": "2026-11-29T06:13:09.151Z",
-      "lastSeen": "2026-11-29T06:13:09.151Z",
-      "doneAt": "2026-11-29T06:13:09.151Z"
     }
   ]
 }

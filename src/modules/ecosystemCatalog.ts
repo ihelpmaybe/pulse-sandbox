@@ -16,13 +16,17 @@ import type { EcosystemItem } from "./ecosystemCatalogTypes";
 import { ECOSYSTEM_CATALOG_DEEP } from "./ecosystemCatalogDeep";
 import { ECOSYSTEM_CATALOG_ENTRY } from "./ecosystemCatalogEntry";
 import { ECOSYSTEM_CATALOG_LIBERTY } from "./ecosystemCatalogLiberty";
+import { ECOSYSTEM_CATALOG_SHELF } from "./ecosystemCatalogShelf";
 import { ECOSYSTEM_CATALOG_ATLAS } from "./ecosystemCatalogAtlas";
+import { ECOSYSTEM_CATALOG_PLSTART } from "./ecosystemCatalogPlstart";
 
 export const ECOSYSTEM_CATALOG: readonly EcosystemItem[] = [
   ...ECOSYSTEM_CATALOG_DEEP,
   ...ECOSYSTEM_CATALOG_ENTRY,
   ...ECOSYSTEM_CATALOG_LIBERTY,
+  ...ECOSYSTEM_CATALOG_SHELF,
   ...ECOSYSTEM_CATALOG_ATLAS,
+  ...ECOSYSTEM_CATALOG_PLSTART,
 ];
 
 export function ecoById(id: string): EcosystemItem | undefined {

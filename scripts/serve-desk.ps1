@@ -1,6 +1,7 @@
 ﻿# Pulse Sandbox — local static server for the portable web pack (normie zip).
 # Serves this folder on localhost and opens the browser. No Node.
-# Also forwards allowlisted POST /rpc-proxy (same idea as vite-rpc-proxy).
+# Also forwards allowlisted POST /rpc-proxy (same idea as vite-rpc-proxy)
+# and GET /tape-dex + /tape-gecko (same idea as the Vite dev proxy).
 # Hidden via Open-Pulse-Sandbox.vbs. Stops on Quit, tab close (bye+grace), or idle.
 
 $ErrorActionPreference = "Stop"
@@ -93,11 +94,30 @@ function Get-RpcAllowHosts {
 
 $script:RpcAllow = Get-RpcAllowHosts
 
+function Test-LanOrLocal([string]$hostName) {
+  $h = $hostName.ToLowerInvariant()
+  if ($h -eq "localhost" -or $h -eq "127.0.0.1" -or $h -eq "::1") { return $true }
+  $parts = $h.Split(".")
+  if ($parts.Count -ne 4) { return $false }
+  $a = 0; $b = 0
+  if (-not [int]::TryParse($parts[0], [ref]$a)) { return $false }
+  if (-not [int]::TryParse($parts[1], [ref]$b)) { return $false }
+  if ($a -eq 10 -or $a -eq 127) { return $true }
+  if ($a -eq 192 -and $b -eq 168) { return $true }
+  if ($a -eq 172 -and $b -ge 16 -and $b -le 31) { return $true }
+  return $false
+}
+
 function Test-RpcUrlAllowed([string]$url) {
   try {
     $u = [Uri]$url
     if ($u.Scheme -ne "http" -and $u.Scheme -ne "https") { return $false }
-    return $script:RpcAllow.Contains($u.Authority)
+    if ($u.UserInfo) { return $false }
+    $hostName = $u.Host.ToLowerInvariant()
+    if ($hostName -eq "169.254.169.254" -or $hostName.StartsWith("169.254.")) { return $false }
+    if ($script:RpcAllow.Contains($u.Authority)) { return $true }
+    if ($u.Scheme -eq "http" -and -not (Test-LanOrLocal $hostName)) { return $false }
+    return $true
   } catch {
     return $false
   }
@@ -222,6 +242,17 @@ function Invoke-TrezorBridge($res) {
     return
   } catch { }
   Write-JsonResponse $res 502 '{"error":"unreachable","tried":[21325,21328]}'
+}
+
+function Invoke-TapeGet([string]$path, [string]$query, [string]$prefix, [string]$origin, $res) {
+  $rest = $path.Substring($prefix.Length)
+  if ($rest.Contains("..") -or $rest.Contains("\") -or $rest.Contains("//")) {
+    Write-JsonResponse $res 400 '{"error":"bad tape path"}'
+    return
+  }
+  if ([string]::IsNullOrWhiteSpace($rest)) { $rest = "/" }
+  if ($null -eq $query) { $query = "" }
+  Invoke-UpstreamGetPassthrough ($origin + $rest + $query) $res
 }
 
 function Invoke-UpstreamGetPassthrough([string]$target, $res) {
@@ -436,6 +467,18 @@ while ($listener.IsListening -and -not $script:ShouldStop) {
       continue
     }
 
+    if ($req.HttpMethod -eq "GET" -and ($path -eq "/tape-dex" -or $path.StartsWith("/tape-dex/"))) {
+      Touch-Beat
+      Invoke-TapeGet $path $req.Url.Query "/tape-dex" "https://api.dexscreener.com" $res
+      continue
+    }
+
+    if ($req.HttpMethod -eq "GET" -and ($path -eq "/tape-gecko" -or $path.StartsWith("/tape-gecko/"))) {
+      Touch-Beat
+      Invoke-TapeGet $path $req.Url.Query "/tape-gecko" "https://api.geckoterminal.com" $res
+      continue
+    }
+
     if ($path -eq "/rubic-quote" -and $req.HttpMethod -eq "POST") {
       Touch-Beat
       try {
@@ -466,7 +509,16 @@ while ($listener.IsListening -and -not $script:ShouldStop) {
 
     $rel = [Uri]::UnescapeDataString($req.Url.AbsolutePath.TrimStart("/"))
     if ([string]::IsNullOrWhiteSpace($rel)) { $rel = "index.html" }
+    $rootFull = [IO.Path]::GetFullPath($root)
+    if (-not $rootFull.EndsWith("\")) { $rootFull = $rootFull + "\" }
     $candidate = Join-Path $root ($rel -replace "/", [IO.Path]::DirectorySeparatorChar)
+    $fullCandidate = [IO.Path]::GetFullPath($candidate)
+    if (-not $fullCandidate.StartsWith($rootFull, [StringComparison]::OrdinalIgnoreCase)) {
+      $res.StatusCode = 403
+      $bytes = [Text.Encoding]::UTF8.GetBytes("Forbidden")
+      $res.OutputStream.Write($bytes, 0, $bytes.Length)
+      continue
+    }
     if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
       $candidate = Join-Path $root "index.html"
     }

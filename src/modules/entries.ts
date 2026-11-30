@@ -40,7 +40,7 @@ export const ENTRY_LIBERTY: EntryDef = {
   corridorNote: "L1/L2 USDC → Pulse · ~0.3% in + origin gas",
   fees: { spreadBps: 30, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-liberty",
-  shelfGroup: "bridges",
+  shelfGroup: "bridge",
   shelfSubgroup: "bridge",
 };
 
@@ -55,7 +55,7 @@ export const ENTRY_0XCOAST: EntryDef = {
   claimGrade: "inferred",
   fees: { spreadBps: 100, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-0xcoast",
-  shelfGroup: "bridges",
+  shelfGroup: "buy",
   shelfSubgroup: "fiat",
   corridor: "pulse-native",
 };
@@ -73,7 +73,7 @@ export const ENTRY_OLD_GLORY: EntryDef = {
   claimGrade: "guessed",
   fees: { spreadBps: 0, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-oldglory",
-  shelfGroup: "bridges",
+  shelfGroup: "buy",
   shelfSubgroup: "fiat",
   corridor: "pulse-native",
 };
@@ -89,7 +89,7 @@ export const ENTRY_KRAKEN: EntryDef = {
   claimGrade: "guessed",
   fees: { spreadBps: 40, fixedUsd: 0, withdrawalUsd: 10 },
   hopId: "hop-entry-kraken",
-  shelfGroup: "exchanges",
+  shelfGroup: "buy",
   shelfSubgroup: "cex",
   corridor: "cex-evm",
 };
@@ -106,7 +106,7 @@ export const ENTRY_RAMPNOW: EntryDef = {
   claimGrade: "inferred",
   fees: { spreadBps: 390, fixedUsd: 0.44, withdrawalUsd: 0 },
   hopId: "hop-entry-rampnow",
-  shelfGroup: "bridges",
+  shelfGroup: "buy",
   shelfSubgroup: "fiat",
 };
 
@@ -121,8 +121,8 @@ export const ENTRY_CHANGENOW: EntryDef = {
   claimGrade: "verified",
   fees: { spreadBps: 75, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-changenow",
-  shelfGroup: "bridges",
-  shelfSubgroup: "instant",
+  shelfGroup: "buy",
+  shelfSubgroup: "swap",
 };
 
 export const ENTRY_SIMPLESWAP: EntryDef = {
@@ -137,8 +137,8 @@ export const ENTRY_SIMPLESWAP: EntryDef = {
   claimGrade: "guessed",
   fees: { spreadBps: 70, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-simpleswap",
-  shelfGroup: "bridges",
-  shelfSubgroup: "instant",
+  shelfGroup: "buy",
+  shelfSubgroup: "swap",
 };
 
 export const ENTRY_RUBIC: EntryDef = {
@@ -152,8 +152,8 @@ export const ENTRY_RUBIC: EntryDef = {
   claimGrade: "verified",
   fees: { spreadBps: 50, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-rubic",
-  shelfGroup: "bridges",
-  shelfSubgroup: "instant",
+  shelfGroup: "buy",
+  shelfSubgroup: "swap",
 };
 
 export const ENTRY_PULSESWAP: EntryDef = {
@@ -168,7 +168,7 @@ export const ENTRY_PULSESWAP: EntryDef = {
   fees: { spreadBps: 0, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-pulseswap",
   hopRole: "bridge",
-  shelfGroup: "bridges",
+  shelfGroup: "bridge",
   shelfSubgroup: "bridge",
 };
 
@@ -185,7 +185,7 @@ export const ENTRY_TOKENSEXPRESS: EntryDef = {
   fees: { spreadBps: 30, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-tokensexpress",
   hopRole: "bridge",
-  shelfGroup: "bridges",
+  shelfGroup: "bridge",
   shelfSubgroup: "bridge",
 };
 
@@ -201,7 +201,7 @@ export const ENTRY_GIBS: EntryDef = {
   fees: { spreadBps: 30, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-gibs",
   hopRole: "bridge",
-  shelfGroup: "bridges",
+  shelfGroup: "bridge",
   shelfSubgroup: "bridge",
 };
 
@@ -212,12 +212,13 @@ export const ENTRY_PEER: EntryDef = {
   venueLabel: "Peer",
   origin: "https://peer.xyz",
   corridorNote:
-    "≠ ProveX · P2P fiat → USDC (~3–5%) then Liberty/bridge hop · not ProveX rails",
-  law: "peer.xyz door · ≠ ProveX (Venmo/Zelle rails) · fee pack · open site for escrow",
+    "≠ ProveX · P2P → USDC · taker ~2.95% most rails · ~4.95% Venmo/Zelle/Cash App · then Liberty/bridge",
+  law: "peer.xyz door · ≠ ProveX · rail-dependent taker (2.95% default · 4.95% some US rails) · open site",
   claimGrade: "verified",
-  fees: { spreadBps: 395, fixedUsd: 0, withdrawalUsd: 0 },
+  /** Default face = most rails; Venmo/Zelle/Cash App bands are higher — see corridorNote. */
+  fees: { spreadBps: 295, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-peer",
-  shelfGroup: "bridges",
+  shelfGroup: "buy",
   shelfSubgroup: "fiat",
 };
 
@@ -233,8 +234,8 @@ export const ENTRY_PULSELN: EntryDef = {
   fees: { spreadBps: 100, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-pulseln",
   hopRole: "bridge",
-  shelfGroup: "bridges",
-  shelfSubgroup: "instant",
+  shelfGroup: "buy",
+  shelfSubgroup: "swap",
 };
 
 export const ENTRY_UMBRA: EntryDef = {
@@ -249,7 +250,7 @@ export const ENTRY_UMBRA: EntryDef = {
   fees: { spreadBps: 100, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-umbra",
   hopRole: "bridge",
-  shelfGroup: "bridges",
+  shelfGroup: "bridge",
   shelfSubgroup: "bridge",
 };
 
@@ -266,7 +267,7 @@ export const ENTRY_PULSEGATE: EntryDef = {
   fees: { spreadBps: 50, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-pulsegate",
   hopRole: "bridge",
-  shelfGroup: "bridges",
+  shelfGroup: "bridge",
   shelfSubgroup: "bridge",
 };
 

@@ -304,8 +304,8 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
         </div>
       ) : !isPulseHome ? (
         <div className="hint">
-          Desk not on Pulse — Get address still works (EVM). Arm PulseChain for
-          Pulse swaps / bag.
+          Desk not on Pulse — Get address still works. Pulse swaps and the bag
+          need a switch to PulseChain.
         </div>
       ) : null}
       <Handle type="source" position={Position.Right} id="out" />

@@ -1,7 +1,9 @@
 /**
  * Desk stamp-all — panels register their existing Quote runners.
  * No new aggregator: Promise.allSettled over PulseX / Piteas / 9mm paths.
+ * Quotes only. This does not sign or broadcast.
  */
+import { PULSECHAIN } from "../modules/pulsechain";
 
 export type DeskQuoteRunner = () => void | Promise<void>;
 
@@ -23,11 +25,6 @@ export type DeskStampVenueResult = {
 };
 
 const runners = new Map<string, DeskQuoteRunner>();
-const listeners = new Set<() => void>();
-
-function notify(): void {
-  for (const fn of listeners) fn();
-}
 
 export function isStampTradeModule(id: string): id is StampTradeModuleId {
   return (STAMP_MODULE_IDS as readonly string[]).includes(id);
@@ -42,24 +39,22 @@ export function registerDeskQuote(
     return () => {};
   }
   runners.set(moduleId, run);
-  notify();
   return () => {
     if (runners.get(moduleId) === run) {
       runners.delete(moduleId);
     }
-    notify();
   };
 }
 
-export function listRegisteredDeskQuotes(): StampTradeModuleId[] {
-  return STAMP_MODULE_IDS.filter((id) => runners.has(id));
-}
-
-export function subscribeDeskQuoteBus(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+/** Pulse mainnet, and at least one of those three trade cards is on the map. */
+export function stampQuotesAvailable(
+  chainId: number,
+  nodeIds: readonly string[],
+): boolean {
+  return (
+    chainId === PULSECHAIN.chainId &&
+    nodeIds.some((id) => isStampTradeModule(id))
+  );
 }
 
 const STAMP_TIMEOUT_MS = 25_000;
@@ -107,11 +102,19 @@ function classifyStampError(err: unknown): DeskStampVenueStatus {
  * Returns per-venue ok / fail / timeout for strip face.
  */
 export async function stampAllDeskQuotes(
+  chainId: number,
   moduleIds?: string[],
 ): Promise<DeskStampVenueResult[]> {
   const want = moduleIds?.length
     ? moduleIds.filter(isStampTradeModule)
     : [...STAMP_MODULE_IDS];
+  if (chainId !== PULSECHAIN.chainId) {
+    return want.map((moduleId) => ({
+      moduleId,
+      status: "fail" as const,
+      detail: "PulseChain only",
+    }));
+  }
   const jobs: { id: StampTradeModuleId; promise: Promise<void> }[] = [];
   for (const id of want) {
     const run = runners.get(id);

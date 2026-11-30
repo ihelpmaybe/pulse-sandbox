@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { armDeskChain } from "../desk/armDeskChain";
 import { useDesk } from "../desk/DeskContext";
 import { pingHttpRpc } from "../lib/rpcPing";
 import { deskChainProfile } from "../modules/desk-chains";
+import { PULSE_TEST_CHAIN_ID } from "../chain/testMarket";
 import { PULSECHAIN } from "../modules/pulsechain";
-import { ensureInjectedChain, getInjectedProvider } from "../wallet/eip1193";
 
 /**
  * Warn when desk arm / live endpoint is wrong for Pulse modules
@@ -20,22 +21,22 @@ export function LabRpcChainWarn() {
   const desk = deskChainProfile(chainId);
   const [rpcChain, setRpcChain] = useState<number | null>(null);
   const [probing, setProbing] = useState(false);
+  const [armHint, setArmHint] = useState<string | null>(null);
 
   const armPulse = () => {
-    const pulseRpc = deskChainProfile(PULSECHAIN.chainId).defaultRpcUrl;
-    setDeskChain(PULSECHAIN.chainId);
-    if (addressSource === "injected" && pulseRpc) {
-      const provider = getInjectedProvider();
-      if (provider) {
-        void ensureInjectedChain(
-          PULSECHAIN.chainId,
-          pulseRpc,
-          provider,
-        ).catch(() => {
-          /* desk armed anyway */
-        });
+    setArmHint(null);
+    void armDeskChain({
+      chainId: PULSECHAIN.chainId,
+      setDeskChain,
+      addressSource,
+      label: "PulseChain",
+    }).then((r) => {
+      if (r.wallet === "failed" || r.wallet === "no-provider") {
+        setArmHint(r.hint);
+      } else {
+        setArmHint(null);
       }
-    }
+    });
   };
 
   useEffect(() => {
@@ -63,18 +64,21 @@ export function LabRpcChainWarn() {
   }, [addressSource, rpcUrl, chainId, isPulseHome]);
 
   if (!isPulseHome) {
+    const onTest = chainId === PULSE_TEST_CHAIN_ID;
     return (
       <div className="hint warn">
-        Desk on {desk.label} — Pulse swaps / LP need PulseChain
+        This card quotes Pulse mainnet. The desk is on {desk.label}.
+        {onTest ? " Switching leaves the test market." : ""}
         <div className="swap-actions" style={{ marginTop: 6 }}>
           <button
             type="button"
             className="primary nodrag"
             onClick={armPulse}
           >
-            Arm PulseChain
+            Switch to PulseChain
           </button>
         </div>
+        {armHint ? <div className="hint warn">{armHint}</div> : null}
       </div>
     );
   }

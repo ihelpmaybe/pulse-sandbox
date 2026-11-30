@@ -80,6 +80,7 @@ export function PulseXTradeQuoteFace({
       {lastQuoteAge ? (
         <div className="hint addr-live">last quote · {lastQuoteAge}</div>
       ) : null}
+      {error ? <div className="hint err">{error}</div> : null}
       {swapMode === "exactIn" && quoteOut !== null ? (
         <>
           <div className="quote-out">
@@ -157,7 +158,6 @@ export function PulseXTradeQuoteFace({
         </>
       ) : null}
 
-      {error ? <div className="hint err">{error}</div> : null}
       {txHash ? (
         <a
           className="hint addr-live"
@@ -181,7 +181,7 @@ export function PulseXTradeQuoteFace({
           onClick={() => void onQuote()}
           title={
             !isPulseHome
-              ? "Arm PulseChain first"
+              ? "Pulse mainnet only"
               : quoteWaitSec > 0
                 ? `polite cooldown ${quoteWaitSec}s`
                 : undefined
@@ -219,7 +219,7 @@ export function PulseXTradeQuoteFace({
           }
           title={
             !isPulseHome
-              ? "Arm PulseChain first"
+              ? "Pulse mainnet only"
               : !address
                 ? "Connect a browser wallet or Get address on Trezor first"
                 : undefined

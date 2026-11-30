@@ -20,3 +20,8 @@
   opacity: 1;
   text-decoration: underline dotted;
 }
+
+.desk-strip .gas-strip.gas-strip-heavy {
+  color: #e8b060;
+  font-weight: 600;
+}

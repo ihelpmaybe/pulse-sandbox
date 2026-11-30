@@ -18,7 +18,8 @@ import { rememberTrustedDest } from "../lib/addressDefense";
 
 export type ClearSignStep = {
   label: string;
-  to: Address;
+  /** Omitted when the step creates a contract. */
+  to?: Address;
   data: Hex;
   value: bigint;
   /** Human destination when `to` is a token/router (poison / dust defense). */
@@ -40,7 +41,7 @@ export type ClearSignPhase = "idle" | "preview" | "signing" | "done";
 export function planToPreviewLines(plan: ClearSignPlan): ClearSignTxLine[] {
   return plan.steps.map((s) => ({
     label: s.label,
-    to: s.to,
+    to: s.to ?? "",
     valueWei: s.value,
     data: s.data,
     ...(s.payTo ? { payTo: s.payTo } : {}),
@@ -130,7 +131,7 @@ export function useClearSignFlow() {
         }
         hashes.push(r.hash);
         if (step.payTo) rememberTrustedDest(step.payTo);
-        else if (step.data === "0x" || step.data === "0x0") {
+        else if ((step.data === "0x" || step.data === "0x0") && step.to) {
           rememberTrustedDest(step.to);
         }
       }

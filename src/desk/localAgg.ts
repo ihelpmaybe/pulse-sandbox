@@ -96,10 +96,10 @@ export function localAggregateDesk(nodes: Node[]): LocalAggResult {
       missing,
       hint:
         onDesk.length === 0
-          ? "Add PulseX + Piteas + 9mm — local agg ranks their quotes"
+          ? "Add PulseX to swap"
           : onDesk.length === 1
-            ? `Only ${onDesk[0].label} on map · add Piteas/9mm and stamp quotes`
-            : "Stamp quotes on each DEX/agg — local agg picks the best out",
+            ? ""
+            : "Stamp quotes on the swap cards you placed — local agg ranks those",
     };
   }
 
@@ -134,6 +134,6 @@ export function localAggregateDesk(nodes: Node[]): LocalAggResult {
     hint:
       best.vs.length > 0
         ? `Local agg · ${best.label} best out vs ${best.vs.join(" / ")}`
-        : `Local agg · only ${best.label} stamped — add another venue to compare`,
+        : "",
   };
 }

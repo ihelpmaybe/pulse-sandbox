@@ -11,6 +11,7 @@ import {
 } from "./src/chain/hyperlane";
 import { DESK_REACH_TARGETS } from "./src/lib/deskReachTargets";
 import { portfolioVenueById } from "./src/modules/portfolio";
+import { rpcProxyAllowed } from "./src/lib/rpcUrlPolicy";
 import { deskChainRpcHosts } from "./src/modules/desk-chains";
 import { RPC_ALLOW_HOSTS as PULSE_ETH_RPC_HOSTS } from "./src/modules/rpc-endpoints";
 
@@ -669,26 +670,16 @@ export function pulseRpcProxy(): Plugin {
             res.end(JSON.stringify({ error: "missing url" }));
             return;
           }
-          const parsed = new URL(target);
-          const localHttp =
-            parsed.protocol === "http:" &&
-            (parsed.hostname === "127.0.0.1" ||
-              parsed.hostname === "localhost") &&
-            RPC_ALLOW_HOSTS.includes(parsed.host);
-          if (parsed.protocol !== "https:" && !localHttp) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: "https only (except allowlisted localhost http)" }));
-            return;
-          }
-          if (!RPC_ALLOW_HOSTS.includes(parsed.host)) {
+          const allowed = rpcProxyAllowed(target, RPC_ALLOW_HOSTS);
+          if (!allowed.ok) {
             res.statusCode = 403;
-            res.end(JSON.stringify({ error: "host not allowlisted" }));
+            res.end(JSON.stringify({ error: allowed.error }));
             return;
           }
 
           const body = await readReqBody(req);
 
-          const upstream = await fetch(parsed.toString(), {
+          const upstream = await fetch(target, {
             method: "POST",
             headers: upstreamHeaders({ "content-type": "application/json" }),
             body,

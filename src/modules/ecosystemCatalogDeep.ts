@@ -290,17 +290,6 @@ export const ECOSYSTEM_CATALOG_DEEP: EcosystemItem[] = [
     moduleId: "pulse-explorer",
   },
   {
-    id: "pulse-perch",
-    label: "Perch",
-    group: "tool",
-    url: "",
-    feeNote: "desk",
-    status: "confirmed",
-    inApp: "deep",
-    wired: "deep",
-    moduleId: "pulse-perch",
-  },
-  {
     id: "pulse-nft",
     label: "NFT",
     group: "tool",

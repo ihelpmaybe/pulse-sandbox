@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDesk } from "./DeskContext";
 import { fetchGasLive } from "../lib/gasLive";
 import {
@@ -20,20 +20,30 @@ function rpcHost(url: string): string {
 /** Align with Watcher — eth_gasPrice also hits TTL coalesce in rpcCall. */
 const POLL_MS = POLITE.watchPollMs;
 
+/** ~1 PLS for a 65k-gas send — above this, warn before tiny transfers. */
+const HEAVY_SEND_WEI = 10n ** 18n;
+
 export function GasStrip() {
   const { rpcUrl, address, chainId } = useDesk();
   const chain = deskChainProfile(chainId);
   const [line, setLine] = useState<string | null>(null);
+  const [heavy, setHeavy] = useState(false);
   const [copyHint, setCopyHint] = useState<string | null>(null);
 
   const pull = useCallback(async () => {
     const snap = await fetchGasLive(rpcUrl);
     if (!snap.ok) {
       setLine((prev) => prev ?? "gas —");
+      setHeavy(false);
       return;
     }
     const unit = chain.currency || "native";
+    const isHeavy = snap.simpleCostWei >= HEAVY_SEND_WEI;
+    setHeavy(isHeavy);
     let next = `${chain.label} gas ${snap.gasPriceLabel} · ~${snap.simpleCostLabel} ${unit} send`;
+    if (isHeavy) {
+      next += " · gas heavy — tiny sends get eaten";
+    }
     if (isPoliteDebug()) {
       const age = cacheAgeMs(
         `rpc:${rpcUrl}:eth_gasPrice:[]`,
@@ -47,6 +57,10 @@ export function GasStrip() {
     }
     setLine(next);
   }, [chain.currency, chain.label, rpcUrl]);
+
+  useEffect(() => {
+    void pull();
+  }, [pull]);
 
   useVisibleInterval(() => void pull(), POLL_MS);
 
@@ -77,7 +91,9 @@ export function GasStrip() {
   }
 
   const title = [
-    `${chain.label} fee sketch · ~65k gas token send · click to copy network host`,
+    heavy
+      ? `${chain.label}: simple send costs ≥1 ${chain.currency || "native"} at this gas — don't send dust`
+      : `${chain.label} fee sketch · ~65k gas token send · click to copy network host`,
     copyHint ?? "",
   ]
     .filter(Boolean)
@@ -86,7 +102,7 @@ export function GasStrip() {
   return (
     <button
       type="button"
-      className="gas-strip gas-strip-btn"
+      className={`gas-strip gas-strip-btn${heavy ? " gas-strip-heavy" : ""}`}
       title={title}
       onClick={() => void copyHost()}
     >

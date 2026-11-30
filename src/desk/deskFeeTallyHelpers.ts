@@ -1,12 +1,7 @@
 import type { Node } from "@xyflow/react";
 import { localAggregateDesk } from "./localAgg";
 import { detectRoundTripEntry } from "./roundTripHops";
-import { scoreUserRoundTrip, USER_RT_MULTIPLE, USER_RT_NOTIONAL_USD } from "./userRoundTrip";
-import {
-  capitalApplyModuleIds,
-  ecoById,
-} from "../modules/ecosystemCatalog";
-import type { DeskOptSuggestion } from "./deskFeeTallyTypes";
+import { USER_RT_MULTIPLE, USER_RT_NOTIONAL_USD } from "./userRoundTrip";
 
 export function shortHopLabel(label: string): string {
   const t = label.trim();
@@ -29,7 +24,7 @@ export function shortHopLabel(label: string): string {
   return `${named.slice(0, 20)}…`;
 }
 
-export function provexNeedsRailPick(nodes: Node[]): boolean {
+function provexNeedsRailPick(nodes: Node[]): boolean {
   if (!hasProveX(nodes)) return false;
   const n = nodes.find(
     (x) => x.id === "bridge-provex" || x.type === "provex",
@@ -39,39 +34,22 @@ export function provexNeedsRailPick(nodes: Node[]): boolean {
   return !rail;
 }
 
-export function hasId(nodes: Node[], id: string): boolean {
+function hasId(nodes: Node[], id: string): boolean {
   return nodes.some((n) => n.id === id);
 }
 
-export function hasType(nodes: Node[], type: string): boolean {
+function hasType(nodes: Node[], type: string): boolean {
   return nodes.some((n) => n.type === type);
 }
 
-/** Never Suggest-Apply dead / unverified catalog products. */
-export function filterSafeApplyIds(ids: string[]): string[] {
-  const capitalOk = new Set(capitalApplyModuleIds());
-  return ids.filter((id) => {
-    if (id === "ecosystem-atlas") return true;
-    if (id.startsWith("trade-") || id === "pulse-bridge" || id === "onramp-coinbase") {
-      return true;
-    }
-    if (capitalOk.has(id)) return true;
-    const eco = ecoById(id.replace(/^eco-/, ""));
-    if (eco && (eco.status === "dead" || eco.status === "unverified")) {
-      return false;
-    }
-    return true;
-  });
-}
-
 /** Inbound ETH→Pulse bridge only — ProveX is P2P on-ramp, never bridge-in. */
-export function bridgeInModuleIds(nodes: Node[]): string[] {
+function bridgeInModuleIds(nodes: Node[]): string[] {
   const ids: string[] = [];
   if (hasId(nodes, "pulse-bridge")) ids.push("pulse-bridge");
   return ids;
 }
 
-export function hasProveX(nodes: Node[]): boolean {
+function hasProveX(nodes: Node[]): boolean {
   return hasId(nodes, "bridge-provex") || hasType(nodes, "provex");
 }
 
@@ -103,37 +81,6 @@ function exitLegNextHop(nodes: Node[]): string | null {
     !hasType(nodes, "coast")
   ) {
     return "next · plan cash-out door (Coinbase sell or Coast) after bridge";
-  }
-  return null;
-}
-
-export function suggestExitLeg(nodes: Node[]): DeskOptSuggestion | null {
-  const current = scoreUserRoundTrip(nodes);
-  const agg = localAggregateDesk(nodes);
-  if (!(agg.best && agg.best.vs.length > 0)) return null;
-  if (!officialBridgeNode(nodes)) {
-    return {
-      line: "map exit · Pulse Bridge · Pulse → ETH (outbound)",
-      title: [
-        "Buy + DEX compare done on the strip — round trip still needs cash-out.",
-        "Pulse Bridge door scores OmniBridge outbound (~30bps planning).",
-        current.face,
-      ].join("\n"),
-      addModuleIds: ["pulse-bridge"],
-      applyLabel: "Add exit bridge",
-    };
-  }
-  if (!bridgeShowsOutbound(nodes)) {
-    return {
-      line: "exit · set Bridge direction → Pulse → ETH (outbound)",
-      title: [
-        "Bridge is on the map as inbound by default.",
-        "Open the Pulse Bridge node · pick Pulse → ETH (outbound) so Fee Map counts exit.",
-        current.face,
-      ].join("\n"),
-      focusModuleIds: ["pulse-bridge"],
-      applyLabel: "Focus Bridge exit",
-    };
   }
   return null;
 }
@@ -182,16 +129,16 @@ export function nextHopCue(nodes: Node[], rtFace: string): string | null {
   if (coinbase && bridgeIn.length > 0 && !hasId(nodes, "trade-pulsex")) {
     return "next · add PulseX — after bridge you still swap bridged→PLS";
   }
-  if (agg.onDesk.length > 0 && !agg.best) {
-    return "next · Stamp all DEX quotes — local agg picks the winner";
+  if (agg.onDesk.length === 1 && !agg.best) {
+    return `next · stamp ${agg.onDesk[0]!.label}`;
+  }
+  if (agg.onDesk.length > 1 && !agg.best) {
+    return "next · stamp the swap cards on the desk";
   }
   if (agg.best && agg.best.vs.length === 0 && agg.onDesk.length > 1) {
     return provexOn && needRail
       ? `next · pick rail chip · then stamp vs ${agg.best.label}`
       : `next · stamp the other DEX(es) vs ${agg.best.label}`;
-  }
-  if (agg.missing.length > 0 && agg.onDesk.length > 0) {
-    return `next · add ${agg.missing.map((m) => m.label).join(" + ")} then stamp`;
   }
   const ignored = unscoredCapitalLabels(nodes);
   if (
@@ -217,5 +164,5 @@ export function nextHopCue(nodes: Node[], rtFace: string): string | null {
       ? "next · pick rail chip · add DEX · then Stamp"
       : "next · add DEX set · stamp quotes after ProveX USDC lands";
   }
-  return rtFace.includes("keep") ? null : null;
+  return null;
 }

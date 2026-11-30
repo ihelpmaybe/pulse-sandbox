@@ -43,7 +43,7 @@ export function PiteasQuoteActions({
         onClick={() => void onQuote()}
         title={
           !isPulseHome
-            ? "Arm PulseChain first"
+            ? "Pulse mainnet only"
             : quoteWaitSec > 0
               ? `gateQuote cool-down · ${quoteWaitSec}s`
               : undefined
@@ -82,7 +82,7 @@ export function PiteasQuoteActions({
         }
         title={
           !isPulseHome
-            ? "Arm PulseChain first"
+            ? "Pulse mainnet only"
             : !address
               ? "Connect a browser wallet or Get address on Trezor first"
               : !quoted

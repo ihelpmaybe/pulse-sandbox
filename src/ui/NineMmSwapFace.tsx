@@ -143,7 +143,7 @@ export function NineMmSwapFace({
           onClick={() => void onQuote()}
           title={
             !isPulseHome
-              ? "Arm PulseChain first"
+              ? "Pulse mainnet only"
               : quoteWaitSec > 0
                 ? `polite cooldown ${quoteWaitSec}s`
                 : undefined
@@ -181,7 +181,7 @@ export function NineMmSwapFace({
           }
           title={
             !isPulseHome
-              ? "Arm PulseChain first"
+              ? "Pulse mainnet only"
               : !address
                 ? "Connect a browser wallet or Get address on Trezor first"
                 : undefined

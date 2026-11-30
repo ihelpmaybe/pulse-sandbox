@@ -19,7 +19,7 @@ npm run smoke      # live API probes — needs network
 
 Theme CSS is `src/styles/*.css` only — `src/styles/cascade/` was removed (WAVE-400); do not recreate cascade splits.
 
-Desk ship backlog: `lab/WAVE-550.md` (current wave · one bot per slice — no parallel siblings unless pump says · prior: `lab/WAVE-500.md`).
+Desk ship backlog: `lab/WAVE-600.md` (current wave · one bot per pass — no parallel siblings unless pump says · prior: `lab/WAVE-550.md`).
 
 Pre-commit: **not** wired in this repo — run `npm run typecheck` locally before merge; optional `npm run check` is the full gate (`typecheck` + `lint`).
 

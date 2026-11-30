@@ -7,6 +7,7 @@ import {
   type Address,
   type TransactionSerializableLegacy,
 } from "viem";
+import { readFairGasPrice } from "../chain/fairGasPrice";
 import { rpcCall } from "../lib/rpcCall";
 import {
   ensureSuiteConnect,
@@ -19,8 +20,24 @@ function toHex(n: bigint): Hex {
   return `0x${n.toString(16)}` as Hex;
 }
 
+function deviceSignError(payload: unknown): string {
+  if (typeof payload === "string" && payload.trim()) return payload.trim();
+  if (payload && typeof payload === "object") {
+    const bag = payload as { error?: unknown; message?: unknown; code?: unknown };
+    for (const bit of [bag.error, bag.message, bag.code]) {
+      if (typeof bit === "string" && bit.trim()) return bit.trim();
+      if (bit && typeof bit === "object" && "message" in bit) {
+        const message = (bit as { message?: unknown }).message;
+        if (typeof message === "string" && message.trim()) return message.trim();
+      }
+    }
+  }
+  return "The device did not sign";
+}
+
 export type UnsignedTx = {
-  to: Address;
+  /** Omitted to create a contract. */
+  to?: Address;
   data: Hex;
   value: bigint;
   chainId: number;
@@ -31,30 +48,35 @@ export type SignBroadcastResult =
   | { ok: false; error: string };
 
 async function gatherFees(rpcUrl: string, from: Address, tx: UnsignedTx) {
-  const nonceRes = await rpcCall<Hex>(rpcUrl, "eth_getTransactionCount", [
-    from,
-    "pending",
-  ]);
+  const nonceRes = await rpcCall<Hex>(
+    rpcUrl,
+    "eth_getTransactionCount",
+    [from, "pending"],
+    { user: true, bypassCache: true },
+  );
   if (!nonceRes.ok) return { ok: false as const, error: nonceRes.error };
 
-  const gasPriceRes = await rpcCall<Hex>(rpcUrl, "eth_gasPrice", []);
-  if (!gasPriceRes.ok) return { ok: false as const, error: gasPriceRes.error };
-
-  const est = await rpcCall<Hex>(rpcUrl, "eth_estimateGas", [
-    {
-      from,
-      to: tx.to,
-      data: tx.data,
-      value: toHex(tx.value),
-    },
-  ]);
+  const est = await rpcCall<Hex>(
+    rpcUrl,
+    "eth_estimateGas",
+    [
+      {
+        from,
+        ...(tx.to ? { to: tx.to } : {}),
+        data: tx.data,
+        value: toHex(tx.value),
+      },
+    ],
+    { user: true, bypassCache: true },
+  );
   if (!est.ok) return { ok: false as const, error: `estimateGas: ${est.error}` };
 
   const gasLimit = (BigInt(est.result) * 120n) / 100n; // +20%
+  const gasPrice = await readFairGasPrice(rpcUrl);
   return {
     ok: true as const,
     nonce: BigInt(nonceRes.result),
-    gasPrice: BigInt(gasPriceRes.result),
+    gasPrice,
     gasLimit,
   };
 }
@@ -88,7 +110,7 @@ export async function signAndBroadcastLegacy(args: {
     const res = (await sign({
       path,
       transaction: {
-        to: args.tx.to,
+        to: args.tx.to ?? null,
         value: toHex(args.tx.value),
         data: args.tx.data,
         chainId: args.tx.chainId,
@@ -109,10 +131,7 @@ export async function signAndBroadcastLegacy(args: {
     };
 
     if (!res.success) {
-      return {
-        ok: false,
-        error: String(res.payload?.error || res.payload?.code || "sign failed"),
-      };
+      return { ok: false, error: deviceSignError(res.payload) };
     }
 
     let raw: Hex;
@@ -139,7 +158,7 @@ export async function signAndBroadcastLegacy(args: {
         nonce: Number(fees.nonce),
         gasPrice: fees.gasPrice,
         gas: fees.gasLimit,
-        to: args.tx.to,
+        ...(args.tx.to ? { to: args.tx.to } : {}),
         value: args.tx.value,
         data: args.tx.data,
       };

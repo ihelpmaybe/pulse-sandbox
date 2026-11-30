@@ -12,7 +12,7 @@ import {
   type TradeLastQuote,
   type TradeVenue,
 } from "./modules/trade";
-import { quoteNineMm, parseAmount, tradeableCoins } from "./chain/nineMm";
+import { quoteNineMmV2Only, parseAmount, tradeableCoins } from "./chain/nineMm";
 import { useDesk } from "./desk/DeskContext";
 import { PulseXTradePanel } from "./ui/PulseXTradePanel";
 import { PiteasQuotePanel } from "./ui/PiteasQuotePanel";
@@ -39,6 +39,7 @@ export function TradeNode({ data, id }: NodeProps<TradeFlowNode>) {
   const { updateNodeData } = useReactFlow();
   const venue = useMemo(() => tradeVenue(data.venueId), [data.venueId]);
   const [status, setStatus] = useState<Status>("checking");
+  const [probeNote, setProbeNote] = useState<string | null>(null);
   const [, setAgeTick] = useState(0);
   const isPulseX = venue.id === "pulsex";
   const isPiteas = venue.id === "piteas";
@@ -84,7 +85,8 @@ export function TradeNode({ data, id }: NodeProps<TradeFlowNode>) {
           setStatus("down");
           return;
         }
-        const q = await quoteNineMm(rpcUrl, pls, hex, amountIn);
+        const q = await quoteNineMmV2Only(rpcUrl, pls, hex, amountIn);
+        setProbeNote(q.ok ? null : q.error);
         setStatus(q.ok ? "up" : "down");
       } catch {
         setStatus("down");
@@ -132,7 +134,9 @@ export function TradeNode({ data, id }: NodeProps<TradeFlowNode>) {
                 ? `on-chain quoter live · last quote ${quoteAge}`
                 : "on-chain quoter live · Fee Map reads lastQuote"
               : `reachable · ${venue.origin.replace(/^https:\/\//, "")}`
-        : "site unreachable (or blocked)";
+        : inModule
+          ? probeNote || "quoter missed — Recheck"
+          : "site unreachable (or blocked)";
 
   return (
     <div

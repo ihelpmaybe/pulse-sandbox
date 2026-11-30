@@ -1,5 +1,5 @@
 {
-  "when": "2026-11-29T05:12:24.275Z",
+  "when": "2026-11-29T06:54:36.302Z",
   "seed": 5262419,
   "iters": 2000,
   "labOnly": true,
@@ -64,7 +64,7 @@
       },
       {
         "path": "src/WalletSendNode.tsx",
-        "lines": 223,
+        "lines": 241,
         "over": false
       },
       {
@@ -79,12 +79,12 @@
       },
       {
         "path": "src/ui/FeeMapPanel.tsx",
-        "lines": 489,
+        "lines": 404,
         "over": false
       },
       {
         "path": "src/ui/WalletWatchPanel.tsx",
-        "lines": 492,
+        "lines": 459,
         "over": false
       },
       {

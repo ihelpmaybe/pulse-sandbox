@@ -12,8 +12,7 @@ import {
 import { nextHopCue, shortHopLabel } from "./deskFeeTallyHelpers";
 import type { DeskFeeTally } from "./deskFeeTallyTypes";
 
-export type { DeskFeeTally, DeskOptSuggestion } from "./deskFeeTallyTypes";
-export { suggestDeskOpt, suggestionAfterApply } from "./deskFeeTallySuggest";
+export type { DeskFeeTally } from "./deskFeeTallyTypes";
 
 export function tallyDeskFees(nodes: Node[]): DeskFeeTally {
   const rt = scoreUserRoundTrip(nodes);
@@ -37,13 +36,7 @@ export function tallyDeskFees(nodes: Node[]): DeskFeeTally {
   const agg = localAggregateDesk(nodes);
   /* Only say “agg X” when ≥2 stamps compared — else cue/face fight */
   const aggBit =
-    agg.best && agg.best.vs.length > 0
-      ? ` · agg ${agg.best.label}`
-      : agg.onDesk.length > 0 && !agg.best
-        ? " · stamp DEX/agg"
-        : agg.best
-          ? " · stamp another DEX to compare"
-          : "";
+    agg.best && agg.best.vs.length > 0 ? ` · agg ${agg.best.label}` : "";
   const face = `${pathLine} · ${rt.face}${aggBit}`;
   const title = [
     rt.title,

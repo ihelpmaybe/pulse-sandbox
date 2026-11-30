@@ -183,6 +183,7 @@
 .react-flow__node-bridge button.primary,
 .react-flow__node-portfolio button.primary,
 .react-flow__node-perch button.primary,
+.react-flow__node-perch a.primary,
 .react-flow__node-trade button.primary,
 .react-flow__node-nft button.primary,
 .react-flow__node-trezor-suite button.primary {
@@ -198,8 +199,14 @@
   border-color: #5a9a6a;
 }
 
-.react-flow__node-perch button.primary {
+.react-flow__node-perch button.primary,
+.react-flow__node-perch a.primary {
   border-color: #c4a035;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
 }
 
 .react-flow__node-trade button.primary {
@@ -214,10 +221,21 @@
   border-color: #3a8a7a;
 }
 
+/* RF type wrapper — hard-cap; rails/cs-fold grids were blowing width open. */
 .react-flow__node-provex {
   position: relative;
   z-index: 2;
+  box-sizing: border-box;
+  width: 320px;
   min-width: 280px;
+  max-width: 320px;
+}
+
+.react-flow__node-provex .venue-provex {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .react-flow__node-provex.selected,

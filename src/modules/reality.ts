@@ -17,8 +17,11 @@ export const REALITY_LABELS: Record<RealityGrade, string> = {
 export const MODULE_REALITY: Record<string, RealityGrade> = {
   "network-pulsechain": "live",
   "trade-pulsex": "live",
+  "trade-hoodi": "live",
+  "trade-test-market": "live",
   "trade-piteas": "live",
   "wallet-watch": "live",
+  "wallet-revoke": "live",
   "trezor-from": "local",
   "trezor-to": "local",
   "wallet-send": "live",
@@ -46,6 +49,7 @@ export const MODULE_REALITY: Record<string, RealityGrade> = {
   "entry-pulseswap": "live",
   "entry-tokensexpress": "down",
   "trade-9mm": "live",
+  "pulse-hex": "live",
   "pulse-nft": "door",
 
   "trezor-suite": "local",
@@ -108,7 +112,7 @@ export function realityBadgeTitle(id: string, grade: RealityGrade): string {
   const titles: Record<RealityGrade, string> = {
     live: "live — real desk path (RPC, swap, or wired module)",
     door: "door — origin bookmark / fee pack only; HTTP up ≠ product live",
-    local: "local — needs a process on this PC (Suite, bridge, Perch)",
+    local: "local — needs a process on this PC (Suite, bridge)",
     down: "down — last probe failed",
     unknown: "ungraded — no shelf claim yet",
   };

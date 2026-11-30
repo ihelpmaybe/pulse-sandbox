@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { armDeskChain } from "../desk/armDeskChain";
 import { useDesk } from "../desk/DeskContext";
 import { pingHttpRpc } from "../lib/rpcPing";
 
@@ -18,9 +19,10 @@ export function DeskChainRpcHelper({
   switchUrl,
   hideWhenOk = true,
 }: Props) {
-  const { rpcUrl, setRpcUrl, setDeskChain, chainId } = useDesk();
+  const { rpcUrl, setRpcUrl, setDeskChain, chainId, addressSource } = useDesk();
   const [rpcChain, setRpcChain] = useState<number | null>(null);
   const [probing, setProbing] = useState(false);
+  const [armHint, setArmHint] = useState<string | null>(null);
 
   useEffect(() => {
     if (!rpcUrl) {
@@ -42,8 +44,21 @@ export function DeskChainRpcHelper({
   }, [requiredChainId, rpcUrl]);
 
   const switchDesk = () => {
-    setDeskChain(requiredChainId);
-    setRpcUrl(switchUrl);
+    setArmHint(null);
+    void armDeskChain({
+      chainId: requiredChainId,
+      setDeskChain,
+      setRpcUrl,
+      rpcUrl: switchUrl,
+      addressSource,
+      label: requiredLabel,
+    }).then((r) => {
+      if (r.wallet === "failed" || r.wallet === "no-provider") {
+        setArmHint(r.hint);
+      } else {
+        setArmHint(null);
+      }
+    });
   };
 
   if (probing) {
@@ -75,6 +90,7 @@ export function DeskChainRpcHelper({
           Switch desk → {requiredLabel}
         </button>
       </span>
+      {armHint ? <div className="hint warn">{armHint}</div> : null}
     </div>
   );
 }

@@ -81,7 +81,7 @@ export function ProveXNode({ data, id }: NodeProps<ProveXFlowNode>) {
 
   return (
     <div
-      className={`react-flow__node-bridge react-flow__node-provex status-${status}`}
+      className={`react-flow__node-bridge venue-provex status-${status}`}
     >
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
@@ -92,23 +92,30 @@ export function ProveXNode({ data, id }: NodeProps<ProveXFlowNode>) {
         </button>
       </div>
       <div className="meta">
-        {grade === "live"
-          ? "live · on-chain protocolFee eth_call ok · 2% buyer"
-          : "door · P2P rails → Pulse USDC · HTTP up ≠ live until fee read"}
+        {grade === "live" ? "live · on-chain 2% buyer" : "door · P2P → Pulse USDC"}
         {provexRailById(data.activeRailId)
-          ? ` · rail ${provexRailById(data.activeRailId)!.label}`
+          ? ` · ${provexRailById(data.activeRailId)!.label}`
           : ""}
       </div>
-      <div className="meta door-checklist">{PROVEX_PRECLICK}</div>
+      <div className="meta door-checklist" title={PROVEX_PRECLICK}>
+        {PROVEX_PRECLICK}
+      </div>
       <div
         className="hint truncate"
         title={PROVEX_PULSE_USDC}
       >
         Pulse USDC · {PROVEX_PULSE_USDC.slice(0, 6)}…{PROVEX_PULSE_USDC.slice(-4)}
       </div>
-      <div className={`status status-${status}`}>
-        {statusLabel}
-        {grade === "live" ? " · shelf live" : " · shelf door"}
+      <div
+        className={`status status-${status} truncate`}
+        title={statusLabel}
+      >
+        {status === "checking"
+          ? "checking…"
+          : status === "up"
+            ? "reachable · provex.com"
+            : "unreachable"}
+        {grade === "live" ? " · live" : " · door"}
       </div>
       <div className="door-actions">
         <button type="button" className="nodrag primary" onClick={open}>

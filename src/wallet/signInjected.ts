@@ -68,7 +68,7 @@ export async function signAndBroadcastInjected(args: {
       params: [
         {
           from: args.from,
-          to: args.tx.to,
+          ...(args.tx.to ? { to: args.tx.to } : {}),
           data: args.tx.data,
           value: toHex(args.tx.value),
         },

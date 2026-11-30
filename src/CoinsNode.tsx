@@ -20,6 +20,7 @@ import {
 import { useDesk } from "./desk/DeskContext";
 import { formatPls } from "./lib/ethBalance";
 import { fetchCoinBalance, formatUnits } from "./lib/tokenBalances";
+import { openDexScreenerToken } from "./lib/dexscreener";
 
 export type CoinsNodeData = {
   label: string;
@@ -126,9 +127,27 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
       <div className="coin-detail">
         <img src={selected.logo} alt="" width={28} height={28} />
         <div>
-          <div className="coin-name">
+          <div
+            className="coin-name"
+            title={`${selected.symbol} · ${selected.name}`}
+          >
             {selected.symbol} · {selected.name}
           </div>
+          {selected.id === "usdc-bridged" ? (
+            <div className="hint">bridged on Pulse · not Circle native</div>
+          ) : selected.tags?.includes("bridged") ? (
+            <div className="hint">bridged on Pulse</div>
+          ) : null}
+          {selected.id === "hex" ? (
+            <button
+              type="button"
+              className="nodrag coin-dex-link"
+              title="Top liquid HEX pair on DexScreener"
+              onClick={() => openDexScreenerToken(selected.address)}
+            >
+              HEX pair
+            </button>
+          ) : null}
           <button
             type="button"
             className="nodrag addr"

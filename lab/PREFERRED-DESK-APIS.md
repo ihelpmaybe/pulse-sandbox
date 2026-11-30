@@ -1,5 +1,7 @@
 # Preferred desk APIs (wrap inventory)
 
+Full map (PulseChain, Ethereum, Bitcoin, exchanges): `../ECOSYSTEM-APIS.md` next to this sandbox.
+
 Live = desk already calls it (module or smoke). Door = origin probe only. Local = vite middleware.
 
 | Lane | Upstream | Desk hook | CORS / proxy |

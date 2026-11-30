@@ -50,10 +50,12 @@ export async function quoteExactOut(
     args: [amountOut, path],
   });
 
-  const call = await rpcCall<Hex>(rpcUrl, "eth_call", [
-    { to: PULSEX_V2_ROUTER, data },
-    "latest",
-  ]);
+  const call = await rpcCall<Hex>(
+    rpcUrl,
+    "eth_call",
+    [{ to: PULSEX_V2_ROUTER, data }, "latest"],
+    { user: true },
+  );
   if (!call.ok) return { ok: false, error: plainPulsexQuoteError(call.error) };
   if (!call.result || call.result === "0x") {
     return { ok: false, error: "no route / empty quote" };

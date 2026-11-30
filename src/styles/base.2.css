@@ -3,19 +3,8 @@
   display: grid;
   grid-template-rows: auto 1fr;
   height: 100%;
-  --shelf-col: 252px;
-}
-
-@media (min-width: 1400px) {
-  .app {
-    --shelf-col: 300px;
-  }
-}
-
-@media (min-width: 1800px) {
-  .app {
-    --shelf-col: 360px;
-  }
+  /* Elite slim rail — never eat canvas with a fat shelf on wide desks */
+  --shelf-col: 200px;
 }
 
 .workspace {

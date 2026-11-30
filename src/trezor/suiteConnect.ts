@@ -1,5 +1,5 @@
 /**
- * Thin Suite module — same wire as Perch:
+ * Thin Suite module — sandbox wire:
  * @trezor/connect-web v10 → Suite Desktop WS (:21335) or Suite Web popup.
  * No soft seed. Device transport owned by Suite.
  */
@@ -132,7 +132,7 @@ export async function warmSuiteModule(): Promise<SuiteWarmResult> {
   }
 }
 
-/** MetaMask / Suite Ethereum #1 path — same as Perch default. */
+/** Suite Ethereum account path. */
 export function ethAddressPath(accountIndex = 0): string {
   const i = Math.max(0, Math.floor(accountIndex));
   return `m/44'/60'/0'/0/${i}`;
@@ -150,6 +150,7 @@ export type ExportAddressResult =
 /**
  * Call from a click. Prefer Suite tile Init first so getAddress keeps user-gesture
  * (Suite window.open needs activation).
+ * Address export uses showOnTrezor: false — confirm-on-device is for signing, not this read.
  */
 export async function exportAddressFromGesture(
   accountIndex = 0,

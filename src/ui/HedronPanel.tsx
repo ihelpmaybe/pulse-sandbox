@@ -21,7 +21,7 @@ import {
 } from "../chain/hedron";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
-import { IcosaFold } from "./IcosaFold";
+import { HsiDeskChecklist } from "./HsiDeskChecklist";
 
 type Op =
   | "hsimStart"
@@ -167,6 +167,7 @@ export function HedronPanel() {
 
   return (
     <div className="hedron nodrag">
+      <HsiDeskChecklist lane="hedron" />
       <div className="hint law">
         Hedron {HEDRON_CONTRACTS.hedron.slice(0, 8)}… · HSIM{" "}
         {HEDRON_CONTRACTS.hsim.slice(0, 8)}…
@@ -357,7 +358,6 @@ export function HedronPanel() {
           tx {flow.txHashes.map((h) => h.slice(0, 10)).join(" · ")}…
         </div>
       ) : null}
-      <IcosaFold />
     </div>
   );
 }

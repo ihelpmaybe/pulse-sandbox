@@ -1,7 +1,7 @@
 /**
  * Lane R5 — auto-wire fee corridor edges when key modules are on the desk.
- * CEX class → Ethereum RPC → OmniBridge → Pulse RPC → PulseX.
- * Pulse-native (Coast, Old Glory) → Pulse RPC / PulseX — no ETH hop.
+ * CEX class → Ethereum → OmniBridge → PulseX.
+ * Pulse-native (Coast, Old Glory) → PulseX. The desk RPC is the top-corner chip, not a map hop.
  */
 import type { Edge } from "@xyflow/react";
 import { PULSE_BRIDGE } from "../modules/bridge";
@@ -38,8 +38,6 @@ export const CORRIDOR_PULSEX_ID = tradeModuleId("pulsex");
 export const CORRIDOR_PITEAS_ID = tradeModuleId("piteas");
 export const CORRIDOR_9MM_ID = tradeModuleId("9mm");
 export const CORRIDOR_FEE_MAP_ID = FEE_MAP_MODULE.id;
-/** Network node carries the RPC dropdown (was separate `rpc-pulsechain`). */
-export const CORRIDOR_RPC_ID = "network-pulsechain";
 export const CORRIDOR_WATCH_ID = WALLET_WATCH_MODULE.id;
 export const CORRIDOR_PORTFOLIO_ID = PULSE_PORTFOLIO.id;
 export const CORRIDOR_COINS_ID = "pulse-coins";
@@ -124,17 +122,6 @@ function cexEthRules(): CorridorEdgeRule[] {
   }));
 }
 
-/** Pulse-native → Pulse RPC (skip ETH/Omni). */
-function pulseNativeRpcRules(): CorridorEdgeRule[] {
-  const sources = [...new Set([COAST_MODULE.id, ...PULSE_NATIVE_ENTRY_IDS])];
-  return sources.map((source) => ({
-    id: edgeId("pulse-net", source),
-    source,
-    target: CORRIDOR_RPC_ID,
-    requires: [source, CORRIDOR_RPC_ID],
-  }));
-}
-
 /** CEX → Omni when Ethereum node absent (legacy short-circuit). */
 function cexBridgeFallbackRules(): CorridorEdgeRule[] {
   return CEX_EVM_ENTRY_IDS.map((source) => ({
@@ -162,13 +149,7 @@ function entryFeeMapRules(): CorridorEdgeRule[] {
 }
 
 export const CORRIDOR_EDGE_RULES: readonly CorridorEdgeRule[] = [
-  {
-    id: "e-rpc-onramp",
-    source: CORRIDOR_RPC_ID,
-    target: CORRIDOR_ONRAMP_ID,
-    requires: [CORRIDOR_RPC_ID, CORRIDOR_ONRAMP_ID],
-  },
-  /* CEX → Ethereum RPC → OmniBridge → Pulse RPC */
+  /* CEX → Ethereum → OmniBridge → PulseX. RPC is not a card on this path. */
   ...cexEthRules(),
   {
     id: "e-eth-bridge",
@@ -176,15 +157,8 @@ export const CORRIDOR_EDGE_RULES: readonly CorridorEdgeRule[] = [
     target: CORRIDOR_BRIDGE_ID,
     requires: [CORRIDOR_ETH_ID, CORRIDOR_BRIDGE_ID],
   },
-  {
-    id: "e-bridge-pulse-net",
-    source: CORRIDOR_BRIDGE_ID,
-    target: CORRIDOR_RPC_ID,
-    requires: [CORRIDOR_BRIDGE_ID, CORRIDOR_RPC_ID],
-  },
   /* CEX → Bridge when Ethereum node absent — see corridorEdgesForDesk */
   ...cexBridgeFallbackRules(),
-  ...pulseNativeRpcRules(),
   ...entryBridgeRules(),
   ...entryPulsexRules(),
   ...entryFeeMapRules(),
@@ -291,8 +265,7 @@ export function corridorEdgesForDesk(nodeIds: ReadonlySet<string>): Edge[] {
   const out: Edge[] = [];
   for (const rule of CORRIDOR_EDGE_RULES) {
     /* With Ethereum hop: CEX→ETH→Bridge→Pulse — skip CEX→Bridge short-cuts */
-    if (hasEth && (cexBridgeFallbackIds.has(rule.id) || rule.id === "e-rpc-onramp"))
-      continue;
+    if (hasEth && cexBridgeFallbackIds.has(rule.id)) continue;
     if (rule.requires.every((id) => nodeIds.has(id))) {
       out.push(ruleToEdge(rule));
     }
@@ -303,11 +276,18 @@ export function corridorEdgesForDesk(nodeIds: ReadonlySet<string>): Edge[] {
 /** Retired auto-wires — drop so tidy doesn't leave spaghetti. */
 const RETIRED_CORRIDOR_EDGE_IDS = new Set<string>([
   "e-rpc-pulsex",
+  "e-rpc-onramp",
+  "e-bridge-pulse-net",
   "e-treasure-send",
   "e-send-treasure",
   "e-send-history",
   "e-from-history",
 ]);
+
+/** Coast and other Pulse doors used to arrow into the network card. */
+function isRetiredRpcHop(id: string): boolean {
+  return RETIRED_CORRIDOR_EDGE_IDS.has(id) || id.endsWith("-pulse-net");
+}
 
 /**
  * Replace auto corridor edges for what's on the desk.
@@ -320,7 +300,12 @@ export function mergeCorridorEdges(
   const wanted = corridorEdgesForDesk(nodeIds);
   const ruleIds = new Set(CORRIDOR_EDGE_RULES.map((r) => r.id));
   const keep = edges.filter(
-    (e) => !ruleIds.has(e.id) && !RETIRED_CORRIDOR_EDGE_IDS.has(e.id),
+    (e) =>
+      !ruleIds.has(e.id) &&
+      !isRetiredRpcHop(e.id) &&
+      /* Drop arrows that point at nothing (deleted / retired modules). */
+      nodeIds.has(e.source) &&
+      nodeIds.has(e.target),
   );
   return [...keep, ...wanted];
 }
