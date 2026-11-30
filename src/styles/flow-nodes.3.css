@@ -221,9 +221,11 @@
   border-color: #3a8a7a;
 }
 
-/* RF type wrapper — hard-cap; rails/cs-fold grids were blowing width open. */
+/* RF type wrapper — hard-cap; rails/cs-fold grids were blowing width open.
+   Stay position:absolute (React Flow). relative puts the card in normal flow,
+   so the next card's static position drops by this card's height while the
+   arrow still uses the translate only — the line runs away when you drag. */
 .react-flow__node-provex {
-  position: relative;
   z-index: 2;
   box-sizing: border-box;
   width: 320px;
