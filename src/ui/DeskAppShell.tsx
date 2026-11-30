@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Background,
   Controls,
@@ -26,6 +27,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
     flowEdges,
     onEdgesChange,
     onConnect,
+    onReconnect,
     setRf,
     setZoom,
     shelfOpen,
@@ -49,13 +51,25 @@ export function DeskAppShell(props: DeskAppShellProps) {
     onNodesDelete,
   } = props;
 
+  const publicDemo =
+    typeof window !== "undefined" &&
+    window.location.hostname.endsWith("github.io");
+
+  useEffect(() => {
+    if (!publicDemo) return;
+    document.title = "Pulse Sandbox demo";
+  }, [publicDemo]);
+
   return (
     <div className={`app${shelfOpen ? " with-shelf" : ""}`}>
       <header className="topbar">
         <div className="topbar-row topbar-primary">
           <div className="topbar-brand">
             <h1>
-              Pulse <span className="brand-alpha">alpha</span>
+              Pulse{" "}
+              <span className="brand-alpha">
+                {publicDemo ? "demo" : "alpha"}
+              </span>
             </h1>
             <DeskDonateChip />
             <DeskUpdateChip />
@@ -104,6 +118,8 @@ export function DeskAppShell(props: DeskAppShellProps) {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onReconnect={onReconnect}
+            edgesReconnectable
             onInit={(inst) => {
               setRf(inst);
               setZoom(inst.getZoom());

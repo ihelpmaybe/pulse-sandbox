@@ -299,6 +299,7 @@ export function mergeCorridorEdges(
 ): Edge[] {
   const wanted = corridorEdgesForDesk(nodeIds);
   const ruleIds = new Set(CORRIDOR_EDGE_RULES.map((r) => r.id));
+  const byId = new Map(edges.map((e) => [e.id, e]));
   const keep = edges.filter(
     (e) =>
       !ruleIds.has(e.id) &&
@@ -307,7 +308,14 @@ export function mergeCorridorEdges(
       nodeIds.has(e.source) &&
       nodeIds.has(e.target),
   );
-  return [...keep, ...wanted];
+  const merged = wanted.map((w) => {
+    const prev = byId.get(w.id);
+    if (!prev) return w;
+    if (!nodeIds.has(prev.source) || !nodeIds.has(prev.target)) return w;
+    /* User dragged this arrow. Keep the ends they chose. */
+    return { ...w, source: prev.source, target: prev.target };
+  });
+  return [...keep, ...merged];
 }
 
 export function shouldSyncCorridorEdges(modId: string): boolean {

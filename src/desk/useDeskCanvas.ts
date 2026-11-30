@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   addEdge,
+  reconnectEdge,
   useEdgesState,
   useNodesState,
   type Connection,
@@ -18,6 +19,7 @@ import {
   type OnConnect,
   type OnEdgesChange,
   type OnNodesChange,
+  type OnReconnect,
   type ReactFlowInstance,
 } from "@xyflow/react";
 import { useDesk } from "./DeskContext";
@@ -63,6 +65,7 @@ export type DeskCanvasApi = {
   onMap: Set<string>;
   onMinimapClick: (e: ReactMouseEvent, position: { x: number; y: number }) => void;
   onConnect: OnConnect;
+  onReconnect: OnReconnect;
   addModule: (mod: ModuleDef) => void;
   removeModule: (id: string) => void;
   addBlank: () => void;
@@ -130,6 +133,15 @@ export function useDeskCanvas(): DeskCanvasApi {
   const onConnect: OnConnect = useCallback(
     (connection: Connection) => {
       setEdges((eds) => addEdge({ ...connection, animated: true }, eds));
+    },
+    [setEdges],
+  );
+
+  const onReconnect: OnReconnect = useCallback(
+    (oldEdge, newConnection) => {
+      setEdges((eds) =>
+        reconnectEdge(oldEdge, newConnection, eds, { shouldReplaceId: false }),
+      );
     },
     [setEdges],
   );
@@ -395,6 +407,7 @@ export function useDeskCanvas(): DeskCanvasApi {
     onMap,
     onMinimapClick,
     onConnect,
+    onReconnect,
     addModule,
     removeModule,
     addBlank,
