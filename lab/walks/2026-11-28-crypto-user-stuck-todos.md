@@ -22,10 +22,10 @@ Persona: average crypto user, wants CEX → Pulse → swap → exit. No prior Su
 - [x] **Strip truncates hop face** — hop aliases (Omni/Coast/PulseX) + wider short labels
 
 ### P2
-- [ ] Desk… `<details>` stays open → Export/Import look like face chrome
+- [x] Desk… `<details>` stays open → closed menu body is hidden; Export/Import are inside ⋯
 - [x] on-map · 0 with network present — LOCKED_MODULES counted
-- [ ] Topbar gas beat / RPC essay before any wallet — noise vs buy path
-- [ ] Shelf ProveX reads **live** while Coinbase **door** — status literacy without opening cards
+- [x] Topbar gas beat / RPC essay before any wallet — strip says “gas · after address” until a wallet is set
+- [x] Shelf ProveX reads **live** while Coinbase **door** — Start here buttons show the L/D mark without opening the card
 - [x] 9mm **Wait 3s** face mid-stamp — **Pacing · Xs** on quote buttons
 
 ## Bot handoff (ship order)

@@ -1,32 +1,11 @@
-import type { Node } from "@xyflow/react";
-import { tallyDeskFees, type DeskOptSuggestion } from "./deskFeeTally";
+/**
+ * Fee essays left the status strip (human topbar cut).
+ * Keep re-exports so old fee-map helpers still resolve.
+ */
 
-type Props = {
-  nodes: Node[];
-  /** Last “Suggest opt” / Apply result — strip shows under the tally. */
-  suggestion?: DeskOptSuggestion | null;
-};
-
-/** Top-bar Fee Map — tallies packs from doors on the canvas (not a module). */
-export function FeeStripHint({ nodes, suggestion }: Props) {
-  const tally = tallyDeskFees(nodes);
-  const optLine = suggestion?.line ?? tally.nextHop;
-  const optTitle = suggestion?.title ?? tally.title;
-  return (
-    <span className="fee-strip-cluster" title={tally.title}>
-      <span className="fee-strip-brand" title="About how much you keep after fees">
-        Fees
-      </span>
-      <span className={`fee-strip-hint${tally.found ? "" : " fee-strip-cta"}`}>
-        {tally.face}
-      </span>
-      {optLine ? (
-        <span className="fee-strip-opt" title={optTitle}>
-          {optLine}
-        </span>
-      ) : null}
-    </span>
-  );
+/** @deprecated Fee strip removed from topbar — import tally from deskFeeTally if needed. */
+export function FeeStripHint(): null {
+  return null;
 }
 
 /** @deprecated Import from `./feeMapNodeRead` — re-export for old paths. */

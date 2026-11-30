@@ -3,24 +3,125 @@
   position: relative;
   z-index: 1000;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  flex-direction: column;
+  gap: 0;
+  padding: 4px 10px 2px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
   min-width: 0;
-  /* visible so Desk… dropdown isn’t clipped (overflow-x stole Save clicks) */
   overflow: visible;
   flex-shrink: 0;
   isolation: isolate;
 }
 
+.topbar-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.topbar-primary {
+  gap: 6px 8px;
+  min-height: 40px;
+  /* Menus drop below this row — must sit above status strip. */
+  position: relative;
+  z-index: 5;
+}
+
+.topbar-brand {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.rpc-corner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.rpc-corner-state {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.rpc-corner-up {
+  color: #7dcea0;
+}
+
+.rpc-corner-down {
+  color: #e07a7a;
+}
+
+.rpc-corner-checking {
+  color: #8b93a7;
+}
+
+.rpc-corner-select,
+.rpc-corner-custom {
+  background: #12141a;
+  color: var(--text, #e8ecf4);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.rpc-corner-select {
+  flex: 0 1 200px;
+  width: 200px;
+  max-width: 200px;
+}
+
+.rpc-corner-custom {
+  flex: 0 0 200px;
+  width: 200px;
+}
+
+.topbar-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.topbar-status {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 0 4px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
 .topbar h1 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+
+.brand-alpha {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: var(--muted, #8b93a7);
+}
+
+.topbar-modules-btn {
+  flex-shrink: 0;
+  min-height: 32px;
 }
 
 .topbar p {
@@ -31,12 +132,23 @@
 
 .desk-strip {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: 4px 8px;
   color: var(--muted);
   font-size: 12px;
-  max-width: 52vw;
+  max-width: none;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.desk-strip .fee-face {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
 }
 
 .desk-strip .sep {
@@ -141,6 +253,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
+  flex-shrink: 0;
 }
 
 .desk-strip .desk-strip-opt-btn {

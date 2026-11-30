@@ -15,7 +15,7 @@ npm run dev
 
 Open **http://127.0.0.1:5179/**
 
-**Windows zip (when a Release exists):** unzip → double-click `Open-Pulse-Sandbox.cmd`. Details in [INSTALL.md](./INSTALL.md).
+**Windows zip:** unzip → double-click `Open-Pulse-Sandbox.cmd`. Details in [INSTALL.md](./INSTALL.md).
 
 Private repo — accept the GitHub invite first. See [LICENSE](./LICENSE) (proprietary; no copying).
 
@@ -26,7 +26,7 @@ A guide sheet opens the first time. You can reopen it anytime with **How?** in t
 1. **Continue** on the welcome screen.
 2. Pick **one** path:
    - **I buy on Coinbase / Kraken** — puts exchange → Ethereum → bridge → Pulse on the map.
-   - **I already have Pulse** — puts starter boards (swaps, bag, stats, HEX, Trezor).
+   - **I already have Pulse** — puts PulseX and Trezor on the desk. One swap.
 3. Connect a signer:
    - **Trezor Wallet** card → **Get address** (Suite open on this PC), or
    - Top bar → **Connect wallet**.

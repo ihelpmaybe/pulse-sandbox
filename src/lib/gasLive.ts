@@ -1,6 +1,6 @@
-/** Read-only gas hints via eth_gasPrice on desk RPC. */
+/** Read-only gas hints. Uses the same fair price the signer pays. */
 
-import { rpcCall } from "./rpcCall";
+import { readFairGasPrice } from "../chain/fairGasPrice";
 import { formatPls } from "./ethBalance";
 
 /** Simple ERC-20 transfer — display anchor. */
@@ -25,17 +25,16 @@ function formatGasPriceBeat(wei: bigint): string {
 }
 
 export async function fetchGasLive(rpcUrl: string): Promise<GasLiveSnapshot> {
-  const res = await rpcCall<string>(rpcUrl, "eth_gasPrice", []);
-  if (!res.ok) return { ok: false, error: res.error };
   try {
-    const gasPriceWei = BigInt(res.result);
+    const gasPriceWei = await readFairGasPrice(rpcUrl);
+    if (gasPriceWei <= 0n) return { ok: false, error: "gas parse error" };
     const simpleCostWei = gasPriceWei * GAS_UNITS_SIMPLE;
     return {
       ok: true,
       gasPriceWei,
       gasPriceLabel: formatGasPriceBeat(gasPriceWei),
       simpleCostWei,
-      simpleCostLabel: `${formatPls(simpleCostWei, 4)} PLS`,
+      simpleCostLabel: formatPls(simpleCostWei, 4),
     };
   } catch {
     return { ok: false, error: "gas parse error" };

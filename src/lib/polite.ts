@@ -1,6 +1,9 @@
 /**
  * Be nice to public RPCs / APIs — coalesce, TTL cache, concurrency caps.
- * Desk is a lab, not a scraper.
+ * Desk is a lab, not a scraper. One engine — do not fork a second limiter.
+ *
+ * Budgets: RPC inflight 4 · per host 10 calls / 60s · `mapLimit` takes the
+ * caller’s parallelism (workers = min(limit, items)).
  */
 
 type CacheEntry<T> = { at: number; value: T };

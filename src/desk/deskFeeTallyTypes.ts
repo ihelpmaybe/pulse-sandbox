@@ -4,21 +4,6 @@ export type DeskFeeTally = {
   totalBps: number | null;
   face: string;
   title: string;
-  /** Always-on next step when path incomplete (no Suggest click needed). */
+  /** Always-on next step when the path on the strip is still incomplete. */
   nextHop: string | null;
-};
-
-export type DeskOptSuggestion = {
-  line: string;
-  title: string;
-  /** Module ids to drop on the map when user hits Apply (shelf registry ids). */
-  addModuleIds?: string[];
-  /** Module ids to remove (e.g. drop Coinbase after Coast wins). */
-  removeModuleIds?: string[];
-  /** Fit/select these nodes (e.g. DEX set to stamp quotes). */
-  focusModuleIds?: string[];
-  /** Fire registered Quote runners on PulseX / Piteas / 9mm in parallel. */
-  stampQuotes?: boolean;
-  /** Short Apply button label. */
-  applyLabel?: string;
 };

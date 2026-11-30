@@ -3,6 +3,7 @@ import { useReactFlow } from "@xyflow/react";
 import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
 import { registerDeskQuote } from "../desk/deskQuoteBus";
+import { raceMs } from "../lib/raceMs";
 import { tradeModuleId } from "../modules/trade";
 import {
   parseAmount,
@@ -29,6 +30,9 @@ import {
 } from "./useQuoteGate";
 
 type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
+
+/** Aggregator HTTP can hang under desk polite budget — never leave Quoting forever. */
+const PITEAS_QUOTE_MS = 15_000;
 
 type PiteasPanelProps = { nodeId: string };
 
@@ -94,33 +98,42 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
       return;
     }
     setPhase("quoting");
-    const q = await quotePiteas(tokenIn, tokenOut, amountIn, {
-      allowedSlippage: slippagePct,
-      account: address as Address | undefined,
-    });
-    setPhase("idle");
-    if (!q.ok) {
-      setError(q.error);
-      return;
+    try {
+      const q = await raceMs(
+        quotePiteas(tokenIn, tokenOut, amountIn, {
+          allowedSlippage: slippagePct,
+          account: address as Address | undefined,
+        }),
+        PITEAS_QUOTE_MS,
+        "Piteas quote timed out — RPC/API busy; retry",
+      );
+      if (!q.ok) {
+        setError(q.error);
+        return;
+      }
+      setQuoteOut(q.amountOut);
+      setLastQuote(q);
+      updateNodeData(nodeId, {
+        lastQuote: {
+          amountInWei: amountIn.toString(),
+          amountOutWei: q.amountOut.toString(),
+          at: Date.now(),
+          venueId: "piteas",
+        },
+      });
+      const protos = q.summary.protocols;
+      setRouteHint(
+        protos.length
+          ? protos.join(" · ")
+          : q.summary.gasUseEstimate != null
+            ? `gas est ~${q.summary.gasUseEstimate}`
+            : "aggregator route",
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "quote failed");
+    } finally {
+      setPhase("idle");
     }
-    setQuoteOut(q.amountOut);
-    setLastQuote(q);
-    updateNodeData(nodeId, {
-      lastQuote: {
-        amountInWei: amountIn.toString(),
-        amountOutWei: q.amountOut.toString(),
-        at: Date.now(),
-        venueId: "piteas",
-      },
-    });
-    const protos = q.summary.protocols;
-    setRouteHint(
-      protos.length
-        ? protos.join(" · ")
-        : q.summary.gasUseEstimate != null
-          ? `gas est ~${q.summary.gasUseEstimate}`
-          : "aggregator route",
-    );
   }, [
     address,
     amountHuman,
@@ -159,10 +172,21 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
     }
 
     setPhase("quoting");
-    const q = await quotePiteas(tokenIn, tokenOut, amountIn, {
-      allowedSlippage: slippagePct,
-      account: address as Address,
-    });
+    let q: Awaited<ReturnType<typeof quotePiteas>>;
+    try {
+      q = await raceMs(
+        quotePiteas(tokenIn, tokenOut, amountIn, {
+          allowedSlippage: slippagePct,
+          account: address as Address,
+        }),
+        PITEAS_QUOTE_MS,
+        "Piteas quote timed out — RPC/API busy; retry",
+      );
+    } catch (e) {
+      setPhase("idle");
+      setError(e instanceof Error ? e.message : "quote failed");
+      return;
+    }
     if (!q.ok) {
       setPhase("idle");
       setError(q.error);

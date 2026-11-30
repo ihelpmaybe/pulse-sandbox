@@ -51,10 +51,13 @@ if (fileHas("src/wallet/eip6963.ts", "eip6963:requestProvider")) {
   fail("eip6963-discover", "missing eip6963.ts");
 }
 
-if (fileHas("src/desk/DeskStrip.tsx", "inject-chip")) {
-  ok("strip-inject-chip", "desk strip not painting Browser as Trezor");
+if (
+  fileHas("src/ui/DeskSignerMenu.tsx", "Browser wallet") &&
+  fileHas("src/wallet/signerLabel.ts", 'return "Browser wallet"')
+) {
+  ok("strip-inject-chip", "browser signer labeled Browser wallet, not Trezor");
 } else {
-  fail("strip-inject-chip", "DeskStrip missing inject-chip");
+  fail("strip-inject-chip", "browser signer label missing");
 }
 
 if (fileHas("src/lab/signDeskTx.ts", 'addressSource === "trezor"')) {

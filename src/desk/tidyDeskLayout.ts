@@ -11,8 +11,6 @@ import { TX_HISTORY_ID } from "../modules/tx-history";
 import { FLOW_DESK_ANCHOR } from "./placeNearFlow";
 
 const NETWORK_ID = "network-pulsechain";
-const ROUTE_WALK_BANNER_Y = 24;
-const ROUTE_WALK_BANNER_X = 120;
 
 /** Lane columns (flow x) — wide enough that edges read as a map. */
 const LANE_X = [40, 400, 780, 1180, 1600, 2000] as const;
@@ -41,7 +39,13 @@ const BRIDGE_IDS = new Set([
   "bridge-tokens-express",
 ]);
 
-const DEX_IDS = new Set(["trade-pulsex", "trade-piteas", "trade-9mm"]);
+const DEX_IDS = new Set([
+  "trade-pulsex",
+  "trade-piteas",
+  "trade-9mm",
+  "trade-hoodi",
+  "trade-test-market",
+]);
 
 const LP_IDS = new Set(["trade-pulsex-lp"]);
 
@@ -62,13 +66,22 @@ const LANE_ORDER: Record<number, string[]> = {
   1: [ETH_NETWORK_ID],
   2: ["pulse-bridge", "bridge-liberty"],
   3: [NETWORK_ID, LITE_RPC_NODE_ID],
-  4: ["trade-pulsex", "trade-piteas", "trade-9mm", "trade-pulsex-lp"],
+    4: [
+      "trade-pulsex",
+      "trade-piteas",
+      "trade-9mm",
+      "trade-pulsex-lp",
+      "trade-hoodi",
+      "trade-test-market",
+    ],
   5: [
     "pulse-coins",
+    "pulse-tape",
     "pulse-hex",
     "pulse-portfolio",
     "ecosystem-atlas",
     "ecosystem-stats",
+    "trezor-wallet",
     "wallet-watch",
     "desk-reach",
     "rpc-pulsechain",
@@ -81,8 +94,7 @@ const WALLET_HOP_IDS = new Set<string>([
   TREZOR_TO_ID,
 ]);
 
-function laneFor(node: Node): Lane | "banner" | "wallet-hop" {
-  if (node.id === ROUTE_WALK_ID || node.type === "route-walk") return "banner";
+function laneFor(node: Node): Lane | "wallet-hop" {
   if (
     WALLET_HOP_IDS.has(node.id) ||
     node.type === "trezor-hop" ||
@@ -103,19 +115,32 @@ function laneFor(node: Node): Lane | "banner" | "wallet-hop" {
 
 /** Vertical pitch — must clear tall trade cards or they stack into a pile. */
 function stackGap(node: Node): number {
+  if (
+    node.type === "hoodi-swap" ||
+    node.id === "trade-hoodi" ||
+    node.type === "test-market" ||
+    node.id === "trade-test-market" ||
+    node.type === "grid-bot" ||
+    node.id === "trade-grid"
+  )
+    return 280;
   if (node.type === "trade" || DEX_IDS.has(node.id)) return 520;
   if (node.type === "ecosystem-atlas" || node.id === "ecosystem-atlas")
     return 360;
   if (node.type === "ecosystem-stats" || node.id === "ecosystem-stats")
-    return 300;
+    return 520;
+  if (node.type === "trezor-wallet" || node.id === "trezor-wallet")
+    return 480;
   if (node.type === "coins" || node.id === "pulse-coins") return 220;
   if (node.type === "hex" || node.id === "pulse-hex") return 520;
   if (node.type === "portfolio" || node.id === "pulse-portfolio") return 320;
   if (node.type === "bridge" || node.id === "pulse-bridge") return 340;
   if (node.type === "network-eth" || node.id === ETH_NETWORK_ID) return 320;
-  if (node.type === "onramp") return 280;
+  /* Coinbase door holds average-walk fold — leave room */
+  if (node.type === "onramp") return 340;
   if (node.type === "provex" || node.id === "bridge-provex") return 360;
   if (node.type === "lite-rpc" || node.id === LITE_RPC_NODE_ID) return 300;
+  if (node.type === "revoke" || node.id === "wallet-revoke") return 320;
   if (node.type === "trezor-hop" || node.type === "wallet-send") return 300;
   return 220;
 }
@@ -135,21 +160,20 @@ function sortLane(nodes: Node[], lane: number): Node[] {
 /**
  * Reposition every node into buy→bridge→DEX→tools columns.
  * Preserves node data; only `position` changes.
+ * Drops retired map cards (tx-history, CEX round-trip banner module).
  */
 export function tidyDeskNodes(nodes: Node[]): Node[] {
-  /* History moved to topbar — drop retired map cards */
   const live = nodes.filter(
-    (n) => n.id !== TX_HISTORY_ID && n.type !== "tx-history",
+    (n) =>
+      n.id !== TX_HISTORY_ID &&
+      n.type !== "tx-history" &&
+      n.id !== ROUTE_WALK_ID &&
+      n.type !== "route-walk",
   );
   const byLane = new Map<Lane, Node[]>();
-  const banners: Node[] = [];
   const walletHop: Node[] = [];
   for (const n of live) {
     const lane = laneFor(n);
-    if (lane === "banner") {
-      banners.push(n);
-      continue;
-    }
     if (lane === "wallet-hop") {
       walletHop.push(n);
       continue;
@@ -160,21 +184,12 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
   }
 
   const pos = new Map<string, { x: number; y: number }>();
-
-  /* Screenshot walk poster sits above the corridor lanes */
-  for (const n of banners) {
-    pos.set(n.id, { x: ROUTE_WALK_BANNER_X, y: ROUTE_WALK_BANNER_Y });
-  }
-  const laneTop = banners.length
-    ? ROUTE_WALK_BANNER_Y + 320
-    : FLOW_DESK_ANCHOR.y - 40;
-
+  const laneTop = FLOW_DESK_ANCHOR.y - 40;
   let maxBottom = laneTop;
 
-  /* Buy column */
   {
     const lane0 = sortLane(byLane.get(0) ?? [], 0);
-    let y0 = banners.length ? laneTop : FLOW_DESK_ANCHOR.y;
+    let y0 = FLOW_DESK_ANCHOR.y;
     for (const n of lane0) {
       pos.set(n.id, { x: LANE_X[0], y: y0 });
       y0 += stackGap(n);

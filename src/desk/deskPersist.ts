@@ -9,6 +9,19 @@ import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
  * Schema `v: 1` — bump version + add migrate branch in `validatePersist` when shape changes.
  */
 export const DESK_STORAGE_KEY = "pulse-sandbox-desk";
+const BLANK_START_KEY = "pulse-sandbox-blank-start-v3";
+
+/** Once: drop the old saved pile so the desk opens empty. */
+export function takeBlankStart(): boolean {
+  try {
+    if (localStorage.getItem(BLANK_START_KEY) === "1") return false;
+    localStorage.setItem(BLANK_START_KEY, "1");
+    localStorage.removeItem(DESK_STORAGE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export type DeskPersistStrip = {
   rpcUrl: string;
@@ -93,6 +106,11 @@ function reviveNodeLastQuote(node: Node): Node {
 
 export function normalizePersistedNodes(nodes: Node[]): Node[] {
   return nodes.map(reviveNodeLastQuote);
+}
+
+function dropEdgesToMissing(nodes: Node[], edges: Edge[]): Edge[] {
+  const ids = new Set(nodes.map((n) => n.id));
+  return edges.filter((e) => ids.has(e.source) && ids.has(e.target));
 }
 
 function parseDeskStrip(raw: unknown): DeskPersistStrip | undefined {
@@ -234,21 +252,16 @@ export function ensureLockedCore(
   return { nodes: nextNodes, edges: nextEdges };
 }
 
-/** DEX trio the strip expects for local agg — seeded by Ensure starter. */
-/** Honest first desk — DEX + bag + stats + HEX + Trezor wallet (suite pulled via requires). */
-export const STARTER_TRADE_IDS = [
-  "trade-pulsex",
-  "trade-piteas",
-  "trade-9mm",
-  "pulse-portfolio",
-  "ecosystem-stats",
-  "pulse-hex",
-  "trezor-wallet",
-] as const;
+/** One swap deck + Trezor. Piteas and 9mm stay on the shelf until added. */
+export const STARTER_TRADE_IDS = ["trade-pulsex", "trezor-wallet"] as const;
+
+/** Old start dumped these two extra swap decks. Strip them once from a saved map. */
+const CANNED_EXTRA_TRADE_IDS = ["trade-piteas", "trade-9mm"] as const;
+const PRUNE_EXTRA_TRADES_KEY = "pulse-sandbox-prune-extra-trades-v1";
 
 /**
- * Network core plus trade DEX set when missing (Ensure / first usable desk).
- * Reset alone may leave network-only; this is the honest “starter corridor.”
+ * Network core plus one PulseX card and Trezor when missing.
+ * Reset alone may leave network-only; Starter desk adds those two.
  */
 export function ensureStarterDesk(
   nodes: Node[],
@@ -270,6 +283,30 @@ export function ensureStarterDesk(
   }
 
   return { nodes: nextNodes, edges: core.edges, addedIds };
+}
+
+/**
+ * First open after this change: if a saved desk still has the canned Piteas + 9mm
+ * pair, take those two cards off and write the map back. Adding them later sticks.
+ */
+function dropCannedExtraTrades(snapshot: DeskPersistV1): DeskPersistV1 {
+  if (typeof localStorage === "undefined") return snapshot;
+  try {
+    if (localStorage.getItem(PRUNE_EXTRA_TRADES_KEY) === "1") return snapshot;
+    localStorage.setItem(PRUNE_EXTRA_TRADES_KEY, "1");
+  } catch {
+    return snapshot;
+  }
+  const drop = new Set<string>(CANNED_EXTRA_TRADE_IDS);
+  if (!snapshot.nodes.some((n) => drop.has(n.id))) return snapshot;
+  const nodes = snapshot.nodes.filter((n) => !drop.has(n.id));
+  const keep = new Set(nodes.map((n) => n.id));
+  const edges = snapshot.edges.filter(
+    (e) => keep.has(e.source) && keep.has(e.target),
+  );
+  const next = { ...snapshot, nodes, edges };
+  saveToLocalStorage(next);
+  return next;
 }
 
 export function buildSnapshot(
@@ -295,8 +332,15 @@ export function loadFromLocalStorage(): DeskPersistV1 | null {
     const parsed = validatePersist(JSON.parse(raw) as unknown);
     if (!parsed) return null;
     const revived = normalizePersistedNodes(parsed.nodes);
-    const core = ensureLockedCore(revived, parsed.edges);
-    return { ...parsed, nodes: core.nodes, edges: core.edges };
+    const core =
+      revived.length === 0
+        ? { nodes: [] as Node[], edges: [] as Edge[] }
+        : ensureLockedCore(revived, parsed.edges);
+    return dropCannedExtraTrades({
+      ...parsed,
+      nodes: core.nodes,
+      edges: dropEdgesToMissing(core.nodes, core.edges),
+    });
   } catch {
     return null;
   }
@@ -354,7 +398,11 @@ export async function parseImportFile(file: File): Promise<DeskPersistV1 | null>
     }
     const revived = normalizePersistedNodes(parsed.nodes);
     const core = ensureLockedCore(revived, parsed.edges);
-    return { ...parsed, nodes: core.nodes, edges: core.edges };
+    return {
+      ...parsed,
+      nodes: core.nodes,
+      edges: dropEdgesToMissing(core.nodes, core.edges),
+    };
   } catch {
     return null;
   }

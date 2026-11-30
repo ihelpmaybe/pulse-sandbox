@@ -16,13 +16,13 @@ export type ModuleKind =
   | "liquid-loans"
   | "phiat"
   | "hedron"
+  | "icosa"
   | "maximus"
   | "phux"
   | "phame"
   | "powercity"
   | "route-opt"
   | "fee-map"
-  | "route-walk"
   | "lite-rpc"
   | "onramp"
   | "entry-door"
@@ -42,6 +42,11 @@ export type ModuleKind =
   | "eco-door"
   | "ecosystem-atlas"
   | "ecosystem-stats"
+  | "tape"
+  | "grid-bot"
+  | "hoodi-swap"
+  | "test-market"
+  | "revoke"
   | "blank";
 
 export type ModuleDef = {
@@ -58,7 +63,7 @@ export type ModuleDef = {
   subgroup?: ShelfSubgroup;
   /** Other module ids pulled onto the map when this one is added. */
   requires?: string[];
-  /** Hidden from Modules shelf — keep code for import / advanced; top-bar owns fee tally. */
+  /** Hidden from Modules shelf — reachable somewhere else (History lives in ⋯). */
   shelfHide?: boolean;
   make: (position: { x: number; y: number }) => Node;
 };

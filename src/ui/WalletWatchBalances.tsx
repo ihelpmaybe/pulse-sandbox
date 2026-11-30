@@ -24,6 +24,7 @@ type Props = {
 
 export function WalletWatchBalances({ rows, hideZero = false }: Props) {
   const shown = hideZero ? rows.filter((r) => !r.zero) : rows;
+  const hidden = hideZero ? rows.length - shown.length : 0;
   if (shown.length === 0) {
     return (
       <div className="ww-bals ww-bals-empty">
@@ -87,6 +88,9 @@ export function WalletWatchBalances({ rows, hideZero = false }: Props) {
           ) : null}
         </div>
       ))}
+      {hidden > 0 ? (
+        <div className="hint">hidden {hidden} zero</div>
+      ) : null}
     </div>
   );
 }

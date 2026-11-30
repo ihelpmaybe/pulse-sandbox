@@ -5,5 +5,5 @@ export const HEDRON_MODULE = {
   type: "hedron" as const,
   label: "Hedron / HSI",
   notes:
-    "HSIM + Hedron writes · Icosa fold icsa/hdrn start-add-end · live clear-sign",
+    "Watch checklist + HSIM/Hedron clear-sign. Auction dollars still live in HSI Watch.",
 } as const;

@@ -14,10 +14,10 @@ import {
   portfolioOpenUrl,
   type PortfolioVenue,
 } from "../modules/portfolio";
+import { armDeskChain } from "../desk/armDeskChain";
 import { useDesk } from "../desk/DeskContext";
 import { deskChainProfile } from "../modules/desk-chains";
 import { PULSECHAIN } from "../modules/pulsechain";
-import { ensureInjectedChain, getInjectedProvider } from "../wallet/eip1193";
 
 type Props = {
   address: string | null;
@@ -69,21 +69,19 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
     setDeskChain,
   } = useDesk();
   const chainLabel = deskChainProfile(chainId).label;
+  const [armHint, setArmHint] = useState<string | null>(null);
   const armPulseForBag = () => {
-    const pulseRpc = deskChainProfile(PULSECHAIN.chainId).defaultRpcUrl;
-    setDeskChain(PULSECHAIN.chainId);
-    if (addressSource === "injected") {
-      const provider = getInjectedProvider();
-      if (provider && pulseRpc) {
-        void ensureInjectedChain(
-          PULSECHAIN.chainId,
-          pulseRpc,
-          provider,
-        ).catch(() => {
-          /* desk armed anyway */
-        });
+    setArmHint(null);
+    void armDeskChain({
+      chainId: PULSECHAIN.chainId,
+      setDeskChain,
+      addressSource,
+      label: "PulseChain",
+    }).then((r) => {
+      if (r.wallet === "failed" || r.wallet === "no-provider") {
+        setArmHint(r.hint);
       }
-    }
+    });
   };
   const [state, setState] = useState<LoadState>("idle");
   const [err, setErr] = useState<string | null>(null);
@@ -205,7 +203,7 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
       {!isPulseHome ? (
         <div className="hint warn">
           {isEthHome
-            ? "Desk on Ethereum — this bag reads Pulse balances. Arm Pulse to load your Pulse bag."
+            ? "Desk on Ethereum — this bag reads Pulse balances. Switch to PulseChain to load it."
             : `Desk on ${chainLabel} — bag is built for Pulse; treat numbers as provisional.`}
           <div className="swap-actions" style={{ marginTop: 6 }}>
             <button
@@ -213,9 +211,10 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
               className="primary nodrag"
               onClick={armPulseForBag}
             >
-              Arm PulseChain for bag
+              Switch to PulseChain for this bag
             </button>
           </div>
+          {armHint ? <div className="hint warn">{armHint}</div> : null}
         </div>
       ) : null}
       {!oursUp && isPulseHome ? (

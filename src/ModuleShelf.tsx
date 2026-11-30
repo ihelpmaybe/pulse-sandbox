@@ -1,22 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   SHELF_GROUP_LABELS,
-  SHELF_GROUP_ORDER,
   LOCKED_MODULES,
+  MODULE_REGISTRY,
   SHELF_MODULES,
   SHELF_SUBGROUP_LABELS,
-  SHELF_SUBGROUP_ORDER,
   type ModuleDef,
   type ShelfGroup,
-  type ShelfSubgroup,
 } from "./modules/registry";
 import {
-  REALITY_LABELS,
   realityBadgeTitle,
   realityForModule,
   subscribeReality,
-  type RealityGrade,
 } from "./modules/reality";
+import {
+  REALITY_KEY_SS,
+  SHELF_FILTERS,
+  readRealityKeyOpen,
+  type ShelfRealityFilter,
+} from "./ui/shelfFilters";
+import {
+  SHELF_MARK,
+  ShelfRow,
+  buildShelfTree,
+  moduleMatchesFilter,
+} from "./ui/shelfTree";
 
 type Props = {
   onMap: Set<string>;
@@ -26,112 +34,15 @@ type Props = {
   deskFocusModuleId?: string | null;
 };
 
-export type ShelfRealityFilter = "all" | RealityGrade;
+export type { ShelfRealityFilter };
 
-const SHELF_FILTERS: { id: ShelfRealityFilter; label: string }[] = [
-  { id: "all", label: "all" },
-  { id: "live", label: "live" },
-  { id: "door", label: "door" },
-  { id: "local", label: "local" },
-];
-
-const REALITY_KEY_SS = "pulse-sandbox:shelf-reality-key";
-
-type SubBucket = { sub: ShelfSubgroup; mods: ModuleDef[] };
-type GroupBucket = { group: ShelfGroup; subs: SubBucket[]; count: number };
-
-function readRealityKeyOpen(): boolean {
-  try {
-    return sessionStorage.getItem(REALITY_KEY_SS) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function moduleMatchesFilter(
-  m: ModuleDef,
-  filter: ShelfRealityFilter,
-  onMapOnly: boolean,
-  onMap: Set<string>,
-  query: string,
-): boolean {
-  if (onMapOnly && !onMap.has(m.id)) return false;
-  if (filter !== "all" && realityForModule(m.id) !== filter) return false;
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  // Label/id only — no full-text notes (BACKLOG · WAVE-500 #130).
-  return (
-    m.label.toLowerCase().includes(q) || m.id.toLowerCase().includes(q)
-  );
-}
-
-function buildShelfTree(
-  filter: ShelfRealityFilter,
-  onMapOnly: boolean,
-  onMap: Set<string>,
-  query: string,
-): GroupBucket[] {
-  const byGroup = new Map<ShelfGroup, Map<ShelfSubgroup, ModuleDef[]>>();
-  for (const g of SHELF_GROUP_ORDER) {
-    byGroup.set(g, new Map());
-  }
-  for (const m of SHELF_MODULES) {
-    if (!moduleMatchesFilter(m, filter, onMapOnly, onMap, query)) continue;
-    const g = m.group ?? "tools";
-    const s = m.subgroup ?? "reference";
-    const subMap = byGroup.get(g) ?? new Map();
-    byGroup.set(g, subMap);
-    const list = subMap.get(s) ?? [];
-    list.push(m);
-    subMap.set(s, list);
-  }
-
-  return SHELF_GROUP_ORDER.map((group) => {
-    const subMap = byGroup.get(group) ?? new Map();
-    const order = SHELF_SUBGROUP_ORDER[group];
-    const subs: SubBucket[] = order
-      .map((sub) => ({ sub, mods: subMap.get(sub) ?? [] }))
-      .filter((b) => b.mods.length > 0);
-    const count = subs.reduce((n, b) => n + b.mods.length, 0);
-    return { group, subs, count };
-  }).filter((b) => b.count > 0);
-}
-
-function ShelfRow({
-  m,
-  live,
-  kbdFocus,
-  rowRef,
-  onAdd,
-  onRemove,
-}: {
-  m: ModuleDef;
-  live: boolean;
-  kbdFocus?: boolean;
-  rowRef?: (el: HTMLButtonElement | null) => void;
-  onAdd: (mod: ModuleDef) => void;
-  onRemove: (id: string) => void;
-}) {
-  const grade: RealityGrade = realityForModule(m.id);
-  const gradeTitle = realityBadgeTitle(m.id, grade);
-  return (
-    <button
-      ref={rowRef}
-      type="button"
-      className={`shelf-row${live ? " on-map" : ""}${kbdFocus ? " kbd-focus" : ""}`}
-      title={`${gradeTitle} · ${m.notes || m.label}`}
-      onClick={() => (live ? onRemove(m.id) : onAdd(m))}
-    >
-      <span className={`shelf-reality r-${grade}`} title={gradeTitle}>
-        {REALITY_LABELS[grade]}
-      </span>
-      <span className="shelf-row-label">{m.label}</span>
-      <span className="shelf-row-act" aria-hidden>
-        {live ? "−" : "+"}
-      </span>
-    </button>
-  );
-}
+/** Front door. Everything else stays in the trees below. */
+const PREMIER_IDS = [
+  "network-pulsechain",
+  "pulse-hex",
+  "trade-pulsex",
+  "bridge-provex",
+] as const;
 
 export function ModuleShelf({
   onMap,
@@ -149,10 +60,20 @@ export function ModuleShelf({
     () => buildShelfTree(filter, onMapOnly, onMap, query),
     [filter, onMapOnly, onMap, query],
   );
-  /** Accordion: one top tree open — buy doors first on cold start. */
-  const [openGroup, setOpenGroup] = useState<ShelfGroup | null>("bridges");
-  /** Nested: Fiat & P2P before OmniBridge so Coast/ProveX/CEX show first. */
-  const [openSub, setOpenSub] = useState<string | null>("bridges:fiat");
+  const premier = useMemo(() => {
+    const out: ModuleDef[] = [];
+    for (const id of PREMIER_IDS) {
+      const m = MODULE_REGISTRY.find((row) => row.id === id);
+      if (!m) continue;
+      if (!moduleMatchesFilter(m, filter, onMapOnly, onMap, query)) continue;
+      out.push(m);
+    }
+    return out;
+  }, [filter, onMapOnly, onMap, query]);
+  /** Trees stay shut. Front door is the four buttons above, not an open catalog. */
+  const [openGroup, setOpenGroup] = useState<ShelfGroup | null>(null);
+  /** Nested: Bank & P2P first so Coast/ProveX show before CEX. */
+  const [openSub, setOpenSub] = useState<string | null>("buy:fiat");
   const visibleModuleIds = useMemo(() => {
     const ids: string[] = [];
     for (const { group, subs } of tree) {
@@ -202,7 +123,7 @@ export function ModuleShelf({
     if (!deskFocusModuleId) return;
     const mod = SHELF_MODULES.find((m) => m.id === deskFocusModuleId);
     if (!mod) return;
-    const group = mod.group ?? "tools";
+    const group = mod.group ?? "plan";
     const sub = mod.subgroup ?? "reference";
     setOpenGroup(group);
     setOpenSub(`${group}:${sub}`);
@@ -292,7 +213,7 @@ export function ModuleShelf({
         }}
       >
         <summary title="What the badges mean">
-          live = quotes here · door = opens a site
+          L live · D door · · local
         </summary>
         <p className="shelf-reality-key-body">
           <strong>live</strong> = quotes inside this desk (ProveX fee read, DEX
@@ -300,6 +221,42 @@ export function ModuleShelf({
           Coinbase-style doors stay door even when the site is up.
         </p>
       </details>
+      {premier.length > 0 ? (
+        <div className="shelf-premier" aria-label="Start here">
+          <span className="shelf-premier-label">Start here</span>
+          <div className="shelf-premier-grid">
+            {premier.map((m) => {
+              const live = onMap.has(m.id);
+              const grade = realityForModule(m.id);
+              const gradeTitle = realityBadgeTitle(m.id, grade);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`shelf-premier-btn${live ? " on-map" : ""}`}
+                  title={
+                    m.locked
+                      ? `${gradeTitle} · ${m.label} · always on this desk`
+                      : `${gradeTitle} · ${m.notes || m.label}`
+                  }
+                  onClick={() => {
+                    if (live) {
+                      if (!m.locked) onRemove(m.id);
+                      return;
+                    }
+                    onAdd(m);
+                  }}
+                >
+                  <span className={`shelf-reality r-${grade}`} title={gradeTitle}>
+                    {SHELF_MARK[grade]}
+                  </span>
+                  <span className="shelf-premier-label-text">{m.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
       <div className="shelf-groups">
         {tree.length === 0 ? (
           <p className="shelf-empty">No modules match.</p>

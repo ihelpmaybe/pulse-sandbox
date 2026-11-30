@@ -23,17 +23,18 @@ export async function rpcCall<T = unknown>(
   rpcUrl: string,
   method: string,
   params: unknown[] = [],
-  opts?: { ttlMs?: number; bypassCache?: boolean },
+  opts?: { ttlMs?: number; bypassCache?: boolean; user?: boolean },
 ): Promise<{ ok: true; result: T } | { ok: false; error: string }> {
   const ttl =
     opts?.bypassCache || !READ_METHODS.has(method)
       ? 0
       : (opts?.ttlMs ?? POLITE.rpcTtlMs);
   const key = `rpc:${rpcUrl}:${method}:${JSON.stringify(params)}`;
+  const user = opts?.user === true;
 
-  const run = () =>
-    withRpcSlot(async () => {
-      await waitRpcHostBudget(rpcUrl);
+  const run = async () => {
+    if (!user) await waitRpcHostBudget(rpcUrl);
+    const exec = async () => {
       try {
         const proxy = `/rpc-proxy?url=${encodeURIComponent(rpcUrl)}`;
         const r = await fetch(proxy, {
@@ -45,6 +46,7 @@ export async function rpcCall<T = unknown>(
             method,
             params,
           }),
+          signal: AbortSignal.timeout(12_000),
         });
         if (!r.ok) return { ok: false as const, error: `HTTP ${r.status}` };
         const j = (await r.json()) as {
@@ -61,7 +63,10 @@ export async function rpcCall<T = unknown>(
           error: e instanceof Error ? e.message : String(e),
         };
       }
-    });
+    };
+    if (user) return exec();
+    return withRpcSlot(exec);
+  };
 
   if (ttl <= 0) return run();
   const out = await coalesce(key, ttl, run);

@@ -67,7 +67,7 @@ export async function anvilSimBroadcast(args: {
     const hash = await client.sendTransaction({
       account,
       chain: null,
-      to: args.tx.to,
+      ...(args.tx.to ? { to: args.tx.to } : {}),
       data: args.tx.data,
       value: args.tx.value,
       // PulseChain / Anvil fork uses legacy gas in our lab scripts

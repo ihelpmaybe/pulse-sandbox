@@ -3,6 +3,8 @@ node_modules/
 dist/
 release/
 .tmp-perch-ref/
+.tmp-provex/
+lab/STOP_WAKES
 *.local
 .DS_Store
 Thumbs.db

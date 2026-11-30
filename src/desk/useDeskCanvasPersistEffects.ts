@@ -13,6 +13,7 @@ import {
   downloadJson,
   ensureLockedCore,
   loadFromLocalStorage,
+  takeBlankStart,
   parseImportFile,
   saveToLocalStorage,
   type DeskPersistV1,
@@ -20,6 +21,7 @@ import {
 import { syncBlankCountFromNodes } from "./syncBlankCount";
 import { clearFitNewSchedule } from "./scheduleFitNew";
 import { parsePersistedChainId, type AddressSource } from "./DeskContext";
+import { mergeCorridorEdges } from "../fees/corridorEdges";
 
 type DeskFields = {
   rpcUrl: string;
@@ -90,9 +92,15 @@ export function useDeskCanvasPersistEffects({
 
   const applySnapshot = useCallback(
     (snap: DeskPersistV1) => {
-      const core = ensureLockedCore(snap.nodes, snap.edges);
+      const core =
+        snap.nodes.length === 0
+          ? { nodes: [] as Node[], edges: [] as Edge[] }
+          : ensureLockedCore(snap.nodes, snap.edges);
+      const onDesk = new Set(core.nodes.map((n) => n.id));
       setNodes(core.nodes);
-      setEdges(core.edges);
+      setEdges(
+        core.nodes.length === 0 ? [] : mergeCorridorEdges(core.edges, onDesk),
+      );
       syncBlankCountFromNodes(core.nodes, blankCount);
       if (snap.desk) {
         const cid = parsePersistedChainId(snap.desk.chainId);
@@ -164,6 +172,11 @@ export function useDeskCanvasPersistEffects({
   useEffect(() => {
     if (hydrated.current) return;
     hydrated.current = true;
+    if (takeBlankStart()) {
+      setNodes([]);
+      setEdges([]);
+      return;
+    }
     loadDesk();
   }, [loadDesk]);
 

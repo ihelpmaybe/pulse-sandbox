@@ -1,0 +1,302 @@
+/**
+ * Compact signer chip — Connect / paste / Practice in a popover.
+ * Replaces the sprawling LabAddressBar on the primary topbar row.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { isAddress } from "viem";
+import { useDesk } from "../desk/DeskContext";
+import {
+  ensureInjectedChain,
+  getInjectedProvider,
+  injectedProviderHint,
+  requestInjectedAccounts,
+  setPreferredInjectedProvider,
+  type Eip1193Provider,
+} from "../wallet/eip1193";
+import {
+  discoverEip6963Wallets,
+  type DiscoveredWallet,
+} from "../wallet/eip6963";
+import { readInjectRdns, rememberInjectRdns } from "../wallet/injectSession";
+import { signerSourceLabel } from "../wallet/signerLabel";
+import {
+  exportAddressFromGesture,
+  isSuiteConnectInited,
+  warmSuiteModule,
+} from "../trezor/suiteConnect";
+import { plainConnectError } from "../trezor/plainConnectError";
+
+/** Foundry / Anvil account #0 — for local test-chain practice only. */
+export const ANVIL_LAB_HD_0 =
+  "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266" as const;
+
+function normalizePaste(raw: string): string | null {
+  const t = raw.trim();
+  if (!t) return null;
+  const with0x = t.startsWith("0x") ? t : `0x${t}`;
+  return isAddress(with0x, { strict: false }) ? with0x : null;
+}
+
+function shortAddr(address: string): string {
+  if (address.length < 12) return address;
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
+export function DeskSignerMenu() {
+  const { address, addressSource, setAddress, chainId, rpcUrl } = useDesk();
+  const detailsRef = useRef<HTMLDetailsElement | null>(null);
+  const [draft, setDraft] = useState("");
+  const [hint, setHint] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [wallets, setWallets] = useState<DiscoveredWallet[]>([]);
+  const [pickRdns, setPickRdns] = useState<string>("");
+
+  useEffect(() => {
+    let cancelled = false;
+    void discoverEip6963Wallets(400).then((list) => {
+      if (cancelled) return;
+      setWallets(list);
+      const remembered = readInjectRdns();
+      const pick =
+        (remembered && list.find((w) => w.rdns === remembered)) || list[0];
+      if (pick) {
+        setPickRdns(pick.rdns);
+        if (addressSource === "injected" || remembered) {
+          setPreferredInjectedProvider(pick.provider);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- discover once on mount
+  }, []);
+
+  const close = useCallback(() => {
+    if (detailsRef.current) detailsRef.current.open = false;
+  }, []);
+
+  const applyLab = useCallback(
+    (addr: string) => {
+      setHint(null);
+      setPreferredInjectedProvider(null);
+      rememberInjectRdns(null);
+      setAddress(addr, "lab");
+      setDraft(addr);
+    },
+    [setAddress],
+  );
+
+  const applyAnvil0 = useCallback(() => {
+    applyLab(ANVIL_LAB_HD_0);
+    const local =
+      /:8545\b/.test(rpcUrl) || /127\.0\.0\.1|localhost/i.test(rpcUrl);
+    setHint(
+      local
+        ? "Practice money · local test chain armed"
+        : "Practice money set — pick Network → Anvil :8545 to send fake txs",
+    );
+    close();
+  }, [applyLab, close, rpcUrl]);
+
+  const applyPasted = useCallback(() => {
+    const n = normalizePaste(draft);
+    if (!n) {
+      setHint("Paste a valid 0x address");
+      return;
+    }
+    applyLab(n);
+    close();
+  }, [applyLab, close, draft]);
+
+  const connectTrezor = useCallback(async () => {
+    setBusy(true);
+    setHint(null);
+    try {
+      if (!isSuiteConnectInited()) {
+        const warm = await warmSuiteModule();
+        if (!warm.ok) {
+          setHint(plainConnectError(warm.error));
+          return;
+        }
+      }
+      const result = await exportAddressFromGesture(0);
+      if (!result.ok) {
+        setHint(plainConnectError(result.error));
+        return;
+      }
+      setPreferredInjectedProvider(null);
+      rememberInjectRdns(null);
+      setAddress(result.address, result.derivationPath);
+      setDraft(result.address);
+      setHint(null);
+      close();
+    } catch (e) {
+      setHint(e instanceof Error ? e.message : "Trezor / Suite connect failed");
+    } finally {
+      setBusy(false);
+    }
+  }, [close, setAddress]);
+
+  const connectBrowser = useCallback(async () => {
+    setBusy(true);
+    setHint(null);
+    try {
+      let list = wallets;
+      if (list.length === 0) {
+        list = await discoverEip6963Wallets();
+        setWallets(list);
+      }
+      const picked = list.find((w) => w.rdns === pickRdns) || list[0] || null;
+      if (!picked) {
+        setHint(injectedProviderHint());
+        return;
+      }
+      setPreferredInjectedProvider(picked.provider);
+      rememberInjectRdns(picked.rdns);
+      setPickRdns(picked.rdns);
+      await ensureInjectedChain(chainId, rpcUrl, picked.provider);
+      const accounts = await requestInjectedAccounts(picked.provider);
+      const first = accounts[0];
+      if (!first || !isAddress(first, { strict: false })) {
+        setHint("Wallet returned no account");
+        return;
+      }
+      setAddress(first, "injected");
+      setDraft(first);
+      setHint(null);
+      close();
+    } catch (e) {
+      setHint(e instanceof Error ? e.message : "Browser wallet connect failed");
+    } finally {
+      setBusy(false);
+    }
+  }, [chainId, close, pickRdns, rpcUrl, setAddress, wallets]);
+
+  const clear = useCallback(() => {
+    setHint(null);
+    setDraft("");
+    setPreferredInjectedProvider(null);
+    rememberInjectRdns(null);
+    setAddress(null);
+  }, [setAddress]);
+
+  useEffect(() => {
+    if (addressSource !== "injected") return;
+    const provider = getInjectedProvider() as Eip1193Provider | null;
+    if (!provider?.on) return;
+
+    const onAccounts = (raw: unknown) => {
+      const list = Array.isArray(raw) ? raw : [];
+      const next = typeof list[0] === "string" ? list[0] : null;
+      if (!next) {
+        setPreferredInjectedProvider(null);
+        rememberInjectRdns(null);
+        setAddress(null);
+        setDraft("");
+        setHint("Browser wallet disconnected");
+        return;
+      }
+      if (!isAddress(next, { strict: false })) return;
+      setAddress(next, "injected");
+      setDraft(next);
+    };
+
+    provider.on("accountsChanged", onAccounts);
+    return () => {
+      provider.removeListener?.("accountsChanged", onAccounts);
+    };
+  }, [addressSource, setAddress]);
+
+  const active = Boolean(address && addressSource);
+  const face = active
+    ? `${signerSourceLabel(addressSource)} · ${shortAddr(address!)}`
+    : "Connect";
+
+  return (
+    <details
+      ref={detailsRef}
+      className="topbar-desk-menu desk-signer-menu nodrag"
+      title="Trezor via Suite · MetaMask/Rabby · paste · Practice. Perch is not the Suite door."
+    >
+      <summary
+        className={active ? "desk-signer-summary live" : "desk-signer-summary"}
+      >
+        {face}
+      </summary>
+      <div className="topbar-desk-menu-body desk-signer-body">
+        {!active ? (
+          <>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => void connectTrezor()}
+              disabled={busy}
+              title="Connect → Suite Desktop/Web → device"
+            >
+              {busy ? "Confirm in Suite…" : "Connect Trezor (Suite)"}
+            </button>
+            {wallets.length > 1 ? (
+              <label className="desk-signer-field">
+                Wallet
+                <select
+                  className="lab-wallet-pick"
+                  value={pickRdns}
+                  onChange={(e) => setPickRdns(e.target.value)}
+                >
+                  {wallets.map((w) => (
+                    <option key={w.rdns} value={w.rdns}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void connectBrowser()}
+              disabled={busy}
+            >
+              {busy ? "Connecting…" : "Browser wallet"}
+            </button>
+            <label className="desk-signer-field">
+              Paste address
+              <input
+                className="lab-addr-input"
+                type="text"
+                placeholder="0x…"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") applyPasted();
+                }}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </label>
+            <button type="button" onClick={applyPasted}>
+              Use pasted
+            </button>
+            <button
+              type="button"
+              onClick={applyAnvil0}
+              title="Fake practice money — Anvil :8545 to send"
+            >
+              Practice money
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="hint addr-live" title={address ?? undefined}>
+              {signerSourceLabel(addressSource)} · {shortAddr(address!)}
+            </div>
+            <button type="button" onClick={clear}>
+              Disconnect
+            </button>
+          </>
+        )}
+        {hint ? <div className="hint warn">{hint}</div> : null}
+      </div>
+    </details>
+  );
+}

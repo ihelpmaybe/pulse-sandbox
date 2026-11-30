@@ -5,7 +5,7 @@ export const TREZOR_SUITE = {
   type: "trezor-suite" as const,
   label: "Trezor Suite",
   role: "Connect host",
-  /** Perch Connect 10 → Suite Desktop connect-ws */
+  /** Sandbox Connect 10 → Suite Desktop connect-ws */
   endpoint: "127.0.0.1:21335/connect-ws",
   package: "@trezor/connect-web",
 } as const;
@@ -17,5 +17,5 @@ export const TREZOR_WALLET = {
   role: "hardware device",
   vendor: "SatoshiLabs",
   law: "keys stay on device · no soft seed",
-  signingSpine: "Perch → Connect → Suite → device",
+  signingSpine: "Connect → Suite → device",
 } as const;

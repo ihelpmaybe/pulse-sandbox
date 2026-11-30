@@ -26,6 +26,8 @@ const PUMP_ALLOW = [
   /\bPulsePump\b/i,
   /\bPUMP\b/, // bare ticker in chain context
   /\bpump\.fun\b/i,
+  /\bpump\.tires\b/i,
+  /\bpump-tires\b/i,
   /\bPumpTires\b/i,
 ];
 

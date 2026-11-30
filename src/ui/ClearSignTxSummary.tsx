@@ -75,26 +75,33 @@ export function ClearSignTxSummary({
       </div>
       {lines.map((line, i) => {
         const { bytes, selector } = calldataHints(line.data);
+        const creating = !line.to || !line.to.startsWith("0x");
         const toExplorer =
-          chain.explorer && line.to.startsWith("0x")
+          !creating && chain.explorer && line.to.startsWith("0x")
             ? `${chain.explorer.replace(/\/$/, "")}/address/${line.to}`
             : null;
         return (
           <div key={`${line.label}-${i}`} className="clear-sign-line">
             <div className="clear-sign-label">{line.label}</div>
             <div className="hint">
-              Contract{" "}
-              {toExplorer ? (
-                <a
-                  className="nodrag"
-                  href={toExplorer}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {shortAddr(line.to)}
-                </a>
+              {creating ? (
+                "Create a new contract"
               ) : (
-                shortAddr(line.to)
+                <>
+                  Contract{" "}
+                  {toExplorer ? (
+                    <a
+                      className="nodrag"
+                      href={toExplorer}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {shortAddr(line.to)}
+                    </a>
+                  ) : (
+                    shortAddr(line.to)
+                  )}
+                </>
               )}
             </div>
             {line.payTo ? (

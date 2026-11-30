@@ -1,118 +1,68 @@
-/* Coinbase → Pulse → Coinbase poster — wide screenshot face */
+/* Average walk — compact chips inside Coinbase door (not a map module). */
 
-.react-flow__node-route-walk {
-  min-width: 1180px;
-  max-width: 1380px;
-  padding: 12px 14px 10px;
-  border-radius: 10px;
-  border: 1px solid #3a4558;
-  background: linear-gradient(165deg, #121820 0%, #0b0e14 55%, #10161f 100%);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
-  color: #e8ecf4;
-}
-
-.route-walk-head {
-  margin-bottom: 4px;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.route-walk-head .meta {
-  opacity: 0.65;
-  font-size: 11px;
-}
-
-.route-walk-poster {
+.route-walk-in-card {
   margin-top: 6px;
-  padding: 14px 16px 12px;
-  border-radius: 8px;
-  border: 1px solid #2a3344;
-  background: #0a0d12;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0c1018;
+  padding: 0;
 }
 
-.route-walk-kicker {
+.route-walk-in-card > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  padding: 6px 8px;
   font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #8b93a7;
-  margin: 0 0 4px;
+  color: var(--muted);
 }
 
-.route-walk-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  color: #f2f5fb;
-  line-height: 1.15;
+.route-walk-in-card > summary::-webkit-details-marker {
+  display: none;
 }
 
-.route-walk-sub {
-  margin: 6px 0 14px;
-  font-size: 13px;
-  color: #9aa3b5;
-  max-width: 52rem;
+.route-walk-in-card[open] > summary {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  color: var(--text);
 }
 
-.route-walk-rail {
+.route-walk-grid {
   list-style: none;
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 0;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.route-walk-item {
-  display: flex;
-  align-items: stretch;
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.route-walk-arrow {
-  display: flex;
-  align-items: center;
-  padding: 0 3px;
-  color: #5c677a;
-  font-size: 14px;
-  flex: 0 0 auto;
-  user-select: none;
-}
-
-.route-walk-step {
-  flex: 1 1 auto;
-  min-width: 92px;
+  padding: 6px;
   display: grid;
-  grid-template-rows: auto auto 1fr;
-  gap: 2px;
-  padding: 8px 8px 10px;
-  border-radius: 7px;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 4px;
+}
+
+.route-walk-chip {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 6px;
+  border-radius: 5px;
   border: 1px solid #2e3748;
   background: #121820;
   text-align: left;
 }
 
 .route-walk-num {
-  font-size: 10px;
+  font-size: 9px;
   font-variant-numeric: tabular-nums;
   color: #6b7588;
 }
 
 .route-walk-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: #eef2f8;
   line-height: 1.2;
 }
 
 .route-walk-detail {
-  font-size: 11px;
+  font-size: 10px;
   color: #9aa3b5;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 .route-walk-step--door {
@@ -137,36 +87,4 @@
 .route-walk-step--play {
   border-color: #4a3d6a;
   background: linear-gradient(180deg, #1a1628 0%, #121820 100%);
-}
-
-.route-walk-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-top: 12px;
-  align-items: center;
-}
-
-.route-walk-leg {
-  font-size: 10px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  border: 1px solid #2e3748;
-  color: #b4bccb;
-}
-
-.route-walk-leg.route-walk-step--door {
-  border-color: #2f4f9a;
-}
-
-.route-walk-leg.route-walk-step--bridge {
-  border-color: #1f6b4a;
-}
-
-.route-walk-leg.route-walk-step--dex {
-  border-color: #7a5a1e;
-}
-
-.route-walk-leg.route-walk-step--play {
-  border-color: #4a3d6a;
 }

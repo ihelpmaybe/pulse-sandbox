@@ -351,3 +351,75 @@
 | 6 | 251–300 | smoke/docs + walk |
 
 **One bot per pass.** Typecheck green before next pass.
+
+## Results (pass 1 · 2026-11-29)
+
+| # | Status | Notes |
+|---|--------|-------|
+| 1 | done | CONTRIBUTING points at WAVE-600 · one bot per pass |
+| 2 | hold | DeskChromeMenu already extracted · App.tsx is a wire |
+| 3 | hold | fit/select live in `desk/useDeskCanvas.ts` |
+| 4–7 | hold | Watcher 438 · FeeMap 374 · PulseX 357 · LP 402 (2 over, leave) |
+| 8 | done | Shelf tree + row → `ui/shelfTree.tsx` · filters → `ui/shelfFilters.ts` |
+| 9–13 | hold | RouteOpt 367 · livePull 301 · blockscout 333 · deskPersist 336 · registry wire-only |
+| 14–30 | hold | hygiene 500, check gate, vite host, no cascade, no nag, no Origin — already in CONTRIBUTING |
+| 31–60 | hold | shelf/canvas behaviors already shipped in 500/550 (search label/id, collapse nested, save inside menu, zoom label gate) |
+
+Next pass when asked: 61–100 (reality / watcher). Do not respawn parallel bots.
+
+## Results (pass 2 · 2026-11-29)
+
+| # | Status | Notes |
+|---|--------|-------|
+| 61–88 | hold | Reach overlay, host-budget copy, GasStrip copy, last-good, ProveX/Omni eth_call live, TokensExpress down, Portfolio local / NFT door, shelf badge, Lab tooltip, FeeStripHint, stuck detect, explorer 3 blocks + copy, hide-zero session, prices pause on hidden tab, CSV source chip |
+| 89 | done | `polite.ts` header names inflight 4, host 10/60s, and `mapLimit` |
+| 90–100 | hold | No second rate-limit engine · watcher scan links and CSV chip already on the face |
+
+Next pass when asked: 101–150 (CSV smoke, coins titles, trade stamps).
+
+## Results (pass 3 · 2026-11-29)
+
+| # | Status | Notes |
+|---|--------|-------|
+| 101–109 | hold | Empty HEX stakes omitted · `scripts/smoke-wallet-watch-csv.mjs` · RPC/scan/empty · venue chip · grid · stakes collapse · watcher under 450 |
+| 110 | done | Coin name truncates · full name on title |
+| 111 | done | Bridged coins say not Circle native |
+| 112 | done | HEX coin row opens the Dex pair |
+| 113–114 | hold | Explorer origin soft · desk address when set |
+| 115 | done | CSV download name includes the day |
+| 116 | done | Hide-zero shows how many zeros are hidden |
+| 117–150 | hold | Price mode, portfolio URL, no fake USD, trade stamps, foreign-quote flash, LP stale >2m, Lab vs device footer, phase machine |
+
+Next pass when asked: 151–200 (fee map / route opt).
+
+## Results (pass 4 · 2026-11-29)
+
+| # | Status | Notes |
+|---|--------|-------|
+| 151–180 | hold | Hop collapse at 4 with session memory · pull toast · inbound stale hidden count · slippage/gas · save/delete confirm · notes 80 · amount debounce 450ms · alt venue + wei/human session · empty hint voice · corridor bps · planning decimals |
+| 181–200 | hold | Omni face · ProveX wait · Liberty no WETH · ChangeNOW min · DoorPackOnlyHint including Kraken · unique hop ids · Coast kill_if · TokensExpress down in live smoke |
+
+Next pass when asked: 201–250 (hardware / smoke).
+
+## Results (pass 5 · 2026-11-29)
+
+| # | Status | Notes |
+|---|--------|-------|
+| 201–210 | hold | Bridge claim grades · doors stay door · no partner-key prompts · noopener · fee pack source |
+| 211–238 | hold | Suite demote · last-ok clocks · plain Connect errors · Lab tooltip · no Anvil auto-start · HARDWARE-HONEST covers Piteas and LP and links CONTRIBUTING |
+| 239 | done | Address export comment states `showOnTrezor: false` |
+| 240–250 | hold | No mnemonic prompts · 8KB strip keeps wei/at/venueId · import chain 369 · smoke covers PulseX, 9mm, Blockscout |
+
+## Results (pass 6 · 2026-11-29)
+
+| # | Status | Notes |
+|---|--------|-------|
+| 251–259 | hold | Live smoke covers Omni getFee, ProveX protocolFee, TokensExpress down, polite 429 · suite-boot, quote compare, wallet CSV · CONTRIBUTING points at WAVE-600 |
+| 260 | hold | HYGIENE says cascade stays deleted |
+| 261 | done | `ui/PLAYBOOK.md` shelf-col line restored |
+| 262–269 | hold | Quarterly prune note · Liquid Loans and Phiat stay documented as reads · no pre-commit hook · scripts README left skipped |
+| 270–290 | hold | Walk behaviors already on the desk: inbound best, hide-zero, explorer stale, Lab vs device sign, ChangeNOW band, reset, save flash |
+| 291–298 | hold | Did not invent Liquid Loans, Validator, INC subgraph, CST, TokensExpress fix, shelf full-text, a second polite engine, or a 9mm rewrite |
+| 299–300 | done | Solo pass only · stop. No Wave 700 until pump says |
+
+Wave 600 closed.

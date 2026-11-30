@@ -23,5 +23,21 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5179,
     strictPort: true,
+    watch: {
+      /* Packed zips live here. Watching them crashes Vite with EBUSY on Windows. */
+      ignored: ["**/release/**"],
+    },
+    proxy: {
+      "/tape-dex": {
+        target: "https://api.dexscreener.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/tape-dex/, ""),
+      },
+      "/tape-gecko": {
+        target: "https://api.geckoterminal.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/tape-gecko/, ""),
+      },
+    },
   },
 });

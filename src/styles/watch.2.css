@@ -447,6 +447,23 @@
   color: var(--accent);
 }
 
+.revoke-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.revoke-links a {
+  font-size: 10px;
+  text-align: center;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
 .ww-allow-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));

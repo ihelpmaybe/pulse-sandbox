@@ -11,6 +11,7 @@ export const ECOSYSTEM_CATALOG_ATLAS: EcosystemItem[] = [
     status: "reported",
     inApp: "door",
     wired: "atlas",
+    moduleId: "eco-dex-9inch",
   },
   {
     id: "dex-phux",
@@ -26,11 +27,12 @@ export const ECOSYSTEM_CATALOG_ATLAS: EcosystemItem[] = [
     id: "dex-switchx",
     label: "SwitchX",
     group: "dex",
-    url: "https://switchx.io",
+    url: "https://switchx.fi",
     feeNote: "DEX aggregator",
     status: "reported",
     inApp: "door",
     wired: "atlas",
+    moduleId: "eco-dex-switchx",
   },
   {
     id: "dex-gopulse",

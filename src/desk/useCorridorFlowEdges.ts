@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Edge } from "@xyflow/react";
+import { Position, type Edge, type Node } from "@xyflow/react";
 import { corridorEdgeBpsLabel } from "./corridorEdgeLabels";
 
 const THIN_LABEL = {
@@ -13,20 +13,55 @@ const THIN_BG = {
   fillOpacity: 0.85,
 };
 
+function centerX(node: Node | undefined): number | null {
+  if (!node) return null;
+  const w = node.measured?.width ?? node.width ?? 0;
+  return node.position.x + w / 2;
+}
+
+/** Dock on the side that faces the other card. Right→left when the target is to the right. */
+function facingSides(source: Node | undefined, target: Node | undefined) {
+  const sx = centerX(source);
+  const tx = centerX(target);
+  const targetIsRight = sx == null || tx == null || tx >= sx;
+  if (targetIsRight) {
+    return {
+      sourceHandle: "out",
+      targetHandle: "in",
+      sourcePosition: Position.Right,
+      targetPosition: Position.Left,
+    };
+  }
+  return {
+    sourceHandle: "out-left",
+    targetHandle: "in-right",
+    sourcePosition: Position.Left,
+    targetPosition: Position.Right,
+  };
+}
+
 /** Corridor bps edge labels — hidden below 0.55 zoom; hide when multi-select (WAVE-500 #128/#138). */
 export function useCorridorFlowEdges(
+  nodes: Node[],
   edges: Edge[],
   zoom: number,
   selectedNodeCount: number,
 ): Edge[] {
   const showCorridorLabels = zoom >= 0.55 && selectedNodeCount <= 1;
   return useMemo(() => {
-    if (!showCorridorLabels) return edges;
+    const byId = new Map(nodes.map((n) => [n.id, n]));
     return edges.map((e): Edge => {
-      const tag = corridorEdgeBpsLabel(e.id);
-      if (!tag || e.label) return e;
-      return {
+      const sides = facingSides(byId.get(e.source), byId.get(e.target));
+      const routed: Edge = {
         ...e,
+        ...sides,
+        type: "smoothstep",
+      };
+      if (!showCorridorLabels) return routed;
+      const tag = corridorEdgeBpsLabel(e.id);
+      if (!tag || e.label) return routed;
+      return {
+        ...routed,
         label: tag,
         labelStyle: THIN_LABEL,
         labelBgStyle: THIN_BG,
@@ -34,5 +69,5 @@ export function useCorridorFlowEdges(
         labelBgBorderRadius: 3,
       };
     });
-  }, [edges, showCorridorLabels]);
+  }, [nodes, edges, showCorridorLabels]);
 }

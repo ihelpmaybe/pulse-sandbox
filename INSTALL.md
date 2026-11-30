@@ -9,7 +9,7 @@
 
 ## Option A — Windows zip (preferred)
 
-1. Download **`pulse-sandbox-*-web.zip`** from [Releases](https://github.com/ihelpmaybe/pulse-sandbox/releases) (when published).
+1. Download **`pulse-sandbox-*-web.zip`** from [Releases](https://github.com/ihelpmaybe/pulse-sandbox/releases).
 2. Unzip → double-click **`Open-Pulse-Sandbox.cmd`** (no black window).
 3. Browser opens the desk. Use **Install** in the top bar (Chrome/Edge) if you want a desktop / Start-menu app.
 4. When done: **close the browser tab** (server stops in a few seconds), or hit **Quit**.  
@@ -36,6 +36,7 @@ Pack a zip yourself: `npm run build` then `npm run desk:pack` → `release/pulse
 
 ## Honest limits
 
-- Zip serve includes allowlisted **RPC proxy**. Some CORS quote helpers still prefer `npm run dev`.
+- Zip serve includes the allowlisted **RPC proxy** and the price tape (Dexscreener / GeckoTerminal).
+- Hyperlane fee quotes and the full desk-reach board still prefer `npm run dev`.
 - Trezor paths need Suite unlocked on this PC.
 - Not official PulseChain software.

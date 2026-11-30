@@ -63,7 +63,8 @@ export function downloadWalletWatchCsv(
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `wallet-bag-${watchAddr ? shortAddr(watchAddr) : "empty"}.csv`;
+  const day = new Date().toISOString().slice(0, 10);
+  a.download = `wallet-bag-${day}-${watchAddr ? shortAddr(watchAddr) : "empty"}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }

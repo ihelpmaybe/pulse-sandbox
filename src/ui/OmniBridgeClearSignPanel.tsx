@@ -16,9 +16,9 @@ import {
   DEFAULT_ETH_RPC_URL,
   ETH_MAINNET_CHAIN_ID,
 } from "../modules/ethereum-rpc-endpoints";
+import { armDeskChain } from "../desk/armDeskChain";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { OmniBridgeClaimClearSignSection } from "./OmniBridgeClaimClearSignSection";
-import { ensureInjectedChain, getInjectedProvider } from "../wallet/eip1193";
 
 const BRIDGEABLE = PULSE_COINS.filter(
   (c) =>
@@ -43,21 +43,21 @@ export function OmniBridgeClearSignPanel({
   const flow = useClearSignFlow();
   const deskOnEth = chainId === ETH_MAINNET_CHAIN_ID;
 
+  const [armHint, setArmHint] = useState<string | null>(null);
   const armEthereum = useCallback(() => {
-    setDeskChain(ETH_MAINNET_CHAIN_ID);
-    setRpcUrl(DEFAULT_ETH_RPC_URL);
-    if (addressSource === "injected") {
-      const provider = getInjectedProvider();
-      if (provider) {
-        void ensureInjectedChain(
-          ETH_MAINNET_CHAIN_ID,
-          DEFAULT_ETH_RPC_URL,
-          provider,
-        ).catch(() => {
-          /* arm desk anyway — wallet prompt may be dismissed */
-        });
+    setArmHint(null);
+    void armDeskChain({
+      chainId: ETH_MAINNET_CHAIN_ID,
+      setDeskChain,
+      setRpcUrl,
+      rpcUrl: DEFAULT_ETH_RPC_URL,
+      addressSource,
+      label: "Ethereum",
+    }).then((r) => {
+      if (r.wallet === "failed" || r.wallet === "no-provider") {
+        setArmHint(r.hint);
       }
-    }
+    });
   }, [addressSource, setDeskChain, setRpcUrl]);
   const [tokenId, setTokenId] = useState(BRIDGEABLE[0]?.id ?? "usdc-bridged");
   const [amount, setAmount] = useState("");
@@ -120,6 +120,7 @@ export function OmniBridgeClearSignPanel({
                 Arm Ethereum
               </button>
             </div>
+            {armHint ? <div className="hint warn">{armHint}</div> : null}
           </div>
         )
       ) : (

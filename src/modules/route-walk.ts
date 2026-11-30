@@ -1,4 +1,7 @@
-/** Coinbase → Pulse → Coinbase average-user walk — poster for desk screenshots. */
+/**
+ * Average-user Coinbase walk steps — data only.
+ * Face lives inside the Coinbase door (`RouteWalkPoster`), not a map module.
+ */
 
 export const ROUTE_WALK_ID = "route-walk-cex" as const;
 
@@ -86,21 +89,3 @@ export const ROUTE_WALK_STEPS: readonly RouteWalkStep[] = [
     kind: "door",
   },
 ] as const;
-
-export const ROUTE_WALK_MODULE = {
-  id: ROUTE_WALK_ID,
-  label: "CEX round trip",
-  law: "Coinbase → Ethereum RPC → OmniBridge → Pulse RPC · play · out · doors stay doors",
-} as const;
-
-export type RouteWalkNodeData = {
-  label: string;
-  law: string;
-};
-
-export function defaultRouteWalkNodeData(): RouteWalkNodeData {
-  return {
-    label: ROUTE_WALK_MODULE.label,
-    law: ROUTE_WALK_MODULE.law,
-  };
-}

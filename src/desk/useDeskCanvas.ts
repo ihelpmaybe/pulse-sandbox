@@ -33,15 +33,12 @@ import {
   scheduleFitNewNodes,
 } from "./scheduleFitNew";
 import { applyDeskModules, tidyAndWireDesk } from "./applyDeskModules";
-import { ROUTE_WALK_ID } from "../modules/route-walk";
 import {
   mergeCorridorEdges,
   shouldSyncCorridorEdges,
 } from "../fees/corridorEdges";
 import {
   MODULE_REGISTRY,
-  lockedDeskEdges,
-  lockedDeskNodes,
   suiteWalletEdge,
   type ModuleDef,
 } from "../modules/registry";
@@ -100,8 +97,8 @@ export function useDeskCanvas(): DeskCanvasApi {
     setDeskChain,
     setAddress,
   } = useDesk();
-  const [nodes, setNodes, onNodesChange] = useNodesState(lockedDeskNodes());
-  const [edges, setEdges, onEdgesChange] = useEdgesState(lockedDeskEdges());
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [rf, setRf] = useState<ReactFlowInstance | null>(null);
   const rfRef = useRef<ReactFlowInstance | null>(null);
   rfRef.current = rf;
@@ -116,7 +113,7 @@ export function useDeskCanvas(): DeskCanvasApi {
     () => nodes.filter((n) => n.selected).length,
     [nodes],
   );
-  const flowEdges = useCorridorFlowEdges(edges, zoom, selectedNodeCount);
+  const flowEdges = useCorridorFlowEdges(nodes, edges, zoom, selectedNodeCount);
 
   const onMinimapClick = useCallback(
     (_event: ReactMouseEvent, position: { x: number; y: number }) => {
@@ -236,7 +233,7 @@ export function useDeskCanvas(): DeskCanvasApi {
     const msg =
       removable > 3
         ? `Reset clears ${removable} modules/doors (and all links). PulseChain network only — use Starter desk for the swap set. Cannot undo — Continue?`
-        : "Reset clears the canvas to PulseChain network only. Starter desk adds swaps, bag, stats, HEX, Trezor. Continue?";
+        : "Reset clears the canvas to PulseChain network only. Starter desk adds PulseX and Trezor. Continue?";
     if (!window.confirm(msg)) {
       return;
     }
@@ -305,16 +302,12 @@ export function useDeskCanvas(): DeskCanvasApi {
   }, [edges, nodes, setEdges, setNodes]);
 
   const stampCexWalk = useCallback(() => {
+    /* Walk lives inside Coinbase door — not a separate map module. */
     const stamped = applyDeskModules(nodes, edges, [
       "onramp-coinbase",
       "network-ethereum",
       "pulse-bridge",
-      ROUTE_WALK_ID,
       "trade-pulsex",
-      "trade-piteas",
-      "trade-9mm",
-      "pulse-portfolio",
-      "ecosystem-stats",
       "trezor-wallet",
     ]);
     setNodes(
