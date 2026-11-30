@@ -56,6 +56,8 @@ export function useCorridorFlowEdges(
         ...e,
         ...sides,
         type: "smoothstep",
+        interactionWidth: 24,
+        reconnectable: true,
       };
       if (!showCorridorLabels) return routed;
       const tag = corridorEdgeBpsLabel(e.id);
