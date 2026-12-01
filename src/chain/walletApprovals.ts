@@ -5,19 +5,28 @@
 import type { Address } from "viem";
 import { formatUnits } from "viem";
 import { mapLimit } from "../lib/polite";
+import { HEX_TOKEN } from "./hexGlobal";
 import { NINE_MM_V2_ROUTER, NINE_MM_V3_SWAP_ROUTER } from "./nineMm";
 import { NINE_MM_V3_NPM } from "./nineMmLp";
+import {
+  OMNI_HOME_PLS_MEDIATOR,
+  OMNI_HOME_TOKEN_MEDIATOR,
+} from "./omnibridgeTx";
 import { readAllowance, PULSEX_V2_ROUTER } from "./pulsex";
 import { PULSEX_MASTERCHEF } from "./pulsexFarm";
 
 export type DeskSpender = { address: Address; label: string };
 
+/** hours-012 — Pulse spenders users actually approve (DEX + bridge + HEX). */
 export const DESK_KNOWN_SPENDERS: DeskSpender[] = [
   { address: PULSEX_V2_ROUTER, label: "PulseX Router02" },
   { address: PULSEX_MASTERCHEF, label: "PulseX MasterChef" },
   { address: NINE_MM_V2_ROUTER, label: "9mm V2 Router" },
   { address: NINE_MM_V3_SWAP_ROUTER, label: "9mm V3 SwapRouter" },
   { address: NINE_MM_V3_NPM, label: "9mm V3 NPM" },
+  { address: HEX_TOKEN, label: "HEX (stake)" },
+  { address: OMNI_HOME_TOKEN_MEDIATOR, label: "OmniBridge token mediator" },
+  { address: OMNI_HOME_PLS_MEDIATOR, label: "OmniBridge PLS mediator" },
 ];
 
 export type AllowanceRow = {

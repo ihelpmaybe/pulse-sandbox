@@ -1,6 +1,7 @@
 /**
  * Desktop desk receive QR — phone scans to send (e.g. Coinbase → Trezor address).
  * Sandbox is not a mobile app; the screen is the bridge.
+ * hours-022: QR + face name the armed chain (EIP-681 with chain id).
  */
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
@@ -21,7 +22,12 @@ export function ReceiveQrFace({ address, hint }: Props) {
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const parts = address ? splitAddrForVerify(address) : null;
-  const qrPayload = parts?.checksum ?? address;
+  const checksum = parts?.checksum ?? address;
+  /** EIP-681 — embeds chain so wallet apps don't default to the wrong net. */
+  const qrPayload =
+    checksum && checksum.startsWith("0x")
+      ? `ethereum:${checksum}@${chainId}`
+      : checksum;
 
   useEffect(() => {
     if (!qrPayload) {
@@ -65,10 +71,16 @@ export function ReceiveQrFace({ address, hint }: Props) {
   return (
     <div className="receive-qr-face nodrag" title={parts?.checksum ?? address}>
       <div className="hint addr-live">
-        Receive on {chain.label} · check middle before phone send
+        Receive on {chain.label} · chainId {chainId} · check middle before phone
+        send
       </div>
       {dataUrl ? (
-        <img src={dataUrl} width={160} height={160} alt="Receive address QR" />
+        <img
+          src={dataUrl}
+          width={160}
+          height={160}
+          alt={`Receive QR · ${chain.label} ${chainId}`}
+        />
       ) : (
         <div className="hint">{err || "QR…"}</div>
       )}
@@ -86,10 +98,10 @@ export function ReceiveQrFace({ address, hint }: Props) {
       </button>
       <div className="hint law">
         {hint ??
-          "Phone → buy on Coinbase → scan this → send to your Trezor. Desk is desktop — QR is the phone bridge."}
+          `Phone → buy → scan this → send to your Trezor on ${chain.label} (${chainId}). Desk is desktop — QR is the phone bridge.`}
       </div>
       <div className="hint law">
-        Wrong network on the phone = lost funds · QR is this desk’s armed chain
+        Wrong network on the phone = lost funds · QR encodes chainId {chainId}{" "}
         only
       </div>
     </div>

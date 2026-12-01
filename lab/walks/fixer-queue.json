@@ -151,12 +151,13 @@
       "title": "Revoke shows this wallet\u2019s spenders",
       "why": "Non-zero PulseX, 9mm, bridge, and HEX allowances. Clear-sign the revoke. Do not finish it on another site.",
       "hint": "Non-zero PulseX, 9mm, bridge, and HEX allowances. Clear-sign the revoke. Do not finish it on another site.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 12
+      "order": 12,
+      "note": "2026-12-01 D0 desk: spenders+approve payTo+QR chainId+bag=desk signer"
     },
     {
       "id": "hours-013",
@@ -177,12 +178,13 @@
       "title": "Bag and Wallet Watch are one wallet",
       "why": "The desk address drives both. An override is labeled. After refresh, the same coins show on both.",
       "hint": "The desk address drives both. An override is labeled. After refresh, the same coins show on both.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 14
+      "order": 14,
+      "note": "2026-12-01 D0 desk: spenders+approve payTo+QR chainId+bag=desk signer"
     },
     {
       "id": "hours-015",
@@ -242,12 +244,13 @@
       "title": "An approval says who and how much",
       "why": "The spender is named. Unlimited is labeled unlimited. An exact amount is shown in coins.",
       "hint": "The spender is named. Unlimited is labeled unlimited. An exact amount is shown in coins.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 19
+      "order": 19,
+      "note": "2026-12-01 D0 desk: spenders+approve payTo+QR chainId+bag=desk signer"
     },
     {
       "id": "hours-020",
@@ -283,12 +286,13 @@
       "title": "Receive QR names the chain",
       "why": "The full address, the chain, and the QR are on the Trezor card. The top bar stays short.",
       "hint": "The full address, the chain, and the QR are on the Trezor card. The top bar stays short.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 22
+      "order": 22,
+      "note": "2026-12-01 D0 desk: spenders+approve payTo+QR chainId+bag=desk signer"
     },
     {
       "id": "hours-023",

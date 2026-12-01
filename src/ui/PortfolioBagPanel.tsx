@@ -200,6 +200,10 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
           </span>
         )}
       </div>
+      <div className="hint law">
+        Bag wallet = desk signer (same address Watch uses unless Watch override
+        is on)
+      </div>
       {!isPulseHome ? (
         <div className="hint warn">
           {isEthHome
