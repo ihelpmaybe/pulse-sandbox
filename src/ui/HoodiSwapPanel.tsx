@@ -33,7 +33,7 @@ function trimAmount(wei: bigint): string {
 }
 
 export function HoodiSwapPanel() {
-  const { chainId, rpcUrl, address } = useDesk();
+  const { chainId, rpcUrl, address, addressSource } = useDesk();
   const flow = useClearSignFlow();
   const [amount, setAmount] = useState("0.01");
   const [quote, setQuote] = useState<string>("");
@@ -195,6 +195,12 @@ export function HoodiSwapPanel() {
       setLocalError("Connect the Trezor first");
       return;
     }
+    if (addressSource === "lab") {
+      setLocalError(
+        "Hoodi needs Connect or Trezor — Lab Anvil is Pulse-only, not this chain",
+      );
+      return;
+    }
     if (amountWei == null) {
       setLocalError("Enter an ETH amount");
       return;
@@ -214,7 +220,7 @@ export function HoodiSwapPanel() {
       return;
     }
     flow.arm(plan);
-  }, [address, amount, amountWei, flow, step]);
+  }, [address, addressSource, amount, amountWei, flow, step]);
 
   const onConfirm = useCallback(async () => {
     await flow.confirm();

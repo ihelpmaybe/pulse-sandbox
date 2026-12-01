@@ -180,19 +180,19 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] PulseXLp token–token add uses `preparePulsexAddPairPlan` + approve when needed
 - [x] PulseXLp remove: LP amount → min token/PLS on clear-sign (`PulseXLpRemoveSection.tsx`)
 - [x] Pool strip stale >2m warns and refresh ↻ works (`PulseXLpPoolStrip.tsx` + `usePulseXLpPoolRead`)
-- [ ] Factory `getPair` + reserves smoke: `scripts/smoke-lp-read.mts` green on default RPC
+- [x] Factory `getPair` + reserves smoke: `scripts/smoke-lp-read.mts` green on default RPC
 - [x] LP arrow money rule: LP token between wallet and pair (sitting 16 — canvas `nodeMoneyAddress`)
-- [ ] `PulseXFarmPanel` reads MasterChef catalog (`pulsexFarmRead.ts`); pick row fills pid + lpToken
+- [x] `PulseXFarmPanel` reads MasterChef catalog (`pulsexFarmRead.ts`); pick row fills pid + lpToken
 - [x] Farm deposit / harvest / withdraw / emergency each own clear-sign (`pulsexFarm.ts`)
 - [x] Farm section wired from LP panel with `defaultLpToken` from active pool (`PulseXLpFarmSection.tsx`)
 - [x] Grid bot law on face: plan-only, no sign (`modules/grid-bot.ts` + `GridBotNode.tsx`)
 - [x] Grid mid from `loadTapeSpot` — audit vs README sitting 7 “PulseX live price” (tape vs on-chain)
 - [x] Grid rungs from `planGrid` math: spacing %, levels, budget USD (`chain/gridPlan.ts`)
 - [x] Grid pair select limited to tape pairs pls/hex/plsx/inc/weth (`GridBotPanel.tsx`)
-- [ ] Hoodi swap only when `chainId === HOODI_CHAIN_ID` (`hoodiSwap.ts` constants)
-- [ ] Hoodi flow: wrap ETH → WETH → vault approve → deposit shares stepwise (`HoodiSwapPanel.tsx`)
-- [ ] Hoodi gas estimate fallback when `readHoodiGasPrice` fails (`HOODI_GAS_FALLBACK_WEI`)
-- [ ] Hoodi clear-sign labels match wrap vs deposit vs approve (`ClearSignTxSummary`)
+- [x] Hoodi swap only when `chainId === HOODI_CHAIN_ID` (`hoodiSwap.ts` constants)
+- [x] Hoodi flow: wrap ETH → WETH → vault approve → deposit shares stepwise (`HoodiSwapPanel.tsx`)
+- [x] Hoodi gas estimate fallback when `readHoodiGasPrice` fails (`HOODI_GAS_FALLBACK_WEI`)
+- [x] Hoodi clear-sign labels match wrap vs deposit vs approve (`ClearSignTxSummary`)
 - [x] `localAgg.ts` ranks only stamped PulseX / 9mm / Piteas nodes; missing venues listed
 - [ ] Route optimizer / Fee Map ignores foreign venue stamps (sitting 48 — `deskQuoteBus.ts`)
 - [x] Trade shelf ids in tidy layout cluster: `trade-pulsex`, `trade-9mm`, `trade-piteas`, `trade-pulsex-lp`, `trade-grid`, `trade-hoodi`, `entry-rubic` (`tidyDeskLayout.ts`)
@@ -944,11 +944,11 @@ _Explorer: [d83d825f](d83d825f-a91e-46c6-8085-fb3ae9ce07e0)_
 - [ ] `deskStripCue` / `testSessionFace`: strip shows “test market in progress” / “test loop finished” on 943
 - [ ] `RevokePanel` + `testnetRevokeWatch.ts`: scan TEST_ROUTER + deployed SAND/tax from localStorage on 943 only
 - [ ] Network “Show testnets”: 943 visible; warn that mainnet DEX cards wait (`deskStripCue` MAINNET_WAIT)
-- [ ] Hoodi shelf `trade-hoodi` — law: wrap ETH → WETH → vault shares (`hoodiSwap.ts` addresses pinned)
+- [x] Hoodi shelf `trade-hoodi` — law: wrap ETH → WETH → vault shares (`hoodiSwap.ts` addresses pinned)
 - [ ] `HoodiSwapPanel`: wrong-chain message — no arm button (add **Switch to Hoodi** like test market?)
 - [ ] `HoodiSwapPanel`: step machine wrap → approve → deposit; gas-short blocks wrap when ETH low
 - [ ] `hoodiSwap.ts`: document `rpc.hoodi.ethpandaops.io` + no Uniswap ETH pool on 560048 in module notes
-- [ ] Hoodi uses Connect/injected clear-sign — not Lab Anvil sim (`HOODI_CHAIN_ID` ≠ 369)
+- [x] Hoodi uses Connect/injected clear-sign — not Lab Anvil sim (`HOODI_CHAIN_ID` ≠ 369)
 - [ ] `smoke:anvil-clearsign` case list stays in sync when new `prepare*` plans ship (PulseX, LL, Omni, farm, Phux, …)
 - [ ] Expand `smoke-anvil-clearsign.mts` sim pass: log simOk/simFail ratio; fail CI only on encode errors not fork state warns
 - [ ] `B20 · Lab & testnet` in `lab/TODO-LIBRARY.md`: split Hoodi / test market / test loop / Anvil into checkable sub-rows
