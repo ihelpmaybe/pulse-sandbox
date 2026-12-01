@@ -1,7 +1,7 @@
 /**
  * In-desk HEX stakeStart / stakeEnd — clear-sign, same Connect spine as PulseX.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
 import type { HexStakeRow } from "../chain/hexStakes";
@@ -102,10 +102,21 @@ export function HexStakePanel({
 
   const onEnd = useCallback(
     (row: HexStakeRow) => {
-      armTx(prepareStakeEnd(row.index, row.stakeId));
+      armTx(
+        prepareStakeEnd(row.index, row.stakeId, {
+          formattedHex: row.formattedHex,
+        }),
+      );
     },
     [armTx],
   );
+
+  useEffect(() => {
+    if (address) return;
+    clearPreview();
+    setError(null);
+    setTxHash(null);
+  }, [address, clearPreview]);
 
   const onGoodAccounting = useCallback(
     (row: HexStakeRow) => {
@@ -206,6 +217,11 @@ export function HexStakePanel({
           />
         </label>
       </div>
+      <div className="hint law">
+        Length is days only ({HEX_STAKE_DAYS_MIN}–{HEX_STAKE_DAYS_MAX}). Longer
+        locks longer; shorter unlocks sooner — no share-rate lecture on this
+        face.
+      </div>
       <div className="hex-stake-actions">
         <button type="button" onClick={onPreviewStake}>
           Preview stakeStart
@@ -232,6 +248,9 @@ export function HexStakePanel({
                   <span className="idx">#{row.index}</span>
                   <span className="amt">{row.formattedHex} HEX</span>
                   <span className="days">{row.stakedDays}d</span>
+                  <span className="hint">
+                    end day {row.lockedDay + row.stakedDays}
+                  </span>
                   {mature ? <span className="mature">mature</span> : null}
                   {gaOpen ? <span className="ga-due">GA open</span> : null}
                 </div>

@@ -2,7 +2,13 @@
  * HEX stakeStart / stakeEnd — prepare clear-sign calldata (viem encode).
  * Same Connect broadcast path as PulseX. Not a bookmark.
  */
-import { encodeFunctionData, parseUnits, type Address, type Hex } from "viem";
+import {
+  encodeFunctionData,
+  formatUnits,
+  parseUnits,
+  type Address,
+  type Hex,
+} from "viem";
 import { HEX_TOKEN } from "./hexGlobal";
 import type { HexStakeRow } from "./hexStakes";
 
@@ -78,28 +84,36 @@ export function prepareStakeStart(
     functionName: "stakeStart",
     args: [hearts, BigInt(stakedDays)],
   });
+  const hexFace = formatUnits(hearts, 8);
+  /** hours-028 — clear-sign shows days and HEX before confirm */
   return {
     to: HEX_TOKEN,
     data,
     value: 0n,
-    label: `stakeStart · ${stakedDays}d`,
+    label: `stakeStart · ${hexFace} HEX · ${stakedDays} days`,
   };
 }
 
 export function prepareStakeEnd(
   stakeIndex: number,
   stakeId: number,
+  opts?: { formattedHex?: string },
 ): PreparedHexTx {
   const data = encodeFunctionData({
     abi: HEX_STAKE_WRITE_ABI,
     functionName: "stakeEnd",
     args: [BigInt(stakeIndex), stakeId],
   });
+  const principal = opts?.formattedHex?.trim();
+  /** hours-029/032 — names the stake; payout estimate = principal (interest/penalty not simulated) */
+  const payout = principal
+    ? ` · estimate ~${principal} HEX principal (interest/penalty not simulated)`
+    : "";
   return {
     to: HEX_TOKEN,
     data,
     value: 0n,
-    label: `stakeEnd · #${stakeIndex} id ${stakeId}`,
+    label: `stakeEnd · #${stakeIndex} id ${stakeId}${payout}`,
   };
 }
 
