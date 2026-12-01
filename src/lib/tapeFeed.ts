@@ -61,6 +61,13 @@ export function rangeChangePct(bars: TapeBar[]): number | null {
   const open = bars[0].o || bars[0].c;
   const close = bars[bars.length - 1].c;
   if (!(open > 0) || !Number.isFinite(close)) return null;
+  const hi = Math.max(...bars.map((b) => b.h));
+  const lo = Math.min(...bars.map((b) => b.l));
+  const span = hi - lo;
+  /* Flat / stub OHLC (e.g. PRVX atl stuck at 0.0) — hide until real range */
+  if (!(span > 0) || span / open < 0.0005) {
+    if (Math.abs(close - open) / open < 0.0005) return null;
+  }
   return ((close - open) / open) * 100;
 }
 
