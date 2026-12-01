@@ -1,6 +1,7 @@
 /**
  * Local Anvil sim broadcast — Test HD software signer.
  * Hard-gated to 127.0.0.1:8545 + Anvil account #0. Not Trezor.
+ * Pasted Lab addresses stay preview-only (no private keys on desk).
  */
 import {
   createWalletClient,
@@ -10,6 +11,8 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { ANVIL_RPC_URL } from "../modules/rpc-endpoints";
+import { readFairGasPrice } from "../chain/fairGasPrice";
+import { rpcCall } from "../lib/rpcCall";
 import {
   ANVIL_ACCOUNT_0,
   ANVIL_ACCOUNT_0_PK,
@@ -19,6 +22,10 @@ import type {
   SignBroadcastResult,
   UnsignedTx,
 } from "../trezor/signEthereumTx";
+
+function toHex(n: bigint): Hex {
+  return `0x${n.toString(16)}` as Hex;
+}
 
 function isLocalAnvilRpc(rpcUrl: string): boolean {
   try {
@@ -67,15 +74,34 @@ export async function anvilSimBroadcast(args: {
       account,
       transport: http(args.rpcUrl),
     });
+    /** Match device gatherFees: fair gasPrice + ~20% gas limit buffer. */
+    const gasPrice = await readFairGasPrice(args.rpcUrl);
+    const est = await rpcCall<Hex>(
+      args.rpcUrl,
+      "eth_estimateGas",
+      [
+        {
+          from: args.from,
+          ...(args.tx.to ? { to: args.tx.to } : {}),
+          data: args.tx.data,
+          value: toHex(args.tx.value),
+        },
+      ],
+      { user: true, bypassCache: true },
+    );
+    const gas =
+      est.ok && est.result
+        ? (BigInt(est.result) * 120n) / 100n
+        : undefined;
     const hash = await client.sendTransaction({
       account,
       chain: null,
       ...(args.tx.to ? { to: args.tx.to } : {}),
       data: args.tx.data,
       value: args.tx.value,
-      // PulseChain / Anvil fork uses legacy gas in our lab scripts
       type: "legacy",
-      gasPrice: undefined,
+      gasPrice,
+      ...(gas != null ? { gas } : {}),
     });
     return { ok: true, hash: hash as Hex };
   } catch (e) {

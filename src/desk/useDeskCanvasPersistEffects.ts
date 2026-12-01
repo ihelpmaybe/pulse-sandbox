@@ -22,6 +22,19 @@ import { syncBlankCountFromNodes } from "./syncBlankCount";
 import { clearFitNewSchedule } from "./scheduleFitNew";
 import { parsePersistedChainId, type AddressSource } from "./DeskContext";
 import { mergeCorridorEdges } from "../fees/corridorEdges";
+import { discoverEip6963Wallets } from "../wallet/eip6963";
+import { setPreferredInjectedProvider } from "../wallet/eip1193";
+import { readInjectRdns } from "../wallet/injectSession";
+
+/** After reload, rebind EIP-6963 provider from remembered rdns (address alone is not enough). */
+function rebindInjectedProvider(): void {
+  void discoverEip6963Wallets(500).then((list) => {
+    const remembered = readInjectRdns();
+    const pick =
+      (remembered && list.find((w) => w.rdns === remembered)) || list[0];
+    if (pick) setPreferredInjectedProvider(pick.provider);
+  });
+}
 
 type DeskFields = {
   rpcUrl: string;
@@ -111,6 +124,7 @@ export function useDeskCanvasPersistEffects({
           setAddress(snap.desk.address, "lab");
         } else if (snap.desk.addressSource === "injected") {
           setAddress(snap.desk.address, "injected");
+          rebindInjectedProvider();
         } else {
           setAddress(snap.desk.address, snap.desk.derivationPath ?? "");
         }
