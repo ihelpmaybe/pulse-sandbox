@@ -25,8 +25,8 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [x] `LiteRpcPanel`: one-line link to `scripts/lab-fork-swap.ps1` + `-KeepAnvil` from `LAB_ANVIL_SCRIPT` constant
 - [x] `LiteRpcPanel`: show honest “:8545 = Anvil **or** your Lite box — desk never auto-starts” when local probe fails
 - [x] `LiteRpcPanel`: arm Pulse only when `pingHttpRpc` returns chainId 369 (block arm on wrong chainId)
-- [ ] Persist `LiteRpcNodeData.mode` through `deskPersist.ts` alongside `rpcUrl`
-- [ ] Shelf card `registryShelf.ts` lite-rpc: surface `mode` + last probe line on collapsed face
+- [x] Persist `LiteRpcNodeData.mode` through `deskPersist.ts` alongside `rpcUrl`
+- [x] Shelf card `registryShelf.ts` lite-rpc: surface `mode` + last probe line on collapsed face
 - [x] `tidyDeskLayout.ts`: keep Lite RPC near Network on spawn; document z-order in comment
 - [x] `flow-nodes.4.css`: compact grid breakpoint when panel width &lt; 600px (two cards stack without empty strip)
 
@@ -49,7 +49,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 **polite.ts / rpcCall.ts**
 
-- [ ] Route `src/lib/pulseHomeChain.ts` through `rpcCall()` + desk `rpcUrl` (remove hardcoded publicnode direct `fetch`)
+- [x] Route `src/lib/pulseHomeChain.ts` through `rpcCall()` + desk `rpcUrl` (remove hardcoded publicnode direct `fetch`)
 - [ ] Grep audit: replace stray public RPC `fetch` in chain modules with `rpcCall` / `politeFetch` (`bubbleFeed.ts`, `tapeFeed.ts` where on-chain)
 - [ ] `rpcCall` fallback direct `post(rpcUrl)` when proxy 404 — document when portable pack has no proxy in `lab/POLITE-APIS.md`
 - [ ] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)

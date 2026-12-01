@@ -450,7 +450,8 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     canSign: false,
     group: "network",
     subgroup: "rpc",
-    notes: "noted mini RPC · own box · not a public endpoint peer",
+    notes:
+      "mini RPC · mode local|hosted on card · probe line on face · never auto-starts",
     make: (p) => makeLiteRpcNode(p),
   },
   {
