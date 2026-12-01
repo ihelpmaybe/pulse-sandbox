@@ -73,13 +73,16 @@ export async function armDeskChain(
       hint: `Browser wallet switched to ${label}`,
     };
   } catch (e) {
+    const raw = e instanceof Error ? e.message : String(e);
+    const dismissed =
+      /reject|denied|cancel|dismiss|user refused|user rejected/i.test(raw);
     return {
       chainId: opts.chainId,
       wallet: "failed",
-      hint:
-        e instanceof Error
-          ? e.message
-          : `Wallet did not switch to ${label} — approve the prompt`,
+      /** hours-025 — dismissed wallet prompt is shown, never ignored */
+      hint: dismissed
+        ? `Wallet prompt dismissed — desk is on ${label}; extension still on the old chain until you approve`
+        : raw || `Wallet did not switch to ${label} — approve the prompt`,
     };
   }
 }
