@@ -16,13 +16,23 @@ export function latestMoneyMove(
     dustSuspect?: boolean;
   }[],
   other: string,
+  opts?: {
+    /** hours-002 — swap receive usually arrives from the router */
+    preferIn?: boolean;
+    /** hours-013 — HEX stake label stays HEX */
+    forceSymbol?: string;
+  },
 ): MoneyMove | null {
   const want = other.toLowerCase();
-  const hit = rows.find(
+  const matches = rows.filter(
     (row) => row.counterparty.toLowerCase() === want && !row.dustSuspect,
   );
-  if (!hit) return null;
-  const symbol = hit.symbol.trim();
+  if (matches.length === 0) return null;
+  const hit =
+    (opts?.preferIn
+      ? matches.find((row) => row.direction === "in")
+      : undefined) ?? matches[0]!;
+  const symbol = (opts?.forceSymbol ?? hit.symbol).trim();
   if (!symbol) return null;
   return { selfSent: hit.direction === "out", symbol };
 }

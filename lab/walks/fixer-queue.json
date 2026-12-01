@@ -8,12 +8,13 @@
       "title": "Earn cards point with the money",
       "why": "Liquid Loans, PHIAT, Hedron, Icosa, Maximus, PHUX, PHAME, Powercity. Each card has a real contract. A wallet on the desk gets an arrow along the last token move, with the coin name. A dragged arrow stays where it was put.",
       "hint": "Liquid Loans, PHIAT, Hedron, Icosa, Maximus, PHUX, PHAME, Powercity. Each card has a real contract. A wallet on the desk gets an arrow along the last token move, with the coin name. A dragged arrow stays where it was put.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 1
+      "order": 1,
+      "note": "2026-12-01 D0: earn cards wired to real contracts for money arrows + coin label"
     },
     {
       "id": "hours-002",
@@ -21,12 +22,13 @@
       "title": "A swap arrow shows the coin that came back",
       "why": "PulseX and 9mm currently see what touched the router. The coin you receive usually leaves the pool. The arrow and the label follow that coin.",
       "hint": "PulseX and 9mm currently see what touched the router. The coin you receive usually leaves the pool. The arrow and the label follow that coin.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 2
+      "order": 2,
+      "note": "2026-12-01 D0: DEX router arrows prefer inbound receive coin"
     },
     {
       "id": "hours-003",
@@ -62,12 +64,13 @@
       "title": "Send follows the last payment",
       "why": "Trezor, Send, and Receive use the two addresses. The arrow points the way the last token moved and names the coin.",
       "hint": "Trezor, Send, and Receive use the two addresses. The arrow points the way the last token moved and names the coin.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 5
+      "order": 5,
+      "note": "2026-12-01 D0: Send/Receive (trezor-to) money arrow when address set"
     },
     {
       "id": "hours-006",
@@ -172,12 +175,13 @@
       "title": "HEX arrow matches the stake",
       "why": "Toward HEX when the last move locked HEX. Back to the wallet when HEX paid out. Label stays HEX.",
       "hint": "Toward HEX when the last move locked HEX. Back to the wallet when HEX paid out. Label stays HEX.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 13
+      "order": 13,
+      "note": "2026-12-01 D0: HEX stake arrow forces HEX label either direction"
     },
     {
       "id": "hours-014",
@@ -199,12 +203,13 @@
       "title": "Path lines stay a path",
       "why": "ProveX, Coinbase, and Coast have no single contract. Those arrows keep a path label and never get flipped by a chain read.",
       "hint": "ProveX, Coinbase, and Coast have no single contract. Those arrows keep a path label and never get flipped by a chain read.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 15
+      "order": 15,
+      "note": "2026-12-01 D0: path/story edges keep path label; never money-flipped"
     },
     {
       "id": "hours-016",
@@ -883,12 +888,13 @@
       "title": "The Liquid Loans arrow follows the collateral token",
       "why": "Last move between the wallet and the trove contract sets the direction and the coin name.",
       "hint": "Last move between the wallet and the trove contract sets the direction and the coin name.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 64
+      "order": 64,
+      "note": "2026-12-01 D0: LL borrowerOps on money map; collateral token follows last move"
     },
     {
       "id": "hours-065",
