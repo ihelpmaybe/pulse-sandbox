@@ -51,6 +51,10 @@ import {
   writeHideZeroSession,
 } from "./walletWatchHideZero";
 import {
+  readOverrideSession,
+  writeOverrideSession,
+} from "./walletWatchOverride";
+import {
   useWatchRefreshGate,
   WATCH_MANUAL_REFRESH_KEY,
 } from "./useWatchRefreshGate";
@@ -122,6 +126,16 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
       updateNodeData(nodeId, { hideZeroBalances: ss });
     }
   }, [data.hideZeroBalances, nodeId, updateNodeData]);
+
+  useEffect(() => {
+    const saved = readOverrideSession(nodeId);
+    const current = data.overrideAddress ?? "";
+    if (saved != null && saved !== current) {
+      updateNodeData(nodeId, { overrideAddress: saved });
+      return;
+    }
+    if (current) writeOverrideSession(nodeId, current);
+  }, [data.overrideAddress, nodeId, updateNodeData]);
 
   const loadMoreXfers = useCallback(async () => {
     if (!watchAddr || xferMoreDone || !xferHasMore) return;
@@ -406,12 +420,14 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
         venueLabel={venue.label}
         venueAddressUrl={Boolean(venue.addressUrl)}
         refreshWaitSec={refreshWaitSec}
-        onOverrideChange={(value) =>
-          updateNodeData(nodeId, { overrideAddress: value })
-        }
-        onOverrideClear={() =>
-          updateNodeData(nodeId, { overrideAddress: "" })
-        }
+        onOverrideChange={(value) => {
+          writeOverrideSession(nodeId, value);
+          updateNodeData(nodeId, { overrideAddress: value });
+        }}
+        onOverrideClear={() => {
+          writeOverrideSession(nodeId, "");
+          updateNodeData(nodeId, { overrideAddress: "" });
+        }}
         onVenueChange={attachVenue}
         onOpenAttached={openAttached}
         onPriceModeChange={(mode) =>

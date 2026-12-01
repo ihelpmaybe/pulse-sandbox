@@ -1190,12 +1190,13 @@
       "title": "Refresh keeps an override",
       "why": "A card with its own address does not jump back to the desk address on refresh.",
       "hint": "A card with its own address does not jump back to the desk address on refresh.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 86
+      "order": 86,
+      "note": "2026-12-01 D0: watch override sticky in session; refresh does not jump to desk"
     },
     {
       "id": "hours-087",
@@ -1203,12 +1204,13 @@
       "title": "The corner RPC shows a chain match",
       "why": "The chain id from the endpoint must be the desk chain. A mismatch is red and says the id it got.",
       "hint": "The chain id from the endpoint must be the desk chain. A mismatch is red and says the id it got.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 87
+      "order": 87,
+      "note": "2026-12-01 D0: corner RPC mismatch red with got id vs desk id"
     },
     {
       "id": "hours-088",
@@ -1216,12 +1218,13 @@
       "title": "A healthy RPC shows the block",
       "why": "Block number sits by the corner status. It does not replace the chain check.",
       "hint": "Block number sits by the corner status. It does not replace the chain check.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 88
+      "order": 88,
+      "note": "2026-12-01 D0: healthy RPC shows block beside status"
     },
     {
       "id": "hours-089",
@@ -1229,12 +1232,13 @@
       "title": "A dead RPC says down",
       "why": "It stops spinning. The last error is one line.",
       "hint": "It stops spinning. The last error is one line.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 89
+      "order": 89,
+      "note": "2026-12-01 D0: dead RPC stops checking; one-line last error"
     },
     {
       "id": "hours-090",
@@ -1242,12 +1246,13 @@
       "title": "Custom RPCs stay saved",
       "why": "The list keeps the ones you pasted, up to the cap. A duplicate does not add a second row.",
       "hint": "The list keeps the ones you pasted, up to the cap. A duplicate does not add a second row.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 90
+      "order": 90,
+      "note": "2026-12-01 D0: custom RPCs saved capped/deduped"
     },
     {
       "id": "hours-091",
@@ -1255,12 +1260,13 @@
       "title": "A public http RPC is refused",
       "why": "http is only for this machine or the LAN. https is the remote path.",
       "hint": "http is only for this machine or the LAN. https is the remote path.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 91
+      "order": 91,
+      "note": "2026-12-01 D0: public http RPC refused; https or LAN/local only"
     },
     {
       "id": "hours-092",
