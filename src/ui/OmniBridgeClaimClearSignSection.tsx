@@ -73,11 +73,9 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
   }, [flow, message, signatures]);
 
   const canPreview =
+    corridor.phase === "ready" &&
     hasMessageBytes(message) &&
-    hasMessageBytes(signatures) &&
-    corridor.phase !== "loading-msg" &&
-    corridor.phase !== "fetching-sigs" &&
-    corridor.phase !== "waiting-sigs";
+    hasMessageBytes(signatures);
 
   const canConfirmEth =
     flow.preview &&
@@ -183,8 +181,30 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
         <div className="hint law">{corridor.fetchErr}</div>
       ) : null}
 
+      {corridor.stepDone("burn") ? (
+        <div
+          className={
+            corridor.phase === "ready" ? "hint addr-live" : "hint warn"
+          }
+        >
+          {corridor.phase === "ready"
+            ? "Message ready · claim clear-sign available"
+            : corridor.phase === "waiting-sigs" ||
+                corridor.phase === "fetching-sigs"
+              ? "Pending message · waiting validator sigs · claim locked"
+              : corridor.phase === "loading-msg"
+                ? "Pending message · loading from burn"
+                : `Message ${burnTx.slice(0, 10)}… · not claimable yet`}
+        </div>
+      ) : null}
+
       <div className="title-row" style={{ gap: 6, marginBottom: 8 }}>
-        <button type="button" disabled={!canPreview} onClick={onArm}>
+        <button
+          type="button"
+          disabled={!canPreview}
+          title={!canPreview ? "Claim only when the message is ready" : undefined}
+          onClick={onArm}
+        >
           ④ Preview claim
         </button>
       </div>

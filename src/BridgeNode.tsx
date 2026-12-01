@@ -63,7 +63,9 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
           : data.lastOnChainFee.foreignToHomeBps;
       return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}% live`;
     }
-    return feeFaceFromLegs(data.feePack?.legs);
+    const pack = feeFaceFromLegs(data.feePack?.legs);
+    /** hours-049 — missing fee is unknown, never a fake 0 */
+    return pack ?? "fee unknown";
   }, [data.bridgeDirection, data.feePack?.legs, data.lastOnChainFee]);
 
   useEffect(
@@ -122,6 +124,7 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
       <BridgeFeePanel nodeId={id} data={data} />
       <OmniBridgeClearSignPanel
         direction={data.bridgeDirection ?? "eth-to-pulse"}
+        feeFace={feeFace}
       />
       <div className="hint door-label">
         after Coinbase: ETH lock here · then PulseX for PLS · door until getFee
