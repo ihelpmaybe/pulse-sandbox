@@ -21,16 +21,16 @@ Private repo — accept the GitHub invite first. See [LICENSE](./LICENSE) (propr
 
 ## 2. First three clicks (on the desk)
 
-A guide sheet opens the first time. You can reopen it anytime with **How?** in the top bar.
+The map opens empty.
 
-1. **Continue** on the welcome screen.
-2. Pick **one** path:
-   - **I buy on Coinbase / Kraken** — puts exchange → Ethereum → bridge → Pulse on the map.
-   - **I already have Pulse** — puts PulseX and Trezor on the desk. One swap.
-3. Connect a signer:
+1. Leave the corner RPC, or paste your own and press Enter.
+2. Add one card from the shelf.
+3. Connect a signer when you want an address:
    - **Trezor Wallet** card → **Get address** (Suite open on this PC), or
    - Top bar → **Connect wallet**.
    - Phone / Coinbase send here → Trezor card → **Receive / QR** (not the top bar).
+
+Drag an arrow by its tip and drop it on a dot. That move stays.
 
 ## 3. How to stay safe
 
@@ -41,4 +41,4 @@ A guide sheet opens the first time. You can reopen it anytime with **How?** in t
 
 ## 4. Stuck?
 
-Hit **How?** again. Or ask the person who invited you — do not paste seed phrases into chat or this app.
+Ask the person who invited you. Do not paste seed phrases into chat or this app.

@@ -1,7 +1,199 @@
 {
-  "updated": "2026-12-01T09:10:18.415Z",
-  "tickNote": "walk-audit · +1 new · 1 open · 1 total",
+  "updated": "2026-12-01T09:11:24.312Z",
+  "tickNote": "walk-audit · +1 new · 17 open · 17 total",
   "items": [
+    {
+      "id": "hours-9mm-v3",
+      "sev": "P1",
+      "title": "9mm V3 swap on the desk",
+      "why": "V3, LP, and limits still leave the desk. V2 already quotes and clear-signs.",
+      "hint": "V3 exact-in quote plus one clear-sign swap. Leave LP and limits off the desk until that swap is real.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-bag-matches-watch",
+      "sev": "P1",
+      "title": "Bag and Wallet Watch are the same wallet",
+      "why": "Two cards can drift onto two addresses and look like two portfolios.",
+      "hint": "One desk address drives both. A card override is labeled as an override. Coins that appear on one appear on the other after a refresh.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-bridge-claim",
+      "sev": "P1",
+      "title": "Bridge claim is a clear-sign",
+      "why": "After a bridge, the claim step is still easier to get wrong than the send.",
+      "hint": "From the bridge card, a finished ETH to Pulse message can be claimed with a clear-sign. No signature paste as the main path.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-earn-arrows",
+      "sev": "P1",
+      "title": "Point earn-card arrows from real transfers",
+      "why": "Liquid Loans, PHIAT, Hedron, Icosa, Maximus, PHUX, PHAME, and Powercity have no money address, so the arrow never follows the wallet.",
+      "hint": "Pin each contract. When a signer card is on the desk, the arrow follows the last token move and shows the coin. Leave a hand-dragged arrow alone.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-fee-map-live",
+      "sev": "P1",
+      "title": "Fee map separates a live quote from a story number",
+      "why": "Story hops (ProveX, CEX doors) can sit next to a real DEX quote and look like the same kind of fact.",
+      "hint": "A stamped quote is marked live. A door with no chain read is marked story. Do not invent a fee.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-grid-live-rungs",
+      "sev": "P1",
+      "title": "Grid rungs use a live price",
+      "why": "Grid is plan-only and does not sign, but the rungs are not tied to a live Pulse price.",
+      "hint": "Show the next buy and the next sell in coin amounts from a PulseX price. Still no signature.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-hex-stake-direction",
+      "sev": "P1",
+      "title": "HEX arrow shows stake-in versus stake-out",
+      "why": "HEX stake and end already aim to stay on the desk. The arrow should match the last HEX move.",
+      "hint": "Wallet to HEX when the last transfer locked HEX. HEX to wallet when it paid back. Coin label stays HEX.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-one-rpc",
+      "sev": "P1",
+      "title": "One RPC control",
+      "why": "The corner paste box and the lite RPC card both look like the endpoint.",
+      "hint": "The corner is the desk RPC. The card reads that same endpoint and does not keep a second one.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-piteas-router",
+      "sev": "P1",
+      "title": "Piteas arrow follows the router from the last quote",
+      "why": "Piteas picks a different contract every trade, so a fixed address would lie.",
+      "hint": "Store the quote router on the card. The arrow uses that address until the next quote.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-pulsex-lp",
+      "sev": "P1",
+      "title": "PulseX LP add and remove on the desk",
+      "why": "The LP card is behind the swap card. Add and remove are the actual position.",
+      "hint": "Clear-sign add and remove for one pair. The arrow shows the LP token moving between the wallet and the pair.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-release-matches-desk",
+      "sev": "P1",
+      "title": "Private release matches this desk",
+      "why": "The GitHub release zip can lag the desk people are actually using.",
+      "hint": "Build the zip from the current private source and attach it to the private release. Do not touch the public demo unless asked.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-revoke-real-spenders",
+      "sev": "P1",
+      "title": "Revoke lists the spenders this wallet actually approved",
+      "why": "The revoke face should match the connected wallet, not a generic link.",
+      "hint": "Show PulseX, 9mm, bridge, and HEX allowances that are non-zero, and clear-sign the revoke. Do not send them to another site to finish.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-story-arrows-stay-story",
+      "sev": "P1",
+      "title": "Path arrows are not pretended chain reads",
+      "why": "ProveX, Coinbase, and Coast lines are a route. They have no single contract.",
+      "hint": "Those lines keep a path label. A chain read never flips them. Only cards with addresses get a money arrow.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-swap-received-coin",
+      "sev": "P1",
+      "title": "Swap arrow shows the coin that came back",
+      "why": "PulseX and 9mm arrows only see tokens that touched the router. The coin you receive usually comes from the pool.",
+      "hint": "Use the last swap the wallet did with that venue. Arrow and label follow the received coin. Piteas included once its router is known.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-vault-deposit",
+      "sev": "P1",
+      "title": "A vault receive is a deposit, not a plain send",
+      "why": "Marking Receive as a vault or contract still builds a normal transfer.",
+      "hint": "When the destination is a vault, the clear-sign is the deposit call for that contract. Plain send stays for a normal wallet.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
+    {
+      "id": "hours-wallet-send-arrow",
+      "sev": "P1",
+      "title": "Send arrow follows the last transfer between the two wallets",
+      "why": "Trezor, Send, and Receive are a story line, not the last payment.",
+      "hint": "If both addresses are filled, point the arrow the way the last token moved and name the coin.",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:12:00.000Z",
+      "lastSeen": "2026-12-01T09:12:00.000Z",
+      "zoom": "hours"
+    },
     {
       "id": "speculos-no-eth-elf",
       "sev": "P2",
@@ -10,8 +202,8 @@
       "hint": "Drop real Nano ETH app ELF or deep-link-only until then",
       "status": "open",
       "seen": 1,
-      "created": "2026-12-01T09:10:18.415Z",
-      "lastSeen": "2026-12-01T09:10:18.415Z"
+      "created": "2026-12-01T09:11:24.312Z",
+      "lastSeen": "2026-12-01T09:11:24.312Z"
     }
   ]
 }
