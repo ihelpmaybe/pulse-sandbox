@@ -222,7 +222,7 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] Add `npm run smoke:hex` — live RPC `fetchHexGlobalFace` + `fetchHexStakeSummary` + encode `prepareStakeStart`/`prepareStakeEnd`
 - [x] Wire `smoke:hex` into default `npm run smoke` (or document gap vs `smoke:hedron`) — opt-in like `smoke:hedron`, not in default `smoke`
 - [x] `smoke-hedron-catalog.mts` — shelf assert `MAXIMUS_MODULE` + `makeMaximusNode` in `registryShelf.ts`
-- [ ] `smoke-hedron-catalog.mts` — extend encode loop for Hedron mint/claim/loan planners (not only HSIM + Icosa)
+- [x] `smoke-hedron-catalog.mts` — extend encode loop for Hedron mint/claim/loan planners (not only HSIM + Icosa)
 - [x] `smoke-anvil-clearsign.mts` — cover `prepareStakeGoodAccounting` + portfolio HEX stake face reads
 - [x] `ecosystemCatalogShelf.ts` — earn door for `stake-maximus` with `moduleId` (like `earn-hedron` / `earn-icosa`)
 - [x] `HedronPanel` — `TxRiskStrip` / token hints on HDRN burn + loan ops (parity with `HexStakePanel`)
@@ -240,17 +240,17 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `HexChartCanvas` — resize observer / re-fit when HEX node width changes (`tidyDeskLayout` 520px)
 - [ ] Tape / markets — align HEX USD label with `fetchHexChartTicker` or cite DexScreener vs hexchart divergence
 - [x] `HexChartPanel` — lazy-load Lightweight Charts when chart collapsed (`defaultOpen` false paths)
-- [ ] Verify `vite preview` + `scripts/serve-desk.ps1` both proxy `/hexchart-api` (parity with `vite.config.ts`)
-- [ ] `smoke-wallet-matrix.mjs` — assert hexchart proxy + snapshot `GET ./hexchart/HEX-USD-1D.json`
-- [ ] `hex-chart.css` — toolbar uses width on widescreen HEX node (pairs + res on one row)
+- [x] Verify `vite preview` + `scripts/serve-desk.ps1` both proxy `/hexchart-api` (parity with `vite.config.ts`)
+- [x] `smoke-wallet-matrix.mjs` — assert hexchart proxy + snapshot `GET ./hexchart/HEX-USD-1D.json`
+- [x] `hex-chart.css` — toolbar uses width on widescreen HEX node (pairs + res on one row)
 - [ ] `flow-nodes.2.css` — portfolio + hex node stake sections share truncated banner styles
 - [ ] `WalletWatchHex` — link “open HEX desk” / shelf promote `pulse-hex` when stakes truncated
-- [ ] `modules/hex.ts` — `HEX_MODULE.law` reality badge matches `reality.ts` `pulse-hex: live`
+- [x] `modules/hex.ts` — `HEX_MODULE.law` reality badge matches `reality.ts` `pulse-hex: live`
 - [ ] `fees/corridorEdges.ts` `CORRIDOR_HEX_ID` — fee strip on HEX stake broadcast path
 - [ ] `walk-audit.mjs` / `walk:novice` — include HEX stack nodes in desk walk checklist
 - [ ] `montecarlo-footguns.mts` — add GA open / invalid stakeId / days boundary cases for HEX
 - [ ] `HsiDeskChecklist` — icosa vs hedron lane copy review (`IcosaNode` + `HedronNode`)
-- [ ] `registryShelf.ts` earn group — sort HEX adjacent doors (hex → hedron → icosa → maximus)
+- [x] `registryShelf.ts` earn group — sort HEX adjacent doors (hex → hedron → icosa → maximus)
 - [ ] `HexNode` default position vs `tidyDeskLayout` — HEX + chart visible above fold on restore
 - [ ] `clearSignFlow` — Hedron/Icosa/Maximus multi-step plans show step progress (HDRN approve + stake)
 - [ ] `chain/hexStakeTx.ts` — `HEX_STAKE_WRITE_ABI` single export consumed by action kit + panel (no drift)

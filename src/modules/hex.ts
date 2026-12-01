@@ -9,7 +9,7 @@ export const HEX_MODULE = {
   id: "pulse-hex",
   type: "hex" as const,
   label: "HEX",
-  law: "in-desk stakeStart / stakeEnd · clear-sign · not bookmarks",
+  law: "live · in-desk stakeStart / stakeEnd · clear-sign · not bookmarks",
 } as const;
 
 export const HEX_COIN = {
