@@ -168,6 +168,12 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
           </button>
         ) : null}
       </div>
+      {isEthHome && !isPulseHome ? (
+        <div className="hint law">
+          Ethereum home · WPLS wrap/unwrap lives on Pulse — arm Network → Pulse
+          (369) for the Wrap tab
+        </div>
+      ) : null}
       {mode === "send" ? (
         <div className="hint law">
           {isEthHome ? "Ethereum home" : isPulseHome ? "Pulse home" : "Off-home"}

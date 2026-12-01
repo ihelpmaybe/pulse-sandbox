@@ -61,6 +61,7 @@ import {
 import { WalletActionsPanel } from "./WalletActionsPanel";
 import { WalletAllowancesFold } from "./WalletAllowancesFold";
 import { VouchStakeFold } from "./VouchStakeFold";
+import { ReceiveQrFace } from "./ReceiveQrFace";
 import {
   fmtWatchBal,
   isWatchAddr,
@@ -446,6 +447,23 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
       <WalletWatchStatus status={status} priceHint={priceHint} />
       <WalletWatchTshareStrip hexGlobal={hexGlobal} hexGlobalAt={hexGlobalAt} />
       <WalletWatchBalances rows={rows} hideZero={hideZero} />
+      {watchAddr && isWatchAddr(watchAddr) ? (
+        <details className="wallet-actions-fold">
+          <summary>Receive / QR (watched)</summary>
+          <div className="desk-signer-receive nodrag">
+            <ReceiveQrFace
+              address={watchAddr}
+              hint={
+                overrideActive
+                  ? "QR is the override watch address — not necessarily your desk signer."
+                  : addressSource === "trezor"
+                    ? "Phone → CEX → scan → send to this watched Trezor address."
+                    : "Phone can scan this watched address to send."
+              }
+            />
+          </div>
+        </details>
+      ) : null}
       <details className="wallet-actions-fold">
         <summary>Send / approve (clear-sign)</summary>
         <WalletActionsPanel onDone={() => void refresh(true)} />
