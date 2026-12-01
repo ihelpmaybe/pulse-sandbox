@@ -54,4 +54,27 @@ export default defineConfig({
       },
     },
   },
+  /* preview must match server proxies — zip / vite preview parity with serve-desk */
+  preview: {
+    host: "127.0.0.1",
+    port: 5179,
+    strictPort: true,
+    proxy: {
+      "/tape-dex": {
+        target: "https://api.dexscreener.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/tape-dex/, ""),
+      },
+      "/tape-gecko": {
+        target: "https://api.geckoterminal.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/tape-gecko/, ""),
+      },
+      "/hexchart-api": {
+        target: "https://charts.cointrader.pro",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/hexchart-api/, ""),
+      },
+    },
+  },
 });

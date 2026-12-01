@@ -166,6 +166,22 @@ if (
   fail("prod-same-origin-quotes", "DEV-only proxy still in quote clients");
 }
 
+if (
+  fileHas("vite.config.ts", '"/hexchart-api"') &&
+  fileHas("vite.config.ts", "preview:")
+) {
+  ok("hexchart-vite-preview", "vite server+preview proxy hexchart-api");
+} else {
+  fail("hexchart-vite-preview", "vite preview missing hexchart-api proxy");
+}
+
+const hexSnapRel = "public/hexchart/HEX-USD-1D.json";
+if (existsSync(join(root, hexSnapRel))) {
+  ok("hexchart-snapshot-usd-1d", `${hexSnapRel} present`);
+} else {
+  fail("hexchart-snapshot-usd-1d", `missing ${hexSnapRel}`);
+}
+
 // Live soft probes (optional)
 async function probe(url, label) {
   try {

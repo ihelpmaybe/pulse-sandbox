@@ -25,7 +25,12 @@ import {
   encodeHedronCurrentDay,
   encodeHsimHsiCount,
 } from "../src/chain/hedronReads.ts";
-import { HEDRON_CONTRACTS } from "../src/chain/hedron.ts";
+import {
+  HEDRON_CONTRACTS,
+  prepareHedronClaimNative,
+  prepareHedronLoanInstanced,
+  prepareHedronMintNative,
+} from "../src/chain/hedron.ts";
 import { prepareHsimHexStakeStart } from "../src/chain/actions/hedronHsimPlans.ts";
 import {
   prepareIcosaHdrnStakeAddCapital,
@@ -98,6 +103,28 @@ function mainEncode(): void {
   });
   if ("error" in hsim) bad("encode · hsimStart", hsim.error);
   else ok(`encode · hsimStart · ${hsim.steps.length} step(s)`);
+
+  const hedronOps = [
+    {
+      name: "mintNative",
+      plan: prepareHedronMintNative({ stakeIndex: "0", stakeId: "1" }),
+    },
+    {
+      name: "claimNative",
+      plan: prepareHedronClaimNative({ stakeIndex: "0", stakeId: "1" }),
+    },
+    {
+      name: "loanInstanced",
+      plan: prepareHedronLoanInstanced({
+        hsiIndex: "0",
+        hsiAddress: BURN,
+      }),
+    },
+  ] as const;
+  for (const { name, plan } of hedronOps) {
+    if ("error" in plan) bad(`encode · ${name}`, plan.error);
+    else ok(`encode · ${name} · ${plan.steps.length} step(s)`);
+  }
 
   const icosaOps: { name: string; plan: ReturnType<typeof prepareIcosaStakeStart> }[] = [
     { name: "icsaStart", plan: prepareIcosaStakeStart({ amountHuman: "1000" }) },

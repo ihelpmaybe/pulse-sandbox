@@ -13,6 +13,17 @@
   margin-bottom: 6px;
 }
 
+/* Widescreen HEX node — keep pairs + resolution on one row when width allows */
+@media (min-width: 420px) {
+  .react-flow__node-hex .hex-chart-toolbar {
+    flex-wrap: nowrap;
+  }
+  .react-flow__node-hex .hex-chart-pairs,
+  .react-flow__node-hex .hex-chart-res {
+    flex-shrink: 0;
+  }
+}
+
 .hex-chart-toggle,
 .hex-chart-refresh,
 .hex-chart-log,
