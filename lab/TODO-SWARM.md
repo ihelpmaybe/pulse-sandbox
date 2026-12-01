@@ -32,8 +32,8 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 **vite-rpc-proxy / portable parity**
 
-- [ ] Port full `/desk-reach` probe loop from `vite-rpc-proxy.ts` into `scripts/serve-desk.ps1` (or shared `.mjs` both call)
-- [ ] Remove portable stub JSON error on zip `/desk-reach` — match Vite `DESK_REACH_TARGETS` fan-out
+- [x] Port full `/desk-reach` probe loop from `vite-rpc-proxy.ts` into `scripts/serve-desk.ps1` (or shared `.mjs` both call)
+- [x] Remove portable stub JSON error on zip `/desk-reach` — match Vite `DESK_REACH_TARGETS` fan-out
 - [x] Share `REACH_TTL_MS` / `REACH_CONCURRENCY` constants — import `POLITE.reachTtlMs` / `reachConcurrency` or single `deskReachConfig.ts`
 - [ ] Port `/hyperlane-igp-quote` handler to `serve-desk.ps1` (currently 501 in portable pack)
 - [ ] Audit `walk-audit.mjs` P0/P1 zip-missing routes after port; clear `fixer-queue.json` items for shipped routes
