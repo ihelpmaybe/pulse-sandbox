@@ -515,3 +515,64 @@
   display: block;
   font-size: 10px;
 }
+
+.ww-xfer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.ww-xfer-row .ww-xfer {
+  flex: 1;
+  min-width: 0;
+}
+.ww-xfer-as-to {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid #444;
+  background: #111;
+  color: #ccc;
+  cursor: pointer;
+}
+.ww-xfer-as-to:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.ww-xfer-copy-msg {
+  margin: 0.25rem 0;
+}
+.lookalike-ack {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.35rem 0;
+}
+.lookalike-mid-row {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+.lookalike-edge {
+  opacity: 0.85;
+}
+.lookalike-mid-mask {
+  opacity: 0.45;
+  letter-spacing: 0.05em;
+}
+.lookalike-mid-label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+}
+.lookalike-mid-input {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  padding: 0.35rem;
+  background: #0a0a0a;
+  border: 1px solid #555;
+  color: #eee;
+}
+.lookalike-mid-miss {
+  font-size: 0.75rem;
+  color: #f5a623;
+}

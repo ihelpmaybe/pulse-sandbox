@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { PULSECHAIN } from "../modules/pulsechain";
 import {
   explorerTxUrl,
@@ -13,6 +14,24 @@ type Props = {
   onLoadMoreXfers?: () => void;
 };
 
+/** hours-020: dust inbound never becomes clipboard “To”. */
+export function copyCounterpartyAsTo(
+  counterparty: string | undefined,
+  dustSuspect: boolean | undefined,
+): { ok: true } | { ok: false; reason: string } {
+  if (dustSuspect) {
+    return {
+      ok: false,
+      reason: "Dust/poison inbound — will not copy as To",
+    };
+  }
+  const a = counterparty?.trim() ?? "";
+  if (!/^0x[a-fA-F0-9]{40}$/.test(a)) {
+    return { ok: false, reason: "No counterparty address" };
+  }
+  return { ok: true };
+}
+
 export function WalletWatchTxs({
   txs,
   xfers,
@@ -20,6 +39,22 @@ export function WalletWatchTxs({
   xferMoreDone = false,
   onLoadMoreXfers,
 }: Props) {
+  const [copyMsg, setCopyMsg] = useState<string | null>(null);
+
+  async function onCopyAsTo(x: BlockscoutTokenTransferRow) {
+    const gate = copyCounterpartyAsTo(x.counterparty, x.dustSuspect);
+    if (!gate.ok) {
+      setCopyMsg(gate.reason);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(x.counterparty);
+      setCopyMsg("Copied counterparty");
+    } catch {
+      setCopyMsg("Clipboard blocked");
+    }
+  }
+
   return (
     <>
       {txs.length > 0 ? (
@@ -39,30 +74,48 @@ export function WalletWatchTxs({
       {xfers.length > 0 || xferHasMore ? (
         <div className="ww-xfers-wrap">
           <div className="ww-xfer-note">
-            NFT xfers skipped · tiny ↓ inbound = dust/poison bait — never paste
-            that sender as your next To
+            NFT xfers skipped · tiny ↓ inbound = dust/poison bait — Copy as To
+            stays blocked on dust
           </div>
+          {copyMsg ? <div className="ww-xfer-copy-msg hint">{copyMsg}</div> : null}
           <div className="ww-xfers">
             {xfers.map((x) => (
-              <a
+              <div
                 key={`${x.hash}-${x.tokenAddress}-${x.direction}`}
-                className={`ww-xfer ${x.direction}${x.dustSuspect ? " dust" : ""}`}
-                href={explorerTxUrl(PULSECHAIN.explorer, x.hash)}
-                target="_blank"
-                rel="noreferrer"
-                title={
-                  x.dustSuspect
-                    ? `Dust/poison bait · do not copy ${x.counterparty || "sender"} as To · ${x.hash}`
-                    : x.hash
-                }
+                className={`ww-xfer-row${x.dustSuspect ? " dust" : ""}`}
               >
-                <span className="dir">{x.direction === "in" ? "↓" : "↑"}</span>
-                <span className="sym">{x.symbol}</span>
-                <span className="amt">{x.amountLabel}</span>
-                {x.dustSuspect ? (
-                  <span className="dust-tag">dust</span>
-                ) : null}
-              </a>
+                <a
+                  className={`ww-xfer ${x.direction}${x.dustSuspect ? " dust" : ""}`}
+                  href={explorerTxUrl(PULSECHAIN.explorer, x.hash)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={
+                    x.dustSuspect
+                      ? `Dust/poison bait · do not copy ${x.counterparty || "sender"} as To · ${x.hash}`
+                      : x.hash
+                  }
+                >
+                  <span className="dir">{x.direction === "in" ? "↓" : "↑"}</span>
+                  <span className="sym">{x.symbol}</span>
+                  <span className="amt">{x.amountLabel}</span>
+                  {x.dustSuspect ? (
+                    <span className="dust-tag">dust</span>
+                  ) : null}
+                </a>
+                <button
+                  type="button"
+                  className="ww-xfer-as-to"
+                  disabled={Boolean(x.dustSuspect) || !x.counterparty}
+                  title={
+                    x.dustSuspect
+                      ? "Blocked — dust/poison inbound"
+                      : "Copy counterparty as To"
+                  }
+                  onClick={() => void onCopyAsTo(x)}
+                >
+                  As To
+                </button>
+              </div>
             ))}
           </div>
           {xferHasMore && !xferMoreDone && onLoadMoreXfers ? (

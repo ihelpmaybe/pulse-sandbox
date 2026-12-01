@@ -64,6 +64,8 @@ Protect and finish the shell you already have:
 *Exit:* stranger can open desk, paste RPC, add a card, clear-sign without lying labels.
 
 ### Phase D1 — Desk force multipliers (still desk, not “more HEX features”)
+
+**Shared view codes** sit here: pack-first display, audit not stampede — everyone controls their desk; shared data is a file/code, not a website forest.
 1. Easy chain reads / ABI face on desk  
 2. Mini RPC attach (sovereign read)  
 3. Walk pack import/export on desk (no auto-sign)  
@@ -150,3 +152,4 @@ Swarm todos: tag each line **desk** or **module**; desk wins ties until D0/D1 ex
 6. MCP tool list (no sendTx)  
 
 Stop planning a bet when the first slice is obvious — then ship that slice **on the desk contract**.
+

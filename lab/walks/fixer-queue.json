@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-01T09:28:24.873Z",
-  "tickNote": "hours board · 116 sittings · 117 open",
+  "tickNote": "hours board \u00b7 116 sittings \u00b7 117 open",
   "items": [
     {
       "id": "hours-001",
@@ -148,7 +148,7 @@
     {
       "id": "hours-012",
       "sev": "P1",
-      "title": "Revoke shows this wallet’s spenders",
+      "title": "Revoke shows this wallet\u2019s spenders",
       "why": "Non-zero PulseX, 9mm, bridge, and HEX allowances. Clear-sign the revoke. Do not finish it on another site.",
       "hint": "Non-zero PulseX, 9mm, bridge, and HEX allowances. Clear-sign the revoke. Do not finish it on another site.",
       "status": "open",
@@ -255,12 +255,13 @@
       "title": "Dust in history cannot be copied as the destination",
       "why": "Inbound dust is marked. Copy-as-to stays blocked for that row.",
       "hint": "Inbound dust is marked. Copy-as-to stays blocked for that row.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 20
+      "order": 20,
+      "note": "2026-12-01 desk D0: typed middle LookalikeAckGate; As To blocked on dust"
     },
     {
       "id": "hours-021",
@@ -268,12 +269,13 @@
       "title": "A lookalike address needs the middle digits",
       "why": "Confirm stays off until those digits are typed. The check is the middle, not the first and last four only.",
       "hint": "Confirm stays off until those digits are typed. The check is the middle, not the first and last four only.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 21
+      "order": 21,
+      "note": "2026-12-01 desk D0: typed middle LookalikeAckGate; As To blocked on dust"
     },
     {
       "id": "hours-022",
@@ -591,8 +593,8 @@
       "id": "hours-046",
       "sev": "P1",
       "title": "Piteas clear-sign matches the quoted output",
-      "why": "Minimum received is the quote’s number. A new quote replaces it.",
-      "hint": "Minimum received is the quote’s number. A new quote replaces it.",
+      "why": "Minimum received is the quote\u2019s number. A new quote replaces it.",
+      "hint": "Minimum received is the quote\u2019s number. A new quote replaces it.",
       "status": "open",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
@@ -863,7 +865,7 @@
     {
       "id": "hours-067",
       "sev": "P1",
-      "title": "Hedron lists this wallet’s HSI",
+      "title": "Hedron lists this wallet\u2019s HSI",
       "why": "Each HSI is a row. Mint and stake are not the same button.",
       "hint": "Each HSI is a row. Mint and stake are not the same button.",
       "status": "open",
@@ -889,7 +891,7 @@
     {
       "id": "hours-069",
       "sev": "P1",
-      "title": "Icosa shows this wallet’s stake",
+      "title": "Icosa shows this wallet\u2019s stake",
       "why": "Amount and end, from the contract. An empty wallet says none.",
       "hint": "Amount and end, from the contract. An empty wallet says none.",
       "status": "open",
@@ -1332,8 +1334,8 @@
       "id": "hours-103",
       "sev": "P1",
       "title": "Tidy does not undo a dragged arrow",
-      "why": "The ends you chose stay. Only the line’s side updates so it still meets the cards.",
-      "hint": "The ends you chose stay. Only the line’s side updates so it still meets the cards.",
+      "why": "The ends you chose stay. Only the line\u2019s side updates so it still meets the cards.",
+      "hint": "The ends you chose stay. Only the line\u2019s side updates so it still meets the cards.",
       "status": "open",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",

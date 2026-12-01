@@ -385,6 +385,20 @@ One look across desk + tape + bubbles + **Lena View** — tokens, not one-off he
 
 ## D · Share codes — walks + data packs (new subject)
 
+### D0 · Shared view code (what you just said)
+**Tell someone: type this code → see the data I’m looking at.**
+
+- [ ] Short **view code** expands to a pack: which modules/layout + optional **frozen data** (bag, OHLCV, tables, chart bars)
+- [ ] Viewers load **pack bytes first** — not N parallel eth_calls for the same snapshot
+- [ ] **Audit**, don’t re-pull: spot-check vs live RPC/mini RPC; pass → trust pack for display
+- [ ] Author keeps **full control** of their desk; share is optional export of state, not surrendering keys
+- [ ] Recipients keep **full control** too — they can refresh live, attach their mini RPC, or stay on pack
+- [ ] Broad share without a forest of websites: one desk + codes, not twenty siloed pages
+- [ ] Hot packs: optional CDN/IPFS/static host of **immutable pack files** (not a shared hot RPC)
+- [ ] Never: one public RPC URL inside the code that every viewer hammers
+- [ ] Never: auto-sign from a shared view
+
+
 **Idea:** Send someone a short code (or file). It expands into a full **walk** of steps already invented — buy here → wallet → pool → trade → stake → loan → trade back → buy these ten — plus optional **graphs / datasets**. Others **download the pack** and run a **light audit** against the chain/public feeds instead of every user hammering RPCs for the same pull.
 
 **Fits existing rails:** static `route-walk` (CEX story) + desk export/import → generalize into shareable packs.  
@@ -661,4 +675,5 @@ People must be able to **check a module fast** without reading the whole repo.
 | Markets / charts / tape | surfaces + plan reference |
 | Python / OpenBB | local worker + plan |
 | Desk chrome / equality | shell + docs |
+
 
