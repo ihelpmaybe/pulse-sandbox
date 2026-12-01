@@ -1274,12 +1274,13 @@
       "title": "Arm Ethereum is chain 1",
       "why": "The desk chain, the RPC, and the wallet prompt all say Ethereum. Pulse quotes stop.",
       "hint": "The desk chain, the RPC, and the wallet prompt all say Ethereum. Pulse quotes stop.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 92
+      "order": 92,
+      "note": "2026-12-01 D0: Arm Ethereum sets desk+RPC+prompt to chain 1; Pulse quotes stop"
     },
     {
       "id": "hours-093",
@@ -1287,12 +1288,13 @@
       "title": "Back to Pulse is chain 369",
       "why": "The desk, the RPC, and the wallet prompt all say PulseChain. Pulse quotes run again.",
       "hint": "The desk, the RPC, and the wallet prompt all say PulseChain. Pulse quotes run again.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 93
+      "order": 93,
+      "note": "2026-12-01 D0: Back to Pulse sets desk+RPC+prompt to 369; quotes run again"
     },
     {
       "id": "hours-094",
@@ -1300,12 +1302,13 @@
       "title": "Quotes do not run off Pulse home",
       "why": "PulseX, 9mm, and Piteas say they need Pulse. They do not quote Ethereum by accident.",
       "hint": "PulseX, 9mm, and Piteas say they need Pulse. They do not quote Ethereum by accident.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 94
+      "order": 94,
+      "note": "2026-12-01 D0: PulseX/9mm/Piteas face says needs Pulse \u2014 no ETH quote"
     },
     {
       "id": "hours-095",
@@ -1313,12 +1316,13 @@
       "title": "A new open stays empty",
       "why": "Reload does not put the old pile of cards back. A map you built still reloads.",
       "hint": "Reload does not put the old pile of cards back. A map you built still reloads.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 95
+      "order": 95,
+      "note": "2026-12-01 D0: blank-start once empties old pile; saved map still reloads"
     },
     {
       "id": "hours-096",
@@ -1326,12 +1330,13 @@
       "title": "Save keeps a dragged arrow",
       "why": "Reload restores cards, lines, and the ends you moved by hand.",
       "hint": "Reload restores cards, lines, and the ends you moved by hand.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 96
+      "order": 96,
+      "note": "2026-12-01 D0: dragged corridor arrows keep ends+handles across save/reload"
     },
     {
       "id": "hours-097",
@@ -1339,12 +1344,13 @@
       "title": "Export and import round-trip",
       "why": "The file you export is the map you import. Address, RPC, and arrows included.",
       "hint": "The file you export is the map you import. Address, RPC, and arrows included.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 97
+      "order": 97,
+      "note": "2026-12-01 D0: export/import keeps desk strip + edges with handles"
     },
     {
       "id": "hours-098",

@@ -62,10 +62,16 @@ export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
         CEX/Omni hop (not Pulse home)
         {armed ? <span className="hint"> · desk on ETH</span> : null}
       </div>
-      <div className="hint">
-        Coinbase withdraw → arm this → OmniBridge → Pulse. Pulse quotes stay on
-        the Pulse Network card (Coast / Old Glory skip ETH).
-      </div>
+      {armed ? (
+        <div className="hint warn">
+          Desk · RPC · wallet prompt = Ethereum (1). Pulse quotes are stopped.
+        </div>
+      ) : (
+        <div className="hint">
+          Coinbase withdraw → arm this → OmniBridge → Pulse. Pulse quotes stay on
+          the Pulse Network card (Coast / Old Glory skip ETH).
+        </div>
+      )}
       {data.armCue ? (
         <div className="hint warn">{data.armCue}</div>
       ) : null}

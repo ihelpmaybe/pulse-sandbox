@@ -312,11 +312,13 @@ export function mergeCorridorEdges(
     const prev = byId.get(w.id);
     if (!prev) return w;
     if (!nodeIds.has(prev.source) || !nodeIds.has(prev.target)) return w;
-    /* User dragged this arrow. Keep the ends they chose. */
+    /* User dragged this arrow. Keep the ends + handles they chose (hours-096). */
     return {
       ...w,
       source: prev.source,
       target: prev.target,
+      sourceHandle: prev.sourceHandle ?? w.sourceHandle,
+      targetHandle: prev.targetHandle ?? w.targetHandle,
       data: prev.data,
     };
   });

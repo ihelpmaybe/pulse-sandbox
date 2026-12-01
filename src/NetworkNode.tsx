@@ -183,7 +183,7 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
             }).then((r) => {
               setHomeHint(
                 r.wallet === "skipped"
-                  ? "Desk on PulseChain · product home"
+                  ? "Desk · RPC · wallet = PulseChain (369). Pulse quotes run again."
                   : r.hint,
               );
             });
