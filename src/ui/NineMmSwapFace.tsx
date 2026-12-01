@@ -140,6 +140,11 @@ export function NineMmSwapFace({
         </a>
       ) : null}
 
+      {!isPulseHome ? (
+        <div className="hint warn">
+          Needs PulseChain — not quoting Ethereum by accident
+        </div>
+      ) : null}
       <div className="swap-actions">
         <button
           type="button"
@@ -153,7 +158,7 @@ export function NineMmSwapFace({
           onClick={() => void onQuote()}
           title={
             !isPulseHome
-              ? "Switch to PulseChain to quote"
+              ? "Needs PulseChain — not quoting Ethereum"
               : quoteWaitSec > 0
                 ? `Quote cooldown · ${quoteWaitSec}s`
                 : undefined
@@ -161,9 +166,11 @@ export function NineMmSwapFace({
         >
           {phase === "quoting"
             ? "Quoting…"
-            : quoteWaitSec > 0
-              ? `Pacing · ${quoteWaitSec}s`
-              : "Quote"}
+            : !isPulseHome
+              ? "Needs Pulse"
+              : quoteWaitSec > 0
+                ? `Pacing · ${quoteWaitSec}s`
+                : "Quote"}
         </button>
         {(phase === "preview" || phase === "signing") && canBroadcast ? (
           <button

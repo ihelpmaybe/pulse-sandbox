@@ -111,7 +111,14 @@ export function normalizePersistedNodes(nodes: Node[]): Node[] {
 
 function dropEdgesToMissing(nodes: Node[], edges: Edge[]): Edge[] {
   const ids = new Set(nodes.map((n) => n.id));
-  return edges.filter((e) => ids.has(e.source) && ids.has(e.target));
+  /* Keep handles — dragged ends round-trip through save / export / import. */
+  return edges
+    .filter((e) => ids.has(e.source) && ids.has(e.target))
+    .map((e) => ({
+      ...e,
+      sourceHandle: e.sourceHandle,
+      targetHandle: e.targetHandle,
+    }));
 }
 
 function parseDeskStrip(raw: unknown): DeskPersistStrip | undefined {

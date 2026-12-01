@@ -45,7 +45,7 @@ export async function armDeskChain(
     return {
       chainId: opts.chainId,
       wallet: "skipped",
-      hint: `Desk on ${label}`,
+      hint: `Desk · RPC = ${label} (${opts.chainId})`,
     };
   }
 
