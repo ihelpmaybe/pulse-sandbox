@@ -1106,12 +1106,13 @@
       "title": "Zero balances can be hidden",
       "why": "The switch is on the wallet card. Hidden means hidden on that card only.",
       "hint": "The switch is on the wallet card. Hidden means hidden on that card only.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 80
+      "order": 80,
+      "note": "2026-12-01 D0: hide-zero switch on wallet watch card (session sticky)"
     },
     {
       "id": "hours-081",
@@ -1119,12 +1120,13 @@
       "title": "The price source is named",
       "why": "9mm, the other DEX source, or auto. Auto says which one answered.",
       "hint": "9mm, the other DEX source, or auto. Auto says which one answered.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 81
+      "order": 81,
+      "note": "2026-12-01 D0: USD source named; auto shows who answered (9mm/dex)"
     },
     {
       "id": "hours-082",
@@ -1132,12 +1134,13 @@
       "title": "A missing price is blank",
       "why": "It is not shown as zero dollars. The row still shows the coin amount.",
       "hint": "It is not shown as zero dollars. The row still shows the coin amount.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 82
+      "order": 82,
+      "note": "2026-12-01 D0: missing price blank on watch + bag \u2014 never  theater"
     },
     {
       "id": "hours-083",
@@ -1145,12 +1148,13 @@
       "title": "The bag total is the sum of the rows",
       "why": "Rounded display can differ by a cent. A larger gap is a bug.",
       "hint": "Rounded display can differ by a cent. A larger gap is a bug.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 83
+      "order": 83,
+      "note": "2026-12-01 D0: bag/watch total = sum of priced rows on the face"
     },
     {
       "id": "hours-084",
@@ -1158,12 +1162,13 @@
       "title": "A token with no symbol shows the short address",
       "why": "It does not show TOKEN for everything unknown.",
       "hint": "It does not show TOKEN for everything unknown.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 84
+      "order": 84,
+      "note": "2026-12-01 D0: no symbol \u2192 short address, never TOKEN"
     },
     {
       "id": "hours-085",
@@ -1171,12 +1176,13 @@
       "title": "Spam tokens stay off the face until asked",
       "why": "Dust and known junk are behind a show-all. The default face is the real bag.",
       "hint": "Dust and known junk are behind a show-all. The default face is the real bag.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 85
+      "order": 85,
+      "note": "2026-12-01 D0: unpriced/dust stay behind show-all; default face is real bag"
     },
     {
       "id": "hours-086",

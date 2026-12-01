@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  faceSymbol,
   formatAmt,
   formatBagAge,
   formatUsd,
   readBagSnapshot,
+  sumPricedHoldings,
   writeBagSnapshot,
   type DeskBagHolding,
   type DeskBagSnapshot,
@@ -40,20 +42,34 @@ type AgentBagJson = {
   }>;
 };
 
+type AgentHolding = NonNullable<AgentBagJson["holdings"]>[number] & {
+  address?: string;
+  tokenAddress?: string;
+};
+
 function toSnap(address: string, j: AgentBagJson): DeskBagSnapshot {
-  const holdings: DeskBagHolding[] = (j.holdings ?? []).map((h) => ({
-    symbol: String(h.symbol || "?"),
-    kind: String(h.kind || "token"),
-    amount: Number(h.amount) || 0,
-    usd: h.priced ? Number(h.usd) || 0 : null,
-    priced: !!h.priced,
-  }));
+  const holdings: DeskBagHolding[] = ((j.holdings ?? []) as AgentHolding[]).map(
+    (h) => {
+      const tokenAddress = h.tokenAddress || h.address || null;
+      const priced = !!h.priced && h.usd != null && Number.isFinite(Number(h.usd));
+      return {
+        symbol: faceSymbol(h.symbol, tokenAddress),
+        kind: String(h.kind || "token"),
+        amount: Number(h.amount) || 0,
+        usd: priced ? Number(h.usd) : null,
+        priced,
+        tokenAddress,
+      };
+    },
+  );
+  const pricedUsd = sumPricedHoldings(holdings);
+  const unpricedCount = holdings.filter((h) => !h.priced).length;
   return {
     v: 1,
     address,
     at: j.at || new Date().toISOString(),
-    pricedUsd: Number(j.totals?.pricedUsd) || 0,
-    unpricedCount: Number(j.totals?.unpricedCount) || 0,
+    pricedUsd,
+    unpricedCount,
     holdings,
     source: "ours",
   };
@@ -150,9 +166,14 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
     }
   }, [address, oursUp, rpcUrl]);
 
-  const priced = (snap?.holdings ?? []).filter((h) => h.priced);
-  const dust = (snap?.holdings ?? []).filter((h) => !h.priced);
+  const priced = (snap?.holdings ?? []).filter(
+    (h) => h.priced && h.amount > 0,
+  );
+  const dust = (snap?.holdings ?? []).filter(
+    (h) => !h.priced || h.amount <= 0,
+  );
   const faceRows = showDust ? [...priced, ...dust] : priced;
+  const faceTotal = sumPricedHoldings(faceRows.filter((h) => h.priced));
 
   const peerVenues = PORTFOLIO_VENUES.filter((v) => v.kind === "remote");
   const sourceLabel =
@@ -184,11 +205,13 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
         </button>
         {snap ? (
           <span className="portfolio-bag-meta">
-            {formatUsd(snap.pricedUsd)} · {formatBagAge(snap.at)}
+            {formatUsd(faceTotal || snap.pricedUsd)} · {formatBagAge(snap.at)}
             {sourceLabel}
-            {snap.unpricedCount > 0
-              ? ` · ${snap.unpricedCount} unpriced`
-              : ""}
+            {dust.length > 0 && !showDust
+              ? ` · ${dust.length} hidden`
+              : snap.unpricedCount > 0
+                ? ` · ${snap.unpricedCount} unpriced`
+                : ""}
           </span>
         ) : (
           <span className="portfolio-bag-meta">
@@ -235,9 +258,9 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
               className={`portfolio-bag-card${h.priced ? "" : " unpriced"}`}
               title={h.priced ? undefined : "unpriced / thin — not in total"}
             >
-              <strong>{h.symbol}</strong>
+              <strong>{faceSymbol(h.symbol, h.tokenAddress)}</strong>
               <span>{formatAmt(h.amount)}</span>
-              <span>{h.priced ? formatUsd(h.usd) : "unpriced"}</span>
+              <span>{h.priced ? formatUsd(h.usd) : ""}</span>
             </div>
           ))}
         </div>

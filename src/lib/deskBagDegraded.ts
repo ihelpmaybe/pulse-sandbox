@@ -4,7 +4,11 @@
  */
 import { formatUnits } from "viem";
 import { PULSE_COINS } from "../modules/coins";
-import type { DeskBagHolding, DeskBagSnapshot } from "../desk/portfolioBagCache";
+import {
+  sumPricedHoldings,
+  type DeskBagHolding,
+  type DeskBagSnapshot,
+} from "../desk/portfolioBagCache";
 import { fetchCoinBalance } from "./tokenBalances";
 import { enrichTokenUsdQuotes } from "./tokenPrices";
 import { mapLimit, POLITE } from "./polite";
@@ -32,18 +36,16 @@ export async function buildDegradedBagSnapshot(
   const { map: quotes } = await enrichTokenUsdQuotes(addrs, "auto");
 
   const holdings: DeskBagHolding[] = [];
-  let pricedUsd = 0;
-  let unpricedCount = 0;
 
   for (const { coin, r } of bals) {
     if (!r.ok) {
-      unpricedCount += 1;
       holdings.push({
         symbol: coin.symbol,
         kind: "token",
         amount: 0,
         usd: null,
         priced: false,
+        tokenAddress: coin.id === "pls" ? null : coin.address,
       });
       continue;
     }
@@ -55,14 +57,13 @@ export async function buildDegradedBagSnapshot(
       const px = q?.priceUsd ?? null;
       const usd = px != null ? amount * px : null;
       const priced = usd != null && Number.isFinite(usd);
-      if (priced) pricedUsd += usd!;
-      else unpricedCount += 1;
       holdings.push({
         symbol: "PLS",
         kind: "native",
         amount,
         usd: priced ? usd : null,
         priced,
+        tokenAddress: null,
       });
       continue;
     }
@@ -71,18 +72,19 @@ export async function buildDegradedBagSnapshot(
     const px = q?.priceUsd ?? null;
     const usd = px != null ? amount * px : null;
     const priced = usd != null && Number.isFinite(usd);
-    if (priced) pricedUsd += usd!;
-    else unpricedCount += 1;
     holdings.push({
       symbol: coin.symbol,
       kind: "token",
       amount,
       usd: priced ? usd : null,
       priced,
+      tokenAddress: coin.address,
     });
   }
 
   holdings.sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0));
+  const pricedUsd = sumPricedHoldings(holdings);
+  const unpricedCount = holdings.filter((h) => !h.priced).length;
 
   return {
     v: 1,

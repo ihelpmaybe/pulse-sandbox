@@ -136,7 +136,7 @@ export function WalletWatchControls({
             }
             aria-label="USD price source"
           >
-            <option value="auto">auto</option>
+            <option value="auto">auto (names who answered)</option>
             <option value="9mm">9mm</option>
             <option value="dex">Dex</option>
           </select>

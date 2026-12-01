@@ -218,7 +218,11 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
         compareSpread: manual,
       });
       quotesRef.current = pricePack.map;
-      setPriceHint(`USD · ${pricePack.label}`);
+      setPriceHint(
+        priceMode === "auto"
+          ? `USD · auto → ${pricePack.label}`
+          : `USD · ${pricePack.label}`,
+      );
     } else if (!tabVisible) {
       setPriceHint(
         Object.keys(quotesRef.current).length > 0
