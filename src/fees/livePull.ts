@@ -146,7 +146,7 @@ export function onrampHopFromDesk(data: OnrampNodeData): {
   } else if (stampedSpread && lq) {
     detail = `${data.venueLabel} · spread ${lq.percentFee}% stamped · ${lq.providerType}`;
   } else if (hasQuote && isChangeNow) {
-    detail = `${data.venueLabel} · ChangeNOW quote (fee in rate; no % breakdown)`;
+    detail = `${data.venueLabel} · ChangeNOW quote (fee in rate; no % breakdown · no implied bps)`;
   } else if (hasQuote) {
     detail = `${data.venueLabel} · lastQuote present — leg bps from pack`;
   }
@@ -346,6 +346,21 @@ export function venueMismatchPullHint(
     (n) =>
       n.detail.includes("ignored lastQuote") ||
       n.detail.includes("stamp venue"),
+  );
+  if (!hits.length) return null;
+  return hits.map((n) => n.detail).join(" · ");
+}
+
+/** Rubic human amountIn / ChangeNOW no-% — face banner from pull notes. */
+export function onrampHonestyPullHint(
+  notes: HopPullNote[] | undefined,
+): string | null {
+  if (!notes?.length) return null;
+  const hits = notes.filter(
+    (n) =>
+      n.detail.includes("Rubic amountIn is human") ||
+      n.detail.includes("fee in rate; no % breakdown") ||
+      n.detail.includes("no implied bps"),
   );
   if (!hits.length) return null;
   return hits.map((n) => n.detail).join(" · ");
