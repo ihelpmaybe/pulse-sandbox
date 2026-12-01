@@ -158,22 +158,24 @@ export function prepareOmniRelayErc20(args: {
 
   const dirLabel =
     args.direction === "eth-to-pulse" ? "ETH→Pulse" : "Pulse→ETH";
+  const tokenShort = `${args.token.slice(0, 6)}…${args.token.slice(-4)}`;
 
   return {
     id:
       args.direction === "eth-to-pulse"
         ? "bridge.omni.deposit"
         : "bridge.omni.burn",
-    title: `OmniBridge ${dirLabel} · ${args.tokenSymbol}`,
+    title: `OmniBridge ${dirLabel} · ${args.tokenSymbol} ${tokenShort}`,
     steps: [
       {
-        label: `Approve ${args.tokenSymbol} → mediator`,
+        label: `Approve ${args.tokenSymbol} (${tokenShort}) → mediator`,
         to: args.token,
         data: approveData,
         value: 0n,
+        payTo: args.token,
       },
       {
-        label: `relayTokens ${args.amount.trim()} ${args.tokenSymbol}`,
+        label: `relayTokens ${args.amount.trim()} ${args.tokenSymbol} (${tokenShort})`,
         to: mediator,
         data: relayData as Hex,
         value: 0n,

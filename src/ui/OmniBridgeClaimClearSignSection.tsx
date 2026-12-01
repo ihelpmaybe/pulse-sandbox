@@ -15,6 +15,7 @@ import {
   PULSE_DESK_CHAIN_ID,
 } from "../modules/rpc-endpoints";
 import { pingHttpRpc } from "../lib/rpcPing";
+import { estimateGasViaRpc } from "../fees/pulsexHop";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { DeskChainRpcHelper } from "./DeskChainRpcHelper";
 import {
@@ -37,18 +38,45 @@ function hasMessageBytes(message: string): boolean {
   return with0x.length > 2;
 }
 
+/** hours-056 — stuck = signatures, other chain, or wait — not a generic fail */
+function stuckLine(
+  phase: string,
+  fetchErr: string | null,
+  ethRpcOk: boolean,
+  messageReady: boolean,
+): string | null {
+  if (phase === "waiting-sigs" || phase === "fetching-sigs") {
+    return "Stuck on wait — Home AMB signatures not in yet";
+  }
+  if (fetchErr) {
+    const lower = fetchErr.toLowerCase();
+    if (lower.includes("sig") || lower.includes("validator")) {
+      return "Stuck on signatures — blob missing or still empty";
+    }
+    if (lower.includes("rpc") || lower.includes("chain")) {
+      return "Stuck on the other chain — Pulse RPC for the burn, Ethereum for claim";
+    }
+  }
+  if (messageReady && !ethRpcOk) {
+    return "Stuck on the other chain — desk is not on Ethereum for claim";
+  }
+  return null;
+}
+
 type Props = {
   /** Auto-filled after Pulse→ETH relay Confirm. */
   burnTxSeed?: string;
 };
 
 export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
-  const { rpcUrl } = useDesk();
+  const { rpcUrl, address } = useDesk();
   const flow = useClearSignFlow();
   const [message, setMessage] = useState("");
   const [signatures, setSignatures] = useState("");
   const [burnTx, setBurnTx] = useState(burnTxSeed);
   const [ethRpcOk, setEthRpcOk] = useState(false);
+  const [claimGas, setClaimGas] = useState<string | null>(null);
+  const [claimGasErr, setClaimGasErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (burnTxSeed.trim()) setBurnTx(burnTxSeed.trim());
@@ -70,7 +98,23 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
       return;
     }
     flow.arm(plan);
-  }, [flow, message, signatures]);
+    setClaimGas(null);
+    setClaimGasErr(null);
+    const step = plan.steps[0];
+    if (step?.to && address) {
+      void estimateGasViaRpc(DEFAULT_ETH_RPC_URL, address as `0x${string}`, {
+        to: step.to,
+        data: step.data,
+        value: step.value,
+      }).then((g) => {
+        if (g == null) {
+          setClaimGasErr("gas estimate failed — message still readable");
+          return;
+        }
+        setClaimGas(`${g.toString()} gas`);
+      });
+    }
+  }, [address, flow, message, signatures]);
 
   const canPreview =
     corridor.phase === "ready" &&
@@ -180,6 +224,11 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
       {corridor.fetchErr ? (
         <div className="hint law">{corridor.fetchErr}</div>
       ) : null}
+      {stuckLine(corridor.phase, corridor.fetchErr, ethRpcOk, canPreview) ? (
+        <div className="hint warn">
+          {stuckLine(corridor.phase, corridor.fetchErr, ethRpcOk, canPreview)}
+        </div>
+      ) : null}
 
       {corridor.stepDone("burn") ? (
         <div
@@ -218,6 +267,13 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
             addressSource={flow.addressSource}
             footer={flow.hint}
           />
+          {claimGas ? (
+            <div className="hint addr-live">Claim gas · {claimGas}</div>
+          ) : claimGasErr ? (
+            <div className="hint warn">{claimGasErr}</div>
+          ) : (
+            <div className="hint">Claim gas · estimating…</div>
+          )}
           <div className="title-row" style={{ gap: 6 }}>
             <button
               type="button"
