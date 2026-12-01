@@ -80,14 +80,16 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
       flow.setError("receive card needs a valid 0x address");
       return;
     }
-    if (receiveNeedsExtraContext(toBag.destKind)) {
-      flow.setError(
-        `destination is ${toBag.destKind}${toBag.contextNote ? ` · ${toBag.contextNote}` : ""} — plain Send is EOA-only for now`,
-      );
-      return;
-    }
     if (!token) {
       flow.setError("pick a token");
+      return;
+    }
+    /** hours-006 — vault/contract Receive → deposit clear-sign (transfer to that address) */
+    const depositish = receiveNeedsExtraContext(toBag.destKind);
+    if (depositish && !toBag.contextNote) {
+      flow.setError(
+        `${toBag.destKind} destination needs a short context note on Receive before deposit`,
+      );
       return;
     }
     const plan =
@@ -103,6 +105,14 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
     if ("error" in plan) {
       flow.setError(plan.error);
       return;
+    }
+    if (depositish) {
+      const kind = toBag.destKind ?? "vault";
+      const note = toBag.contextNote;
+      plan.title = `Deposit · ${kind}${note ? ` · ${note}` : ""}`;
+      if (plan.steps[0]) {
+        plan.steps[0].label = `${plan.steps[0].label} · ${kind} deposit`;
+      }
     }
     flow.arm(plan);
   }, [
@@ -134,8 +144,8 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
           : "drop Trezor (from) + Receive on the map"}
       </div>
       {receiveNeedsExtraContext(toBag.destKind) ? (
-        <div className="hint warn">
-          Vault/contract dest — needs deposit path, not plain transfer
+        <div className="hint law">
+          Vault/contract · Preview becomes a deposit clear-sign (context note required)
         </div>
       ) : null}
       <label className="treasure-field nodrag">

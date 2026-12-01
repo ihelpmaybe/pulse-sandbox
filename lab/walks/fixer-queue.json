@@ -73,12 +73,13 @@
       "title": "A vault is a deposit",
       "why": "If Receive is marked vault or contract, the clear-sign is that deposit. A normal wallet still gets a plain send.",
       "hint": "If Receive is marked vault or contract, the clear-sign is that deposit. A normal wallet still gets a plain send.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 6
+      "order": 6,
+      "note": "2026-12-01 D0: vault/contract Receive arms deposit clear-sign"
     },
     {
       "id": "hours-007",
@@ -86,12 +87,13 @@
       "title": "Grid uses a live price",
       "why": "Next buy and next sell in coin amounts from PulseX. Still plan-only. No signature.",
       "hint": "Next buy and next sell in coin amounts from PulseX. Still plan-only. No signature.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 7
+      "order": 7,
+      "note": "2026-12-01 D0: grid live mid + coin amounts plan-only"
     },
     {
       "id": "hours-008",
@@ -99,12 +101,13 @@
       "title": "Fee map tells a live quote from a story",
       "why": "A stamped DEX quote is live. ProveX and CEX doors with no chain read are marked story. No invented fee.",
       "hint": "A stamped DEX quote is live. ProveX and CEX doors with no chain read are marked story. No invented fee.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 8
+      "order": 8,
+      "note": "2026-12-01 D0: fee map live vs story pack face"
     },
     {
       "id": "hours-009",

@@ -322,6 +322,16 @@ export function summarizeHopPullNotes(notes: HopPullNote[]): string[] {
 export function stampsAppliedHint(notes: HopPullNote[] | undefined): string | null {
   if (!notes?.length) return null;
   const stamped = notes.filter((n) => n.kind === "live" || n.kind === "mixed");
-  if (!stamped.length) return "nothing live on desk";
-  return `Stamps applied: ${stamped.map((n) => `${n.detail} (${n.kind})`).join(" · ")}`;
+  const story = notes.filter((n) => n.kind === "pack");
+  if (!stamped.length) {
+    if (story.length) {
+      /** hours-008 — ProveX/CEX doors with no chain read stay story, not invented live */
+      return `story only · ${story.length} pack hop(s) · no live DEX stamp`;
+    }
+    return "nothing live on desk";
+  }
+  const liveBit = stamped.map((n) => `${n.detail} (${n.kind})`).join(" · ");
+  const storyBit =
+    story.length > 0 ? ` · story pack ${story.length}` : "";
+  return `live: ${liveBit}${storyBit}`;
 }
