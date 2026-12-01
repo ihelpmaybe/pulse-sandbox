@@ -35,6 +35,7 @@ export function MaximusFold() {
   const [teamOp, setTeamOp] = useState<TeamOp>("stake");
   const [poolOp, setPoolOp] = useState<PoolOp>("pledge");
   const [writeHint, setWriteHint] = useState(MAXIMUS_TEAM_WRITES.join(", "));
+  const [teamFaceErr, setTeamFaceErr] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [stakeId, setStakeId] = useState("");
   const [stakeIndex, setStakeIndex] = useState("");
@@ -45,7 +46,11 @@ export function MaximusFold() {
   useEffect(() => {
     void (async () => {
       const r = await digMaximusTeamFace();
-      if ("error" in r) return;
+      if ("error" in r) {
+        setTeamFaceErr(r.error);
+        return;
+      }
+      setTeamFaceErr(null);
       setWriteHint(formatMaximusTeamFace(r));
     })();
   }, []);
@@ -156,6 +161,9 @@ export function MaximusFold() {
       <div className="hint law">
         TEAM {MAXIMUS_TEAM.slice(0, 10)}… · W {writeHint}
       </div>
+      {teamFaceErr ? (
+        <div className="hint warn">TEAM face · {teamFaceErr}</div>
+      ) : null}
       <div className="hint fine">
         Pools · W {MAXIMUS_POOL_WRITES.join(", ")}
       </div>
