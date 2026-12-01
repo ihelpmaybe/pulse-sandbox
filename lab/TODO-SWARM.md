@@ -34,11 +34,11 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 - [ ] Port full `/desk-reach` probe loop from `vite-rpc-proxy.ts` into `scripts/serve-desk.ps1` (or shared `.mjs` both call)
 - [ ] Remove portable stub JSON error on zip `/desk-reach` — match Vite `DESK_REACH_TARGETS` fan-out
-- [ ] Share `REACH_TTL_MS` / `REACH_CONCURRENCY` constants — import `POLITE.reachTtlMs` / `reachConcurrency` or single `deskReachConfig.ts`
+- [x] Share `REACH_TTL_MS` / `REACH_CONCURRENCY` constants — import `POLITE.reachTtlMs` / `reachConcurrency` or single `deskReachConfig.ts`
 - [ ] Port `/hyperlane-igp-quote` handler to `serve-desk.ps1` (currently 501 in portable pack)
 - [ ] Audit `walk-audit.mjs` P0/P1 zip-missing routes after port; clear `fixer-queue.json` items for shipped routes
 - [x] `scripts/desk-pack.mjs`: run `npm run desk:allow` on every pack so `rpc-allow-hosts.json` matches `emit-rpc-allow-hosts.mts`
-- [ ] Hygiene check: diff Vite `RPC_ALLOW_HOSTS` build vs packed `rpc-allow-hosts.json` host count (fail on drift &gt; N)
+- [x] Hygiene check: diff Vite `RPC_ALLOW_HOSTS` build vs packed `rpc-allow-hosts.json` host count (fail on drift &gt; N)
 - [x] `serve-desk.ps1` `Test-RpcUrlAllowed`: document parity with `rpcUrlPolicy.ts` in file header (metadata block, https-only public http)
 
 **rpcUrlPolicy**
@@ -52,7 +52,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [x] Route `src/lib/pulseHomeChain.ts` through `rpcCall()` + desk `rpcUrl` (remove hardcoded publicnode direct `fetch`)
 - [ ] Grep audit: replace stray public RPC `fetch` in chain modules with `rpcCall` / `politeFetch` (`bubbleFeed.ts`, `tapeFeed.ts` where on-chain)
 - [ ] `rpcCall` fallback direct `post(rpcUrl)` when proxy 404 — document when portable pack has no proxy in `lab/POLITE-APIS.md`
-- [ ] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)
+- [x] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)
 - [ ] Network-adjacent: optional DEV line on `RpcCorner` after user ping (`user: true` path)
 - [ ] `scripts/smoke-live-apis.mjs`: assert `politeRejects` printed when host budget trips during smoke
 - [ ] Document inflight 4 + 10/60s host window in `CONTRIBUTING.md` one-liner pointing at `polite.ts` header

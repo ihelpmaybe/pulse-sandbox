@@ -12,7 +12,7 @@ Desk is a lab — not a scraper. Soft limits live in `src/lib/polite.ts`.
 | **Failover ping** | Max **3** RPC hosts tried · `RpcCorner` auto-selects backup |
 | **WSS rows** in `PULSE_RPC_ENDPOINTS` | Display-only · never `POST` via `/rpc-proxy` |
 | **Network Probe** | Auto remount cool-down 15s |
-| **Desk Reach** | Server 90s cache · concurrency 3 · client ≥20s between runs |
+| **Desk Reach** | `POLITE.reachTtlMs` (90s) · `reachConcurrency` (3) · client ≥20s · Vite `/desk-reach` |
 | **Wallet Watcher** | Poll **90s** · balance concurrency 3 · HEX stakes TTL = poll |
 | **DexScreener** | 120s TTL · concurrency 2 |
 | **Blockscout** | 45s snapshot coalesce |
