@@ -17,6 +17,10 @@ import {
 import { signerSourceLabel } from "../wallet/signerLabel";
 import { TxRiskStrip } from "./TxRiskStrip";
 import { useDesk } from "../desk/DeskContext";
+import {
+  deskBroadcastHint,
+  type DeskAddressSource,
+} from "../lab/signDeskTx";
 
 type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
 
@@ -61,7 +65,12 @@ export function NineMmSwapFace({
   onClearPreview,
   onSwap,
 }: Props) {
-  const { isPulseHome } = useDesk();
+  const { isPulseHome, rpcUrl } = useDesk();
+  const broadcastFooter = deskBroadcastHint({
+    addressSource: (addressSource ?? null) as DeskAddressSource,
+    rpcUrl,
+    from: address,
+  });
   const previewRoute =
     signPreview?.[signPreview.length - 1]?.label.includes("V3")
       ? "v3"
@@ -113,6 +122,7 @@ export function NineMmSwapFace({
           <ClearSignTxSummary
             lines={signPreview}
             addressSource={addressSource}
+            footer={broadcastFooter}
           />
           <div className="hint addr-live" title={routerAddr}>
             9mm {routerLabel} {routerShort}

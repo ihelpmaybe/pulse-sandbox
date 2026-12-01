@@ -14,6 +14,10 @@ import {
 import { signerSourceLabel } from "../wallet/signerLabel";
 import { TxRiskStrip } from "./TxRiskStrip";
 import { useDesk } from "../desk/DeskContext";
+import {
+  deskBroadcastHint,
+  type DeskAddressSource,
+} from "../lab/signDeskTx";
 
 type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
 
@@ -75,7 +79,12 @@ export function PulseXTradeQuoteFace({
   onClearPreview,
   onSwap,
 }: Props) {
-  const { isPulseHome } = useDesk();
+  const { isPulseHome, rpcUrl } = useDesk();
+  const broadcastFooter = deskBroadcastHint({
+    addressSource: (addressSource ?? null) as DeskAddressSource,
+    rpcUrl,
+    from: address,
+  });
   const gasAge =
     gasEstimateAt != null ? formatAgeLabel(gasEstimateAt) : null;
   const routerShort = `${PULSEX_V2_ROUTER.slice(0, 8)}…${PULSEX_V2_ROUTER.slice(-4)}`;
@@ -175,6 +184,7 @@ export function PulseXTradeQuoteFace({
           <ClearSignTxSummary
             lines={signPreview}
             addressSource={addressSource}
+            footer={broadcastFooter}
           />
           <TxRiskStrip
             tokenAddress={

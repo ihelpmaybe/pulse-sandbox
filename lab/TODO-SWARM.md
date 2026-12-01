@@ -117,9 +117,9 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [ ] `anvilSimBroadcast.ts` — gated to `ANVIL_ACCOUNT_0` only; pasted Lab HD addresses always preview-only even on `:8545`
 - [ ] `confirmCopy.ts` vs `lab/HARDWARE-HONEST.md` — Lab footer wording drift (“preview only · no broadcast” doc vs `clearSignFooter` Pulse/Anvil split)
 - [ ] `ClearSignTxSummary.tsx` — panels using only `addressSource` miss `deskBroadcastHint` Anvil sim line that `footer={flow.hint}` panels get (`WalletActionsPanel`, `WalletSendNode`, etc.)
-- [ ] `PulseXTradeQuoteFace.tsx` / `NineMmSwapFace.tsx` / `PiteasQuoteSignFace.tsx` — `ClearSignTxSummary` without `footer={flow.hint}` or `deskBroadcastHint`
+- [x] `PulseXTradeQuoteFace.tsx` / `NineMmSwapFace.tsx` / `PiteasQuoteSignFace.tsx` — `ClearSignTxSummary` without `footer={flow.hint}` or `deskBroadcastHint`
 - [ ] `HexStakePanel.tsx` — custom preview/sign loop + `deskBroadcastHint`; not `useClearSignFlow` (duplicate phase/error handling vs kit)
-- [ ] `chain/actions/walletBasics.ts` `prepareApproveErc20` — step has no `payTo: spender`; spender invisible on clear-sign face
+- [x] `chain/actions/walletBasics.ts` `prepareApproveErc20` — step has no `payTo: spender`; spender invisible on clear-sign face
 - [x] `WalletActionsPanel.tsx` approve mode — spender input has no `splitAddrForVerify` / poison hints (send mode has them)
 - [ ] `ClearSignTxSummary.tsx` — ERC-20 transfer labels `to` as “Contract”; relies on `payTo` for human recipient (OK for send, not for approve)
 - [ ] `ClearSignTxSummary.tsx` — shows selector + byte length only; no decoded approve amount/spender for standard `approve` calldata

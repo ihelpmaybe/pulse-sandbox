@@ -7,6 +7,10 @@ import { PiteasQuoteActions } from "./PiteasQuoteActions";
 import { lawBroadcastLine } from "../wallet/confirmCopy";
 import { signerSourceLabel } from "../wallet/signerLabel";
 import { TxRiskStrip } from "./TxRiskStrip";
+import {
+  deskBroadcastHint,
+  type DeskAddressSource,
+} from "../lab/signDeskTx";
 
 type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
 
@@ -52,6 +56,11 @@ export function PiteasQuoteSignFace({
   onClearPreview,
   onSwap,
 }: Props) {
+  const broadcastFooter = deskBroadcastHint({
+    addressSource: (addressSource ?? null) as DeskAddressSource,
+    rpcUrl: rpcUrl ?? "",
+    from: address,
+  });
   return (
     <>
       {lastQuoteAge ? (
@@ -87,6 +96,7 @@ export function PiteasQuoteSignFace({
           <ClearSignTxSummary
             lines={signPreview}
             addressSource={addressSource}
+            footer={broadcastFooter}
           />
           <TxRiskStrip
             tokenAddress={tokenOutAddress}
