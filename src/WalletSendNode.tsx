@@ -74,7 +74,25 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
     [data.tokenId],
   );
 
+  const deskFrom = flow.address?.trim() ?? "";
+  const hopFrom = fromBag.address?.trim() ?? "";
+  const fromAligned =
+    Boolean(deskFrom) &&
+    Boolean(hopFrom) &&
+    deskFrom.toLowerCase() === hopFrom.toLowerCase();
+  const fromMismatchHint = !hopFrom
+    ? "Trezor from card empty — Get address on the hop first"
+    : !deskFrom
+      ? "No desk signer — Connect / Get address first"
+      : !fromAligned
+        ? "Hop from ≠ desk signer — reconnect or Get address again"
+        : null;
+
   const onArm = useCallback(() => {
+    if (fromMismatchHint) {
+      flow.setError(fromMismatchHint);
+      return;
+    }
     const to = parseDeskAddress(toBag.address);
     if (!toBag.present || !to) {
       flow.setError("receive card needs a valid 0x address");
@@ -118,6 +136,7 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
   }, [
     data.amount,
     flow,
+    fromMismatchHint,
     toBag.address,
     toBag.contextNote,
     toBag.destKind,
@@ -175,7 +194,16 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
           aria-label="Send amount"
         />
       </label>
-      <button type="button" className="nodrag primary" onClick={onArm}>
+      {fromMismatchHint ? (
+        <div className="hint warn">{fromMismatchHint}</div>
+      ) : null}
+      <button
+        type="button"
+        className="nodrag primary"
+        disabled={Boolean(fromMismatchHint)}
+        title={fromMismatchHint ?? undefined}
+        onClick={onArm}
+      >
         Preview send
       </button>
       {flow.preview ? (
@@ -189,11 +217,11 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
             tokenAddress={token?.id === "pls" ? null : token?.address}
             recipient={toBag.address}
             amountHuman={data.amount}
-            fromAddress={fromBag.address || null}
+            fromAddress={fromAligned ? hopFrom : deskFrom || null}
           />
           <LookalikeAckGate
             recipient={toBag.address}
-            fromAddress={fromBag.address || null}
+            fromAddress={fromAligned ? hopFrom : deskFrom || null}
           >
             {({ blocked }) => (
               <div className="title-row" style={{ gap: 6 }}>
@@ -202,13 +230,16 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
                   className="nodrag"
                   disabled={
                     blocked ||
+                    !fromAligned ||
                     !flow.canBroadcast ||
                     flow.phase === "signing"
                   }
                   title={
-                    blocked
-                      ? "Check the middle digits first (lookalike warn)"
-                      : undefined
+                    fromMismatchHint
+                      ? fromMismatchHint
+                      : blocked
+                        ? "Check the middle digits first (lookalike warn)"
+                        : undefined
                   }
                   onClick={() => void flow.confirm()}
                 >
@@ -228,7 +259,13 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
       {flow.error ? <div className="hint law">{flow.error}</div> : null}
       {flow.txHashes.length > 0 ? (
         <div className="hint">
-          tx {flow.txHashes.map((h) => h.slice(0, 10)).join(" · ")}…
+          tx{" "}
+          {flow.txHashes.map((h, i) => (
+            <span key={`${h}-${i}`}>
+              {i > 0 ? " · " : ""}
+              step {i + 1} {h.slice(0, 10)}…
+            </span>
+          ))}
         </div>
       ) : null}
       <div className="hint">{data.law || WALLET_SEND_MODULE.law}</div>

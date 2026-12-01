@@ -123,10 +123,10 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `WalletActionsPanel.tsx` approve mode — spender input has no `splitAddrForVerify` / poison hints (send mode has them)
 - [x] `ClearSignTxSummary.tsx` — ERC-20 transfer labels `to` as “Contract”; relies on `payTo` for human recipient (OK for send, not for approve)
 - [x] `ClearSignTxSummary.tsx` — shows selector + byte length only; no decoded approve amount/spender for standard `approve` calldata
-- [ ] `clearSignFlow.ts` — multi-step `confirm` pushes partial `txHashes` on mid-loop failure; UI shows truncated hashes without which step failed
+- [x] `clearSignFlow.ts` — multi-step `confirm` pushes partial `txHashes` on mid-loop failure; UI shows truncated hashes without which step failed
 - [ ] `clearSignFlow.ts` — `rememberTrustedDest` on `payTo`/plain send only; approve paths without `payTo` never remember spender
-- [ ] `WalletSendNode.tsx` — `useClearSignFlow` signs desk `address`; `TxRiskStrip` / meta use `fromBag.address` from hop node without equality guard
-- [ ] `WalletSendNode.tsx` — confirm enabled when desk has signer even if hop “from” address empty or mismatched
+- [x] `WalletSendNode.tsx` — `useClearSignFlow` signs desk `address`; `TxRiskStrip` / meta use `fromBag.address` from hop node without equality guard
+- [x] `WalletSendNode.tsx` — confirm enabled when desk has signer even if hop “from” address empty or mismatched
 - [ ] `TrezorHopNode.tsx` — `useEffect` copies desk trezor address into hop data; hop manual state can desync from desk after reconnect
 - [ ] `signInjected.ts` — account mismatch check vs desk `from`; no pre-flight that injected chain matches `tx.chainId` beyond `ensureInjectedChain`
 - [ ] `DeskContext.tsx` — `setAddress(addr, derivationPath)` sets `trezor` for any non-lab/injected string; typos in path still mark Connect source
