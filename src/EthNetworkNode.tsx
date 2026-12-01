@@ -11,6 +11,7 @@ import {
 } from "@xyflow/react";
 import { armDeskChain } from "./desk/armDeskChain";
 import { useDesk } from "./desk/DeskContext";
+import { rpcHealthLabel, useRpcHealth } from "./lib/useRpcHealth";
 import {
   ETH_NETWORK_ID,
   ETH_NETWORK_MODULE,
@@ -27,6 +28,11 @@ export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
   const selected = data.selectedUrl || ETH_NETWORK_MODULE.defaultRpcUrl;
   const armed = chainId === ETH_NETWORK_MODULE.chainId;
   const [armHint, setArmHint] = useState<string | null>(null);
+  const health = useRpcHealth(
+    selected,
+    ETH_NETWORK_MODULE.chainId,
+    "eth-net-health",
+  );
 
   const armDesk = useCallback(() => {
     setArmHint(null);
@@ -61,6 +67,9 @@ export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
         chainId <strong>{ETH_NETWORK_MODULE.chainId}</strong> · Ethereum ·
         CEX/Omni hop (not Pulse home)
         {armed ? <span className="hint"> · desk on ETH</span> : null}
+      </div>
+      <div className="hint" title={selected}>
+        {rpcHealthLabel(health, ETH_NETWORK_MODULE.chainId)}
       </div>
       {armed ? (
         <div className="hint warn">

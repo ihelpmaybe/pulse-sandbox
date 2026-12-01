@@ -76,6 +76,21 @@ if (read("src/chain/changenow.ts").includes("import.meta.env?.DEV")) {
   );
 }
 
+const rpcNode = read("src/RpcNode.tsx");
+if (
+  rpcNode.includes("Promise.all") &&
+  rpcNode.includes("pingHttpRpc") &&
+  !rpcNode.includes("allowNow")
+) {
+  find(
+    "rpcnode-mount-stampede",
+    "P1",
+    "RpcNode probes endpoints on mount without allowNow",
+    "Stampede public RPCs when card remounts",
+    "Keep RpcNode as Network re-export or gate probes with allowNow / mapLimit",
+  );
+}
+
 const godWarn = 500;
 const godWatch = [
   "src/ui/FeeMapPanel.tsx",
