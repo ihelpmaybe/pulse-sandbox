@@ -5,8 +5,12 @@
 import { syncTxRiskHints } from "../src/lib/txRiskHints.ts";
 import { PULSE_COINS } from "../src/modules/coins.ts";
 import { hasDirectPair, buildPath, EUSDC } from "../src/chain/pulsexPath.ts";
-import { canAnvilSimBroadcast } from "../src/lab/anvilSimBroadcast.ts";
+import {
+  anvilSimBroadcast,
+  canAnvilSimBroadcast,
+} from "../src/lab/anvilSimBroadcast.ts";
 import { ANVIL_ACCOUNT_0 } from "../src/lab/anvilKeys.ts";
+import { rpcProxyAllowed } from "../src/lib/rpcUrlPolicy.ts";
 import { ANVIL_RPC_URL } from "../src/modules/rpc-endpoints.ts";
 
 let fail = 0;
@@ -19,7 +23,7 @@ function bad(label: string, detail: string): void {
   console.error(`FAIL · ${label} · ${detail}`);
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const hex = PULSE_COINS.find((c) => c.id === "hex")!;
   const usdc = PULSE_COINS.find((c) => c.id === "usdc-bridged")!;
   const path = buildPath(usdc, hex);
@@ -65,6 +69,25 @@ function main(): void {
     ok("anvil gate blocks public RPC");
   } else bad("anvil gate blocks public RPC", "true");
 
+  const blockedMeta = rpcProxyAllowed("http://169.254.169.254/", []);
+  if (!blockedMeta.ok && "error" in blockedMeta && blockedMeta.error === "blocked host") {
+    ok("rpcProxyAllowed blocks metadata");
+  } else bad("rpcProxyAllowed blocks metadata", JSON.stringify(blockedMeta));
+  /* Manual curl: POST /rpc-proxy?url=http://169.254.169.254/ → 403 {"error":"blocked host"} */
+
+  const sim = await anvilSimBroadcast({
+    rpcUrl: "https://pulsechain-rpc.publicnode.com",
+    from: ANVIL_ACCOUNT_0,
+    tx: { to: ANVIL_ACCOUNT_0, data: "0x", value: 0n },
+  });
+  if (
+    !sim.ok &&
+    "error" in sim &&
+    /Practice wallet|local Anvil/i.test(sim.error)
+  ) {
+    ok("anvil sim reject copy");
+  } else bad("anvil sim reject copy", JSON.stringify(sim));
+
   if (fail > 0) {
     console.error(`spine smoke: ${fail} fail`);
     process.exitCode = 1;
@@ -73,4 +96,4 @@ function main(): void {
   console.log("spine smoke: ok");
 }
 
-main();
+void main();
