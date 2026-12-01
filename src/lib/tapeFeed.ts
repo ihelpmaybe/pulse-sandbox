@@ -195,6 +195,40 @@ export async function loadTapeSpot(
 
 let spotFlight: Promise<Record<string, Omit<TapeQuote, "bars">>> | null = null;
 
+const SPOT_KEY = "tape-spots:v1";
+
+type SpotCacheRow = {
+  at: number;
+  spots: Record<string, Omit<TapeQuote, "bars">>;
+};
+
+/** Last-known spots for first paint — no empty tile strip while Dex loads. */
+export function peekTapeSpots(): Record<string, Omit<TapeQuote, "bars">> | null {
+  try {
+    if (typeof sessionStorage === "undefined") return null;
+    const raw = sessionStorage.getItem(SPOT_KEY);
+    if (!raw) return null;
+    const row = JSON.parse(raw) as SpotCacheRow;
+    if (!row?.spots || typeof row.spots !== "object") return null;
+    if (Date.now() - (row.at ?? 0) > 86_400_000) return null;
+    return row.spots;
+  } catch {
+    return null;
+  }
+}
+
+function rememberTapeSpots(spots: Record<string, Omit<TapeQuote, "bars">>): void {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    sessionStorage.setItem(
+      SPOT_KEY,
+      JSON.stringify({ at: Date.now(), spots } satisfies SpotCacheRow),
+    );
+  } catch {
+    /* private mode / quota */
+  }
+}
+
 /** One DexScreener call for every pair on the board. */
 export async function loadTapeSpots(
   coins: readonly { id: string; pair: string; side: TapeSide }[],
@@ -231,6 +265,7 @@ async function fetchTapeSpots(
     const row = byPair.get(coin.pair.toLowerCase());
     if (row) out[coin.id] = spotFromDex(row, coin.side);
   }
+  if (Object.keys(out).length) rememberTapeSpots(out);
   return out;
 }
 

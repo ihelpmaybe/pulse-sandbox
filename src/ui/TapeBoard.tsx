@@ -4,6 +4,7 @@ import {
   loadTapeCharts,
   loadTapeSpots,
   peekTapeCharts,
+  peekTapeSpots,
   rangeChangePct,
   seriesLow,
   type TapeBar,
@@ -99,17 +100,19 @@ export function TapeBoard({
 }) {
   const [cells, setCells] = useState<Record<string, Cell>>(() => {
     const charts = peekTapeCharts(frame);
-    if (!charts) return {};
+    const spots = peekTapeSpots();
+    if (!charts && !spots) return {};
     const next: Record<string, Cell> = {};
     for (const coin of TAPE_PAIRS) {
-      const bars = charts[coin.id];
-      if (!bars?.length) continue;
+      const bars = charts?.[coin.id] ?? [];
+      const spot = spots?.[coin.id];
+      if (!bars.length && !spot) continue;
       next[coin.id] = {
-        priceUsd: null,
-        priceNative: null,
-        change24: null,
-        volume24: null,
-        liquidityUsd: null,
+        priceUsd: spot?.priceUsd ?? null,
+        priceNative: spot?.priceNative ?? null,
+        change24: spot?.change24 ?? null,
+        volume24: spot?.volume24 ?? null,
+        liquidityUsd: spot?.liquidityUsd ?? null,
         bars,
       };
     }
@@ -318,7 +321,7 @@ function TapeTile({
         : low.price;
   return (
     <div
-      className={`tape-tile${open ? " open" : ""}${featured ? " featured" : ""}`}
+      className={`tape-tile${open ? " open" : ""}${featured ? " featured" : ""}${!cell ? " tape-tile-pending" : ""}`}
       onClick={expand ? onOpen : undefined}
       role="button"
       tabIndex={0}
