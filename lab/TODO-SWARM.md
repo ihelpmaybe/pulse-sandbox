@@ -115,7 +115,7 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [ ] `signEthereumTx.ts` — `gatherFees` applies +20% gas limit buffer; `anvilSimBroadcast.ts` sends with `gasPrice: undefined` (lab vs device fee behavior diverges)
 - [x] `signDeskTx.ts` — router is three-way (trezor / injected / lab); no shared metric/logging for which path broadcast
 - [ ] `anvilSimBroadcast.ts` — gated to `ANVIL_ACCOUNT_0` only; pasted Lab HD addresses always preview-only even on `:8545`
-- [ ] `confirmCopy.ts` vs `lab/HARDWARE-HONEST.md` — Lab footer wording drift (“preview only · no broadcast” doc vs `clearSignFooter` Pulse/Anvil split)
+- [x] `confirmCopy.ts` vs `lab/HARDWARE-HONEST.md` — Lab footer wording drift (“preview only · no broadcast” doc vs `clearSignFooter` Pulse/Anvil split)
 - [ ] `ClearSignTxSummary.tsx` — panels using only `addressSource` miss `deskBroadcastHint` Anvil sim line that `footer={flow.hint}` panels get (`WalletActionsPanel`, `WalletSendNode`, etc.)
 - [x] `PulseXTradeQuoteFace.tsx` / `NineMmSwapFace.tsx` / `PiteasQuoteSignFace.tsx` — `ClearSignTxSummary` without `footer={flow.hint}` or `deskBroadcastHint`
 - [ ] `HexStakePanel.tsx` — custom preview/sign loop + `deskBroadcastHint`; not `useClearSignFlow` (duplicate phase/error handling vs kit)
@@ -128,8 +128,8 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `WalletSendNode.tsx` — `useClearSignFlow` signs desk `address`; `TxRiskStrip` / meta use `fromBag.address` from hop node without equality guard
 - [x] `WalletSendNode.tsx` — confirm enabled when desk has signer even if hop “from” address empty or mismatched
 - [ ] `TrezorHopNode.tsx` — `useEffect` copies desk trezor address into hop data; hop manual state can desync from desk after reconnect
-- [ ] `signInjected.ts` — account mismatch check vs desk `from`; no pre-flight that injected chain matches `tx.chainId` beyond `ensureInjectedChain`
-- [ ] `DeskContext.tsx` — `setAddress(addr, derivationPath)` sets `trezor` for any non-lab/injected string; typos in path still mark Connect source
+- [x] `signInjected.ts` — account mismatch check vs desk `from`; no pre-flight that injected chain matches `tx.chainId` beyond `ensureInjectedChain`
+- [x] `DeskContext.tsx` — `setAddress(addr, derivationPath)` sets `trezor` for any non-lab/injected string; typos in path still mark Connect source
 - [ ] `useDeskCanvasPersistEffects.ts` — reload restores `lab`/`injected`/`trezor` but not rebound EIP-6963 provider (walk-audit P1 injected persistence)
 - [ ] `WalletActionsPanel.tsx` — Wrap tab gated `isPulseHome`; no cue when Ethereum home user expects WPLS unwrap
 - [ ] `WalletWatchPanel.tsx` embeds `WalletActionsPanel` — watch context has send/approve clear-sign but no receive QR for watched address
