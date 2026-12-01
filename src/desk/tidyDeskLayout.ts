@@ -43,6 +43,7 @@ const DEX_IDS = new Set([
   "trade-pulsex",
   "trade-piteas",
   "trade-9mm",
+  "trade-grid",
   "trade-hoodi",
   "trade-test-market",
 ]);
@@ -62,16 +63,18 @@ const LANE_ORDER: Record<number, string[]> = {
     "onramp-kraken",
     "entry-peer",
     "entry-rampnow",
+    "entry-rubic",
   ],
   1: [ETH_NETWORK_ID],
   2: ["pulse-bridge", "bridge-liberty"],
   /* z-band 3: Network + Lite RPC spawn together (Lite beside Network) */
   3: [NETWORK_ID, LITE_RPC_NODE_ID],
-    4: [
+  4: [
       "trade-pulsex",
-      "trade-piteas",
       "trade-9mm",
+      "trade-piteas",
       "trade-pulsex-lp",
+      "trade-grid",
       "trade-hoodi",
       "trade-test-market",
     ],
@@ -110,7 +113,12 @@ function laneFor(node: Node): Lane | "wallet-hop" {
   if (BRIDGE_IDS.has(node.id) || node.type === "bridge") return 2;
   if (node.id === NETWORK_ID || node.type === "network") return 3;
   if (node.id === LITE_RPC_NODE_ID || node.type === "lite-rpc") return 3;
-  if (DEX_IDS.has(node.id) || node.type === "trade") return 4;
+  if (
+    DEX_IDS.has(node.id) ||
+    node.type === "trade" ||
+    node.type === "grid-bot"
+  )
+    return 4;
   if (LP_IDS.has(node.id) || node.type === "pulsex-lp") return 4;
   return 5;
 }

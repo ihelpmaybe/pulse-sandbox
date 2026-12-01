@@ -22,6 +22,8 @@
 }
 
 .desk-strip .gas-strip.gas-strip-heavy {
-  color: #e8b060;
-  font-weight: 600;
+  color: #ffc14a;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.85);
 }
