@@ -562,12 +562,13 @@
       "title": "PulseX V1 is labeled V1",
       "why": "A V1 link never wears the V2 router name. The desk swap stays V2.",
       "hint": "A V1 link never wears the V2 router name. The desk swap stays V2.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 41
+      "order": 41,
+      "note": "2026-12-01 D0: desk swap labeled PulseX V2; atlas V1 is v1.pulsex.com"
     },
     {
       "id": "hours-042",
@@ -575,12 +576,13 @@
       "title": "Minimum received on the sign matches the quote",
       "why": "If the quote moves before sign, the card asks for a new quote instead of signing the old minimum.",
       "hint": "If the quote moves before sign, the card asks for a new quote instead of signing the old minimum.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 42
+      "order": 42,
+      "note": "2026-12-01 D0: confirm re-quotes; min mismatch asks for a new quote"
     },
     {
       "id": "hours-043",
@@ -601,12 +603,13 @@
       "title": "9mm says V2 or V3 on the face",
       "why": "The route you are signing is the route printed. A V2 sign cannot be labeled V3.",
       "hint": "The route you are signing is the route printed. A V2 sign cannot be labeled V3.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 44
+      "order": 44,
+      "note": "2026-12-01 D0: 9mm face prints V2 vs V3 for the route being signed"
     },
     {
       "id": "hours-045",
@@ -614,12 +617,13 @@
       "title": "Piteas shows the hops",
       "why": "The quote lists the venues in the route. A one-hop and a three-hop do not look the same.",
       "hint": "The quote lists the venues in the route. A one-hop and a three-hop do not look the same.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 45
+      "order": 45,
+      "note": "2026-12-01 D0: Piteas quote shows hop count + venues"
     },
     {
       "id": "hours-046",
@@ -627,12 +631,13 @@
       "title": "Piteas clear-sign matches the quoted output",
       "why": "Minimum received is the quote\u2019s number. A new quote replaces it.",
       "hint": "Minimum received is the quote\u2019s number. A new quote replaces it.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 46
+      "order": 46,
+      "note": "2026-12-01 D0: Piteas clear-sign includes min received from quote"
     },
     {
       "id": "hours-047",
@@ -640,12 +645,13 @@
       "title": "A dead aggregator says why",
       "why": "Timeout, no route, and a bad pair are different. The card does not invent a backup price.",
       "hint": "Timeout, no route, and a bad pair are different. The card does not invent a backup price.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 47
+      "order": 47,
+      "note": "2026-12-01 D0: Piteas errors split timeout / no route / bad pair"
     },
     {
       "id": "hours-048",
@@ -653,12 +659,13 @@
       "title": "Fee Map ignores a quote from the wrong venue",
       "why": "A PulseX stamp does not fill the 9mm row. A Piteas stamp does not fill PulseX.",
       "hint": "A PulseX stamp does not fill the 9mm row. A Piteas stamp does not fill PulseX.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 48
+      "order": 48,
+      "note": "2026-12-01 D0: Fee Map already ignores foreign lastQuote venue stamps"
     },
     {
       "id": "hours-049",

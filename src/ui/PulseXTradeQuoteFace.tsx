@@ -268,7 +268,7 @@ export function PulseXTradeQuoteFace({
         </button>
       </div>
       <div className="hint law">
-        PulseX v2 · {lawBroadcastLine(addressSource, !!canBroadcast)}
+        PulseX V2 Router02 · {lawBroadcastLine(addressSource, !!canBroadcast)}
       </div>
     </>
   );

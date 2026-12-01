@@ -11,10 +11,10 @@ export type TradeVenue = {
 export const TRADE_VENUES: TradeVenue[] = [
   {
     id: "pulsex",
-    label: "PulseX",
+    label: "PulseX V2",
     origin: "https://app.pulsex.com",
-    role: "primary DEX · official",
-    law: "in-desk quote + clear-sign swap · site open is optional",
+    role: "primary DEX · V2 Router02",
+    law: "in-desk V2 quote + clear-sign · V1 is a separate link, never this router",
   },
   {
     id: "9mm",

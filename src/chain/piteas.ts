@@ -90,6 +90,31 @@ export type PiteasQuoteOk = {
 
 export type PiteasQuoteErr = { ok: false; error: string };
 
+/** hours-047 — timeout / no route / bad pair stay distinct; never invent a price */
+export function plainPiteasQuoteError(raw: string): string {
+  const msg = raw.trim();
+  if (!msg) return "Piteas quote failed";
+  const lower = msg.toLowerCase();
+  if (lower.includes("timeout") || lower.includes("timed out") || lower.includes("aborted"))
+    return "timeout — aggregator did not answer";
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("network") ||
+    lower.includes("econnrefused")
+  )
+    return "aggregator unreachable";
+  if (
+    lower.includes("no route") ||
+    lower.includes("noroute") ||
+    lower.includes("methodparameters")
+  )
+    return "no route — aggregator has no path for this pair";
+  if (lower.includes("same token") || lower.includes("invalid token") || lower.includes("bad pair"))
+    return "bad pair — pick two different listed coins";
+  if (msg.length > 96) return `${msg.slice(0, 92)}…`;
+  return msg;
+}
+
 export async function quotePiteas(
   tokenIn: CoinDef,
   tokenOut: CoinDef,
@@ -127,7 +152,9 @@ export async function quotePiteas(
   } catch (e) {
     return {
       ok: false,
-      error: e instanceof Error ? e.message : "Piteas network error",
+      error: plainPiteasQuoteError(
+        e instanceof Error ? e.message : "Piteas network error",
+      ),
     };
   }
 
@@ -154,7 +181,7 @@ export async function quotePiteas(
       (rec && typeof rec.message === "string" && rec.message) ||
       (rec && typeof rec.error === "string" && rec.error) ||
       `Piteas HTTP ${res.status}`;
-    return { ok: false, error: msg };
+    return { ok: false, error: plainPiteasQuoteError(msg) };
   }
 
   const root =
@@ -171,7 +198,7 @@ export async function quotePiteas(
   if (!mp || typeof mp.calldata !== "string") {
     return {
       ok: false,
-      error: "no route / missing methodParameters",
+      error: "no route — aggregator has no path for this pair",
     };
   }
 

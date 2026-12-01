@@ -81,6 +81,15 @@ export function NineMmSwapFace({
       {quoteOut !== null ? (
         <div className="quote-out">
           ≈ {formatUnits(quoteOut, tokenOut.decimals)} {tokenOut.symbol}
+          {previewRoute === "v3"
+            ? " · signing V3"
+            : previewRoute === "v2"
+              ? " · signing V2"
+              : quoteRoute === "v3"
+                ? " · V3 quote"
+                : quoteRoute === "v2"
+                  ? " · V2 quote"
+                  : null}
           {quoteHint ? ` · ${quoteHint}` : null}
           {isNative(tokenIn) ? " · native PLS → WPLS" : null}
         </div>

@@ -240,6 +240,61 @@ export function usePulseXTradeSign(args: {
     const errOf = (e: string) =>
       addressSource === "trezor" ? plainConnectError(e) : e;
 
+    /** hours-042 — if the quote moved, do not sign the old minimum */
+    if (swapMode === "exactIn") {
+      const amountIn = parseAmount(amountHuman, tokenIn.decimals);
+      if (amountIn === null) {
+        setPhase("preview");
+        setError("bad amount");
+        return;
+      }
+      const fresh = await quoteExactIn(rpcUrl, tokenIn, tokenOut, amountIn);
+      if (!fresh.ok) {
+        setPhase("preview");
+        setError(fresh.error);
+        return;
+      }
+      const slip = BigInt(Math.max(0, Math.min(10_000, slippageBps)));
+      const freshMin =
+        fresh.amountOut - (fresh.amountOut * slip) / 10_000n;
+      if (freshMin !== prepared.amountOutMin) {
+        setQuoteOut(fresh.amountOut);
+        setSignPreview(null);
+        setPendingSwap(null);
+        setPendingSpendCap(null);
+        setPhase("idle");
+        setError(
+          "Quote moved — minimum received no longer matches. Quote again.",
+        );
+        return;
+      }
+    } else {
+      const amountOut = parseAmount(amountHuman, tokenOut.decimals);
+      if (amountOut === null) {
+        setPhase("preview");
+        setError("bad amount");
+        return;
+      }
+      const fresh = await quoteExactOut(rpcUrl, tokenIn, tokenOut, amountOut);
+      if (!fresh.ok) {
+        setPhase("preview");
+        setError(fresh.error);
+        return;
+      }
+      if (
+        prepared.amountInMax != null &&
+        fresh.amountIn > prepared.amountInMax
+      ) {
+        setQuoteIn(fresh.amountIn);
+        setSignPreview(null);
+        setPendingSwap(null);
+        setPendingSpendCap(null);
+        setPhase("idle");
+        setError("Quote moved — max sell no longer covers it. Quote again.");
+        return;
+      }
+    }
+
     if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
       const allow = await readAllowance(
         rpcUrl,
@@ -300,6 +355,7 @@ export function usePulseXTradeSign(args: {
   }, [
     address,
     addressSource,
+    amountHuman,
     canBroadcast,
     chainId,
     derivationPath,
@@ -308,7 +364,13 @@ export function usePulseXTradeSign(args: {
     rpcUrl,
     setError,
     setPhase,
+    setQuoteIn,
+    setQuoteOut,
     setTxHash,
+    slippageBps,
+    swapMode,
+    tokenIn,
+    tokenOut,
   ]);
 
   return {
