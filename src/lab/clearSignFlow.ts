@@ -5,7 +5,10 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
-import { plainConnectError } from "../trezor/plainConnectError";
+import {
+  isConnectUserAbort,
+  plainConnectError,
+} from "../trezor/plainConnectError";
 import type { ClearSignTxLine } from "../ui/ClearSignTxSummary";
 import {
   deskBroadcastHint,
@@ -121,6 +124,14 @@ export function useClearSignFlow() {
           },
         });
         if (!r.ok) {
+          if (isConnectUserAbort(r.error)) {
+            setPlan(null);
+            setPreview(null);
+            setError(plainConnectError(r.error));
+            setPhase("idle");
+            setTxHashes(hashes);
+            return false;
+          }
           setError(
             addressSource === "trezor"
               ? plainConnectError(r.error)
@@ -143,6 +154,16 @@ export function useClearSignFlow() {
       return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      if (isConnectUserAbort(msg)) {
+        setPlan(null);
+        setPreview(null);
+        setError(
+          addressSource === "trezor" ? plainConnectError(msg) : msg,
+        );
+        setPhase("idle");
+        setTxHashes(hashes);
+        return false;
+      }
       setError(addressSource === "trezor" ? plainConnectError(msg) : msg);
       setPhase("preview");
       setTxHashes(hashes);
