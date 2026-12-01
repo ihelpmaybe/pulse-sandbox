@@ -15,6 +15,7 @@ import {
   isLiteHostedRpc,
   isLocalRpc,
 } from "../modules/rpc-endpoints";
+import { isLiteHostedReachUp, subscribeReality } from "../modules/reality";
 import { PULSECHAIN } from "../modules/pulsechain";
 
 const NETWORK_ID = "network-pulsechain";
@@ -40,6 +41,13 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   const [localHint, setLocalHint] = useState<string | null>(null);
   const [armErr, setArmErr] = useState<string | null>(null);
   const [copyHint, setCopyHint] = useState<string | null>(null);
+  const [hostedReachUp, setHostedReachUp] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setHostedReachUp(isLiteHostedReachUp());
+    sync();
+    return subscribeReality(sync);
+  }, []);
 
   /** hours-009 — one desk endpoint (corner paste / Network); lite card does not keep a second */
   const deskEndpoint = (rpcUrl && rpcUrl.trim()) || LOCAL_RPC_URL;
@@ -198,6 +206,7 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
           <div className="title">Shared spare</div>
           <div className="hint">
             Project Pi · not private · IP still visible
+            {hostedReachUp ? " · Reach: up" : ""}
           </div>
           <button
             type="button"

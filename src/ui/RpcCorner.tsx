@@ -8,6 +8,10 @@ import { pingHttpRpcWithFailover } from "../lib/rpcPing";
 import { rpcProxyAllowed } from "../lib/rpcUrlPolicy";
 import { deskChainProfile } from "../modules/desk-chains";
 import {
+  isPublicRpcReachDown,
+  subscribeReality,
+} from "../modules/reality";
+import {
   isLocalRpc,
   isLiteHostedRpc,
   LAB_ANVIL_SCRIPT,
@@ -97,7 +101,14 @@ export function RpcCorner() {
   const [draft, setDraft] = useState("");
   const [draftErr, setDraftErr] = useState<string | null>(null);
   const [ping, setPing] = useState<Ping | null>(null);
+  const [reachPipeDown, setReachPipeDown] = useState(false);
   const customsKey = customs.join("|");
+
+  useEffect(() => {
+    const sync = () => setReachPipeDown(isPublicRpcReachDown());
+    sync();
+    return subscribeReality(sync);
+  }, []);
 
   useEffect(() => {
     if (!selected) return;
@@ -272,6 +283,14 @@ export function RpcCorner() {
           title={`:8545 = Lite compose or ${LAB_ANVIL_SCRIPT} -KeepAnvil · npm run smoke:anvil-clearsign`}
         >
           :8545 down · Lite or Anvil · smoke:anvil-clearsign
+        </span>
+      ) : null}
+      {reachPipeDown && ping?.kind === "up" ? (
+        <span
+          className="rpc-corner-failover"
+          title="Desk Reach: publicnode probe down — your corner RPC may still work; public pipe looks dead"
+        >
+          reach · public RPC pipe down
         </span>
       ) : null}
     </div>

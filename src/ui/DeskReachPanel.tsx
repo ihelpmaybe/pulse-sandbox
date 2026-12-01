@@ -27,6 +27,7 @@ type Props = {
 export function DeskReachPanel({ tick = 0 }: Props) {
   const [rows, setRows] = useState<ReachRow[]>([]);
   const [status, setStatus] = useState("idle");
+  const [snapWhen, setSnapWhen] = useState<string | null>(null);
   const [realityRev, setRealityRev] = useState(0);
   const booted = useRef(false);
 
@@ -62,6 +63,7 @@ export function DeskReachPanel({ tick = 0 }: Props) {
       };
       if (j.error && !(j.rows?.length)) {
         setRows([]);
+        setSnapWhen(null);
         setStatus(
           j.error.includes("missing")
             ? `portable pack · ${j.error}`
@@ -71,6 +73,7 @@ export function DeskReachPanel({ tick = 0 }: Props) {
       }
       const nextRows = j.rows ?? [];
       setRows(nextRows);
+      setSnapWhen(j.when ?? null);
       publishDeskReachOverlay(nextRows);
       const gradeDelta = nextRows.filter((r) => reachGradeDiff(r.id) != null)
         .length;
@@ -136,7 +139,11 @@ export function DeskReachPanel({ tick = 0 }: Props) {
             {overlayDiffCount} Δ
           </span>
         ) : null}
-        <button type="button" onClick={() => void run(true)}>
+        <button
+          type="button"
+          title="?force=1 — bypass server cache; still respects client polite cool-down (~20s). See lab/DESK-REACH.md"
+          onClick={() => void run(true)}
+        >
           Reprobe
         </button>
         {overlayStuck > 0 ? (
@@ -185,6 +192,9 @@ export function DeskReachPanel({ tick = 0 }: Props) {
         polite · ~{POLITE.reachTtlMs / 1000}s cache · concurrency{" "}
         {POLITE.reachConcurrency} · door-up ≠ live path ·{" "}
         <strong>Save desk</strong> after Reprobe to keep map + quote stamps
+      </div>
+      <div className="hint truncate" title={snapWhen ?? undefined}>
+        last snap · {snapWhen ?? "—"} · Vite also writes lab/desk-reach-raw.json
       </div>
     </div>
   );

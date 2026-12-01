@@ -81,6 +81,8 @@ export type ReachProbeRow = {
 const ON_CHAIN_LIVE: Partial<Record<string, true>> = {};
 /** HTTP reach overlay — never stores `live`. */
 const REACH_OVERLAY: Partial<Record<string, RealityGrade>> = {};
+/** Live-path pipe rows (RPC publicnode / hosted lite) — for RpcCorner degraded. */
+const REACH_PIPE: Partial<Record<string, boolean>> = {};
 const realityListeners = new Set<() => void>();
 
 /** Modules added on shelf without a MODULE_REALITY row (e.g. new entry-* bots). */
@@ -138,9 +140,30 @@ export function publishOnChainReality(moduleId: string, live: boolean): void {
  * Merge Desk Reach reprobe into shelf badges.
  * HTTP up ≠ live — only door→down, local up/down, down→door on recovery.
  */
+/** True when last Reach said the default public RPC pipe is down. */
+export function isPublicRpcReachDown(): boolean {
+  return REACH_PIPE["rpc-publicnode"] === false;
+}
+
+/** True when last Reach said Project Pi lite hosted is up. */
+export function isLiteHostedReachUp(): boolean {
+  return REACH_PIPE["lite-rpc-hosted"] === true;
+}
+
 export function publishDeskReachOverlay(rows: ReachProbeRow[]): void {
   let changed = false;
   for (const row of rows) {
+    if (
+      row.id === "rpc-publicnode" ||
+      row.id === "lite-rpc-hosted" ||
+      row.id === "local-rpc"
+    ) {
+      const prev = REACH_PIPE[row.id];
+      if (prev !== row.ok) {
+        REACH_PIPE[row.id] = row.ok;
+        changed = true;
+      }
+    }
     const moduleId = DESK_REACH_PROBE_TO_MODULE[row.id];
     if (!moduleId) continue;
     const base = staticReality(moduleId);

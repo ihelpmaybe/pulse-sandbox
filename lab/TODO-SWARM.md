@@ -70,10 +70,10 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [x] Add Reach row for `DEFAULT_RPC_URL` host alias if distinct from `rpc-publicnode` id in `deskReachTargets.ts`
 - [x] Map `local-rpc` Reach ok → shelf badge for Lite RPC module in `reality.ts` `DESK_REACH_PROBE_TO_MODULE`
 - [x] `DeskReachPanel` portable mode: show explicit “full board needs Vite dev” when `j.error` stub from zip
-- [ ] Persist last Reach snapshot read path in panel footer (`lab/desk-reach-raw.json` timestamp)
-- [ ] `subscribeReality` overlay: when `rpc-publicnode` down, bump Network/RpcCorner degraded state (HTTP ≠ live but pipe dead is actionable)
-- [ ] Probe `lite-rpc-hosted` Reach row independently of user selecting hosted in Lite panel
-- [ ] Add `?force=1` tooltip on Reprobe matching `lab/DESK-REACH.md` polite cooldown wording
+- [x] Persist last Reach snapshot read path in panel footer (`lab/desk-reach-raw.json` timestamp)
+- [x] `subscribeReality` overlay: when `rpc-publicnode` down, bump Network/RpcCorner degraded state (HTTP ≠ live but pipe dead is actionable)
+- [x] Probe `lite-rpc-hosted` Reach row independently of user selecting hosted in Lite panel
+- [x] Add `?force=1` tooltip on Reprobe matching `lab/DESK-REACH.md` polite cooldown wording
 
 **Equal pipes / multi-chain**
 
@@ -84,8 +84,8 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 **Smoke / CI**
 
-- [ ] `smoke-desk-spine.mts`: add `rpcProxyAllowed` negative case URL in comment block for manual curl
-- [ ] `montecarlo-footguns.mts`: add case public RPC + `canAnvilSimBroadcast` false (already partial — assert message string)
+- [x] `smoke-desk-spine.mts`: add `rpcProxyAllowed` negative case URL in comment block for manual curl
+- [x] `montecarlo-footguns.mts`: add case public RPC + `canAnvilSimBroadcast` false (already partial — assert message string)
 - [ ] `walk-audit.mjs`: flag if `RpcNode.tsx` probes all endpoints on mount without `allowNow` gate
 - [ ] Add `npm run smoke:rpc-pack` script: `emit-rpc-allow-hosts` + curl local Vite `/rpc-proxy` POST smoke (optional Foundry skip)
 
