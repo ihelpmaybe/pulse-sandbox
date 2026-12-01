@@ -111,6 +111,13 @@ export function prepareApproveErc20(args: {
     functionName: "approve",
     args: [args.spender, amount],
   });
+  const unlimited = !args.revoke && amount >= 2n ** 255n;
+  const amountFace = args.revoke
+    ? "0"
+    : unlimited
+      ? "unlimited"
+      : args.amount.trim();
+  const spenderShort = `${args.spender.slice(0, 8)}…${args.spender.slice(-4)}`;
   return {
     id: args.revoke ? "wallet.revoke" : "wallet.approve",
     title: args.revoke
@@ -119,11 +126,13 @@ export function prepareApproveErc20(args: {
     steps: [
       {
         label: args.revoke
-          ? `approve ${args.tokenSymbol} → 0`
-          : `approve ${args.amount.trim()} ${args.tokenSymbol}`,
+          ? `approve ${args.tokenSymbol} → 0 · spender ${spenderShort}`
+          : `approve ${amountFace} ${args.tokenSymbol} · spender ${spenderShort}`,
         to: args.token,
         data,
         value: 0n,
+        /** hours-019 — spender visible on clear-sign as payTo */
+        payTo: args.spender,
       },
     ],
   };
