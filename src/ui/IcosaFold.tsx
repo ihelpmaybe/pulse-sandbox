@@ -15,6 +15,7 @@ import {
 import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { TxRiskStrip } from "./TxRiskStrip";
 
 type TokenLane = "icsa" | "hdrn";
 type StakeOp = "start" | "add" | "end";
@@ -163,6 +164,12 @@ export function IcosaFold() {
             lines={flow.preview}
             addressSource={flow.addressSource}
             footer={flow.hint}
+          />
+          <TxRiskStrip
+            tokenAddress={ICOSA_CONTRACT}
+            amountHuman={op === "end" ? null : amount}
+            fromAddress={address}
+            trustedAddresses={[ICOSA_CONTRACT]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button

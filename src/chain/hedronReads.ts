@@ -69,6 +69,34 @@ export function encodeHedronCurrentDay(): { to: Address; data: Hex } {
   };
 }
 
+/** In-desk HDRN day face — no external bookmark. */
+export async function fetchHedronCurrentDay(
+  rpcUrl: string,
+): Promise<{ ok: true; day: number } | { ok: false; error: string }> {
+  const enc = encodeHedronCurrentDay();
+  const call = await rpcCall<Hex>(rpcUrl, "eth_call", [
+    { to: enc.to, data: enc.data },
+    "latest",
+  ]);
+  if (!call.ok) return call;
+  if (!call.result || call.result === "0x") {
+    return { ok: false, error: "empty hedron.currentDay" };
+  }
+  try {
+    const day = Number(
+      decodeFunctionResult({
+        abi: hedronReadAbi,
+        functionName: "currentDay",
+        data: call.result,
+      }),
+    );
+    if (!Number.isFinite(day)) return { ok: false, error: "day not finite" };
+    return { ok: true, day };
+  } catch {
+    return { ok: false, error: "hedron.currentDay decode failed" };
+  }
+}
+
 export function encodeHsimHsiCount(owner: Address): { to: Address; data: Hex } {
   return {
     to: HEDRON_CONTRACTS.hsim,
