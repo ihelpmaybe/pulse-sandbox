@@ -94,14 +94,20 @@ export function GasStrip() {
     );
   }
 
+  const cacheAge = cacheAgeMs(`rpc:${rpcUrl}:eth_gasPrice:[]`, POLITE.rpcTtlMs);
+  const cacheTitle =
+    cacheAge != null
+      ? `eth_gasPrice cache ${Math.round(cacheAge / 1000)}s`
+      : "eth_gasPrice cache miss";
   const title = [
     heavy
       ? `${chain.label}: simple send costs ≥1 ${chain.currency || "native"} at this gas — don't send dust`
       : `${chain.label} fee sketch · ~65k gas token send · click to copy network host`,
+    isPoliteDebug() ? null : cacheTitle,
     copyHint ?? "",
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(" · ");
 
   return (
     <button

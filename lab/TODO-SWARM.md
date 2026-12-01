@@ -195,7 +195,7 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [ ] Hoodi clear-sign labels match wrap vs deposit vs approve (`ClearSignTxSummary`)
 - [ ] `localAgg.ts` ranks only stamped PulseX / 9mm / Piteas nodes; missing venues listed
 - [ ] Route optimizer / Fee Map ignores foreign venue stamps (sitting 48 — `deskQuoteBus.ts`)
-- [ ] Trade shelf ids in tidy layout cluster: `trade-pulsex`, `trade-9mm`, `trade-piteas`, `trade-pulsex-lp`, `trade-grid`, `trade-hoodi`, `entry-rubic` (`tidyDeskLayout.ts`)
+- [x] Trade shelf ids in tidy layout cluster: `trade-pulsex`, `trade-9mm`, `trade-piteas`, `trade-pulsex-lp`, `trade-grid`, `trade-hoodi`, `entry-rubic` (`tidyDeskLayout.ts`)
 - [ ] `reality.ts` badges: trade modules `live`, grid `local`/plan, Rubic `live` only after quote
 - [ ] `npm run typecheck` after any Trade DEX LP slice; `trade.3.css` grid layout on wide panel (`styles/trade.3.css`)
 - [ ] `npm run walk:audit` — no new P0 on `/rubic-quote` zip path or PulseXTradePanel god-file regression
@@ -506,8 +506,8 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 - [ ] `corridorEdges.ts` — CEX+ETH: confirm no `e-*-bridge` fallback edges when Ethereum present
 - [ ] `useCorridorFlowEdges.ts` + `corridorEdgeLabels.ts` — edge bps labels sane at zoom ≥0.55, hidden multi-select
 - [ ] `mergeCorridorEdges` — hand-dragged rule edges keep custom `source`/`target` after module drop
-- [ ] `GasStrip.tsx` — POLITE_DEBUG cache age already wired; add title when not in debug
-- [ ] `GasStrip.tsx` — heavy-send warning contrast in `watch.css` on wide strip
+- [x] `GasStrip.tsx` — POLITE_DEBUG cache age already wired; add title when not in debug
+- [x] `GasStrip.tsx` — heavy-send warning contrast in `watch.css` on wide strip
 - [ ] `deskFeeTally.ts` — expose `totalBps` or drop dead field in `DeskFeeTally`
 - [ ] `deskFeeTallyHelpers.ts` — ProveX selected rail on strip face when ProveX wins entry (`lab/walks/2026-11-28-provex-p2p-todos.md` P0)
 - [ ] `userRoundTrip.ts` + `provexFeeHopFromData` — rail label in scored hops, not only node meta
