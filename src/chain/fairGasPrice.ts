@@ -24,8 +24,29 @@ export function capAbsurdGasPrice(
 }
 
 export async function readFairGasPrice(rpcUrl: string): Promise<bigint> {
-  const [priceRes, blockRes] = await Promise.all([
+  const fees = await readFairTxFees(rpcUrl);
+  if (fees.kind === "eip1559") return fees.maxFeePerGas;
+  return fees.gasPrice;
+}
+
+export type FairTxFees =
+  | { kind: "legacy"; gasPrice: bigint }
+  | {
+      kind: "eip1559";
+      maxFeePerGas: bigint;
+      maxPriorityFeePerGas: bigint;
+    };
+
+const TIP_FLOOR = 1_500_000_000n; // 1.5 gwei
+
+/** Prefer EIP-1559 when the head block exposes baseFeePerGas. */
+export async function readFairTxFees(rpcUrl: string): Promise<FairTxFees> {
+  const [priceRes, tipRes, blockRes] = await Promise.all([
     rpcCall<Hex>(rpcUrl, "eth_gasPrice", [], {
+      user: true,
+      bypassCache: true,
+    }),
+    rpcCall<Hex>(rpcUrl, "eth_maxPriorityFeePerGas", [], {
       user: true,
       bypassCache: true,
     }),
@@ -36,13 +57,16 @@ export async function readFairGasPrice(rpcUrl: string): Promise<bigint> {
       { user: true, bypassCache: true },
     ),
   ]);
-  if (!priceRes.ok) return FLOOR_WEI;
-  let quoted: bigint;
-  try {
-    quoted = BigInt(priceRes.result);
-  } catch {
-    return FLOOR_WEI;
+
+  let quoted = FLOOR_WEI;
+  if (priceRes.ok) {
+    try {
+      quoted = BigInt(priceRes.result);
+    } catch {
+      quoted = FLOOR_WEI;
+    }
   }
+
   let base: bigint | null = null;
   if (blockRes.ok && blockRes.result?.baseFeePerGas) {
     try {
@@ -51,6 +75,25 @@ export async function readFairGasPrice(rpcUrl: string): Promise<bigint> {
       base = null;
     }
   }
-  const price = capAbsurdGasPrice(quoted, base);
-  return price > 0n ? price : FLOOR_WEI;
+
+  if (base != null && base > 0n) {
+    let tip = TIP_FLOOR;
+    if (tipRes.ok) {
+      try {
+        const rawTip = BigInt(tipRes.result);
+        if (rawTip > 0n) tip = rawTip > TIP_FLOOR * 20n ? TIP_FLOOR : rawTip;
+      } catch {
+        /* keep floor */
+      }
+    }
+    const maxFee = capAbsurdGasPrice(base * 2n + tip, base);
+    return {
+      kind: "eip1559",
+      maxFeePerGas: maxFee > 0n ? maxFee : FLOOR_WEI,
+      maxPriorityFeePerGas: tip,
+    };
+  }
+
+  const price = capAbsurdGasPrice(quoted, null);
+  return { kind: "legacy", gasPrice: price > 0n ? price : FLOOR_WEI };
 }

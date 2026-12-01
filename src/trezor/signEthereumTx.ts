@@ -5,9 +5,10 @@ import {
   serializeTransaction,
   type Hex,
   type Address,
+  type TransactionSerializableEIP1559,
   type TransactionSerializableLegacy,
 } from "viem";
-import { readFairGasPrice } from "../chain/fairGasPrice";
+import { readFairTxFees } from "../chain/fairGasPrice";
 import { rpcCall } from "../lib/rpcCall";
 import {
   ensureSuiteConnect,
@@ -47,14 +48,36 @@ export type SignBroadcastResult =
   | { ok: true; hash: Hex }
   | { ok: false; error: string };
 
-async function gatherFees(rpcUrl: string, from: Address, tx: UnsignedTx) {
+type GatheredFees =
+  | {
+      ok: true;
+      nonce: bigint;
+      gasLimit: bigint;
+      kind: "legacy";
+      gasPrice: bigint;
+    }
+  | {
+      ok: true;
+      nonce: bigint;
+      gasLimit: bigint;
+      kind: "eip1559";
+      maxFeePerGas: bigint;
+      maxPriorityFeePerGas: bigint;
+    }
+  | { ok: false; error: string };
+
+async function gatherFees(
+  rpcUrl: string,
+  from: Address,
+  tx: UnsignedTx,
+): Promise<GatheredFees> {
   const nonceRes = await rpcCall<Hex>(
     rpcUrl,
     "eth_getTransactionCount",
     [from, "pending"],
     { user: true, bypassCache: true },
   );
-  if (!nonceRes.ok) return { ok: false as const, error: nonceRes.error };
+  if (!nonceRes.ok) return { ok: false, error: nonceRes.error };
 
   const est = await rpcCall<Hex>(
     rpcUrl,
@@ -69,15 +92,27 @@ async function gatherFees(rpcUrl: string, from: Address, tx: UnsignedTx) {
     ],
     { user: true, bypassCache: true },
   );
-  if (!est.ok) return { ok: false as const, error: `estimateGas: ${est.error}` };
+  if (!est.ok) return { ok: false, error: `estimateGas: ${est.error}` };
 
   const gasLimit = (BigInt(est.result) * 120n) / 100n; // +20%
-  const gasPrice = await readFairGasPrice(rpcUrl);
+  const fair = await readFairTxFees(rpcUrl);
+  const nonce = BigInt(nonceRes.result);
+  if (fair.kind === "eip1559") {
+    return {
+      ok: true,
+      nonce,
+      gasLimit,
+      kind: "eip1559",
+      maxFeePerGas: fair.maxFeePerGas,
+      maxPriorityFeePerGas: fair.maxPriorityFeePerGas,
+    };
+  }
   return {
-    ok: true as const,
-    nonce: BigInt(nonceRes.result),
-    gasPrice,
+    ok: true,
+    nonce,
     gasLimit,
+    kind: "legacy",
+    gasPrice: fair.gasPrice,
   };
 }
 
@@ -107,17 +142,31 @@ export async function signAndBroadcastLegacy(args: {
       return { ok: false, error: "ethereumSignTransaction missing on Connect" };
     }
 
+    const txBody =
+      fees.kind === "eip1559"
+        ? {
+            to: args.tx.to ?? null,
+            value: toHex(args.tx.value),
+            data: args.tx.data,
+            chainId: args.tx.chainId,
+            nonce: toHex(fees.nonce),
+            gasLimit: toHex(fees.gasLimit),
+            maxFeePerGas: toHex(fees.maxFeePerGas),
+            maxPriorityFeePerGas: toHex(fees.maxPriorityFeePerGas),
+          }
+        : {
+            to: args.tx.to ?? null,
+            value: toHex(args.tx.value),
+            data: args.tx.data,
+            chainId: args.tx.chainId,
+            nonce: toHex(fees.nonce),
+            gasLimit: toHex(fees.gasLimit),
+            gasPrice: toHex(fees.gasPrice),
+          };
+
     const res = (await sign({
       path,
-      transaction: {
-        to: args.tx.to ?? null,
-        value: toHex(args.tx.value),
-        data: args.tx.data,
-        chainId: args.tx.chainId,
-        nonce: toHex(fees.nonce),
-        gasLimit: toHex(fees.gasLimit),
-        gasPrice: toHex(fees.gasPrice),
-      },
+      transaction: txBody,
     })) as {
       success?: boolean;
       payload?: {
@@ -152,21 +201,37 @@ export async function signAndBroadcastLegacy(args: {
         typeof vRaw === "string"
           ? BigInt(vRaw.startsWith("0x") ? vRaw : `0x${vRaw}`)
           : BigInt(vRaw);
-      const legacy: TransactionSerializableLegacy = {
-        type: "legacy",
-        chainId: args.tx.chainId,
-        nonce: Number(fees.nonce),
-        gasPrice: fees.gasPrice,
-        gas: fees.gasLimit,
-        ...(args.tx.to ? { to: args.tx.to } : {}),
-        value: args.tx.value,
-        data: args.tx.data,
-      };
-      raw = serializeTransaction(legacy, {
+      const sig = {
         r: (r.startsWith("0x") ? r : `0x${r}`) as Hex,
         s: (s.startsWith("0x") ? s : `0x${s}`) as Hex,
         v: vBig,
-      });
+      };
+      if (fees.kind === "eip1559") {
+        const eip: TransactionSerializableEIP1559 = {
+          type: "eip1559",
+          chainId: args.tx.chainId,
+          nonce: Number(fees.nonce),
+          maxFeePerGas: fees.maxFeePerGas,
+          maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
+          gas: fees.gasLimit,
+          ...(args.tx.to ? { to: args.tx.to } : {}),
+          value: args.tx.value,
+          data: args.tx.data,
+        };
+        raw = serializeTransaction(eip, sig);
+      } else {
+        const legacy: TransactionSerializableLegacy = {
+          type: "legacy",
+          chainId: args.tx.chainId,
+          nonce: Number(fees.nonce),
+          gasPrice: fees.gasPrice,
+          gas: fees.gasLimit,
+          ...(args.tx.to ? { to: args.tx.to } : {}),
+          value: args.tx.value,
+          data: args.tx.data,
+        };
+        raw = serializeTransaction(legacy, sig);
+      }
     }
 
     const sent = await rpcCall<Hex>(args.rpcUrl, "eth_sendRawTransaction", [raw]);

@@ -111,7 +111,7 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `TrezorSuiteNode.tsx` — polite `reachMinClientMs` gate on reprobe; `TrezorWalletNode` `Recheck` bypasses same gate (inconsistent health story)
 - [x] `suiteConnect.ts` — `resetSuiteConnect` / `TrezorConnect.dispose` never called from `DeskSignerMenu` disconnect or Suite module teardown
 - [x] `plainConnectError.ts` — `isConnectUserAbort` exported but unused; signing cancel should clear preview via abort detector
-- [ ] `signEthereumTx.ts` — legacy tx only (`gasPrice` + `ethereumSignTransaction`); no EIP-1559 path when node returns base fee market
+- [x] `signEthereumTx.ts` — legacy tx only (`gasPrice` + `ethereumSignTransaction`); no EIP-1559 path when node returns base fee market
 - [x] `signEthereumTx.ts` — `gatherFees` applies +20% gas limit buffer; `anvilSimBroadcast.ts` sends with `gasPrice: undefined` (lab vs device fee behavior diverges)
 - [x] `signDeskTx.ts` — router is three-way (trezor / injected / lab); no shared metric/logging for which path broadcast
 - [x] `anvilSimBroadcast.ts` — gated to `ANVIL_ACCOUNT_0` only; pasted Lab HD addresses always preview-only even on `:8545`
