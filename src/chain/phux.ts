@@ -5,6 +5,7 @@
 import {
   encodeFunctionData,
   erc20Abi,
+  formatUnits,
   getAddress,
   isAddress,
   isHex,
@@ -13,6 +14,7 @@ import {
   type Address,
   type Hex,
 } from "viem";
+import { WPLS } from "./pulsex";
 import type { ClearSignPlan } from "../lab/clearSignFlow";
 import { fetchContractFace, formatWriteFace, type ContractFace } from "./abiFace";
 import { preparedToPlan } from "./actions/preparedToPlan";
@@ -52,6 +54,37 @@ export const PHUX_VAULT_WRITES = [
 
 export function phuxVaultWriteSummary(): string {
   return PHUX_VAULT_WRITES.join(", ");
+}
+
+const EUSDC =
+  "0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07" as const satisfies Address;
+
+function tokenSignTag(asset: Address, amount: bigint): string {
+  const a = asset.toLowerCase();
+  if (a === WPLS.toLowerCase() || a === PHUX_ETH_SENTINEL.toLowerCase()) {
+    return `${formatUnits(amount, 18)} WPLS`;
+  }
+  if (a === EUSDC.toLowerCase()) {
+    return `${formatUnits(amount, 6)} eUSDC`;
+  }
+  return `${formatUnits(amount, 18)} ${asset.slice(0, 8)}…`;
+}
+
+function joinPoolSignLine(
+  poolId: Hex,
+  assets: Address[],
+  maxAmountsIn: bigint[],
+): string {
+  const parts = assets.map((a, i) => tokenSignTag(a, maxAmountsIn[i] ?? 0n));
+  const named = parts.join(" + ");
+  const hasUsdc = assets.some((a) => a.toLowerCase() === EUSDC.toLowerCase());
+  const hasWpls = assets.some(
+    (a) =>
+      a.toLowerCase() === WPLS.toLowerCase() ||
+      a.toLowerCase() === PHUX_ETH_SENTINEL.toLowerCase(),
+  );
+  const poolName = hasUsdc && hasWpls ? "USDC/WPLS" : `pool ${poolId.slice(0, 10)}…`;
+  return `joinPool · ${poolName} · ${named}`;
 }
 
 export async function digPhuxVaultFace(): Promise<ContractFace | { error: string }> {
@@ -329,7 +362,7 @@ export function preparePhuxVaultJoinRaw(args: {
       value,
       ...(approveSteps.length ? { approveSteps } : {}),
     },
-    `joinPool · pool ${poolId.slice(0, 10)}…`,
+    joinPoolSignLine(poolId, assets, maxAmountsIn),
     "Approve for Vault",
   );
 }
@@ -356,7 +389,7 @@ export function preparePhuxVaultJoinGuided(args: {
     valueWei: args.valueWei,
   });
   if ("error" in plan) return plan;
-  return { ...plan, id: "dex.phux.join", title: "PHUX Vault · join (guided)" };
+  return { ...plan, id: "dex.phux.join", title: "PHUX Vault · join" };
 }
 
 /** Guided swap — poolId from routeFinder, userData from pinned scan swap when available. */

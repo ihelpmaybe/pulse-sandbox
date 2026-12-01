@@ -24,10 +24,10 @@ export function prepareHedronMintNative(args: {
   });
   return {
     id: "hex.hsi.mintNative",
-    title: "Hedron · mintNative",
+    title: "Hedron · mint (not a stake)",
     steps: [
       {
-        label: `mintNative · #${stakeIndex} id ${stakeId}`,
+        label: `mint · HEX stake #${stakeIndex} id ${stakeId} · not a stake`,
         to: HEDRON_CONTRACTS.hedron,
         data: data as Hex,
         value: 0n,
@@ -52,10 +52,10 @@ export function prepareHedronMintInstanced(args: {
   });
   return {
     id: "hex.hsi.mintInstanced",
-    title: "Hedron · mintInstanced",
+    title: "Hedron · mint (not a stake)",
     steps: [
       {
-        label: `mintInstanced · #${hsiIndex}`,
+        label: `mint · HSI #${hsiIndex} · not a stake`,
         to: HEDRON_CONTRACTS.hedron,
         data: data as Hex,
         value: 0n,

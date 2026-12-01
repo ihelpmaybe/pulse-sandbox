@@ -3,8 +3,10 @@
  * High-value writes: icsa/hdrn stake start/end/add capital.
  */
 import {
+  decodeFunctionResult,
   encodeFunctionData,
   erc20Abi,
+  formatUnits,
   maxUint256,
   parseUnits,
   type Address,
@@ -13,6 +15,7 @@ import {
 import type { ClearSignPlan } from "../lab/clearSignFlow";
 import { HEDRON_CONTRACTS } from "./hedron";
 import { preparedToPlan } from "./actions/preparedToPlan";
+import { rpcCall } from "../lib/rpcCall";
 
 export const ICOSA_CONTRACT =
   "0xfc4913214444aF5c715cc9F7b52655e788A569ed" as const satisfies Address;
@@ -158,18 +161,21 @@ export function prepareIcosaStakeAddCapital(args: {
   };
 }
 
-export function prepareIcosaStakeEnd(): ClearSignPlan {
+export function prepareIcosaStakeEnd(args?: {
+  face?: string;
+}): ClearSignPlan {
   const data = encodeFunctionData({
     abi: icosaWriteAbi,
     functionName: "icsaStakeEnd",
     args: [],
   });
+  const who = args?.face?.trim() || "this wallet's ICSA stake";
   return {
     id: "stake.icosa.icsaEnd",
     title: "Icosa · icsaStakeEnd",
     steps: [
       {
-        label: "icsaStakeEnd",
+        label: `icsaStakeEnd · ${who}`,
         to: ICOSA_CONTRACT,
         data: data as Hex,
         value: 0n,
@@ -230,22 +236,114 @@ export function prepareIcosaHdrnStakeAddCapital(args: {
   );
 }
 
-export function prepareIcosaHdrnStakeEnd(): ClearSignPlan {
+export function prepareIcosaHdrnStakeEnd(args?: {
+  face?: string;
+}): ClearSignPlan {
   const data = encodeFunctionData({
     abi: icosaWriteAbi,
     functionName: "hdrnStakeEnd",
     args: [],
   });
+  const who = args?.face?.trim() || "this wallet's HDRN stake";
   return {
     id: "stake.icosa.hdrnEnd",
     title: "Icosa · hdrnStakeEnd",
     steps: [
       {
-        label: "hdrnStakeEnd",
+        label: `hdrnStakeEnd · ${who}`,
         to: ICOSA_CONTRACT,
         data: data as Hex,
         value: 0n,
       },
     ],
   };
+}
+
+const stakeViewAbi = [
+  {
+    type: "function",
+    name: "icsaStakes",
+    stateMutability: "view",
+    inputs: [{ name: "staker", type: "address" }],
+    outputs: [
+      { name: "stakedAmount", type: "uint256" },
+      { name: "stakeShares", type: "uint256" },
+      { name: "lockedDay", type: "uint256" },
+      { name: "stakedDays", type: "uint256" },
+      { name: "unlockedDay", type: "uint256" },
+    ],
+  },
+  {
+    type: "function",
+    name: "hdrnStakes",
+    stateMutability: "view",
+    inputs: [{ name: "staker", type: "address" }],
+    outputs: [
+      { name: "stakedAmount", type: "uint256" },
+      { name: "stakeShares", type: "uint256" },
+      { name: "lockedDay", type: "uint256" },
+      { name: "stakedDays", type: "uint256" },
+      { name: "unlockedDay", type: "uint256" },
+    ],
+  },
+] as const;
+
+export type IcosaStakeFace =
+  | { ok: true; none: true; lane: "icsa" | "hdrn" }
+  | {
+      ok: true;
+      none: false;
+      lane: "icsa" | "hdrn";
+      amount: string;
+      endDay: string;
+      line: string;
+    }
+  | { ok: false; error: string };
+
+async function fetchLaneStake(
+  rpcUrl: string,
+  owner: Address,
+  lane: "icsa" | "hdrn",
+): Promise<IcosaStakeFace> {
+  const fn = lane === "icsa" ? "icsaStakes" : "hdrnStakes";
+  const data = encodeFunctionData({
+    abi: stakeViewAbi,
+    functionName: fn,
+    args: [owner],
+  });
+  const call = await rpcCall<Hex>(rpcUrl, "eth_call", [
+    { to: ICOSA_CONTRACT, data },
+    "latest",
+  ]);
+  if (!call.ok) return { ok: false, error: call.error };
+  if (!call.result || call.result === "0x") {
+    return { ok: false, error: `empty ${fn}` };
+  }
+  try {
+    const decoded = decodeFunctionResult({
+      abi: stakeViewAbi,
+      functionName: fn,
+      data: call.result,
+    }) as readonly [bigint, bigint, bigint, bigint, bigint];
+    const [stakedAmount, , lockedDay, stakedDays] = decoded;
+    if (stakedAmount === 0n) {
+      return { ok: true, none: true, lane };
+    }
+    const endDay = (lockedDay + stakedDays).toString();
+    const symbol = lane === "icsa" ? "ICSA" : "HDRN";
+    const amount = formatUnits(stakedAmount, 18);
+    const line = `${amount} ${symbol} · end day ${endDay}`;
+    return { ok: true, none: false, lane, amount, endDay, line };
+  } catch {
+    return { ok: false, error: `${fn} decode failed` };
+  }
+}
+
+/** hours-069 — this wallet's ICSA/HDRN stake from the contract */
+export async function fetchIcosaStakeFace(
+  rpcUrl: string,
+  owner: Address,
+  lane: "icsa" | "hdrn",
+): Promise<IcosaStakeFace> {
+  return fetchLaneStake(rpcUrl, owner, lane);
 }

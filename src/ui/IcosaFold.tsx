@@ -1,6 +1,8 @@
 /** Icosa — ICSA/HDRN stake clear-sign (Blockscout verified). */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Address } from "viem";
 import {
+  fetchIcosaStakeFace,
   ICOSA_CONTRACT,
   ICOSA_WRITES,
   prepareIcosaHdrnStakeAddCapital,
@@ -10,6 +12,7 @@ import {
   prepareIcosaStakeEnd,
   prepareIcosaStakeStart,
 } from "../chain/icosa";
+import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
@@ -18,14 +21,39 @@ type StakeOp = "start" | "add" | "end";
 
 export function IcosaFold() {
   const flow = useClearSignFlow();
+  const { address, rpcUrl } = useDesk();
   const [lane, setLane] = useState<TokenLane>("icsa");
   const [op, setOp] = useState<StakeOp>("start");
   const [amount, setAmount] = useState("");
+  const [stakeLine, setStakeLine] = useState<string | null>(null);
+  const [stakeErr, setStakeErr] = useState<string | null>(null);
 
   const amountPlaceholder = useMemo(
     () => (lane === "icsa" ? "ICSA (18 dec)" : "HDRN (18 dec)"),
     [lane],
   );
+
+  useEffect(() => {
+    if (!address) {
+      setStakeLine(null);
+      setStakeErr(null);
+      return;
+    }
+    let cancel = false;
+    void fetchIcosaStakeFace(rpcUrl, address as Address, lane).then((r) => {
+      if (cancel) return;
+      if (!r.ok) {
+        setStakeLine(null);
+        setStakeErr(r.error);
+        return;
+      }
+      setStakeErr(null);
+      setStakeLine(r.none ? "none" : r.line);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, lane, rpcUrl]);
 
   const arm = useCallback(() => {
     let plan;
@@ -38,7 +66,9 @@ export function IcosaFold() {
           plan = prepareIcosaStakeAddCapital({ amountHuman: amount });
           break;
         case "end":
-          plan = prepareIcosaStakeEnd();
+          plan = prepareIcosaStakeEnd({
+            face: stakeLine && stakeLine !== "none" ? stakeLine : undefined,
+          });
           break;
       }
     } else {
@@ -50,7 +80,9 @@ export function IcosaFold() {
           plan = prepareIcosaHdrnStakeAddCapital({ amountHuman: amount });
           break;
         case "end":
-          plan = prepareIcosaHdrnStakeEnd();
+          plan = prepareIcosaHdrnStakeEnd({
+            face: stakeLine && stakeLine !== "none" ? stakeLine : undefined,
+          });
           break;
       }
     }
@@ -59,7 +91,7 @@ export function IcosaFold() {
       return;
     }
     flow.arm(plan);
-  }, [amount, flow, lane, op]);
+  }, [amount, flow, lane, op, stakeLine]);
 
   const needsAmount = op !== "end";
 
@@ -70,6 +102,17 @@ export function IcosaFold() {
         {ICOSA_CONTRACT.slice(0, 10)}… · W{" "}
         {ICOSA_WRITES.slice(0, 6).join(", ")}
       </div>
+      {stakeErr ? (
+        <div className="hint warn">Stake read failed · {stakeErr}</div>
+      ) : stakeLine === "none" ? (
+        <div className="hint">Stake · none</div>
+      ) : stakeLine ? (
+        <div className="hint addr-live">Stake · {stakeLine}</div>
+      ) : address ? (
+        <div className="hint">Stake · reading…</div>
+      ) : (
+        <div className="hint">Stake · connect to read amount / end</div>
+      )}
       <div className="cs-fold-grid nodrag">
         <label>
           Token
