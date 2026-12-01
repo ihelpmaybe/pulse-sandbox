@@ -77,48 +77,68 @@ export function ClearSignTxSummary({
       {lines.map((line, i) => {
         const { bytes, selector } = calldataHints(line.data);
         const creating = !line.to || !line.to.startsWith("0x");
+        /** Native coin send — `to` is the recipient EOA, not a contract */
+        const nativeSend =
+          !creating &&
+          line.valueWei > 0n &&
+          (line.data === "0x" || line.data === "0x0" || bytes <= 0);
+        const recipient = line.payTo || (nativeSend ? line.to : undefined);
         const toExplorer =
           !creating && chain.explorer && line.to.startsWith("0x")
             ? `${chain.explorer.replace(/\/$/, "")}/address/${line.to}`
             : null;
+        const recipParts = recipient ? splitAddrForVerify(recipient) : null;
         return (
           <div key={`${line.label}-${i}`} className="clear-sign-line">
             <div className="clear-sign-label">{line.label}</div>
-            <div className="hint">
-              {creating ? (
-                "Create a new contract"
-              ) : (
-                <>
-                  Contract{" "}
-                  {toExplorer ? (
-                    <a
-                      className="nodrag"
-                      href={toExplorer}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {shortAddr(line.to)}
-                    </a>
-                  ) : (
-                    shortAddr(line.to)
-                  )}
-                </>
-              )}
-            </div>
-            {line.payTo ? (
+            {nativeSend ? (
+              <div className="hint clear-sign-payto" title={line.to}>
+                To{" "}
+                {recipParts ? (
+                  <code className="addr-verify">
+                    <span className="addr-edge">{recipParts.head}</span>
+                    <span className="addr-mid">{recipParts.mid}</span>
+                    <span className="addr-edge">{recipParts.tail}</span>
+                  </code>
+                ) : (
+                  line.to
+                )}
+              </div>
+            ) : (
+              <div className="hint">
+                {creating ? (
+                  "Create a new contract"
+                ) : (
+                  <>
+                    Contract{" "}
+                    {toExplorer ? (
+                      <a
+                        className="nodrag"
+                        href={toExplorer}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {shortAddr(line.to)}
+                      </a>
+                    ) : (
+                      shortAddr(line.to)
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+            {!nativeSend && line.payTo ? (
               <div className="hint clear-sign-payto" title={line.payTo}>
                 Pay to{" "}
-                {(() => {
-                  const parts = splitAddrForVerify(line.payTo);
-                  if (!parts) return line.payTo;
-                  return (
-                    <code className="addr-verify">
-                      <span className="addr-edge">{parts.head}</span>
-                      <span className="addr-mid">{parts.mid}</span>
-                      <span className="addr-edge">{parts.tail}</span>
-                    </code>
-                  );
-                })()}
+                {recipParts ? (
+                  <code className="addr-verify">
+                    <span className="addr-edge">{recipParts.head}</span>
+                    <span className="addr-mid">{recipParts.mid}</span>
+                    <span className="addr-edge">{recipParts.tail}</span>
+                  </code>
+                ) : (
+                  line.payTo
+                )}
               </div>
             ) : null}
             <div
@@ -129,14 +149,24 @@ export function ClearSignTxSummary({
                   : undefined
               }
             >
-              Send amount{" "}
-              {line.valueWei > 0n
-                ? `${formatEther(line.valueWei)} ${chain.currency}`
-                : `0 ${chain.currency}`}
+              {nativeSend ? (
+                <>
+                  Amount {formatEther(line.valueWei)} {chain.currency}
+                </>
+              ) : (
+                <>
+                  Send amount{" "}
+                  {line.valueWei > 0n
+                    ? `${formatEther(line.valueWei)} ${chain.currency}`
+                    : `0 ${chain.currency}`}
+                </>
+              )}
             </div>
-            <div className="hint">
-              Data {bytes} bytes · id {selector}
-            </div>
+            {!nativeSend ? (
+              <div className="hint">
+                Data {bytes} bytes · id {selector}
+              </div>
+            ) : null}
           </div>
         );
       })}

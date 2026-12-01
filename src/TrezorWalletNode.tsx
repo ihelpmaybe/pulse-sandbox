@@ -209,9 +209,9 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
                 {addressSource === "lab" ? (
                   <span
                     className="wallet-source-chip lab-chip"
-                    title="software test · not hardware"
+                    title="Practice / demo HD · never call this Trezor"
                   >
-                    Lab
+                    Demo
                   </span>
                 ) : addressSource === "injected" ? (
                   <span

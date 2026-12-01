@@ -23,6 +23,14 @@ type Props = {
   mode: "local" | "hosted" | null;
 };
 
+function shortRpcHost(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url.slice(0, 48);
+  }
+}
+
 export function LiteRpcPanel({ nodeId, mode }: Props) {
   const { updateNodeData } = useReactFlow();
   const { rpcUrl, setRpcUrl } = useDesk();
@@ -30,8 +38,10 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   const [line, setLine] = useState<string>("");
   const [copyHint, setCopyHint] = useState<string | null>(null);
 
-  const activeLocal = isLocalRpc(rpcUrl);
-  const activeHosted = isLiteHostedRpc(rpcUrl);
+  /** hours-009 — one desk endpoint (corner paste / Network); lite card does not keep a second */
+  const deskEndpoint = (rpcUrl && rpcUrl.trim()) || LOCAL_RPC_URL;
+  const activeLocal = isLocalRpc(deskEndpoint);
+  const activeHosted = isLiteHostedRpc(deskEndpoint);
 
   const armDesk = useCallback(
     (url: string, nextMode: "local" | "hosted") => {
@@ -57,11 +67,14 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
       if (!force && !allowNow(`lite-rpc-ping:${url}`, 12_000)) return;
       setProbing(true);
       const r = await pingHttpRpc(url, PULSECHAIN.chainId);
+      const kind = isLocalRpc(url)
+        ? "local"
+        : isLiteHostedRpc(url)
+          ? "hosted"
+          : "desk";
       setLine(
         r.ok
-          ? `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${
-              isLocalRpc(url) ? "local" : "hosted"
-            }`
+          ? `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${kind}`
           : `unreachable · ${r.error ?? "fail"}`,
       );
       setProbing(false);
@@ -70,15 +83,8 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   );
 
   useEffect(() => {
-    const url = activeLocal
-      ? LOCAL_RPC_URL
-      : activeHosted
-        ? LITE_RPC_HOSTED
-        : mode === "hosted"
-          ? LITE_RPC_HOSTED
-          : LOCAL_RPC_URL;
-    void probe(url);
-  }, [activeHosted, activeLocal, mode, probe]);
+    void probe(deskEndpoint);
+  }, [deskEndpoint, probe]);
 
   return (
     <div className="lite-rpc-panel nodrag">
@@ -86,6 +92,17 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
         Mini personal RPC — not a public endpoint peer. Run the compose, then
         point the desk here. Never auto-starts.
       </p>
+      <div className="hint law" title={deskEndpoint}>
+        Desk RPC · {shortRpcHost(deskEndpoint)}
+        {mode && !activeLocal && !activeHosted ? ` · card mode ${mode}` : ""}
+      </div>
+      <button
+        type="button"
+        disabled={probing}
+        onClick={() => void probe(deskEndpoint, true)}
+      >
+        {probing ? "…" : "Probe desk RPC"}
+      </button>
 
       <div className="lite-rpc-grid">
         <div className="lite-rpc-card">

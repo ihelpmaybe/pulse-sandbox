@@ -4,7 +4,7 @@ import type { AddressSource } from "../desk/DeskContext";
 export function signerSourceLabel(
   source: AddressSource | string | null | undefined,
 ): string {
-  if (source === "lab") return "Practice";
+  if (source === "lab") return "Practice (demo)";
   if (source === "injected") return "Browser wallet";
   if (source === "trezor") return "Trezor (Connect)";
   return "No signer";
