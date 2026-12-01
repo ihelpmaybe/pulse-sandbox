@@ -37,14 +37,14 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [ ] Share `REACH_TTL_MS` / `REACH_CONCURRENCY` constants — import `POLITE.reachTtlMs` / `reachConcurrency` or single `deskReachConfig.ts`
 - [ ] Port `/hyperlane-igp-quote` handler to `serve-desk.ps1` (currently 501 in portable pack)
 - [ ] Audit `walk-audit.mjs` P0/P1 zip-missing routes after port; clear `fixer-queue.json` items for shipped routes
-- [ ] `scripts/desk-pack.mjs`: run `npm run desk:allow` on every pack so `rpc-allow-hosts.json` matches `emit-rpc-allow-hosts.mts`
+- [x] `scripts/desk-pack.mjs`: run `npm run desk:allow` on every pack so `rpc-allow-hosts.json` matches `emit-rpc-allow-hosts.mts`
 - [ ] Hygiene check: diff Vite `RPC_ALLOW_HOSTS` build vs packed `rpc-allow-hosts.json` host count (fail on drift &gt; N)
-- [ ] `serve-desk.ps1` `Test-RpcUrlAllowed`: document parity with `rpcUrlPolicy.ts` in file header (metadata block, https-only public http)
+- [x] `serve-desk.ps1` `Test-RpcUrlAllowed`: document parity with `rpcUrlPolicy.ts` in file header (metadata block, https-only public http)
 
 **rpcUrlPolicy**
 
-- [ ] Add `scripts/rpc-url-policy.test.mts` — blocked metadata hosts, credentialed URLs, LAN http allow, catalog host allow
-- [ ] Export `isLanOrLocal` from `rpcUrlPolicy.ts` for tests (or test via `rpcProxyAllowed` only)
+- [x] Add `scripts/rpc-url-policy.test.mts` — blocked metadata hosts, credentialed URLs, LAN http allow, catalog host allow
+- [x] Export `isLanOrLocal` from `rpcUrlPolicy.ts` for tests (or test via `rpcProxyAllowed` only)
 - [ ] Log 403 reason string from Vite `/rpc-proxy` body matches PowerShell `Invoke-RpcProxy` for same bad URL
 
 **polite.ts / rpcCall.ts**
