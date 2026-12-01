@@ -35,7 +35,8 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
         <FeeFaceBadge face={feeFace} title="Fee pack on this door" />
       </div>
       <div className="meta">
-        door · {data.venueLabel} · fee pack manual · fiat → crypto
+        door · {data.venueLabel} · opens the site · no fake quote · fee pack
+        manual
       </div>
       <div className="hint truncate" title={origin}>
         reachable · {origin.replace(/^https:\/\//, "")}

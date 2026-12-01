@@ -304,7 +304,8 @@ export function mergeCorridorEdges(
     (e) =>
       !ruleIds.has(e.id) &&
       !isRetiredRpcHop(e.id) &&
-      /* Drop arrows that point at nothing (deleted / retired modules). */
+      /* hours-106 — no arrow end on a deleted card; no self-loop */
+      e.source !== e.target &&
       nodeIds.has(e.source) &&
       nodeIds.has(e.target),
   );

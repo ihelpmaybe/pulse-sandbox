@@ -21,7 +21,7 @@ export const DEFAULT_PROVEX_FEE_PACK: ProveXFeePack = {
   schemaVersion: FEE_SCHEMA_VERSION,
   venueId: "provex",
   packNote:
-    "manual · inferred — buyer protocol 2% (200 bps) + PLS gas ×2 before first order (ramps-INDEX; orchestrator protocolFee 2026-11-28).",
+    "story · documented buyer protocol 2% (200 bps) + PLS gas ×2 — live eth_call replaces this when it returns.",
   legs: [
     {
       id: "provex-service",
@@ -29,7 +29,7 @@ export const DEFAULT_PROVEX_FEE_PACK: ProveXFeePack = {
       kind: "pct",
       bps: 200,
       source: "manual",
-      note: "inferred · 2% on USDC to buyer · 0xc5CcE8…d171 protocolFee()",
+      note: "story · 2% on USDC to buyer · docs/orchestrator — live read replaces",
     },
     {
       id: "provex-pls-gas",

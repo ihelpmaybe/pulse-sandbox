@@ -66,7 +66,7 @@ export function CoastNode({ data, id }: NodeProps<CoastFlowNode>) {
       <div className={`status status-${status}`}>{statusLabel}</div>
       <CoastFeePanel nodeId={id} data={data} />
       <div className="hint door-label">
-        door · no public quote API · fee pack manual
+        door · opens the site · no invented Pulse quote · fee pack manual
       </div>
       <div className="hint warn" title="kill_if until CST pinned">
         kill_if · {COAST_CST_KILL_IF}

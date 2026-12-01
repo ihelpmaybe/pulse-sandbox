@@ -107,6 +107,9 @@ export function LibertyQuotePanel({ nodeId, data }: Props) {
     setBusy(false);
     if (!q.ok) {
       setError(q.error);
+      setQuote(null);
+      /* hours-114 — failure is failure, not a cached success on the face */
+      updateNodeData(nodeId, { lastQuote: null });
       return;
     }
     setQuote(q);

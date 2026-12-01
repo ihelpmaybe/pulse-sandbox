@@ -30,7 +30,7 @@ export function ProveXRailsPanel({ nodeId, data }: Props) {
   return (
     <div className="provex-rails nodrag">
       <div className="provex-rails-label" title="Uniform 2% protocol · app fees external">
-        Entry doors (rails)
+        Rails · Zelle · Venmo · Cash App · Revolut · Wise · Monzo · Mercado Pago
       </div>
       <div className="provex-rails-grid">
         {PROVEX_RAILS.map((rail) => (

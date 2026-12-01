@@ -39,7 +39,12 @@ export function ProveXFeePanel({ nodeId, data }: Props) {
 
   const protocol = feePack.legs.find((l) => l.id === "provex-service");
   const gas = feePack.legs.find((l) => l.id === "provex-pls-gas");
-  const grade = protocol?.source === "manual" ? "inferred" : protocol?.source;
+  const grade =
+    protocol?.source === "quote"
+      ? "live"
+      : protocol?.source === "manual"
+        ? "story"
+        : protocol?.source;
 
   return (
     <div className="door-fee nodrag">

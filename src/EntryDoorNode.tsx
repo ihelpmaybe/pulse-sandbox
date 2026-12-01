@@ -49,7 +49,10 @@ export function EntryDoorNode({ data, id }: Props) {
   const isPulseSwapBridge = data.venueId === "pulseswap-bridge";
   const isTokensExpress = data.venueId === "tokensexpress";
   const isChangeNow = data.venueId === "changenow";
-  const isLiveQuote = isRubic || isChangeNow;
+  /* hours-115 — door until a real quote stamps; never wear live badge empty */
+  const isLiveQuote = Boolean(
+    (isRubic || isChangeNow) && data.lastQuote && Number.isFinite(data.lastQuote.at),
+  );
   const isOldGlory = data.venueId === "oldglory";
   const isDoorPackOnly =
     data.venueId === "rampnow" ||
@@ -105,7 +108,9 @@ export function EntryDoorNode({ data, id }: Props) {
             ? `Pulse-native bank · no CEX/ETH hop · ${data.venueLabel}`
             : isLiveQuote
               ? `live quote · ${data.venueLabel}`
-              : isPulseSwapBridge
+              : isRubic || isChangeNow
+                ? `door · ${data.venueLabel} · opens the site · quote to promote`
+                : isPulseSwapBridge
                 ? `door + IGP read · delivery=explorer · ${data.venueLabel}`
                 : isTokensExpress
                   ? `down/blocked · ${data.venueLabel} · fee pack`

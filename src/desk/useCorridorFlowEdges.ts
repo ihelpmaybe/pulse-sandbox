@@ -70,8 +70,15 @@ export function useCorridorFlowEdges(
         return rest;
       }
       if (!showCorridorLabels) return routed;
-      const tag = edgeFlowSymbol(e.data) ?? corridorEdgeBpsLabel(e.id);
-      if (!tag || e.label) return routed;
+      /* hours-107 — money coin OR path label, never both stacked */
+      const coin = edgeFlowSymbol(e.data);
+      const isMoney =
+        typeof e.data === "object" &&
+        e.data !== null &&
+        (e.data as { money?: unknown }).money === true;
+      const path = isMoney || coin ? null : corridorEdgeBpsLabel(e.id);
+      const tag = coin ?? path;
+      if (!tag) return routed;
       return {
         ...routed,
         label: tag,

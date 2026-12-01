@@ -1470,12 +1470,13 @@
       "title": "A deleted card cannot be an arrow end",
       "why": "The line is removed in the same step as the card.",
       "hint": "The line is removed in the same step as the card.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 106
+      "order": 106,
+      "note": "2026-12-01 D0: delete/merge drop arrows to missing or self ends"
     },
     {
       "id": "hours-107",
@@ -1483,12 +1484,13 @@
       "title": "A path label and a coin label do not stack",
       "why": "A money arrow shows the coin. A path arrow shows the path. Not both on one line.",
       "hint": "A money arrow shows the coin. A path arrow shows the path. Not both on one line.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 107
+      "order": 107,
+      "note": "2026-12-01 D0: money coin label XOR path label \u2014 never both"
     },
     {
       "id": "hours-108",
@@ -1496,12 +1498,13 @@
       "title": "An arrow between the same address is not drawn",
       "why": "A card pointing at itself is dropped.",
       "hint": "A card pointing at itself is dropped.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 108
+      "order": 108,
+      "note": "2026-12-01 D0: same-card / same-address arrows not drawn"
     },
     {
       "id": "hours-109",
@@ -1509,12 +1512,13 @@
       "title": "ProveX fee is the documented fee",
       "why": "It is marked story. A live read, if it exists, replaces the story and is marked live.",
       "hint": "It is marked story. A live read, if it exists, replaces the story and is marked live.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 109
+      "order": 109,
+      "note": "2026-12-01 D0: ProveX fee pack marked story until live eth_call"
     },
     {
       "id": "hours-110",
@@ -1522,12 +1526,13 @@
       "title": "Each ProveX rail is named",
       "why": "Zelle, Venmo, Cash App, Revolut, Wise, Monzo, Mercado Pago. The active one is the one on the card.",
       "hint": "Zelle, Venmo, Cash App, Revolut, Wise, Monzo, Mercado Pago. The active one is the one on the card.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 110
+      "order": 110,
+      "note": "2026-12-01 D0: ProveX rails named; active rail on face"
     },
     {
       "id": "hours-111",
@@ -1535,12 +1540,13 @@
       "title": "Coinbase is a door",
       "why": "No fake quote. The card says it opens the site.",
       "hint": "No fake quote. The card says it opens the site.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 111
+      "order": 111,
+      "note": "2026-12-01 D0: Coinbase door opens site \u00b7 no fake quote"
     },
     {
       "id": "hours-112",
@@ -1548,12 +1554,13 @@
       "title": "Kraken is a door",
       "why": "No fake quote. The card says it opens the site.",
       "hint": "No fake quote. The card says it opens the site.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 112
+      "order": 112,
+      "note": "2026-12-01 D0: Kraken door opens site \u00b7 no fake quote"
     },
     {
       "id": "hours-113",
@@ -1561,12 +1568,13 @@
       "title": "Coast is a door",
       "why": "No invented Pulse quote. The card says it opens the site.",
       "hint": "No invented Pulse quote. The card says it opens the site.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 113
+      "order": 113,
+      "note": "2026-12-01 D0: Coast door opens site \u00b7 no invented Pulse quote"
     },
     {
       "id": "hours-114",
@@ -1574,12 +1582,13 @@
       "title": "Liberty is live only when a quote returns",
       "why": "A number on the card came from Liberty. A failure is a failure, not a cached success.",
       "hint": "A number on the card came from Liberty. A failure is a failure, not a cached success.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 114
+      "order": 114,
+      "note": "2026-12-01 D0: Liberty fail clears lastQuote \u2014 not cached success"
     },
     {
       "id": "hours-115",
@@ -1587,12 +1596,13 @@
       "title": "ChangeNOW and Rubic stay doors until they quote",
       "why": "A door does not wear a live badge. A real quote can promote that card later.",
       "hint": "A door does not wear a live badge. A real quote can promote that card later.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 115
+      "order": 115,
+      "note": "2026-12-01 D0: ChangeNOW/Rubic stay door until quote stamps"
     },
     {
       "id": "hours-116",
@@ -1600,12 +1610,13 @@
       "title": "The route optimizer uses stamped quotes only",
       "why": "It does not invent a hop. If a stamp is missing, that hop says missing.",
       "hint": "It does not invent a hop. If a stamp is missing, that hop says missing.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 116
+      "order": 116,
+      "note": "2026-12-01 D0: route opt reports missing stamps \u00b7 no invented hops"
     },
     {
       "id": "speculos-no-eth-elf",
