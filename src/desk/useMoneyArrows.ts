@@ -2,6 +2,7 @@
  * Point an arrow along the last token that moved between a signer and a protocol.
  * Auto-wires a line when both cards are on the desk with addresses — no hand-draw first.
  * A hand-dragged arrow is left alone.
+ * Path/story doors (ProveX, Coinbase, Coast) are never flipped by a chain read.
  */
 import { useEffect, useMemo, useRef } from "react";
 import type { Edge, Node } from "@xyflow/react";
@@ -13,12 +14,34 @@ import {
   missingSignerProtocolEdges,
 } from "./moneyArrow";
 import {
+  isDexRouterId,
+  isHexStakeId,
+  isPathStoryModuleId,
   isProtocolContractId,
   isSignerCardId,
   nodeMoneyAddress,
 } from "./nodeMoneyAddress";
+import { corridorEdgeBpsLabel } from "./corridorEdgeLabels";
 
 type Plan = { source: string; target: string; symbol: string };
+
+function isMoneyEdge(edge: Edge): boolean {
+  return (
+    typeof edge.data === "object" &&
+    edge.data !== null &&
+    (edge.data as { money?: unknown }).money === true
+  );
+}
+
+/** hours-015 — corridor/path lines keep path labels; never money-flip */
+function isPathEdge(edge: Edge, byId: Map<string, Node>): boolean {
+  if (corridorEdgeBpsLabel(edge.id)) return true;
+  const source = byId.get(edge.source);
+  const target = byId.get(edge.target);
+  if (source && isPathStoryModuleId(source.id)) return true;
+  if (target && isPathStoryModuleId(target.id)) return true;
+  return false;
+}
 
 export function useMoneyArrows(
   nodes: Node[],
@@ -72,9 +95,14 @@ export function useMoneyArrows(
       targetAddr: string;
       query: string;
       other: string;
+      preferIn: boolean;
+      forceSymbol?: string;
     }[] = [];
     for (const edge of edges) {
       if (edgeHandMoved(edge.data)) continue;
+      if (isPathEdge(edge, byId)) continue;
+      /* Only money arrows get direction/symbol from chain reads */
+      if (!isMoneyEdge(edge)) continue;
       const source = byId.get(edge.source);
       const target = byId.get(edge.target);
       if (!source || !target) continue;
@@ -85,6 +113,11 @@ export function useMoneyArrows(
         isProtocolContractId(source.id) && !isProtocolContractId(target.id);
       const query = queryWallet ? targetAddr : sourceAddr;
       const other = query === sourceAddr ? targetAddr : sourceAddr;
+      const protocolId = isProtocolContractId(source.id)
+        ? source.id
+        : isProtocolContractId(target.id)
+          ? target.id
+          : "";
       list.push({
         edgeId: edge.id,
         sourceId: edge.source,
@@ -93,6 +126,8 @@ export function useMoneyArrows(
         targetAddr,
         query,
         other,
+        preferIn: isDexRouterId(protocolId),
+        forceSymbol: isHexStakeId(protocolId) ? "HEX" : undefined,
       });
     }
     return list;
@@ -109,7 +144,10 @@ export function useMoneyArrows(
     if (jobs.length === 0) return;
     let cancel = false;
     const run = async () => {
-      const cache = new Map<string, Awaited<ReturnType<typeof fetchBlockscoutTokenTransfers>>>();
+      const cache = new Map<
+        string,
+        Awaited<ReturnType<typeof fetchBlockscoutTokenTransfers>>
+      >();
       const plans = new Map<string, Plan>();
       for (const job of jobs) {
         let rows = cache.get(job.query);
@@ -119,7 +157,10 @@ export function useMoneyArrows(
         }
         if (cancel) return;
         if (rows.error) continue;
-        const move = latestMoneyMove(rows.rows, job.other);
+        const move = latestMoneyMove(rows.rows, job.other, {
+          preferIn: job.preferIn,
+          forceSymbol: job.forceSymbol,
+        });
         if (!move) continue;
         const sender = move.selfSent ? job.query : job.other;
         const source =
@@ -147,7 +188,11 @@ export function useMoneyArrows(
             ...edge,
             source: plan.source,
             target: plan.target,
-            data: { ...(edge.data as object | undefined), flow: plan.symbol },
+            data: {
+              ...(edge.data as object | undefined),
+              money: true,
+              flow: plan.symbol,
+            },
           };
         });
         return changed ? next : eds;
