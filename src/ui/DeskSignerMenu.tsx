@@ -109,6 +109,8 @@ export function DeskSignerMenu() {
     close();
   }, [applyLab, close, draft]);
 
+  const [trezorAccount, setTrezorAccount] = useState(0);
+
   const connectTrezor = useCallback(async () => {
     setBusy(true);
     setHint(null);
@@ -120,7 +122,7 @@ export function DeskSignerMenu() {
           return;
         }
       }
-      const result = await exportAddressFromGesture(0);
+      const result = await exportAddressFromGesture(trezorAccount);
       if (!result.ok) {
         setHint(plainConnectError(result.error));
         return;
@@ -136,7 +138,7 @@ export function DeskSignerMenu() {
     } finally {
       setBusy(false);
     }
-  }, [close, setAddress]);
+  }, [close, setAddress, trezorAccount]);
 
   const connectBrowser = useCallback(async () => {
     setBusy(true);
@@ -227,12 +229,28 @@ export function DeskSignerMenu() {
       <div className="topbar-desk-menu-body desk-signer-body">
         {!active ? (
           <>
+            <label className="desk-signer-field" title="m/44'/60'/0'/0/n">
+              Trezor acct
+              <select
+                className="lab-wallet-pick"
+                aria-label="Trezor account index"
+                value={trezorAccount}
+                disabled={busy}
+                onChange={(e) => setTrezorAccount(Number(e.target.value) || 0)}
+              >
+                {[0, 1, 2, 3, 4].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button
               type="button"
               className="primary"
               onClick={() => void connectTrezor()}
               disabled={busy}
-              title="Connect → Suite Desktop/Web → device"
+              title="Connect → Suite Desktop/Web → device · uses account index above"
             >
               {busy ? "Confirm in Suite…" : "Connect Trezor (Suite)"}
             </button>

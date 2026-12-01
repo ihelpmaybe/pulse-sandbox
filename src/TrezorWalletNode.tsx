@@ -73,6 +73,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
   const [error, setError] = useState<string | null>(null);
   const [suiteProbe, setSuiteProbe] = useState<LocalProbeResult | null>(null);
   const [showReceive, setShowReceive] = useState(false);
+  const [accountIndex, setAccountIndex] = useState(0);
   const finish = colorFor(data.colorId);
   const name = data.deviceName?.trim() || data.label || "Trezor";
 
@@ -107,7 +108,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
         return;
       }
     }
-    const result = await exportAddressFromGesture(0);
+    const result = await exportAddressFromGesture(accountIndex);
     if (!result.ok) {
       setError(plainConnectError(result.error));
       await refresh();
@@ -115,7 +116,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
     }
     setAddress(result.address, result.derivationPath);
     setStatus("link-ready");
-  }, [refresh, setAddress]);
+  }, [accountIndex, refresh, setAddress]);
 
   const statusLabel =
     status === "checking"
@@ -142,10 +143,10 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
   const banner =
     unreachable || status === "need-suite" || status === "need-init"
       ? unreachable
-        ? `Suite unreachable · ${suiteProbe?.note ?? "not detected"}`
+        ? `Suite unreachable · ${suiteProbe?.note ?? "not detected"} · Get address still tries Suite Web`
         : status === "need-init"
-          ? "Connect not initialized — open Suite module and Init Connect."
-          : "Suite Desktop not detected — start Suite, then Probe on Suite module."
+          ? "Connect not initialized — Get address warms Suite Connect (or open Suite module)."
+          : "Suite Desktop not detected — Get address can still warm Suite Web popup."
       : null;
 
   return (
@@ -228,6 +229,9 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
                     Connect
                   </span>
                 ) : null}{" "}
+                {addressSource === "lab" ? (
+                  <span className="hint"> · practice — keys not on device</span>
+                ) : null}
                 {short}
                 {derivationPath ? (
                   <span className="trezor-deriv">
@@ -242,10 +246,27 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
           </div>
         </div>
         <div className="trezor-btn-row">
+          <label className="hint nodrag" title="m/44'/60'/0'/0/n">
+            acct
+            <select
+              className="nodrag"
+              aria-label="Trezor account index"
+              value={accountIndex}
+              disabled={status === "busy"}
+              onChange={(e) => setAccountIndex(Number(e.target.value) || 0)}
+            >
+              {[0, 1, 2, 3, 4].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="nodrag trezor-hw-btn"
-            disabled={status === "busy" || Boolean(banner && status === "need-suite")}
+            disabled={status === "busy"}
+            title="Warms Suite Connect if needed · uses selected account index"
             onClick={() => void getAddress()}
           >
             Get address

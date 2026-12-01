@@ -36,6 +36,7 @@ import { TREZOR_COLORS, type TrezorColorId } from "./TrezorWalletNode";
 import {
   exportAddressFromGesture,
   isSuiteConnectInited,
+  warmSuiteModule,
 } from "./trezor/suiteConnect";
 import { plainConnectError } from "./trezor/plainConnectError";
 
@@ -87,8 +88,11 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
     setError(null);
     try {
       if (!isSuiteConnectInited()) {
-        setError("Open Trezor Suite module · warm Connect first");
-        return;
+        const warm = await warmSuiteModule();
+        if (!warm.ok) {
+          setError(plainConnectError(warm.error) || "warm Suite Connect failed");
+          return;
+        }
       }
       /** hours-023 — sticky path: second click re-reads same account, does not rotate */
       let accountIndex = 0;
@@ -147,8 +151,21 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
             >
               {addressSource === "trezor" ? (
                 <span className="wallet-source-chip trezor-chip">Connect</span>
+              ) : addressSource === "lab" ? (
+                <span
+                  className="wallet-source-chip lab-chip"
+                  title="Practice HD · not this Trezor card"
+                >
+                  Demo
+                </span>
+              ) : addressSource === "injected" ? (
+                <span className="wallet-source-chip inject-chip">Browser</span>
               ) : null}{" "}
-              {shortAddr(shown)}
+              {addressSource === "trezor"
+                ? shortAddr(shown)
+                : addressSource === "lab" || addressSource === "injected"
+                  ? shortAddr(address ?? "")
+                  : shortAddr(shown)}
               {derivationPath && addressSource === "trezor" ? (
                 <span className="trezor-deriv">
                   {" "}
