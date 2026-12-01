@@ -179,6 +179,9 @@ export function OmniBridgeClearSignPanel({
           {BRIDGEABLE.map((c) => (
             <option key={c.id} value={c.id}>
               {c.symbol}
+              {c.address
+                ? ` · ${c.address.slice(0, 6)}…${c.address.slice(-4)}`
+                : ""}
             </option>
           ))}
         </select>

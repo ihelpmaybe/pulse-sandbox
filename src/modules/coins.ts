@@ -62,8 +62,8 @@ export const PULSE_COINS: CoinDef[] = [
   },
   {
     id: "usdc-bridged",
-    symbol: "USDC",
-    name: "USD Coin (bridged)",
+    symbol: "eUSDC",
+    name: "USD Coin (bridged from ETH)",
     address: "0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07",
     decimals: 6,
     logo: "/tokens/usdc.png",
@@ -71,8 +71,8 @@ export const PULSE_COINS: CoinDef[] = [
   },
   {
     id: "dai",
-    symbol: "DAI",
-    name: "DAI (bridged)",
+    symbol: "eDAI",
+    name: "DAI (bridged from ETH)",
     address: "0xefD766cCb38EaF1dfd701853BFCe31359239F305",
     decimals: 18,
     logo: "/tokens/dai.png",

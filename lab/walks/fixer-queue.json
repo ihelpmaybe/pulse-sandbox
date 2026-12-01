@@ -743,12 +743,13 @@
       "title": "A bridged token uses its bridged name",
       "why": "eUSDC is not called USDC with no qualifier. The address is on the clear-sign.",
       "hint": "eUSDC is not called USDC with no qualifier. The address is on the clear-sign.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 54
+      "order": 54,
+      "note": "2026-12-01 D0: bridged USDC/DAI as eUSDC/eDAI; token address on Omni clear-sign"
     },
     {
       "id": "hours-055",
@@ -756,12 +757,13 @@
       "title": "Claim gas is estimated",
       "why": "The clear-sign shows the gas estimate. A failed estimate is shown. It does not block reading the message.",
       "hint": "The clear-sign shows the gas estimate. A failed estimate is shown. It does not block reading the message.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 55
+      "order": 55,
+      "note": "2026-12-01 D0: claim gas estimate on clear-sign; fail still shows message"
     },
     {
       "id": "hours-056",
@@ -769,12 +771,13 @@
       "title": "A stuck message says what is missing",
       "why": "Signatures, the other chain, or a wait. One of those, not a generic error.",
       "hint": "Signatures, the other chain, or a wait. One of those, not a generic error.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 56
+      "order": 56,
+      "note": "2026-12-01 D0: stuck claim names wait / signatures / other chain"
     },
     {
       "id": "hours-057",
