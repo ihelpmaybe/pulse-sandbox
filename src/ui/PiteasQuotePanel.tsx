@@ -6,6 +6,7 @@ import { registerDeskQuote } from "../desk/deskQuoteBus";
 import { raceMs } from "../lib/raceMs";
 import { tradeModuleId } from "../modules/trade";
 import {
+  formatUnits,
   parseAmount,
   preparePiteasSwap,
   quotePiteas,
@@ -105,7 +106,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
           account: address as Address | undefined,
         }),
         PITEAS_QUOTE_MS,
-        "Piteas quote timed out — RPC/API busy; retry",
+        "timeout — aggregator did not answer",
       );
       if (!q.ok) {
         setError(q.error);
@@ -124,9 +125,10 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         },
       });
       const protos = q.summary.protocols;
+      const hops = protos.length;
       setRouteHint(
-        protos.length
-          ? protos.join(" · ")
+        hops
+          ? `${hops} hop${hops === 1 ? "" : "s"} · ${protos.join(" · ")}`
           : q.summary.gasUseEstimate != null
             ? `gas est ~${q.summary.gasUseEstimate}`
             : "aggregator route",
@@ -182,7 +184,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
           account: address as Address,
         }),
         PITEAS_QUOTE_MS,
-        "Piteas quote timed out — RPC/API busy; retry",
+        "timeout — aggregator did not answer",
       );
     } catch (e) {
       setPhase("idle");
@@ -227,8 +229,11 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         });
       }
     }
+    const minHuman = q.summary.amountOutMin
+      ? formatUnits(BigInt(q.summary.amountOutMin), tokenOut.decimals)
+      : formatUnits(q.amountOut, tokenOut.decimals);
     lines.push({
-      label: `Piteas swap ${tokenIn.symbol} → ${tokenOut.symbol}`,
+      label: `Piteas swap ${tokenIn.symbol} → ${tokenOut.symbol} · min ${minHuman} ${tokenOut.symbol}`,
       to: prepared.to,
       valueWei: prepared.value,
       data: prepared.data as Hex,
