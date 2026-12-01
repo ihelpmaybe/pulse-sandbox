@@ -1,0 +1,181 @@
+
+.pulsex-trade .quote-out {
+  font-size: 12px;
+  color: #7dcea0;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.pulsex-trade .swap-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 6px;
+}
+
+.pulsex-trade .swap-actions button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 7px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pulsex-trade .swap-actions button.primary {
+  border-color: #9a5a8a;
+  background: #2a1830;
+}
+
+.pulsex-trade .swap-actions button:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Primary stays loud when enabled; disabled must not look like the main CTA. */
+.pulsex-trade .swap-actions button.primary:disabled {
+  border-color: var(--line);
+  background: #12161e;
+  color: var(--muted);
+  opacity: 1;
+}
+
+.pulsex-trade .swap-actions button.busy:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.react-flow__node-trade details.trade-external {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.react-flow__node-trade details.trade-external summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.coin-limit-door-wrap {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.coin-limit-door-wrap summary {
+  cursor: pointer;
+}
+
+.nine-mm-extras {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.nine-mm-extras > summary {
+  cursor: pointer;
+}
+
+.nine-mm-extras-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 4px;
+}
+
+.nine-mm-lp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 4px 8px;
+  margin: 4px 0;
+}
+
+.nine-mm-lp-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nine-mm-v3-lp > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nine-mm-v3-pos > summary,
+.liquid-loans-sp > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nine-mm-v3-pos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.nine-mm-v3-pos-card {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #151a24;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+  word-break: break-all;
+}
+
+.nine-mm-v3-pos-card:hover {
+  border-color: var(--accent, #6b8cff);
+}
+
+.nine-mm-extras-grid button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 5px 6px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.pulsex-trade .hint.warn {
+  color: #d4b84a;
+}
+
+.pulsex-trade .hint.addr-live {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulsex-trade .hint.fee-legs {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.react-flow__node-trade button.ghost-link {
+  appearance: none;
+  width: 100%;
+  margin-top: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.react-flow__node-trade.venue-9mm {
+  border-color: #7a8aaa;
+}
+
+.react-flow__node-trade.venue-piteas {
+  border-color: #5a8a9a;
+}

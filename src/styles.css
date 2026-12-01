@@ -1,0 +1,2 @@
+/* Re-export — prefer importing "./styles/index.css" */
+@import "./styles/index.css";

@@ -1,0 +1,84 @@
+/**
+ * Local Anvil sim broadcast — Test HD software signer.
+ * Hard-gated to 127.0.0.1:8545 + Anvil account #0. Not Trezor.
+ */
+import {
+  createWalletClient,
+  http,
+  type Address,
+  type Hex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { ANVIL_RPC_URL } from "../modules/rpc-endpoints";
+import {
+  ANVIL_ACCOUNT_0,
+  ANVIL_ACCOUNT_0_PK,
+  isAnvilAccount0,
+} from "./anvilKeys";
+import type {
+  SignBroadcastResult,
+  UnsignedTx,
+} from "../trezor/signEthereumTx";
+
+function isLocalAnvilRpc(rpcUrl: string): boolean {
+  try {
+    const u = new URL(rpcUrl);
+    const host = u.hostname;
+    const port = u.port || (u.protocol === "https:" ? "443" : "80");
+    return (
+      (host === "127.0.0.1" || host === "localhost") &&
+      (port === "8545" || rpcUrl.replace(/\/$/, "") === ANVIL_RPC_URL)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** True when Lab HD may broadcast (Anvil fork sim only). */
+export function canAnvilSimBroadcast(
+  rpcUrl: string,
+  from: string | null | undefined,
+): boolean {
+  return isLocalAnvilRpc(rpcUrl) && isAnvilAccount0(from);
+}
+
+export async function anvilSimBroadcast(args: {
+  rpcUrl: string;
+  from: Address;
+  tx: UnsignedTx;
+}): Promise<SignBroadcastResult> {
+  if (!canAnvilSimBroadcast(args.rpcUrl, args.from)) {
+    return {
+      ok: false,
+      error:
+        "Sim broadcast only on Anvil :8545 with Test HD Anvil #0 (local fork)",
+    };
+  }
+  if (args.from.toLowerCase() !== ANVIL_ACCOUNT_0.toLowerCase()) {
+    return { ok: false, error: "sim from must be Anvil #0" };
+  }
+
+  try {
+    const account = privateKeyToAccount(ANVIL_ACCOUNT_0_PK);
+    const client = createWalletClient({
+      account,
+      transport: http(args.rpcUrl),
+    });
+    const hash = await client.sendTransaction({
+      account,
+      chain: null,
+      ...(args.tx.to ? { to: args.tx.to } : {}),
+      data: args.tx.data,
+      value: args.tx.value,
+      // PulseChain / Anvil fork uses legacy gas in our lab scripts
+      type: "legacy",
+      gasPrice: undefined,
+    });
+    return { ok: true, hash: hash as Hex };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "anvil sim broadcast failed",
+    };
+  }
+}

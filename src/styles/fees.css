@@ -1,0 +1,342 @@
+
+.fee-map-meta-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px 8px;
+  align-items: end;
+  margin-top: 4px;
+}
+
+@media (min-width: 520px) {
+  .fee-map-meta-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fee-map-notes-row {
+  margin-top: 4px;
+}
+
+.fee-map-inbound-empty {
+  margin-bottom: 6px;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.fee-map-meta-row .slip-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.fee-map-net {
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #10141c;
+}
+
+.fee-map-net-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fee-map-net-arrow {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.fee-map-net-out {
+  color: #7dcea0;
+}
+
+.fee-map-hop-lines {
+  margin-top: 4px;
+  max-height: 7.5em;
+  overflow: auto;
+}
+
+/* Panel shells / legs — used by FeeMap + RouteOpt (were classNames without rules) */
+.fee-map-panel,
+.route-opt-panel {
+  min-width: 0;
+}
+
+/* Corridor nodes reuse trade chrome but need width for hop grids (not 360 trade face). */
+.react-flow__node-fee-map .react-flow__node-trade.trade-live,
+.react-flow__node-route-opt .react-flow__node-trade.trade-live,
+.react-flow__node-pulsex-lp .react-flow__node-trade.trade-live {
+  min-width: 520px;
+  max-width: 720px;
+}
+
+/* Hop toolbar — do NOT reuse .swap-row (that is 1fr auto 1fr for trade A/flip/B). */
+.fee-map-hop-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  align-items: end;
+}
+
+.fee-map-hop-head label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.fee-map-hop-head input {
+  appearance: none;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.fee-map-hop-head button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fee-map-leg {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.fee-map-leg input,
+.fee-map-leg select {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.fee-map-leg button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fee-map-corridor-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+
+.fee-map-corridor-chrome input,
+.fee-map-corridor-chrome select {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.fee-map-corridor-chrome input[aria-label="corridor save name"] {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.fee-map-corridor-chrome select[aria-label="load saved corridor"] {
+  flex: 1 1 100px;
+  min-width: 0;
+}
+
+.fee-map-corridor-chrome button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fee-map-inbound-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+  margin: 6px 0 8px;
+  font-size: 11px;
+}
+
+.fee-map-hops-collapse > summary {
+  cursor: pointer;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.route-opt-alt-venue-label {
+  margin-top: 6px;
+}
+
+.fee-map-inbound-chip {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+
+.fee-map-inbound-chip--best {
+  border-color: rgba(80, 200, 120, 0.75);
+  background: rgba(80, 200, 120, 0.14);
+  box-shadow: 0 0 0 1px rgba(80, 200, 120, 0.2);
+  font-weight: 600;
+  color: #b8efd0;
+}
+
+.route-opt-corridor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fee-map-pull-toast {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  border: 1px solid rgba(120, 180, 255, 0.45);
+  background: rgba(80, 140, 220, 0.12);
+  animation: fee-map-pull-toast-flash 1.5s ease-out forwards;
+}
+
+@keyframes fee-map-pull-toast-flash {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+
+.fee-map-stamp-compare {
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.fee-map-stamp-compare-sep {
+  opacity: 0.55;
+}
+
+.fee-map-hops {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.fee-map-hop {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  background: #10141c;
+}
+
+.fee-map-leg .leg-label {
+  flex: 1.2;
+  min-width: 0;
+}
+
+.fee-map-net-in {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.route-opt-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.route-opt-compare-card {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 6px;
+}
+
+.route-opt-compare-card-title {
+  font-weight: 600;
+}
+
+.route-opt-result-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 0;
+}
+
+.route-opt-result-card--winner {
+  border-color: rgba(80, 200, 120, 0.55);
+  background: rgba(80, 200, 120, 0.08);
+  box-shadow: 0 0 0 1px rgba(80, 200, 120, 0.15);
+}
+
+.route-opt-winner-tag {
+  color: #6fdc8c;
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.onchain-fee,
+.hyperlane-igp {
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.fee-map-slippage-total {
+  opacity: 0.8;
+}
+
+.fee-map-stamp-hint {
+  opacity: 0.75;
+}

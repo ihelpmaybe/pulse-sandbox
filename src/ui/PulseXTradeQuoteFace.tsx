@@ -1,0 +1,246 @@
+﻿import { formatUnits, isNative, PULSEX_V2_ROUTER } from "../chain/pulsex";
+import type { PulsexSwapMode } from "./TradeSwapInputs";
+import { formatAgeLabel } from "./useQuoteGate";
+import type { CoinDef } from "../modules/coins";
+import {
+  ClearSignTxSummary,
+  type ClearSignTxLine,
+} from "./ClearSignTxSummary";
+import { LabRpcChainWarn } from "./LabRpcChainWarn";
+import {
+  confirmBroadcastLabel,
+  lawBroadcastLine,
+} from "../wallet/confirmCopy";
+import { signerSourceLabel } from "../wallet/signerLabel";
+import { TxRiskStrip } from "./TxRiskStrip";
+import { useDesk } from "../desk/DeskContext";
+
+type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
+
+type FeeLegs = {
+  poolFeeBps: number;
+  poolFeeApprox: bigint;
+  gasWei: bigint | null;
+};
+
+type Props = {
+  tokenIn: CoinDef;
+  tokenOut: CoinDef;
+  swapMode: PulsexSwapMode;
+  quoteOut: bigint | null;
+  quoteIn: bigint | null;
+  feeLegs: FeeLegs | null;
+  gasEstimateAt?: number | null;
+  quoteWaitSec?: number;
+  /** Node lastQuote stamp age — parity with Trade Recheck line. */
+  lastQuoteAge?: string | null;
+  address: string | null;
+  addressSource: string | null | undefined;
+  /** Anvil Test HD #0 or device Connect — show broadcast button */
+  canBroadcast?: boolean;
+  phase: Phase;
+  signPreview: ClearSignTxLine[] | null;
+  error: string | null;
+  txHash: string | null;
+  onQuote: () => void;
+  onConfirmSign: () => void;
+  onClearPreview: () => void;
+  onSwap: () => void;
+};
+
+export function PulseXTradeQuoteFace({
+  tokenIn,
+  tokenOut,
+  swapMode,
+  quoteOut,
+  quoteIn,
+  feeLegs,
+  gasEstimateAt = null,
+  quoteWaitSec = 0,
+  lastQuoteAge = null,
+  address,
+  addressSource,
+  canBroadcast = false,
+  phase,
+  signPreview,
+  error,
+  txHash,
+  onQuote,
+  onConfirmSign,
+  onClearPreview,
+  onSwap,
+}: Props) {
+  const { isPulseHome } = useDesk();
+  const gasAge =
+    gasEstimateAt != null ? formatAgeLabel(gasEstimateAt) : null;
+  const routerShort = `${PULSEX_V2_ROUTER.slice(0, 8)}…${PULSEX_V2_ROUTER.slice(-4)}`;
+
+  return (
+    <>
+      {lastQuoteAge ? (
+        <div className="hint addr-live">last quote · {lastQuoteAge}</div>
+      ) : null}
+      {error ? <div className="hint err">{error}</div> : null}
+      {swapMode === "exactIn" && quoteOut !== null ? (
+        <>
+          <div className="quote-out">
+            ≈ {formatUnits(quoteOut, tokenOut.decimals)} {tokenOut.symbol}
+            {isNative(tokenIn) ? " · native PLS in" : " · ERC-20 path"}
+          </div>
+          {feeLegs ? (
+            <div className="hint fee-legs">
+              fee legs · pool {feeLegs.poolFeeBps} bps (~
+              {formatUnits(feeLegs.poolFeeApprox, tokenIn.decimals)}{" "}
+              {tokenIn.symbol})
+              {feeLegs.gasWei !== null && feeLegs.gasWei > 0n
+                ? ` · gas ~${feeLegs.gasWei.toString()} wei`
+                : address && phase === "quoting"
+                  ? " · gas…"
+                  : null}
+              {gasAge != null ? ` · gas ${gasAge}` : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {swapMode === "exactOut" && quoteIn !== null ? (
+        <>
+          <div className="quote-out">
+            ≈ {formatUnits(quoteIn, tokenIn.decimals)} {tokenIn.symbol} in
+            {isNative(tokenIn)
+              ? " · native PLS (max incl. slip)"
+              : " · ERC-20 path"}
+          </div>
+          {feeLegs ? (
+            <div className="hint fee-legs">
+              fee legs · pool {feeLegs.poolFeeBps} bps (~
+              {formatUnits(feeLegs.poolFeeApprox, tokenIn.decimals)}{" "}
+              {tokenIn.symbol})
+              {feeLegs.gasWei !== null && feeLegs.gasWei > 0n
+                ? ` · gas ~${feeLegs.gasWei.toString()} wei`
+                : address && phase === "quoting"
+                  ? " · gas…"
+                  : null}
+              {gasAge != null ? ` · gas ${gasAge}` : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
+      <LabRpcChainWarn />
+
+      {!address ? (
+        <div className="hint warn">
+          Connect a wallet in the top bar first (or Practice money) — then preview
+        </div>
+      ) : (
+        <div className="hint addr-live">
+          signer{" "}
+          {signerSourceLabel(addressSource)} · {address.slice(0, 8)}…
+          {address.slice(-4)}
+        </div>
+      )}
+
+      {signPreview ? (
+        <>
+          <ClearSignTxSummary
+            lines={signPreview}
+            addressSource={addressSource}
+          />
+          <TxRiskStrip
+            tokenAddress={
+              isNative(tokenOut) ? tokenIn.address : tokenOut.address
+            }
+            amountHuman={null}
+          />
+          <div className="hint addr-live" title={PULSEX_V2_ROUTER}>
+            Router02 {routerShort}
+          </div>
+        </>
+      ) : null}
+
+      {txHash ? (
+        <a
+          className="hint addr-live"
+          href={`https://scan.pulsechain.com/tx/${txHash}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          tx {txHash.slice(0, 10)}…
+        </a>
+      ) : null}
+
+      <div className="swap-actions">
+        <button
+          type="button"
+          className={phase === "quoting" || quoteWaitSec > 0 ? "busy" : undefined}
+          disabled={
+            !isPulseHome ||
+            phase === "quoting" ||
+            phase === "signing" ||
+            quoteWaitSec > 0
+          }
+          onClick={() => void onQuote()}
+          title={
+            !isPulseHome
+              ? "Switch to PulseChain to quote"
+              : quoteWaitSec > 0
+                ? `Quote cooldown · ${quoteWaitSec}s`
+                : undefined
+          }
+        >
+          {phase === "quoting"
+            ? "Quoting…"
+            : quoteWaitSec > 0
+              ? `Pacing · ${quoteWaitSec}s`
+              : "Quote"}
+        </button>
+        {(phase === "preview" || phase === "signing") && canBroadcast ? (
+          <button
+            type="button"
+            className={phase === "signing" ? "primary busy" : "primary"}
+            disabled={phase === "signing"}
+            onClick={() => void onConfirmSign()}
+          >
+            {confirmBroadcastLabel(addressSource, phase === "signing")}
+          </button>
+        ) : null}
+        {phase === "preview" ? (
+          <button type="button" onClick={onClearPreview}>
+            Dismiss preview
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={phase !== "preview" ? "primary" : undefined}
+          disabled={
+            !isPulseHome ||
+            !address ||
+            phase === "quoting" ||
+            phase === "signing"
+          }
+          title={
+            !isPulseHome
+              ? "Pulse mainnet only"
+              : !address
+                ? "Connect a browser wallet or Get address on Trezor first"
+                : undefined
+          }
+          onClick={() => void onSwap()}
+        >
+          {phase === "done"
+            ? "Build swap again"
+            : !address
+              ? "Connect wallet first"
+              : addressSource === "lab"
+                ? "Preview swap calldata"
+                : phase === "preview"
+                  ? "Rebuild preview"
+                  : "Build swap preview"}
+        </button>
+      </div>
+      <div className="hint law">
+        PulseX v2 · {lawBroadcastLine(addressSource, !!canBroadcast)}
+      </div>
+    </>
+  );
+}

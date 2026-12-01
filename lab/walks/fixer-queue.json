@@ -1,0 +1,17 @@
+{
+  "updated": "2026-12-01T09:10:18.415Z",
+  "tickNote": "walk-audit · +1 new · 1 open · 1 total",
+  "items": [
+    {
+      "id": "speculos-no-eth-elf",
+      "sev": "P2",
+      "title": "Speculos compose has no eth.elf mounted",
+      "why": "Ledger lab profile cannot honestly smoke APDU",
+      "hint": "Drop real Nano ETH app ELF or deep-link-only until then",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T09:10:18.415Z",
+      "lastSeen": "2026-12-01T09:10:18.415Z"
+    }
+  ]
+}

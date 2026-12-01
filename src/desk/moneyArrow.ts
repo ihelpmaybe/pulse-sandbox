@@ -1,0 +1,83 @@
+/**
+ * Latest real token move between two addresses.
+ * `rows` are transfers for `self` (Blockscout tokentx).
+ */
+export type MoneyMove = {
+  /** True when `self` sent the token to `other`. */
+  selfSent: boolean;
+  symbol: string;
+};
+
+export function latestMoneyMove(
+  rows: readonly {
+    counterparty: string;
+    direction: "in" | "out";
+    symbol: string;
+    dustSuspect?: boolean;
+  }[],
+  other: string,
+): MoneyMove | null {
+  const want = other.toLowerCase();
+  const hit = rows.find(
+    (row) => row.counterparty.toLowerCase() === want && !row.dustSuspect,
+  );
+  if (!hit) return null;
+  const symbol = hit.symbol.trim();
+  if (!symbol) return null;
+  return { selfSent: hit.direction === "out", symbol };
+}
+
+export function edgeHandMoved(data: unknown): boolean {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    (data as { hand?: unknown }).hand === true
+  );
+}
+
+export function edgeFlowSymbol(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
+  const flow = (data as { flow?: unknown }).flow;
+  return typeof flow === "string" && flow.trim() ? flow.trim() : null;
+}
+
+export function moneyEdgeId(signerId: string, protocolId: string): string {
+  return `money-${signerId}-${protocolId}`;
+}
+
+function undirectedPair(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+const SIGNER_PREF = ["wallet-watch", "trezor-wallet", "trezor-from", "tx-history"];
+
+/**
+ * Signer × protocol pairs that still need an auto money edge.
+ * Does not create edges when either side lacks a chain address.
+ */
+export function missingSignerProtocolEdges(
+  nodes: readonly { id: string }[],
+  edges: readonly { source: string; target: string }[],
+  opts: {
+    isSigner: (id: string) => boolean;
+    isProtocol: (id: string) => boolean;
+    hasAddress: (id: string) => boolean;
+  },
+): { id: string; signerId: string; protocolId: string }[] {
+  const signers = nodes.filter((n) => opts.isSigner(n.id) && opts.hasAddress(n.id));
+  const protocols = nodes.filter((n) => opts.isProtocol(n.id) && opts.hasAddress(n.id));
+  if (!signers.length || !protocols.length) return [];
+  const signer =
+    SIGNER_PREF.map((id) => signers.find((s) => s.id === id)).find(Boolean) ?? signers[0];
+  const linked = new Set(edges.map((e) => undirectedPair(e.source, e.target)));
+  const out: { id: string; signerId: string; protocolId: string }[] = [];
+  for (const protocol of protocols) {
+    if (linked.has(undirectedPair(signer.id, protocol.id))) continue;
+    out.push({
+      id: moneyEdgeId(signer.id, protocol.id),
+      signerId: signer.id,
+      protocolId: protocol.id,
+    });
+  }
+  return out;
+}

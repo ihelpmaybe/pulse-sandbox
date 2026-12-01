@@ -1,0 +1,295 @@
+/**
+ * Be nice to public RPCs / APIs — coalesce, TTL cache, concurrency caps.
+ * Desk is a lab, not a scraper. One engine — do not fork a second limiter.
+ *
+ * Budgets: RPC inflight 4 · per host 10 calls / 60s · `mapLimit` takes the
+ * caller’s parallelism (workers = min(limit, items)).
+ */
+
+type CacheEntry<T> = { at: number; value: T };
+
+const cache = new Map<string, CacheEntry<unknown>>();
+const inflight = new Map<string, Promise<unknown>>();
+const lastAt = new Map<string, number>();
+
+let rpcSlots = 0;
+const RPC_MAX_INFLIGHT = 4;
+const rpcWait: Array<() => void> = [];
+
+/** Per HTTPS RPC host — rolling 60s window (tab-local). */
+const RPC_HOST_WINDOW_MS = 60_000;
+const RPC_HOST_MAX_PER_WINDOW = 10;
+const hostCallTimes = new Map<string, number[]>();
+
+let statsCacheHit = 0;
+let statsCacheMiss = 0;
+let statsInflightJoin = 0;
+let statsHostWait = 0;
+
+export type PoliteStats = {
+  cacheHit: number;
+  cacheMiss: number;
+  inflightJoin: number;
+  hostWait: number;
+  hint: string;
+};
+
+export function politeStats(): PoliteStats {
+  const t = statsCacheHit + statsCacheMiss;
+  const pct = t > 0 ? Math.round((statsCacheHit / t) * 100) : 0;
+  return {
+    cacheHit: statsCacheHit,
+    cacheMiss: statsCacheMiss,
+    inflightJoin: statsInflightJoin,
+    hostWait: statsHostWait,
+    hint: t > 0 ? `cache ${statsCacheHit}h/${statsCacheMiss}m · ${pct}% hit` : "cache idle",
+  };
+}
+
+/** Dev: localStorage `POLITE_DEBUG=1` logs hint after coalesced reads. */
+export function maybeLogPoliteStats(where: string): void {
+  try {
+    if (
+      typeof localStorage === "undefined" ||
+      localStorage.getItem("POLITE_DEBUG") !== "1"
+    ) {
+      return;
+    }
+    const s = politeStats();
+    if (s.cacheHit + s.cacheMiss > 0) {
+      console.debug(`[polite:${where}] ${s.hint}`);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function rpcHostFromUrl(rpcUrl: string): string {
+  try {
+    return new URL(rpcUrl).host;
+  } catch {
+    return rpcUrl;
+  }
+}
+
+/** Wait until host is under budget (thin — avoids stampeding one RPC). */
+export async function waitRpcHostBudget(rpcUrl: string): Promise<void> {
+  const host = rpcHostFromUrl(rpcUrl);
+  for (;;) {
+    const now = Date.now();
+    let times = hostCallTimes.get(host) ?? [];
+    times = times.filter((t) => now - t < RPC_HOST_WINDOW_MS);
+    hostCallTimes.set(host, times);
+    if (times.length < RPC_HOST_MAX_PER_WINDOW) {
+      times.push(now);
+      return;
+    }
+    statsHostWait += 1;
+    const oldest = times[0]!;
+    const wait = RPC_HOST_WINDOW_MS - (now - oldest) + 50;
+    await sleep(Math.min(Math.max(wait, 200), RPC_HOST_WINDOW_MS));
+  }
+}
+
+export const POLITE = {
+  /** Default TTL for eth_call / balance-style reads */
+  rpcTtlMs: 8_000,
+  /** Desk Reach server + client */
+  reachTtlMs: 90_000,
+  reachMinClientMs: 20_000,
+  /** Watcher / Blockscout / Dex */
+  watchPollMs: 90_000,
+  blockscoutTtlMs: 45_000,
+  dexTtlMs: 120_000,
+  /** Manual quote buttons */
+  quoteMinMs: 2_500,
+  /** Probe fan-out */
+  reachConcurrency: 3,
+  dexConcurrency: 2,
+  balanceConcurrency: 3,
+} as const;
+
+export function cacheGet<T>(key: string, ttlMs: number): T | undefined {
+  const hit = cache.get(key);
+  if (!hit) return undefined;
+  if (Date.now() - hit.at > ttlMs) {
+    cache.delete(key);
+    return undefined;
+  }
+  return hit.value as T;
+}
+
+/** Age of a live cache entry (ms), or null if missing/expired. */
+export function cacheAgeMs(key: string, ttlMs: number): number | null {
+  const hit = cache.get(key);
+  if (!hit) return null;
+  const age = Date.now() - hit.at;
+  if (age > ttlMs) {
+    cache.delete(key);
+    return null;
+  }
+  return age;
+}
+
+/** Dev: localStorage `POLITE_DEBUG=1`. */
+export function isPoliteDebug(): boolean {
+  try {
+    return (
+      typeof localStorage !== "undefined" &&
+      localStorage.getItem("POLITE_DEBUG") === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function cacheSet<T>(key: string, value: T): void {
+  cache.set(key, { at: Date.now(), value });
+}
+
+/** Drop expired + optional prefix clear (tests / hard refresh). */
+export function cacheClear(prefix?: string): void {
+  if (!prefix) {
+    cache.clear();
+    return;
+  }
+  for (const k of cache.keys()) {
+    if (k.startsWith(prefix)) cache.delete(k);
+  }
+}
+
+/**
+ * One in-flight promise per key; optional TTL return of last good value.
+ */
+export async function coalesce<T>(
+  key: string,
+  ttlMs: number,
+  run: () => Promise<T>,
+): Promise<T> {
+  const cached = cacheGet<T>(key, ttlMs);
+  if (cached !== undefined) {
+    statsCacheHit += 1;
+    return cached;
+  }
+  statsCacheMiss += 1;
+
+  const pending = inflight.get(key) as Promise<T> | undefined;
+  if (pending) {
+    statsInflightJoin += 1;
+    return pending;
+  }
+
+  const p = (async () => {
+    try {
+      const value = await run();
+      cacheSet(key, value);
+      return value;
+    } finally {
+      inflight.delete(key);
+    }
+  })();
+  inflight.set(key, p);
+  return p;
+}
+
+/** Min gap between calls for a key (returns false if too soon). */
+export function allowNow(key: string, minMs: number): boolean {
+  const prev = lastAt.get(key) ?? 0;
+  const now = Date.now();
+  if (now - prev < minMs) return false;
+  lastAt.set(key, now);
+  return true;
+}
+
+export function msUntilAllowed(key: string, minMs: number): number {
+  const prev = lastAt.get(key) ?? 0;
+  return Math.max(0, minMs - (Date.now() - prev));
+}
+
+async function takeRpcSlot(): Promise<void> {
+  if (rpcSlots < RPC_MAX_INFLIGHT) {
+    rpcSlots += 1;
+    return;
+  }
+  await new Promise<void>((resolve) => rpcWait.push(resolve));
+  rpcSlots += 1;
+}
+
+function releaseRpcSlot(): void {
+  rpcSlots = Math.max(0, rpcSlots - 1);
+  const next = rpcWait.shift();
+  if (next) next();
+}
+
+/** Cap concurrent RPC proxy posts from this tab. */
+export async function withRpcSlot<T>(run: () => Promise<T>): Promise<T> {
+  await takeRpcSlot();
+  try {
+    return await run();
+  } finally {
+    releaseRpcSlot();
+  }
+}
+
+/** Run async work with max parallelism. */
+export async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const out = new Array<R>(items.length);
+  let i = 0;
+  const workers = Math.min(Math.max(1, limit), items.length);
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      while (i < items.length) {
+        const idx = i++;
+        out[idx] = await fn(items[idx], idx);
+      }
+    }),
+  );
+  return out;
+}
+
+export function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+const DEFAULT_FETCH_RETRIES = 2;
+
+function retryAfterMs(res: Response, attempt: number): number {
+  const raw = res.headers.get("retry-after");
+  if (raw) {
+    const sec = Number.parseInt(raw, 10);
+    if (Number.isFinite(sec) && sec > 0) {
+      return Math.min(60_000, sec * 1000);
+    }
+  }
+  return Math.min(30_000, 1500 * 2 ** attempt);
+}
+
+/** Fetch with light 429 backoff — for public JSON APIs (Blockscout, Dex, quotes). */
+export async function politeFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit & { max429Retries?: number },
+): Promise<Response> {
+  const max = init?.max429Retries ?? DEFAULT_FETCH_RETRIES;
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await fetch(input, init);
+    if (res.status !== 429 || attempt >= max) return res;
+    await sleep(retryAfterMs(res, attempt));
+  }
+}
+
+/** Shared cool-down for venue Quote buttons. */
+export function gateQuote(venue: string): string | null {
+  if (allowNow(`quote:${venue}`, POLITE.quoteMinMs)) return null;
+  const s = quoteCooldownSec(venue);
+  return `slow down — wait ${s}s (${venue})`;
+}
+
+/** Seconds left on quote mash gate (0 = allowed). Does not consume. */
+export function quoteCooldownSec(venue: string): number {
+  return Math.ceil(msUntilAllowed(`quote:${venue}`, POLITE.quoteMinMs) / 1000);
+}

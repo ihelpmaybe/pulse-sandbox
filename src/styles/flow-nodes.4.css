@@ -1,0 +1,691 @@
+
+.react-flow__node-explorer .status-up,
+.react-flow__node-bridge .status-up,
+.react-flow__node-portfolio .status-up,
+.react-flow__node-perch .status-up,
+.react-flow__node-trade .status-up,
+.react-flow__node-nft .status-up {
+  color: #7dcea0;
+}
+
+.react-flow__node-explorer .status-down,
+.react-flow__node-bridge .status-down,
+.react-flow__node-portfolio .status-down,
+.react-flow__node-perch .status-down,
+.react-flow__node-trade .status-down,
+.react-flow__node-nft .status-down {
+  color: #e07a7a;
+}
+
+.react-flow__node-explorer .status-checking,
+.react-flow__node-bridge .status-checking,
+.react-flow__node-portfolio .status-checking,
+.react-flow__node-perch .status-checking,
+.react-flow__node-trade .status-checking,
+.react-flow__node-nft .status-checking {
+  color: var(--muted);
+}
+
+.react-flow__node-trezor-suite .desk-desktop,
+.react-flow__node-trezor-suite .connect-ready {
+  color: #7dcea0;
+}
+
+.react-flow__node-trezor-suite .desk-missing,
+.react-flow__node-trezor-suite .connect-error,
+.react-flow__node-trezor-wallet .hint.err {
+  color: #e07a7a;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-status.status-link-ready {
+  color: #7dcea0;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-status.status-need-suite,
+.react-flow__node-trezor-wallet .trezor-screen-status.status-need-init {
+  color: #e07a7a;
+}
+
+.react-flow__node-trezor-wallet .trezor-screen-status.status-checking,
+.react-flow__node-trezor-wallet .trezor-screen-status.status-busy {
+  color: #a8b8a8;
+}
+
+.react-flow__node-coins .live-bal {
+  color: #7dcea0;
+  margin-top: 2px;
+}
+
+.react-flow__node-coins .proto-line {
+  color: #8ea4c4;
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+
+.react-flow__node-coins .proto-line.proto-fail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.react-flow__node-coins .coin-proto-retry {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--accent);
+  border-radius: 4px;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  cursor: pointer;
+}
+
+.react-flow__node-trezor-suite .desk-checking,
+.react-flow__node-trezor-suite .connect-warming,
+.react-flow__node-trezor-suite .connect-idle {
+  color: var(--muted);
+}
+
+.react-flow__node-network {
+  min-width: 240px;
+  max-width: 300px;
+  border-color: #3d5a80;
+}
+
+.react-flow__node-network .title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.react-flow__node-network .title-row .title {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.react-flow__node-network .net-explorer {
+  font-size: 10px;
+}
+
+.react-flow__node-network .net-rpc {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 4px 6px;
+  margin: 8px 0 4px;
+  align-items: stretch;
+}
+
+.react-flow__node-network .net-rpc-label {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.react-flow__node-network .net-rpc input[type="text"],
+.react-flow__node-network .net-rpc input:not([type]),
+.react-flow__node-network .net-rpc select {
+  grid-column: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  appearance: auto;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.react-flow__node-network .net-rpc input[type="text"],
+.react-flow__node-network .net-rpc input:not([type]) {
+  appearance: none;
+  grid-column: 1 / -1;
+}
+
+.react-flow__node-network .net-rpc button {
+  grid-column: 2;
+  appearance: none;
+  min-height: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-network .net-rpc button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.react-flow__node-trezor-hop .treasure-role {
+  margin-left: auto;
+}
+
+.react-flow__node-receive-addr {
+  min-width: 240px;
+  max-width: 300px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #3d6b4a;
+  background: linear-gradient(165deg, #121a14 0%, #0b0e14 100%);
+}
+
+.react-flow__node-receive-addr .receive-ctx {
+  margin: 8px 0 4px;
+  font-size: 12px;
+}
+
+.react-flow__node-receive-addr .receive-ctx summary {
+  cursor: pointer;
+  color: #9ab;
+}
+
+.react-flow__node-tx-history {
+  min-width: 280px;
+  max-width: 340px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #4a5564;
+  background: linear-gradient(165deg, #14181e 0%, #0b0e14 100%);
+}
+
+.react-flow__node-tx-history .tx-hist-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.react-flow__node-tx-history .tx-hist-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.react-flow__node-tx-history .tx-hist-note-edit {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid #2a3340;
+  border-radius: 6px;
+}
+
+.react-flow__node-tx-history .tx-hist-note-edit input {
+  width: 100%;
+}
+
+.react-flow__node-trezor-hop .treasure-field,
+.react-flow__node-wallet-send .treasure-field,
+.react-flow__node-hoodi-swap .treasure-field,
+.react-flow__node-test-market .treasure-field,
+.react-flow__node-revoke .treasure-field,
+.react-flow__node-grid-bot .treasure-field {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+  font-size: 12px;
+}
+
+.react-flow__node-trezor-hop .treasure-field input,
+.react-flow__node-wallet-send .treasure-field input,
+.react-flow__node-wallet-send .treasure-field select,
+.react-flow__node-hoodi-swap .treasure-field input,
+.react-flow__node-test-market .treasure-field input,
+.react-flow__node-revoke .treasure-field input,
+.react-flow__node-grid-bot .treasure-field input,
+.react-flow__node-grid-bot .treasure-field select {
+  min-width: 0;
+  width: 100%;
+}
+
+.react-flow__node-hoodi-swap,
+.react-flow__node-test-market,
+.react-flow__node-grid-bot {
+  min-width: 260px;
+  max-width: 320px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #3d6a8a;
+  background: linear-gradient(165deg, #101820 0%, #0b0e14 100%);
+}
+
+.grid-bot-rows {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.grid-bot-row {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-bot-row.buy {
+  color: #7dcea0;
+}
+
+.grid-bot-row.sell {
+  color: #f0a8a8;
+}
+
+.react-flow__node-wallet-send {
+  min-width: 260px;
+  max-width: 320px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #e0b84a;
+  background: linear-gradient(165deg, #1c1810 0%, #0b0e14 100%);
+}
+
+.react-flow__node-network-eth {
+  border-color: #2f4f9a;
+}
+
+.react-flow__node-network-eth button.primary {
+  border-color: #2f4f9a;
+  background: #152238;
+}
+
+.react-flow__node-lite-rpc {
+  min-width: 320px;
+  max-width: 420px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #1f6b4a;
+  background: linear-gradient(165deg, #101a16 0%, #0b0e14 100%);
+}
+
+.react-flow__node-lite-rpc .lite-rpc-panel {
+  margin-top: 6px;
+}
+
+.react-flow__node-lite-rpc .lite-rpc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.react-flow__node-lite-rpc .lite-rpc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #2a3344;
+  border-radius: 6px;
+  background: #0a0d12;
+  min-width: 0;
+}
+
+.react-flow__node-lite-rpc .lite-rpc-card .title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.react-flow__node-lite-rpc .lite-rpc-card button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.react-flow__node-lite-rpc .lite-rpc-card button.primary {
+  border-color: #1f6b4a;
+  background: #15261c;
+}
+
+.react-flow__node-rpc {
+  /* legacy — desk no longer places a separate RPC node */
+  min-width: 240px;
+  border-color: #5a7a4a;
+}
+
+.react-flow__node-rpc .title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.react-flow__node-rpc .title-row .title {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.react-flow__node-rpc button.nodrag {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.react-flow__node-rpc .rpc-table {
+  margin-top: 8px;
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.react-flow__node-rpc .rpc-head,
+.react-flow__node-rpc .rpc-row {
+  display: grid;
+  grid-template-columns: 1fr 72px 64px;
+  gap: 6px;
+  padding: 5px 8px;
+  text-align: left;
+  font-size: 11px;
+}
+
+.react-flow__node-rpc .rpc-head {
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+
+.react-flow__node-rpc .rpc-row {
+  width: 100%;
+  appearance: none;
+  border: none;
+  border-bottom: 1px solid #1c2230;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.react-flow__node-rpc .rpc-row:hover {
+  background: #1a2230;
+}
+
+.react-flow__node-rpc .rpc-row.selected {
+  background: #243018;
+  outline: 1px solid #5a7a4a;
+}
+
+.react-flow__node-rpc .rpc-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.react-flow__node-rpc a.hint {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.react-flow__node-network .title,
+.react-flow__node-explorer .title,
+.react-flow__node-bridge .title,
+.react-flow__node-coins .title,
+.react-flow__node-hex .title,
+.react-flow__node-portfolio .title,
+.react-flow__node-perch .title,
+.react-flow__node-trade .title,
+.react-flow__node-nft .title,
+.react-flow__node-trezor-suite .title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.react-flow__node-network .meta {
+  margin-bottom: 6px;
+}
+
+.react-flow__node-network .status {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.react-flow__node-network .status-ok {
+  color: #7dcea0;
+}
+
+.react-flow__node-network .status-fail {
+  color: #e07a7a;
+}
+
+.react-flow__node-network .status-checking {
+  color: var(--muted);
+}
+
+.react-flow__node-network .hint,
+.react-flow__node-explorer .hint,
+.react-flow__node-bridge .hint,
+.react-flow__node-coins .hint,
+.react-flow__node-hex .hint,
+.react-flow__node-portfolio .hint,
+.react-flow__node-perch .hint,
+.react-flow__node-trade .hint,
+.react-flow__node-nft .hint,
+.react-flow__node-trezor-suite .hint,
+.react-flow__node-trezor-wallet .hint {
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.react-flow__node-explorer .explorer-block-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.react-flow__node-explorer .explorer-copy-block {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--accent);
+  border-radius: 4px;
+  padding: 0 6px;
+  min-height: 20px;
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.react-flow__node-explorer .meta.explorer-block-stale {
+  color: var(--warn, #e8a838);
+}
+
+@keyframes explorer-stale-pulse-once {
+  0% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.react-flow__node-explorer .meta.explorer-block-stale-pulse {
+  animation: explorer-stale-pulse-once 1.2s ease-out 1;
+}
+
+.react-flow__node-explorer .meta,
+.react-flow__node-bridge .meta,
+.react-flow__node-coins .meta,
+.react-flow__node-hex .meta,
+.react-flow__node-portfolio .meta,
+.react-flow__node-perch .meta,
+.react-flow__node-trade .meta,
+.react-flow__node-nft .meta,
+.react-flow__node-trezor-suite .meta,
+.react-flow__node-trezor-wallet .meta,
+.react-flow__node-explorer .status,
+.react-flow__node-bridge .status,
+.react-flow__node-portfolio .status,
+.react-flow__node-perch .status,
+.react-flow__node-trade .status,
+.react-flow__node-nft .status,
+.react-flow__node-trezor-suite .status,
+.react-flow__node-trezor-wallet .status {
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.react-flow__node-network .truncate {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border: none;
+}
+
+/* Clear-sign shelf folds — lane/op/amount grid */
+.maximus-fold details,
+.icosa-fold details {
+  margin-top: 4px;
+}
+
+.cs-fold-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr));
+  gap: 4px 8px;
+  margin: 6px 0;
+}
+
+.cs-fold-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--muted);
+  min-width: 0;
+}
+
+.cs-fold-grid label input,
+.cs-fold-grid label select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 11px;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #1a2030;
+  color: var(--text);
+}
+
+.liberty-settle-fold,
+.provex-escrow-fold {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+  max-width: 100%;
+}
+
+.react-flow__node-provex .cs-fold-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 100%;
+}
+
+.maximus-fold > summary,
+.icosa-fold > summary,
+.phame-perp-fold > summary,
+.mintra-market-fold > summary,
+.liberty-settle-fold > summary,
+.provex-escrow-fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.phame-perp-fold,
+.mintra-market-fold {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.icosa-fold {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.react-flow__node-ecosystem-stats {
+  min-width: 280px;
+  max-width: 420px;
+}
+
+.ecosystem-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ecosystem-stats-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.ecosystem-stats-card strong {
+  font-size: 12px;
+}
+
+.tx-risk-strip {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+/* Poison defense — verify middle of pay-to, not just start/end */
+.addr-verify {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  word-break: break-all;
+}
+.addr-verify .addr-edge {
+  opacity: 0.55;
+}
+.addr-verify .addr-mid {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.clear-sign-payto .addr-verify {
+  display: inline;
+}

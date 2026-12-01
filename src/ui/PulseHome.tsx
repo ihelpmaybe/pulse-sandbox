@@ -1,0 +1,306 @@
+import { useEffect, useState } from "react";
+import { addPulseChain, loadPulseHomeChain } from "../lib/pulseHomeChain";
+import type { TapeFrame, TapeQuoteUnit } from "../lib/tapeFeed";
+import { PULSE_COINS } from "../modules/coins";
+import { PulseMark } from "./PulseMark";
+import { PulseNetBg } from "./PulseNetBg";
+import { PulseType } from "./PulseType";
+import { TapeBoard, type TapeSort } from "./TapeBoard";
+import type { TapeDraw } from "./TapeChart";
+
+const LAUNCH = Date.UTC(2023, 4, 13);
+
+const FRAMES: { id: TapeFrame; label: string }[] = [
+  { id: "hour", label: "1D" },
+  { id: "month", label: "7D" },
+  { id: "day", label: "30d" },
+  { id: "quarter", label: "3m" },
+  { id: "half", label: "6m" },
+  { id: "year", label: "1y" },
+  { id: "atl", label: "ATL" },
+];
+
+const TOOLS = [
+  { name: "Desk", line: "Bridge, trade, and HEX with the transaction shown before you sign.", href: "./" },
+  { name: "ProveX", line: "Bank apps to PLS — Venmo, Zelle, Wise, Cash App.", href: "https://provex.com" },
+  { name: "0xCoast", line: "Buy PLS, PLSX, INC, or HEX from a bank.", href: "https://app.0xcoast.com" },
+  { name: "Rampnow", line: "Card or bank into Pulse.", href: "https://rampnow.io" },
+  { name: "Official bridge", line: "Ethereum to Pulse.", href: "https://bridge.pulsechain.com" },
+  { name: "Liberty", line: "Base, Ethereum, BSC, Arbitrum into Pulse.", href: "https://libertyswap.finance" },
+  { name: "Gibs", line: "Multi-chain bridge and on-ramp.", href: "https://gibs.finance/" },
+  { name: "PulseX", line: "Deepest on-chain exchange.", href: "https://app.pulsex.com" },
+] as const;
+
+const CONTRACTS = ["wpls", "plsx", "hex", "inc", "prvx"] as const;
+
+function dayCount() {
+  return Math.floor((Date.now() - LAUNCH) / 86_400_000);
+}
+
+export function PulseHome() {
+  const [draw, setDraw] = useState<TapeDraw>("line");
+  const [frame, setFrame] = useState<TapeFrame>("day");
+  const [quote, setQuote] = useState<TapeQuoteUnit>("usd");
+  const [sort, setSort] = useState<TapeSort>("board");
+  const [filter, setFilter] = useState("");
+  const [block, setBlock] = useState("");
+  const [burnedPlsx, setBurnedPlsx] = useState<number | null>(null);
+  const [copied, setCopied] = useState("");
+
+  useEffect(() => {
+    let stop = false;
+    const tick = async () => {
+      try {
+        const live = await loadPulseHomeChain();
+        if (stop) return;
+        setBlock(live.block);
+        setBurnedPlsx(live.burnedPlsx);
+      } catch {
+        /* strip stays quiet */
+      }
+    };
+    void tick();
+    const id = window.setInterval(() => void tick(), 12_000);
+    return () => {
+      stop = true;
+      window.clearInterval(id);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "l" || e.key === "L") setDraw("line");
+      if (e.key === "c" || e.key === "C") setDraw("candle");
+      if (e.key === "$") setQuote("usd");
+      if (e.key === "p" || e.key === "P") setQuote("pls");
+      const map: Record<string, TapeFrame> = {
+        "1": "hour",
+        "7": "month",
+        "3": "day",
+        "4": "quarter",
+        "6": "half",
+        "y": "year",
+        "Y": "year",
+        "a": "atl",
+        "A": "atl",
+      };
+      const next = map[e.key];
+      if (next) setFrame(next);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const copyAddr = async (addr: string) => {
+    try {
+      await navigator.clipboard.writeText(addr);
+      setCopied(addr);
+      window.setTimeout(() => setCopied((c) => (c === addr ? "" : c)), 1600);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return (
+    <main className="tape-page" id="top">
+      <header className="ph-nav">
+        <a className="ph-brand" href="#top">
+          <PulseMark size={34} />
+          PulseChain
+        </a>
+        <nav className="ph-links" aria-label="Page">
+          <a href="#markets">Stats</a>
+          <a href="#start">Developers</a>
+          <a href="./">Desk</a>
+        </nav>
+        <div className="ph-live">
+          <span>Day {dayCount().toLocaleString()}</span>
+          {block ? <span>Block {block}</span> : null}
+        </div>
+        <a className="ph-go" href="#start">Get Started</a>
+      </header>
+
+      <section className="ph-hero">
+        <PulseNetBg />
+        <div className="ph-hero-inner">
+          <PulseMark size={108} />
+          <h1>PulseChain</h1>
+          <p>
+            The faster, smarter, energy-efficient crypto network.
+            <br />
+            Decentralized, censorship-resistant, <strong>primed for growth.</strong>
+          </p>
+          <PulseType />
+          <a className="ph-go" href="#start">Get Started ↗</a>
+        </div>
+      </section>
+
+      <section id="markets" className="ph-stage">
+        <div className="ph-stage-head">
+          <div className="ph-stage-title">
+            <PulseMark size={22} />
+            <div>
+              PulseChain.com
+              <span>Day {dayCount().toLocaleString()} · Unofficial board</span>
+            </div>
+          </div>
+          <div className="ph-tools">
+            <div className="tape-controls" aria-label="Range">
+              {FRAMES.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={frame === f.id ? "on" : ""}
+                  onClick={() => setFrame(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <div className="tape-controls" aria-label="Chart style">
+              <button type="button" className={draw === "line" ? "on" : ""} onClick={() => setDraw("line")}>Line</button>
+              <button type="button" className={draw === "candle" ? "on" : ""} onClick={() => setDraw("candle")}>Candles</button>
+            </div>
+            <div className="tape-controls" aria-label="Quote">
+              <button type="button" className={quote === "usd" ? "on" : ""} onClick={() => setQuote("usd")}>$</button>
+              <button type="button" className={quote === "pls" ? "on" : ""} onClick={() => setQuote("pls")}>PLS</button>
+            </div>
+            <div className="tape-controls" aria-label="Sort">
+              <button type="button" className={sort === "board" ? "on" : ""} onClick={() => setSort("board")}>Board</button>
+              <button type="button" className={sort === "gainers" ? "on" : ""} onClick={() => setSort("gainers")}>Gainers</button>
+              <button type="button" className={sort === "losers" ? "on" : ""} onClick={() => setSort("losers")}>Losers</button>
+              <button type="button" className={sort === "volume" ? "on" : ""} onClick={() => setSort("volume")}>Vol</button>
+            </div>
+            <input
+              className="ph-filter"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Filter coins"
+              aria-label="Filter coins"
+            />
+          </div>
+        </div>
+        <TapeBoard
+          draw={draw}
+          frame={frame}
+          openId={null}
+          onOpen={() => {}}
+          expand={false}
+          quote={quote}
+          burnedPlsx={burnedPlsx}
+          filter={filter}
+          sort={sort}
+        />
+      </section>
+
+      <section id="start" className="ph-block">
+        <h2>Get started</h2>
+        <div className="ph-grid">
+          <article className="ph-card">
+            <h3>Prepare your wallet</h3>
+            <p>
+              Wallets such as{" "}
+              <a href="https://internetmoney.io" rel="noreferrer" target="_blank">Internet Money</a>,{" "}
+              <a href="https://metamask.io" rel="noreferrer" target="_blank">MetaMask</a>, and{" "}
+              <a href="https://brave.com/wallet" rel="noreferrer" target="_blank">Brave Wallet</a>{" "}
+              talk to PulseChain.
+            </p>
+            <ol>
+              <li>Install a wallet.</li>
+              <li>Add PulseChain as a custom network, or press the button.</li>
+              <li>Buy a little PLS for gas, then open the desk.</li>
+            </ol>
+            <dl>
+              <div><dt>Name</dt><dd>PulseChain</dd></div>
+              <div><dt>RPC</dt><dd>https://rpc.pulsechain.com</dd></div>
+              <div><dt>Chain</dt><dd>369</dd></div>
+              <div><dt>Symbol</dt><dd>PLS</dd></div>
+              <div><dt>Explorer</dt><dd>https://scan.pulsechain.com</dd></div>
+            </dl>
+            <button type="button" className="ph-go" onClick={() => void addPulseChain()}>
+              Add PulseChain
+            </button>
+          </article>
+          <article className="ph-card">
+            <h3>Buy PLS</h3>
+            <p>PLS is required for every send, swap, and contract call.</p>
+            <p>Bank apps go through ProveX. Card and bank also go through 0xCoast and Rampnow.</p>
+            <p>
+              Already on another chain? Ethereum uses the official bridge. Base, BSC, and Arbitrum use Liberty or Gibs.
+            </p>
+            <a className="ph-go" href="https://provex.com" rel="noreferrer" target="_blank">Buy PLS today</a>
+          </article>
+          <article className="ph-card">
+            <h3>Trade on PulseX</h3>
+            <p>Each chart’s Trade button opens that pair on DexScreener. PulseX is the deepest book on Pulse.</p>
+            <p>The desk quotes PulseX, Piteas, and 9mm and shows the transaction before you sign.</p>
+            <a className="ph-go ghost" href="./">Open the desk</a>
+          </article>
+          <article className="ph-card">
+            <h3>Bridge · Swap · Mine</h3>
+            <p>
+              <a href="https://bridge.pulsechain.com" rel="noreferrer" target="_blank">Bridge</a>
+              {" · "}
+              <a href="https://app.pulsex.com" rel="noreferrer" target="_blank">Swap</a>
+              {" · "}
+              <a href="https://launchpad.pulsechain.com" rel="noreferrer" target="_blank">Launch</a>
+              {" · "}
+              <a href="https://go.hex.com" rel="noreferrer" target="_blank">HEX mine</a>
+            </p>
+            <p>
+              Their site hides coins behind a carousel and only draws lines. This board shows every liquid pair,
+              range percent for the window you picked, candles, search, and the real pair link.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="paths" className="ph-block">
+        <h2>Helpful community tools</h2>
+        <div className="ph-tools-row">
+          {TOOLS.map((p) => (
+            <a
+              key={p.name}
+              className="ph-tool"
+              href={p.href}
+              rel={p.href.startsWith("http") ? "noreferrer" : undefined}
+              target={p.href.startsWith("http") ? "_blank" : undefined}
+            >
+              <strong>{p.name}</strong>
+              <span>{p.line}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="ph-block">
+        <h2>Contracts</h2>
+        <ul className="ph-contracts">
+          {CONTRACTS.map((id) => {
+            const coin = PULSE_COINS.find((c) => c.id === id);
+            if (!coin || coin.address === "0x0000000000000000000000000000000000000000") return null;
+            return (
+              <li key={coin.id}>
+                <span>{coin.symbol}</span>
+                <a href={`https://scan.pulsechain.com/address/${coin.address}`} rel="noreferrer" target="_blank">
+                  <code>{coin.address}</code>
+                </a>
+                <button type="button" className="ph-copy" onClick={() => void copyAddr(coin.address)}>
+                  {copied === coin.address ? "Copied" : "Copy"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <p className="ph-foot">
+        Unofficial board. Prices from DexScreener and the PulseX subgraph. Range % is the chart window, not a posted APY.
+        Dead PLSX is the dead-address balance — not the official “burned” marketing total. Keys: L/C line/candles · $/P quote · 1 7 3 4 6 Y A ranges.
+        Not pulsechain.com. Not financial advice.
+      </p>
+    </main>
+  );
+}

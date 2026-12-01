@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e0b84a" />
+    <meta
+      name="description"
+      content="PulseChain modular clear-sign desk — no npm for end users."
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./sandbox-icon.svg" type="image/svg+xml" />
+    <title>Pulse Sandbox alpha</title>
+    <style>
+      /* Pre-React / module-fail: black crash surface */
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #000;
+        color: #e8ecf4;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+          sans-serif;
+      }
+      #root:empty::before {
+        content: "Loading Pulse Sandbox… (be nice — probes wait on polite gates)";
+        display: block;
+        padding: 32px 28px;
+        color: #8b93a7;
+        max-width: 420px;
+        line-height: 1.45;
+        font-size: 14px;
+      }
+      #root .boot-fail {
+        min-height: 100vh;
+        box-sizing: border-box;
+        padding: 32px 28px;
+        background: #000;
+        color: #e8ecf4;
+      }
+      #root .boot-fail h1 {
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      #root .boot-fail p {
+        color: #8b93a7;
+        max-width: 560px;
+      }
+      #root .boot-fail pre {
+        padding: 14px;
+        background: #0c0e12;
+        border: 1px solid #2a3140;
+        border-radius: 6px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 13px;
+        max-width: 720px;
+      }
+      #root .boot-fail button {
+        margin-top: 16px;
+        margin-right: 8px;
+        padding: 8px 14px;
+        border: 1px solid #2a3140;
+        border-radius: 6px;
+        background: #141820;
+        color: #e8ecf4;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (function () {
+        var painted = false;
+        function paintFail(title, detail) {
+          if (painted) return;
+          var root = document.getElementById("root");
+          if (!root) return;
+          /* Don't clobber a mounted React tree unless empty / already fail */
+          if (root.childElementCount > 0 && !root.querySelector(".boot-fail")) {
+            return;
+          }
+          painted = true;
+          document.documentElement.style.background = "#000";
+          document.body.style.background = "#000";
+          document.body.style.color = "#e8ecf4";
+          var msg = String(detail || "unknown");
+          root.innerHTML =
+            '<div class="boot-fail" role="alert">' +
+            "<h1>" +
+            title +
+            "</h1>" +
+            "<p>Desk failed before or outside React. Black screen = broken — copy the text.</p>" +
+            "<pre></pre>" +
+            '<button type="button" id="boot-reload">Reload desk</button>' +
+            '<button type="button" id="boot-copy">Copy error</button>' +
+            "</div>";
+          var pre = root.querySelector("pre");
+          if (pre) pre.textContent = msg;
+          var reload = document.getElementById("boot-reload");
+          if (reload) reload.onclick = function () {
+            location.reload();
+          };
+          var copy = document.getElementById("boot-copy");
+          if (copy) {
+            copy.onclick = function () {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(msg).catch(function () {});
+              }
+            };
+          }
+        }
+        window.__pulsePaintFail = paintFail;
+        window.addEventListener("error", function (ev) {
+          var root = document.getElementById("root");
+          if (!root || root.childElementCount > 0) return;
+          paintFail(
+            "Pulse Sandbox broke",
+            (ev && (ev.message || (ev.error && ev.error.stack))) || "script error",
+          );
+        });
+        window.addEventListener("unhandledrejection", function (ev) {
+          var root = document.getElementById("root");
+          if (!root || root.childElementCount > 0) return;
+          var r = ev && ev.reason;
+          paintFail(
+            "Pulse Sandbox broke",
+            (r && (r.stack || r.message || String(r))) || "unhandled rejection",
+          );
+        });
+        /* Stuck on Loading… with no mount → treat as broken */
+        setTimeout(function () {
+          var root = document.getElementById("root");
+          if (!root || root.childElementCount > 0) return;
+          paintFail(
+            "Pulse Sandbox stuck",
+            "Still empty after 12s — module load or Vite likely failed. Check the terminal. Black screen = broken; use Copy if buttons appear.",
+          );
+        }, 12000);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

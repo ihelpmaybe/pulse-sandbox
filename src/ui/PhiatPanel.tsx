@@ -1,0 +1,181 @@
+/** Phiat LendingPool / WETHGateway clear-sign. */
+import { useCallback, useMemo, useState } from "react";
+import type { Address } from "viem";
+import {
+  PHIAT_LENDING_POOL,
+  preparePhiatBorrowErc20,
+  preparePhiatBorrowPls,
+  preparePhiatDepositErc20,
+  preparePhiatDepositPls,
+  preparePhiatRepayErc20,
+  preparePhiatRepayPls,
+  preparePhiatWithdrawErc20,
+  preparePhiatWithdrawPls,
+} from "../chain/phiat";
+import { PULSE_COINS } from "../modules/coins";
+import { useDesk } from "../desk/DeskContext";
+import { useClearSignFlow } from "../lab/clearSignFlow";
+import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { PhiatCollateralFold } from "./PhiatCollateralFold";
+
+type Op = "deposit" | "withdraw" | "borrow" | "repay";
+
+const ASSETS = PULSE_COINS.filter(
+  (c) =>
+    c.id === "pls" ||
+    c.id === "wpls" ||
+    c.id === "hex" ||
+    c.id === "plsx" ||
+    c.tags?.includes("bridged"),
+).slice(0, 10);
+
+export function PhiatPanel() {
+  const { address } = useDesk();
+  const flow = useClearSignFlow();
+  const [op, setOp] = useState<Op>("deposit");
+  const [tokenId, setTokenId] = useState("pls");
+  const [amount, setAmount] = useState("");
+
+  const token = useMemo(
+    () => ASSETS.find((c) => c.id === tokenId) ?? ASSETS[0],
+    [tokenId],
+  );
+
+  const arm = useCallback(() => {
+    if (!address) {
+      flow.setError("Set signer — Practice money or Wallet");
+      return;
+    }
+    if (!token) {
+      flow.setError("pick asset");
+      return;
+    }
+    let plan;
+    if (op === "deposit") {
+      plan =
+        token.id === "pls"
+          ? preparePhiatDepositPls({
+              amountPls: amount,
+              onBehalfOf: address as Address,
+            })
+          : preparePhiatDepositErc20({
+              asset: token.address as Address,
+              symbol: token.symbol,
+              decimals: token.decimals,
+              amount,
+              onBehalfOf: address as Address,
+            });
+    } else if (op === "withdraw") {
+      plan =
+        token.id === "pls"
+          ? preparePhiatWithdrawPls({
+              amountPls: amount,
+              to: address as Address,
+            })
+          : preparePhiatWithdrawErc20({
+              asset: token.address as Address,
+              symbol: token.symbol,
+              decimals: token.decimals,
+              amount,
+              to: address as Address,
+            });
+    } else if (op === "borrow") {
+      plan =
+        token.id === "pls"
+          ? preparePhiatBorrowPls({ amountPls: amount })
+          : preparePhiatBorrowErc20({
+              asset: token.address as Address,
+              symbol: token.symbol,
+              decimals: token.decimals,
+              amount,
+              onBehalfOf: address as Address,
+            });
+    } else {
+      plan =
+        token.id === "pls"
+          ? preparePhiatRepayPls({
+              amountPls: amount,
+              onBehalfOf: address as Address,
+            })
+          : preparePhiatRepayErc20({
+              asset: token.address as Address,
+              symbol: token.symbol,
+              decimals: token.decimals,
+              amount,
+              onBehalfOf: address as Address,
+            });
+    }
+    if (plan && "error" in plan) {
+      flow.setError(plan.error);
+      return;
+    }
+    flow.arm(plan);
+  }, [address, amount, flow, op, token]);
+
+  return (
+    <div className="phiat-panel nodrag">
+      <div className="hint law">
+        Pool {PHIAT_LENDING_POOL.slice(0, 10)}… · oracle-incident history —
+        clear-sign only
+      </div>
+      <label className="hint">
+        Op
+        <select value={op} onChange={(e) => setOp(e.target.value as Op)}>
+          <option value="deposit">Deposit</option>
+          <option value="withdraw">Withdraw</option>
+          <option value="borrow">Borrow</option>
+          <option value="repay">Repay</option>
+        </select>
+      </label>
+      <label className="hint">
+        Asset
+        <select value={tokenId} onChange={(e) => setTokenId(e.target.value)}>
+          {ASSETS.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.symbol}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="hint">
+        Amount
+        <input
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="0.0"
+        />
+      </label>
+      <button type="button" onClick={arm}>
+        Preview
+      </button>
+      {flow.preview ? (
+        <>
+          <ClearSignTxSummary
+            lines={flow.preview}
+            addressSource={flow.addressSource}
+            footer={flow.hint}
+          />
+          <div className="title-row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              onClick={() => void flow.confirm()}
+            >
+              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+            </button>
+            <button type="button" onClick={flow.cancel}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : null}
+      {flow.error ? <div className="hint law">{flow.error}</div> : null}
+      {flow.txHashes.length > 0 ? (
+        <div className="hint">
+          tx {flow.txHashes.map((h) => h.slice(0, 10)).join(" · ")}…
+        </div>
+      ) : null}
+      <PhiatCollateralFold />
+    </div>
+  );
+}
