@@ -215,13 +215,16 @@ export function pullCorridorHopsFromDesk(
 
   const onramps = nodes.filter(isOnrampDeskNode);
   const seenVenueHop = new Set<string>();
+  /** First winning hop label per venue — matches EntryDoorNode dedupe tooltip. */
+  const venueWinnerLabel = new Map<string, string>();
   if (onramps.length > 0) {
     for (const onramp of onramps) {
       const data = onramp.data as OnrampNodeData;
       const dedupeKey = `${data.venueId}:${data.feeHop?.id ?? onramp.id}`;
       if (seenVenueHop.has(dedupeKey)) {
+        const kept = venueWinnerLabel.get(data.venueId) ?? "earlier door";
         notes.push(
-          `Skipped duplicate pack · ${data.venueLabel} (${data.venueId}) — already pulled from another door`,
+          `Skipped duplicate pack · ${data.venueLabel} (${data.venueId}) — kept first hop (${kept})`,
         );
         continue;
       }
@@ -230,6 +233,12 @@ export function pullCorridorHopsFromDesk(
         hops.push(pulled.hop);
         pullMeta.push(pulled.note);
         seenVenueHop.add(dedupeKey);
+        if (!venueWinnerLabel.has(data.venueId)) {
+          venueWinnerLabel.set(
+            data.venueId,
+            pulled.hop.label || data.venueLabel || data.venueId,
+          );
+        }
       } else {
         notes.push(
           `On-ramp ${onramp.id} present but feeHop has no legs — skipped`,

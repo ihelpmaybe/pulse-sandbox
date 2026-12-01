@@ -495,7 +495,7 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 - [x] `livePull.ts` — 9mm: persist `data.lastQuote` on stamp so Route Opt B / Fee Map pull aren’t pack-only (`lab/fees/LIVE-PULL.md` blocker)
 - [x] `livePull.ts` — Rubic human `amountIn`: wei stamp path or honest pull banner on Fee Map face
 - [x] `livePull.ts` — ChangeNOW: keep rate note leg; document no implied bps in pull notes UI
-- [ ] `fromDesk.ts` — dedupe same venue: surface which hop won in pull notes (matches `EntryDoorNode` tooltip)
+- [x] `fromDesk.ts` — dedupe same venue: surface which hop won in pull notes (matches `EntryDoorNode` tooltip)
 - [x] `FeeMapPanel.tsx` — venueId mismatch detail in pull toast when stamp venue ≠ node (`WAVE-600` #155)
 - [ ] `liveStampCheck.ts` — “Set amountIn to stamp” when rank notional ≠ `hop.liveStamp.amountInWei`
 - [ ] `RouteOptPanel.tsx` — rank banner when `usedLiveStamp` false but desk has fresh quotes
