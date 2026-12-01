@@ -107,10 +107,10 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `ReceiveQrFace.tsx` — QR payload is checksum address only (no `ethereum:` / chainId); wrong-network phone send risk called out in copy but not encoded
 - [x] `ReceiveQrFace.tsx` — `onCopy` no-ops when `splitAddrForVerify` returns null; no error when checksum invalid
 - [x] `base.4.css` `.trezor-receive-qr img` — white QR tile (`background: #fff`); audit against `no-white-screens` on wide trezor panel
-- [ ] `suiteConnect.ts` — `probeSuiteDesktop` WS timeout 800ms; may false-flag `need-suite` on slow Suite boot
-- [ ] `TrezorSuiteNode.tsx` — polite `reachMinClientMs` gate on reprobe; `TrezorWalletNode` `Recheck` bypasses same gate (inconsistent health story)
-- [ ] `suiteConnect.ts` — `resetSuiteConnect` / `TrezorConnect.dispose` never called from `DeskSignerMenu` disconnect or Suite module teardown
-- [ ] `plainConnectError.ts` — `isConnectUserAbort` exported but unused; signing cancel should clear preview via abort detector
+- [x] `suiteConnect.ts` — `probeSuiteDesktop` WS timeout 800ms; may false-flag `need-suite` on slow Suite boot
+- [x] `TrezorSuiteNode.tsx` — polite `reachMinClientMs` gate on reprobe; `TrezorWalletNode` `Recheck` bypasses same gate (inconsistent health story)
+- [x] `suiteConnect.ts` — `resetSuiteConnect` / `TrezorConnect.dispose` never called from `DeskSignerMenu` disconnect or Suite module teardown
+- [x] `plainConnectError.ts` — `isConnectUserAbort` exported but unused; signing cancel should clear preview via abort detector
 - [ ] `signEthereumTx.ts` — legacy tx only (`gasPrice` + `ethereumSignTransaction`); no EIP-1559 path when node returns base fee market
 - [ ] `signEthereumTx.ts` — `gatherFees` applies +20% gas limit buffer; `anvilSimBroadcast.ts` sends with `gasPrice: undefined` (lab vs device fee behavior diverges)
 - [ ] `signDeskTx.ts` — router is three-way (trezor / injected / lab); no shared metric/logging for which path broadcast
