@@ -25,6 +25,7 @@ import {
   warmSuiteModule,
 } from "../trezor/suiteConnect";
 import { plainConnectError } from "../trezor/plainConnectError";
+import { ReceiveQrFace } from "./ReceiveQrFace";
 
 /** Foundry / Anvil account #0 — for local test-chain practice only. */
 export const ANVIL_LAB_HD_0 =
@@ -50,6 +51,8 @@ export function DeskSignerMenu() {
   const [busy, setBusy] = useState(false);
   const [wallets, setWallets] = useState<DiscoveredWallet[]>([]);
   const [pickRdns, setPickRdns] = useState<string>("");
+  const [trezorAccount, setTrezorAccount] = useState(0);
+  const [showReceive, setShowReceive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -108,8 +111,6 @@ export function DeskSignerMenu() {
     applyLab(n);
     close();
   }, [applyLab, close, draft]);
-
-  const [trezorAccount, setTrezorAccount] = useState(0);
 
   const connectTrezor = useCallback(async () => {
     setBusy(true);
@@ -178,6 +179,7 @@ export function DeskSignerMenu() {
   const clear = useCallback(() => {
     setHint(null);
     setDraft("");
+    setShowReceive(false);
     setPreferredInjectedProvider(null);
     rememberInjectRdns(null);
     setAddress(null);
@@ -308,6 +310,30 @@ export function DeskSignerMenu() {
             <div className="hint addr-live" title={address ?? undefined}>
               {signerSourceLabel(addressSource)} · {shortAddr(address!)}
             </div>
+            <button
+              type="button"
+              disabled={!address}
+              title={
+                address
+                  ? "Phone QR · buy on CEX → scan → send here"
+                  : "Connect first"
+              }
+              onClick={() => setShowReceive((v) => !v)}
+            >
+              {showReceive ? "Hide receive" : "Receive / QR"}
+            </button>
+            {showReceive && address ? (
+              <div className="desk-signer-receive nodrag">
+                <ReceiveQrFace
+                  address={address}
+                  hint={
+                    addressSource === "trezor"
+                      ? "Buy on Coinbase on your phone → scan → send to this Trezor. Desk stays on the PC."
+                      : "Phone can scan this address to send. Prefer Trezor Get address for cold receive."
+                  }
+                />
+              </div>
+            ) : null}
             <button type="button" onClick={clear}>
               Disconnect
             </button>
