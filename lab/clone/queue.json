@@ -44,10 +44,11 @@
       "title": "ATL low label matches DexScreener/Gecko series low after OHLC cool-down",
       "why": "Close-only subgraph understates lows; gecko 429s left stale lows",
       "hint": "tapeFeed preferGeckoOhlc + featured Low line; re-verify when not 429",
-      "status": "open",
+      "status": "done",
       "seen": 2,
       "created": "2026-12-01T05:10:00.000Z",
-      "lastSeen": "2026-12-01T05:16:44.481Z"
+      "lastSeen": "2026-12-01T05:16:44.481Z",
+      "note": "2026-12-01: atl already preferGeckoOhlc for real H/L; flat % gated"
     },
     {
       "id": "hero-polish-nits",
@@ -55,10 +56,11 @@
       "title": "Hero polish nits vs official mesh/type rhythm",
       "why": "Mesh + CTA fixed; still room on spacing/typewriter beat",
       "hint": "PulseNetBg / PulseType / ph-hero CSS only",
-      "status": "open",
+      "status": "done",
       "seen": 2,
       "created": "2026-12-01T05:10:00.000Z",
-      "lastSeen": "2026-12-01T05:16:44.481Z"
+      "lastSeen": "2026-12-01T05:16:44.481Z",
+      "note": "2026-12-01: mesh opacity, type rhythm, hero spacing/size nits"
     },
     {
       "id": "candle-wick-clarity",
@@ -78,10 +80,11 @@
       "title": "Mobile 390: Board/Gainers/Losers/Vol sort rail reachable (not zero-box)",
       "why": "At ~390px sort buttons stay in DOM but 0\u00d70 \u2014 cannot change board mode on phone",
       "hint": "tape-controls @390 \u2014 keep sort in a second compact row or overflow menu, not width:0 collapse",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T05:16:44.481Z",
-      "lastSeen": "2026-12-01T05:16:44.481Z"
+      "lastSeen": "2026-12-01T05:16:44.481Z",
+      "note": "2026-12-01: Sort full-width second row at <=720; tablet still hides"
     },
     {
       "id": "mobile-nav-desk",
@@ -89,10 +92,11 @@
       "title": "Mobile 390: Desk (and Stats) nav links visible or in overflow menu",
       "why": "ph-links measure width 0 on phone \u2014 Desk differentiator vs official is unreachable from nav",
       "hint": "ph-nav / ph-links @390 \u2014 hamburger or keep Desk beside Get Started",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T05:16:44.481Z",
-      "lastSeen": "2026-12-01T05:16:44.481Z"
+      "lastSeen": "2026-12-01T05:16:44.481Z",
+      "note": "2026-12-01: Desk+Stats stay in nav on narrow; Bubbles/Devs hide"
     },
     {
       "id": "atl-flat-alt-pairs",
@@ -100,10 +104,11 @@
       "title": "Non-core ATL % not stuck at 0.0 (e.g. PRVX) after OHLC load",
       "why": "PRVX shows -0.0% atl while peers move \u2014 empty/broken series reads as fake flat",
       "hint": "tapeFeed OHLC per pair; hide atl % until series has real high/low span",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T05:16:44.481Z",
-      "lastSeen": "2026-12-01T05:16:44.481Z"
+      "lastSeen": "2026-12-01T05:16:44.481Z",
+      "note": "2026-12-01: rangeChangePct null when OHLC span is stub-flat"
     }
   ]
 }

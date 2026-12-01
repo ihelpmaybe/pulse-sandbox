@@ -127,7 +127,7 @@ a.ph-go.ghost,
   width: 100%;
   height: 100%;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.72;
 }
 
 .ph-hero-inner {
@@ -135,32 +135,34 @@ a.ph-go.ghost,
   z-index: 2;
   display: grid;
   justify-items: center;
-  gap: 16px;
-  max-width: 760px;
+  gap: 14px;
+  max-width: 720px;
 }
 
 .ph-hero-inner > img {
-  width: 120px;
-  height: 120px;
-  filter: drop-shadow(0 0 36px rgba(140, 60, 255, 0.55));
+  width: 112px;
+  height: 112px;
+  filter: drop-shadow(0 0 32px rgba(140, 60, 255, 0.5));
 }
 
 .ph-hero h1 {
   margin: 0;
-  font-size: clamp(44px, 7vw, 80px);
+  font-size: clamp(42px, 6.5vw, 76px);
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
   text-shadow:
-    0 0 40px rgba(255, 255, 255, 0.22),
-    0 0 80px rgba(120, 60, 255, 0.35);
+    0 0 36px rgba(255, 255, 255, 0.18),
+    0 0 72px rgba(120, 60, 255, 0.3);
 }
 
 .ph-hero p {
   margin: 0;
-  color: #d8d8d8;
-  font-size: 19px;
-  line-height: 1.5;
-  max-width: 34em;
+  color: #d4d4d4;
+  font-size: 18px;
+  line-height: 1.55;
+  max-width: 32em;
+  letter-spacing: 0.005em;
 }
 
 .ph-hero strong {
@@ -391,11 +393,12 @@ a.ph-go.ghost,
 }
 
 .ph-type {
-  min-height: 1.45em;
-  margin: 0;
-  color: #fff;
-  font-size: 18px;
-  font-weight: 650;
+  min-height: 1.5em;
+  margin: 2px 0 0;
+  color: #f5f5f5;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .ph-caret {
@@ -617,8 +620,8 @@ a.ph-go.ghost,
   }
 }
 
-/* Mid width: keep one row; drop Sort before it wraps into a second row */
-@media (max-width: 1100px) {
+/* Tablet width: keep one row; Sort waits for phone second row */
+@media (max-width: 1100px) and (min-width: 721px) {
   .ph-tools .tape-controls[aria-label="Sort"] {
     display: none;
   }
@@ -667,7 +670,18 @@ a.ph-go.ghost,
     padding: 8px 14px;
     font-size: 13px;
   }
+  /* Desk + Stats stay reachable; drop the rest on narrow */
   .ph-links {
+    display: flex;
+    gap: 10px;
+    margin-right: auto;
+    min-width: 0;
+  }
+  .ph-links a {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .ph-links a:not([href="#markets"]):not([href="./"]) {
     display: none;
   }
   .ph-stage {
@@ -678,17 +692,27 @@ a.ph-go.ghost,
     gap: 8px;
     padding: 2px 2px 8px;
   }
-  /* Mid/narrow: denser strip; hide Sort (use Board default) */
+  /* Phone: Sort is a full-width second row — never width:0 collapse */
   .ph-tools {
+    flex-wrap: wrap;
     gap: 6px;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 2px;
+    overflow-x: visible;
   }
   .ph-tools .tape-controls {
     flex-shrink: 0;
   }
   .ph-tools .tape-controls[aria-label="Sort"] {
-    display: none;
+    display: flex;
+    order: 20;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .ph-tools .tape-controls[aria-label="Sort"] button {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
   }
   .ph-tools .ph-filter {
     flex: 0 0 auto;
