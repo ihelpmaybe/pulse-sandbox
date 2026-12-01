@@ -47,12 +47,13 @@
       "title": "9mm V3 swap stays on the desk",
       "why": "Quote and one clear-sign exact-in. LP and limits stay off the desk until that swap is real.",
       "hint": "Quote and one clear-sign exact-in. LP and limits stay off the desk until that swap is real.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 4
+      "order": 4,
+      "note": "2026-12-01 D0: V3 exact-in on face; LP/limits folded off face"
     },
     {
       "id": "hours-005",
