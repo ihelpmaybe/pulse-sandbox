@@ -7,7 +7,11 @@ import { useDesk } from "../desk/DeskContext";
 import { pingHttpRpcWithFailover } from "../lib/rpcPing";
 import { rpcProxyAllowed } from "../lib/rpcUrlPolicy";
 import { deskChainProfile } from "../modules/desk-chains";
-import { isLocalRpc, isLiteHostedRpc } from "../modules/rpc-endpoints";
+import {
+  isLocalRpc,
+  isLiteHostedRpc,
+  LAB_ANVIL_SCRIPT,
+} from "../modules/rpc-endpoints";
 
 const CUSTOM_KEY = "pulse-sandbox-custom-rpcs";
 const CUSTOM_CAP = 8;
@@ -260,6 +264,14 @@ export function RpcCorner() {
       {draftErr ? (
         <span className="rpc-corner-draft-err" title={draftErr}>
           {draftErr}
+        </span>
+      ) : null}
+      {ping?.kind === "down" && isLocalRpc(selected) ? (
+        <span
+          className="rpc-corner-draft-err"
+          title={`:8545 = Lite compose or ${LAB_ANVIL_SCRIPT} -KeepAnvil · npm run smoke:anvil-clearsign`}
+        >
+          :8545 down · Lite or Anvil · smoke:anvil-clearsign
         </span>
       ) : null}
     </div>
