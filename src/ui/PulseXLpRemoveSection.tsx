@@ -1,5 +1,8 @@
 import type { useClearSignFlow } from "../lab/clearSignFlow";
-import { confirmBroadcastLabel } from "../wallet/confirmCopy";
+import {
+  confirmBroadcastLabel,
+  lawBroadcastLine,
+} from "../wallet/confirmCopy";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
 type Flow = ReturnType<typeof useClearSignFlow>;
@@ -66,6 +69,13 @@ export function PulseXLpRemoveActions({
       </button>
       {removeFlow.preview ? (
         <>
+          {!removeFlow.canBroadcast ? (
+            <div className="hint law">
+              {removeFlow.hint ||
+                lawBroadcastLine(removeFlow.addressSource, false) ||
+                "Preview only — attach a live signer to broadcast"}
+            </div>
+          ) : null}
           <button
             type="button"
             className="primary"
@@ -73,6 +83,9 @@ export function PulseXLpRemoveActions({
               !removeFlow.canBroadcast || removeFlow.phase === "signing"
             }
             onClick={() => void removeFlow.confirm()}
+            title={
+              !removeFlow.canBroadcast ? removeFlow.hint ?? undefined : undefined
+            }
           >
             {confirmBroadcastLabel(
               removeFlow.addressSource,

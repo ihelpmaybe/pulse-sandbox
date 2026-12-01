@@ -6,7 +6,7 @@ export const WALLET_SEND_MODULE = {
   id: WALLET_SEND_ID,
   type: "wallet-send" as const,
   label: "Send",
-  law: "Trezor → address · clear-sign PLS / ERC-20 · Pulse home",
+  law: "Trezor → Receive · clear-sign PLS / ERC-20 · vault/contract Receive needs context note (deposit clear-sign) · Pulse home",
 } as const;
 
 export type WalletSendNodeData = {
