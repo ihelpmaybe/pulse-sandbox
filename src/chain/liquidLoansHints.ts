@@ -176,7 +176,7 @@ async function readBorrowingFee(
   }) as bigint;
 }
 
-async function readEntireDebtColl(
+export async function fetchLlEntireDebtColl(
   rpcUrl: string,
   borrower: Address,
 ): Promise<{ debt: bigint; coll: bigint } | { error: string }> {
@@ -218,7 +218,7 @@ export async function nicrForLlAddColl(
   borrower: Address,
   addCollWei: bigint,
 ): Promise<{ ok: true; nicr: bigint } | { ok: false; error: string }> {
-  const trove = await readEntireDebtColl(rpcUrl, borrower);
+  const trove = await fetchLlEntireDebtColl(rpcUrl, borrower);
   if ("error" in trove) return { ok: false, error: trove.error };
   const nicr = nominalIcr(trove.coll + addCollWei, trove.debt);
   if (typeof nicr === "object") return { ok: false, error: nicr.error };
@@ -230,7 +230,7 @@ export async function nicrForLlDraw(
   borrower: Address,
   drawWei: bigint,
 ): Promise<{ ok: true; nicr: bigint } | { ok: false; error: string }> {
-  const trove = await readEntireDebtColl(rpcUrl, borrower);
+  const trove = await fetchLlEntireDebtColl(rpcUrl, borrower);
   if ("error" in trove) return { ok: false, error: trove.error };
   const fee = await readBorrowingFee(rpcUrl, drawWei);
   if (typeof fee === "object") return { ok: false, error: fee.error };
@@ -244,7 +244,7 @@ export async function nicrForLlRepay(
   borrower: Address,
   repayWei: bigint,
 ): Promise<{ ok: true; nicr: bigint } | { ok: false; error: string }> {
-  const trove = await readEntireDebtColl(rpcUrl, borrower);
+  const trove = await fetchLlEntireDebtColl(rpcUrl, borrower);
   if ("error" in trove) return { ok: false, error: trove.error };
   if (repayWei >= trove.debt) {
     return { ok: false, error: "repay exceeds vault debt" };
@@ -346,7 +346,7 @@ export async function fetchLlHintsForSpPlsGain(
   if (plsGain === 0n) {
     return { ok: false, error: "no SP PLS gain to claim", fallbackZero: true };
   }
-  const trove = await readEntireDebtColl(rpcUrl, borrower);
+  const trove = await fetchLlEntireDebtColl(rpcUrl, borrower);
   if ("error" in trove) {
     return { ok: false, error: trove.error, fallbackZero: true };
   }

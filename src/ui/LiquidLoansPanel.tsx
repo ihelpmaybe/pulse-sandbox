@@ -1,6 +1,6 @@
 /** Liquid Loans vault clear-sign — BorrowerOperations on Action Kit. */
-import { useCallback, useState } from "react";
-import { parseEther, parseUnits, type Address } from "viem";
+import { useCallback, useEffect, useState } from "react";
+import { formatEther, formatUnits, parseEther, parseUnits, type Address } from "viem";
 import {
   LL_CONTRACTS,
   prepareLlAddColl,
@@ -9,7 +9,10 @@ import {
   prepareLlRepayUsdl,
   prepareLlWithdrawUsdl,
 } from "../chain/liquidLoans";
-import { fetchLlHintsForOp } from "../chain/liquidLoansHints";
+import {
+  fetchLlEntireDebtColl,
+  fetchLlHintsForOp,
+} from "../chain/liquidLoansHints";
 import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
@@ -27,6 +30,39 @@ export function LiquidLoansPanel() {
   const [usdl, setUsdl] = useState("2000");
   const [hintLine, setHintLine] = useState<string | null>(null);
   const [arming, setArming] = useState(false);
+  const [vaultFace, setVaultFace] = useState<string | null>(null);
+  const [vaultErr, setVaultErr] = useState<string | null>(null);
+  const [vaultDebt, setVaultDebt] = useState<bigint | null>(null);
+
+  useEffect(() => {
+    if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
+      setVaultFace(null);
+      setVaultErr(null);
+      setVaultDebt(null);
+      return;
+    }
+    const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
+    let cancel = false;
+    void fetchLlEntireDebtColl(rpc, address as Address).then((r) => {
+      if (cancel) return;
+      if ("error" in r) {
+        setVaultFace(null);
+        setVaultDebt(null);
+        setVaultErr(r.error);
+        return;
+      }
+      setVaultErr(null);
+      setVaultDebt(r.debt);
+      const nicr =
+        r.debt > 0n ? ((r.coll * 10n ** 20n) / r.debt).toString() : "—";
+      setVaultFace(
+        `Vault · ${formatEther(r.coll)} PLS · ${formatUnits(r.debt, 18)} USDL · NICR ${nicr}`,
+      );
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, rpcUrl]);
 
   const arm = useCallback(async () => {
     flow.setError("");
@@ -129,8 +165,16 @@ export function LiquidLoansPanel() {
         lowerHint,
       });
     } else if (op === "repay") {
+      let full = false;
+      try {
+        const repayWei = parseUnits(usdl.trim(), 18);
+        full = vaultDebt != null && repayWei >= vaultDebt;
+      } catch {
+        full = false;
+      }
       plan = prepareLlRepayUsdl({
         amountUsdl: usdl,
+        full,
         upperHint,
         lowerHint,
       });
@@ -143,7 +187,7 @@ export function LiquidLoansPanel() {
       return;
     }
     flow.arm(plan);
-  }, [address, collPls, flow, op, rpcUrl, usdl]);
+  }, [address, collPls, flow, op, rpcUrl, usdl, vaultDebt]);
 
   return (
     <div className="liquid-loans nodrag">
@@ -151,6 +195,15 @@ export function LiquidLoansPanel() {
         BorrowerOps {LL_CONTRACTS.borrowerOperations.slice(0, 8)}… · USDL min
         draw ~2000 (reserve incl.) · SortedVaults hints on Preview
       </div>
+      {vaultFace ? (
+        <div className="hint addr-live">{vaultFace}</div>
+      ) : vaultErr ? (
+        <div className="hint warn">Collateral ratio · {vaultErr}</div>
+      ) : address ? (
+        <div className="hint">Collateral ratio · reading vault…</div>
+      ) : (
+        <div className="hint">Collateral ratio · connect to read the vault</div>
+      )}
       {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
       <label className="hint">
         Op

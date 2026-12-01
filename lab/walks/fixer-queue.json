@@ -827,12 +827,13 @@
       "title": "Repay is its own sign",
       "why": "The repay amount and the token are on the sign. A full repay is labeled full.",
       "hint": "The repay amount and the token are on the sign. A full repay is labeled full.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 60
+      "order": 60,
+      "note": "2026-12-01 D0: repay own sign; full labeled when amount covers vault debt"
     },
     {
       "id": "hours-061",
@@ -840,12 +841,13 @@
       "title": "Close trove is its own sign",
       "why": "The sign says close. It is not a repay with a different label.",
       "hint": "The sign says close. It is not a repay with a different label.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 61
+      "order": 61,
+      "note": "2026-12-01 D0: closeTrove labeled close vault not repay"
     },
     {
       "id": "hours-062",
@@ -853,12 +855,13 @@
       "title": "Collateral ratio is on the Liquid Loans face",
       "why": "It comes from the contract. A failed read is a failed read.",
       "hint": "It comes from the contract. A failed read is a failed read.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 62
+      "order": 62,
+      "note": "2026-12-01 D0: LL face reads coll/debt/NICR from vaultManager; fail is fail"
     },
     {
       "id": "hours-063",

@@ -238,6 +238,7 @@ export function prepareLlAddColl(args: {
 
 export function prepareLlRepayUsdl(args: {
   amountUsdl: string;
+  full?: boolean;
   upperHint?: Address;
   lowerHint?: Address;
 }): ClearSignPlan | { error: string } {
@@ -253,7 +254,9 @@ export function prepareLlRepayUsdl(args: {
     title: "Liquid Loans · repay USDL",
     steps: [
       {
-        label: `repayLUSD ${args.amountUsdl}`,
+        label: args.full
+          ? `repayLUSD ${args.amountUsdl} USDL · full repay`
+          : `repayLUSD ${args.amountUsdl} USDL`,
         to: LL_CONTRACTS.borrowerOperations,
         data: data as Hex,
         value: 0n,
@@ -272,7 +275,7 @@ export function prepareLlCloseVault(): ClearSignPlan {
     title: "Liquid Loans · close vault",
     steps: [
       {
-        label: "closeTrove",
+        label: "closeTrove · close vault (not a repay)",
         to: LL_CONTRACTS.borrowerOperations,
         data: data as Hex,
         value: 0n,
