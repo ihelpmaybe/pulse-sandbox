@@ -37,7 +37,7 @@ export function deskBroadcastHint(args: {
   from: string | null | undefined;
 }): string {
   if (args.addressSource === "trezor") {
-    return "Review on screen, then sign on device";
+    return "Review on screen, then sign on device · Connect → Suite → device";
   }
   if (args.addressSource === "injected") {
     return "Confirm in browser wallet (extension / device popup)";

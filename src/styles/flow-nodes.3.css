@@ -93,6 +93,31 @@
   background: #141a24;
 }
 
+/* Narrow node / ~390px — keep QR + clear-sign readable without overflow */
+@media (max-width: 420px) {
+  .trezor-receive-qr,
+  .desk-signer-receive {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .trezor-receive-qr .receive-qr-face img,
+  .desk-signer-receive .receive-qr-face img {
+    width: min(140px, 72vw);
+    height: auto;
+  }
+
+  .clear-sign-preview {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .clear-sign-preview .addr-verify {
+    font-size: 10px;
+  }
+}
+
 .clear-sign-preview .clear-sign-title {
   font-size: 11px;
   font-weight: 600;

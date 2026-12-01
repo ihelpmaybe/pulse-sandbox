@@ -14,6 +14,8 @@ Standing rules for this desk (WAVE 100 · items 41–48 · WAVE 200 · 61–70).
 - Lab copy must **not** claim Trezor, hardware wallet, or device signing.
 - **Anvil sim broadcast** (Test HD only): when RPC is `http://127.0.0.1:8545` **and** address is Anvil account #0 (`0xf39F…2266`), desk may broadcast via Foundry’s well-known local key. Label is always **Anvil sim / Test HD** — never Trezor.
 - Real-device broadcast / `ethereumSignTransaction` runs only when desk `addressSource === "trezor"` from the Wallet module (Connect export).
+- Suite allowlist: Connect manifest uses `email: pulse-sandbox@localhost` and the desk `appUrl` origin — allow that app in Trezor Suite when prompted.
+- Receive / QR on the Trezor wallet card is **Connect-only**; Practice / browser addresses stay warn-only (not cold receive).
 
 ## Clear-sign preview
 

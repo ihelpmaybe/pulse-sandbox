@@ -151,13 +151,18 @@ export type ExportAddressResult =
 /**
  * Call from a click. Prefer Suite tile Init first so getAddress keeps user-gesture
  * (Suite window.open needs activation).
- * Address export uses showOnTrezor: false — confirm-on-device is for signing, not this read.
+ * Default showOnTrezor false (signing is the confirm-on-device path); desk can opt in.
+ *
+ * Suite allowlist: Connect manifest email is `pulse-sandbox@localhost` and appUrl is
+ * the desk origin — operators must allow that app in Trezor Suite when prompted.
  */
 export async function exportAddressFromGesture(
   accountIndex = 0,
+  opts?: { showOnTrezor?: boolean },
 ): Promise<ExportAddressResult> {
   const derivationIndex = Math.max(0, Math.floor(accountIndex));
   const derivationPath = ethAddressPath(derivationIndex);
+  const showOnTrezor = Boolean(opts?.showOnTrezor);
 
   try {
     if (!initDone) {
@@ -169,7 +174,7 @@ export async function exportAddressFromGesture(
     }
     const res = (await getAddr({
       path: derivationPath,
-      showOnTrezor: false,
+      showOnTrezor,
     })) as {
       success?: boolean;
       payload?: { address?: string; error?: string; code?: string };
