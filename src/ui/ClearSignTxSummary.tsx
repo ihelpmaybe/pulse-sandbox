@@ -89,6 +89,11 @@ export function ClearSignTxSummary({
   return (
     <div className="clear-sign-preview nodrag">
       <div className="clear-sign-title">Review before send</div>
+      {lines.length > 1 ? (
+        <div className="hint law" title="Multi-step clear-sign · confirm runs in order">
+          {lines.length} steps · {lines.map((l, i) => `${i + 1}. ${l.label}`).join(" → ")}
+        </div>
+      ) : null}
       <div className="hint">{clearSignLeadIn()}</div>
       <div
         className="hint law"

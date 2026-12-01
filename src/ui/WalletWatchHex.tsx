@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useReactFlow } from "@xyflow/react";
 import type { HexGlobalFace } from "../chain/hexGlobal";
 import type { HexStakeSummary } from "../chain/hexStakes";
+import { makeHexNode } from "../HexNode";
+import { HEX_MODULE } from "../modules/hex";
 import { formatAgeLabel } from "./useQuoteGate";
 
 type Props = {
@@ -17,12 +20,32 @@ export function WalletWatchHex({
   hexGlobalAt,
   shareOnMainStrip = false,
 }: Props) {
+  const { getNodes, setNodes, fitView } = useReactFlow();
   const [, setTick] = useState(0);
   useEffect(() => {
     if (shareOnMainStrip || hexGlobalAt == null) return;
     const id = window.setInterval(() => setTick((t) => t + 1), 1000);
     return () => window.clearInterval(id);
   }, [hexGlobalAt, shareOnMainStrip]);
+
+  const openHexDesk = useCallback(() => {
+    const nodes = getNodes();
+    const existing = nodes.find(
+      (n) => n.id === HEX_MODULE.id || n.type === "hex",
+    );
+    if (existing) {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === existing.id ? { ...n, selected: true } : { ...n, selected: false },
+        ),
+      );
+      void fitView({ nodes: [existing], padding: 0.35, duration: 280 });
+      return;
+    }
+    const hex = makeHexNode({ x: 1600, y: 200 });
+    setNodes((nds) => [...nds.map((n) => ({ ...n, selected: false })), { ...hex, selected: true }]);
+    void fitView({ nodes: [hex], padding: 0.35, duration: 280 });
+  }, [fitView, getNodes, setNodes]);
 
   const shareAge =
     hexGlobalAt != null ? formatAgeLabel(hexGlobalAt) : null;
@@ -73,10 +96,21 @@ export function WalletWatchHex({
         ))}
         {stakesOk.truncated ? (
           <li className="ww-hex-more muted">
-            +{stakesOk.stakeCount - stakesOk.shown} more on-chain
+            +{stakesOk.stakeCount - stakesOk.shown} more on-chain · face cap{" "}
+            {stakesOk.shown}
           </li>
         ) : null}
       </ul>
+      {stakesOk.truncated || stakesOk.stakeCount > 0 ? (
+        <button
+          type="button"
+          className="ww-hex-open nodrag"
+          onClick={openHexDesk}
+          title="Focus or add pulse-hex for bag / early-end / clear-sign"
+        >
+          Open HEX desk
+        </button>
+      ) : null}
     </details>
   );
 }
