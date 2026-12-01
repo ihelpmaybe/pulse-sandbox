@@ -90,9 +90,14 @@ export function GridBotPanel() {
         />
       </label>
       <p className="meta">
-        {mid != null ? `Mid ${formatTapePrice(mid)}` : "Loading price…"}
+        {mid != null
+          ? `Live mid ${formatTapePrice(mid)} · plan-only (no signature)`
+          : "Loading live price…"}
         {error ? ` · ${error}` : ""}
       </p>
+      <div className="hint law">
+        Next buy / sell in coin $ from the live tape feed — still plan-only.
+      </div>
       <div className="grid-bot-rows">
         {rows.map((row) => (
           <div
@@ -102,6 +107,9 @@ export function GridBotPanel() {
             <span>{row.side === "buy" ? "Buy" : "Sell"}</span>
             <span>{formatTapePrice(row.price)}</span>
             <span>${Math.round(row.usd)}</span>
+            <span className="hint">
+              ≈{(row.usd / row.price).toFixed(4)} coin
+            </span>
           </div>
         ))}
       </div>
