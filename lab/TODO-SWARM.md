@@ -120,7 +120,7 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [ ] `PulseXTradeQuoteFace.tsx` / `NineMmSwapFace.tsx` / `PiteasQuoteSignFace.tsx` — `ClearSignTxSummary` without `footer={flow.hint}` or `deskBroadcastHint`
 - [ ] `HexStakePanel.tsx` — custom preview/sign loop + `deskBroadcastHint`; not `useClearSignFlow` (duplicate phase/error handling vs kit)
 - [ ] `chain/actions/walletBasics.ts` `prepareApproveErc20` — step has no `payTo: spender`; spender invisible on clear-sign face
-- [ ] `WalletActionsPanel.tsx` approve mode — spender input has no `splitAddrForVerify` / poison hints (send mode has them)
+- [x] `WalletActionsPanel.tsx` approve mode — spender input has no `splitAddrForVerify` / poison hints (send mode has them)
 - [ ] `ClearSignTxSummary.tsx` — ERC-20 transfer labels `to` as “Contract”; relies on `payTo` for human recipient (OK for send, not for approve)
 - [ ] `ClearSignTxSummary.tsx` — shows selector + byte length only; no decoded approve amount/spender for standard `approve` calldata
 - [ ] `clearSignFlow.ts` — multi-step `confirm` pushes partial `txHashes` on mid-loop failure; UI shows truncated hashes without which step failed
