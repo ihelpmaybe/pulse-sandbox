@@ -68,6 +68,7 @@ export const DESK_REACH_PROBE_TO_MODULE: Record<string, string> = {
   suite: "trezor-suite",
   "trezor-bridge": "trezor-wallet",
   "ours-portfolio": "pulse-portfolio",
+  "local-rpc": "lite-rpc",
 };
 
 export type ReachProbeRow = {

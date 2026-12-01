@@ -157,6 +157,7 @@ async function probe(url, label) {
 await probe("http://127.0.0.1:21328/", "trezor-node-bridge");
 await probe("http://127.0.0.1:21325/", "trezor-classic-bridge");
 await probe("http://127.0.0.1:5000/", "speculos-http");
+/* Anvil / Foundry optional — down = soft OK (skip not fail). Need Foundry for live fork. */
 await probe("http://127.0.0.1:8545/", "anvil");
 
 const failed = rows.filter((r) => !r.ok);
