@@ -673,12 +673,13 @@
       "title": "The bridge fee is shown before the send",
       "why": "ETH to Pulse shows the fee in the asset you are bridging. No fee means the line says unknown, not zero.",
       "hint": "ETH to Pulse shows the fee in the asset you are bridging. No fee means the line says unknown, not zero.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 49
+      "order": 49,
+      "note": "2026-12-01 D0: bridge fee shown before send; missing = unknown not 0"
     },
     {
       "id": "hours-050",
@@ -686,12 +687,13 @@
       "title": "Pulse to ETH is its own direction",
       "why": "Its fee, its button, and its clear-sign are not the ETH to Pulse ones.",
       "hint": "Its fee, its button, and its clear-sign are not the ETH to Pulse ones.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 50
+      "order": 50,
+      "note": "2026-12-01 D0: Pulse\u2192ETH own summary, confirm, arm Pulse"
     },
     {
       "id": "hours-051",
@@ -699,12 +701,13 @@
       "title": "Pending bridge messages sit on the card",
       "why": "Each message shows asset, amount, and whether it can be claimed yet.",
       "hint": "Each message shows asset, amount, and whether it can be claimed yet.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 51
+      "order": 51,
+      "note": "2026-12-01 D0: pending bridge message status on claim card"
     },
     {
       "id": "hours-052",
@@ -712,12 +715,13 @@
       "title": "Claim is only offered when the message is ready",
       "why": "A pending message has no confirm. A ready message has a clear-sign.",
       "hint": "A pending message has no confirm. A ready message has a clear-sign.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 52
+      "order": 52,
+      "note": "2026-12-01 D0: claim preview only when corridor ready"
     },
     {
       "id": "hours-053",
@@ -725,12 +729,13 @@
       "title": "The wrong chain blocks the bridge confirm",
       "why": "ETH to Pulse does not confirm while the desk is on Pulse. Pulse to ETH does not confirm while the desk is on Ethereum.",
       "hint": "ETH to Pulse does not confirm while the desk is on Pulse. Pulse to ETH does not confirm while the desk is on Ethereum.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 53
+      "order": 53,
+      "note": "2026-12-01 D0: wrong chain disables ETH\u2192Pulse / Pulse\u2192ETH confirm"
     },
     {
       "id": "hours-054",
