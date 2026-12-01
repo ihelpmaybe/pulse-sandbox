@@ -1,0 +1,57 @@
+{
+  "name": "pulse-sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "PulseChain modular desk — React Flow host. Local only, no telemetry.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src && node scripts/hygiene-check.mjs",
+    "hygiene": "node scripts/hygiene-check.mjs",
+    "check": "npm run typecheck && npm run lint",
+    "smoke": "node scripts/smoke-live-apis.mjs && node scripts/smoke-suite-boot.mjs && node scripts/smoke-wallet-matrix.mjs && tsx scripts/smoke-injected-mock.mts",
+    "smoke:wallets": "node scripts/smoke-wallet-matrix.mjs && tsx scripts/smoke-injected-mock.mts",
+    "walk:audit": "node scripts/walk-audit.mjs",
+    "walk:novice": "node scripts/novice-walk.mjs",
+    "smoke:anvil-clearsign": "tsx scripts/smoke-anvil-clearsign.mts",
+    "montecarlo:footguns": "tsx scripts/montecarlo-footguns.mts",
+    "lab:blast": "tsx scripts/lab-blast-fake.mts",
+    "smoke:spine": "tsx scripts/smoke-desk-spine.mts",
+    "smoke:hedron": "tsx scripts/smoke-hedron-catalog.mts",
+    "preview": "vite preview",
+    "desk:pack": "node scripts/desk-pack.mjs",
+    "desk:allow": "tsx scripts/emit-rpc-allow-hosts.mts dist/rpc-allow-hosts.json"
+  },
+  "dependencies": {
+    "@provex/abis": "2.2.0",
+    "@trezor/connect-web": "10.0.1",
+    "@xyflow/react": "12.12.1",
+    "events": "3.3.0",
+    "lightweight-charts": "5.0.9",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.14.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "7.3.8"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}

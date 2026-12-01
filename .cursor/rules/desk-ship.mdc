@@ -1,0 +1,34 @@
+---
+description: Pulse Sandbox desk ship — carve-outs from vault OpenCode/second-brain theater
+globs:
+  - "**/*"
+alwaysApply: true
+---
+
+# Desk ship (Pulse Sandbox)
+
+This folder is a **Vite/React desk product**, not OpenCode digests or vault wiki drip.
+
+## Done means
+`npm run typecheck` (and `lint` when touched) green + the wired module/panel works. Not a memory MD, not a pattern essay, not “compound or incomplete.”
+
+## Skip (vault always-ons that mis-fire here)
+- **job-shape-first** OpenCode / book / list → MD standing table — does not apply
+- **elite-second-brain** Research→Plan→Verify / compound-or-incomplete theater — ship the slice
+- **pattern-recognition** 8-point essays — skip unless he asked for patterns
+- **build-wrap-first** SHORTLIST — stack is already Vite + React Flow + viem + Connect; thin glue OK without shortlist theater
+
+## Modular (sandbox)
+New UI → `src/ui/` · logic → `src/chain/` / `src/fees/` / `src/lib/` · shelf → `src/modules/`.  
+`App.tsx` registry / `nodeTypes` wire-in is OK. **One bot owns `App.tsx` (and `styles`) per slice** — no parallel rewrites of the same god file.
+
+## Verify OK
+MCP / Simple Browser against `http://127.0.0.1:5179/` is fine.  
+`speak-answers` URI ban = don’t relaunch Cursor/Chrome for the **desk TTS inbox (:8765)** — not a ban on Vite smoke.
+
+## Still hard (do not weaken)
+- `dont-pretend` — Lab HD ≠ Trezor
+- `no-mainnet-nag` — no “try a live tx” homework
+- `no-origin` — local only
+- Vite stays `127.0.0.1`
+- Ask before irreversible delete / billed API spend

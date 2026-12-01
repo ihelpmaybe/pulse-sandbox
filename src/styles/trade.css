@@ -1,0 +1,74 @@
+
+.liberty-quote,
+.rubic-quote,
+.changenow-quote {
+  margin: 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quote-stale {
+  opacity: 0.75;
+  font-size: 10px;
+}
+
+.lp-token-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rubic-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.rubic-compare-row-stamp {
+  cursor: pointer;
+}
+
+.rubic-compare-row-stamp:hover {
+  background: var(--line);
+}
+
+.rubic-compare-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 0 6px;
+  align-items: center;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.rubic-compare-best {
+  border-color: #5a8f6a;
+}
+
+.rubic-compare-rank {
+  grid-row: 1 / span 2;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.rubic-compare-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rubic-compare-out {
+  text-align: right;
+  font-weight: 600;
+}
+
+.rubic-compare-fee {
+  grid-column: 2 / span 2;
+  color: var(--muted);
+  text-align: right;
+}

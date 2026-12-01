@@ -1,0 +1,268 @@
+/** Maximus TEAM + perpetual pool clear-sign (Blockscout verified). */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  MAXIMUS_POOLS,
+  MAXIMUS_POOL_WRITES,
+  MAXIMUS_TEAM,
+  MAXIMUS_TEAM_WRITES,
+  digMaximusTeamFace,
+  formatMaximusTeamFace,
+  prepareMaximusPoolEndStake,
+  prepareMaximusPoolPledge,
+  prepareMaximusPoolRedeem,
+  prepareMaximusPoolStakeHex,
+  prepareMaximusTeamClaim,
+  prepareMaximusTeamEnd,
+  prepareMaximusTeamStake,
+} from "../chain/maximus";
+import { useClearSignFlow } from "../lab/clearSignFlow";
+import { ClearSignTxSummary } from "./ClearSignTxSummary";
+
+type Lane = "team" | "pool";
+type TeamOp = "stake" | "end" | "earlyEnd" | "claim";
+type PoolOp = "pledge" | "stakeHex" | "redeem" | "endStake";
+
+export function MaximusFold() {
+  const flow = useClearSignFlow();
+  const [lane, setLane] = useState<Lane>("team");
+  const [teamOp, setTeamOp] = useState<TeamOp>("stake");
+  const [poolOp, setPoolOp] = useState<PoolOp>("pledge");
+  const [writeHint, setWriteHint] = useState(MAXIMUS_TEAM_WRITES.join(", "));
+  const [amount, setAmount] = useState("");
+  const [stakeId, setStakeId] = useState("");
+  const [stakeIndex, setStakeIndex] = useState("");
+  const [poolStakeId, setPoolStakeId] = useState("");
+  const [ticker, setTicker] = useState("MAXI");
+  const [pool, setPool] = useState<string>(MAXIMUS_POOLS[0]!.id);
+
+  useEffect(() => {
+    void (async () => {
+      const r = await digMaximusTeamFace();
+      if ("error" in r) return;
+      setWriteHint(formatMaximusTeamFace(r));
+    })();
+  }, []);
+
+  const amountPlaceholder = useMemo(() => {
+    if (lane === "team") {
+      if (teamOp === "claim") return "";
+      return teamOp === "stake" ? "TEAM amount" : "TEAM unstake amount";
+    }
+    if (poolOp === "pledge") return "HEX amount";
+    if (poolOp === "redeem") return "pool token amount";
+    return "";
+  }, [lane, poolOp, teamOp]);
+
+  const arm = useCallback(() => {
+    let plan;
+    if (lane === "team") {
+      switch (teamOp) {
+        case "stake":
+          plan = prepareMaximusTeamStake({ amountHuman: amount });
+          break;
+        case "end":
+          plan = prepareMaximusTeamEnd({
+            stakeId,
+            amountHuman: amount,
+            early: false,
+          });
+          break;
+        case "earlyEnd":
+          plan = prepareMaximusTeamEnd({
+            stakeId,
+            amountHuman: amount,
+            early: true,
+          });
+          break;
+        case "claim":
+          plan = prepareMaximusTeamClaim({ ticker });
+          break;
+      }
+    } else {
+      switch (poolOp) {
+        case "pledge":
+          plan = prepareMaximusPoolPledge({ pool, amountHuman: amount });
+          break;
+        case "stakeHex":
+          plan = prepareMaximusPoolStakeHex({ pool });
+          break;
+        case "redeem":
+          plan = prepareMaximusPoolRedeem({ pool, amountHuman: amount });
+          break;
+        case "endStake":
+          plan = prepareMaximusPoolEndStake({
+            pool,
+            stakeIndex,
+            stakeId: poolStakeId,
+          });
+          break;
+      }
+    }
+    if (!plan || "error" in plan) {
+      flow.setError(plan && "error" in plan ? plan.error : "no plan");
+      return;
+    }
+    flow.arm(plan);
+  }, [
+    amount,
+    flow,
+    lane,
+    pool,
+    poolOp,
+    poolStakeId,
+    stakeId,
+    stakeIndex,
+    teamOp,
+    ticker,
+  ]);
+
+  const needsAmount =
+    lane === "team"
+      ? teamOp !== "claim"
+      : poolOp === "pledge" || poolOp === "redeem";
+
+  return (
+    <details className="maximus-fold nodrag">
+      <summary>Maximus TEAM / pools</summary>
+      <div className="hint law">
+        TEAM {MAXIMUS_TEAM.slice(0, 10)}… · W {writeHint}
+      </div>
+      <div className="hint fine">
+        Pools · W {MAXIMUS_POOL_WRITES.join(", ")}
+      </div>
+      <div className="cs-fold-grid nodrag">
+        <label>
+          Lane
+          <select
+            value={lane}
+            onChange={(e) => setLane(e.target.value as Lane)}
+            className="nodrag"
+          >
+            <option value="team">TEAM</option>
+            <option value="pool">Perp pool</option>
+          </select>
+        </label>
+        {lane === "team" ? (
+          <label>
+            Op
+            <select
+              value={teamOp}
+              onChange={(e) => setTeamOp(e.target.value as TeamOp)}
+              className="nodrag"
+            >
+              <option value="stake">stakeTeam</option>
+              <option value="end">endCompletedStake</option>
+              <option value="earlyEnd">earlyEndStakeTeam</option>
+              <option value="claim">prepareClaim</option>
+            </select>
+          </label>
+        ) : (
+          <>
+            <label>
+              Pool
+              <select
+                value={pool}
+                onChange={(e) => setPool(e.target.value)}
+                className="nodrag"
+              >
+                {MAXIMUS_POOLS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Op
+              <select
+                value={poolOp}
+                onChange={(e) => setPoolOp(e.target.value as PoolOp)}
+                className="nodrag"
+              >
+                <option value="pledge">pledgeHEX</option>
+                <option value="stakeHex">stakeHEX</option>
+                <option value="redeem">redeemHEX</option>
+                <option value="endStake">endStakeHEX</option>
+              </select>
+            </label>
+          </>
+        )}
+        {teamOp === "claim" && lane === "team" ? (
+          <label>
+            Ticker
+            <input
+              value={ticker}
+              onChange={(e) => setTicker(e.target.value)}
+              placeholder="MAXI"
+            />
+          </label>
+        ) : null}
+        {(teamOp === "end" || teamOp === "earlyEnd") && lane === "team" ? (
+          <label>
+            stakeID
+            <input
+              value={stakeId}
+              onChange={(e) => setStakeId(e.target.value)}
+              placeholder="uint"
+            />
+          </label>
+        ) : null}
+        {lane === "pool" && poolOp === "endStake" ? (
+          <>
+            <label>
+              stakeIndex
+              <input
+                value={stakeIndex}
+                onChange={(e) => setStakeIndex(e.target.value)}
+                placeholder="uint"
+              />
+            </label>
+            <label>
+              stakeId
+              <input
+                value={poolStakeId}
+                onChange={(e) => setPoolStakeId(e.target.value)}
+                placeholder="uint40"
+              />
+            </label>
+          </>
+        ) : null}
+        {needsAmount ? (
+          <label>
+            Amount
+            <input
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder={amountPlaceholder}
+            />
+          </label>
+        ) : null}
+      </div>
+      <button type="button" className="nodrag" onClick={() => arm()}>
+        Preview plan
+      </button>
+      {flow.preview ? (
+        <>
+          <ClearSignTxSummary
+            lines={flow.preview}
+            addressSource={flow.addressSource}
+            footer={flow.hint}
+          />
+          <div className="title-row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              onClick={() => void flow.confirm()}
+            >
+              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+            </button>
+            <button type="button" onClick={flow.cancel}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : null}
+      {flow.error ? <div className="hint law">{flow.error}</div> : null}
+    </details>
+  );
+}

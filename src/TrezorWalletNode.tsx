@@ -1,0 +1,333 @@
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type CSSProperties,
+} from "react";
+import {
+  Handle,
+  Position,
+  useReactFlow,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
+import { TREZOR_WALLET } from "./modules/hardware";
+import { useDesk } from "./desk/DeskContext";
+import {
+  exportAddressFromGesture,
+  isSuiteConnectInited,
+  warmSuiteModule,
+} from "./trezor/suiteConnect";
+import { plainConnectError } from "./trezor/plainConnectError";
+import {
+  probeSuiteHttp,
+  suiteHttpPresent,
+  type LocalProbeResult,
+} from "./trezor/trezorProbes";
+import { truncateMid } from "./lib/truncateMid";
+import { ReceiveQrFace } from "./ui/ReceiveQrFace";
+
+/** Suite Desktop protocol handler — opens installed app when registered. */
+const SUITE_OPEN_HREF = "trezorsuite://";
+
+/** Device shell colors — named like retail finishes, not a full Suite theme. */
+export const TREZOR_COLORS = [
+  { id: "black", label: "Black", shell: "#1a1a1a", ink: "#f2f2f2", screen: "#0c0c0c" },
+  { id: "white", label: "White", shell: "#e8e8e8", ink: "#1a1a1a", screen: "#222" },
+  { id: "green", label: "Green", shell: "#1f6b4a", ink: "#f2f2f2", screen: "#0d2418" },
+  { id: "yellow", label: "Yellow", shell: "#d4b84a", ink: "#1a1a1a", screen: "#2a2410" },
+  { id: "orange", label: "Orange", shell: "#c45a28", ink: "#f2f2f2", screen: "#2a1408" },
+  { id: "slate", label: "Slate", shell: "#4a5564", ink: "#f2f2f2", screen: "#151a22" },
+] as const;
+
+export type TrezorColorId = (typeof TREZOR_COLORS)[number]["id"];
+
+export type TrezorWalletNodeData = {
+  label: string;
+  deviceName: string;
+  colorId: TrezorColorId;
+  vendor: string;
+  law: string;
+  signingSpine: string;
+};
+
+export type TrezorWalletFlowNode = Node<TrezorWalletNodeData, "trezor-wallet">;
+
+type Status = "checking" | "link-ready" | "need-suite" | "need-init" | "busy";
+
+function colorFor(id: TrezorColorId | undefined) {
+  return TREZOR_COLORS.find((c) => c.id === id) ?? TREZOR_COLORS[0];
+}
+
+export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) {
+  const {
+    address,
+    addressSource,
+    derivationPath,
+    setAddress,
+    isEthHome,
+    isPulseHome,
+  } = useDesk();
+  const { updateNodeData } = useReactFlow();
+  const [status, setStatus] = useState<Status>("checking");
+  const [error, setError] = useState<string | null>(null);
+  const [suiteProbe, setSuiteProbe] = useState<LocalProbeResult | null>(null);
+  const [showReceive, setShowReceive] = useState(false);
+  const finish = colorFor(data.colorId);
+  const name = data.deviceName?.trim() || data.label || "Trezor";
+
+  const refresh = useCallback(async () => {
+    setStatus("checking");
+    const probe = await probeSuiteHttp();
+    setSuiteProbe(probe);
+
+    if (!suiteHttpPresent(probe) && !isSuiteConnectInited()) {
+      setStatus("need-suite");
+      return;
+    }
+    if (!isSuiteConnectInited()) {
+      setStatus("need-init");
+      return;
+    }
+    setStatus("link-ready");
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const getAddress = useCallback(async () => {
+    setError(null);
+    setStatus("busy");
+    if (!isSuiteConnectInited()) {
+      const warm = await warmSuiteModule();
+      if (!warm.ok) {
+        setError(plainConnectError(warm.error));
+        setStatus("need-init");
+        return;
+      }
+    }
+    const result = await exportAddressFromGesture(0);
+    if (!result.ok) {
+      setError(plainConnectError(result.error));
+      await refresh();
+      return;
+    }
+    setAddress(result.address, result.derivationPath);
+    setStatus("link-ready");
+  }, [refresh, setAddress]);
+
+  const statusLabel =
+    status === "checking"
+      ? "checking…"
+      : status === "busy"
+        ? "confirm on device…"
+        : status === "link-ready"
+          ? address
+            ? "linked"
+            : "ready"
+          : status === "need-init"
+            ? "Init Suite Connect"
+            : "Start Suite Desktop";
+
+  const short = address
+    ? `${address.slice(0, 6)}…${address.slice(-4)}`
+    : null;
+
+  const unreachable =
+    suiteProbe &&
+    (suiteProbe.state === "down" || suiteProbe.state === "unknown") &&
+    status !== "busy";
+
+  const banner =
+    unreachable || status === "need-suite" || status === "need-init"
+      ? unreachable
+        ? `Suite unreachable · ${suiteProbe?.note ?? "not detected"}`
+        : status === "need-init"
+          ? "Connect not initialized — open Suite module and Init Connect."
+          : "Suite Desktop not detected — start Suite, then Probe on Suite module."
+      : null;
+
+  return (
+    <div
+      className={`react-flow__node-trezor-wallet status-${status} color-${finish.id}${
+        banner ? " has-unreach-banner" : ""
+      }`}
+      style={
+        {
+          "--trezor-shell": finish.shell,
+          "--trezor-ink": finish.ink,
+          "--trezor-screen": finish.screen,
+        } as CSSProperties
+      }
+    >
+      <Handle type="target" position={Position.Left} id="in" />
+      {banner ? (
+        <div className="trezor-unreach-banner nodrag" role="status">
+          <span>{banner}</span>
+          {unreachable || status === "need-suite" ? (
+            <a
+              className="suite-open-link"
+              href={SUITE_OPEN_HREF}
+              title="Open Trezor Suite Desktop (trezorsuite://)"
+            >
+              Open Suite
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="trezor-device">
+        <div className="trezor-bezel">
+          <div className="trezor-screen">
+            <input
+              className="nodrag trezor-name"
+              value={data.deviceName ?? ""}
+              placeholder="Name this Trezor"
+              maxLength={24}
+              onChange={(e) => {
+                const deviceName = e.target.value;
+                updateNodeData(id, {
+                  deviceName,
+                  label: deviceName.trim() || TREZOR_WALLET.label,
+                });
+              }}
+              aria-label="Device name"
+            />
+            <div className="trezor-screen-line">{name}</div>
+            <div className={`trezor-screen-status status-${status}`}>
+              {statusLabel}
+            </div>
+            {short ? (
+              <div
+                className="trezor-screen-addr"
+                title={
+                  derivationPath
+                    ? `${address ?? ""} · ${derivationPath}`
+                    : (address ?? undefined)
+                }
+              >
+                {addressSource === "lab" ? (
+                  <span
+                    className="wallet-source-chip lab-chip"
+                    title="software test · not hardware"
+                  >
+                    Lab
+                  </span>
+                ) : addressSource === "injected" ? (
+                  <span
+                    className="wallet-source-chip inject-chip"
+                    title="EIP-1193 browser wallet"
+                  >
+                    Browser
+                  </span>
+                ) : addressSource === "trezor" ? (
+                  <span
+                    className="wallet-source-chip trezor-chip"
+                    title={derivationPath ?? "device via Connect"}
+                  >
+                    Connect
+                  </span>
+                ) : null}{" "}
+                {short}
+                {derivationPath ? (
+                  <span className="trezor-deriv">
+                    {" "}
+                    · {truncateMid(derivationPath, 22)}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
+              <div className="trezor-screen-addr dim">no address yet</div>
+            )}
+          </div>
+        </div>
+        <div className="trezor-btn-row">
+          <button
+            type="button"
+            className="nodrag trezor-hw-btn"
+            disabled={status === "busy" || Boolean(banner && status === "need-suite")}
+            onClick={() => void getAddress()}
+          >
+            Get address
+          </button>
+          <button
+            type="button"
+            className="nodrag trezor-hw-btn"
+            disabled={!address}
+            title={
+              address
+                ? "Full address + Phone QR (Coinbase → here)"
+                : "Get address first"
+            }
+            onClick={() => setShowReceive((v) => !v)}
+          >
+            {showReceive ? "Hide receive" : "Receive / QR"}
+          </button>
+        </div>
+      </div>
+      {showReceive && address ? (
+        <div className="trezor-receive-qr nodrag">
+          <ReceiveQrFace
+            address={address}
+            hint={
+              addressSource === "trezor"
+                ? "Buy on Coinbase on your phone → scan → send to this Trezor. Desk stays on the PC."
+                : "Phone can scan this address to send. Prefer Trezor Get address for cold receive."
+            }
+          />
+        </div>
+      ) : null}
+      <div className="trezor-chrome nodrag">
+        <div className="trezor-swatches" role="group" aria-label="Device color">
+          {TREZOR_COLORS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`swatch${data.colorId === c.id ? " on" : ""}`}
+              style={{ background: c.shell }}
+              title={c.label}
+              aria-label={c.label}
+              onClick={() => updateNodeData(id, { colorId: c.id })}
+            />
+          ))}
+        </div>
+        <button type="button" className="ghost" onClick={() => void refresh()}>
+          Recheck
+        </button>
+      </div>
+      {error ? <div className="hint err">{error}</div> : null}
+      <div className="hint law">{data.law}</div>
+      {isEthHome ? (
+        <div className="hint">
+          Desk on Ethereum — Get address is the same EVM key (works for Omni /
+          CEX hop). Pulse modules still want PulseChain armed.
+        </div>
+      ) : !isPulseHome ? (
+        <div className="hint">
+          Desk not on Pulse — Get address still works. Pulse swaps and the bag
+          need a switch to PulseChain.
+        </div>
+      ) : null}
+      <Handle type="source" position={Position.Right} id="out" />
+    </div>
+  );
+}
+
+export function makeTrezorWalletNode(
+  position = { x: 1100, y: 160 },
+): TrezorWalletFlowNode {
+  return {
+    id: "trezor-wallet",
+    type: "trezor-wallet",
+    position,
+    data: {
+      label: TREZOR_WALLET.label,
+      deviceName: "My Trezor",
+      colorId: "black",
+      vendor: TREZOR_WALLET.vendor,
+      law: TREZOR_WALLET.law,
+      signingSpine: TREZOR_WALLET.signingSpine,
+    },
+    deletable: false,
+  };
+}

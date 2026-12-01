@@ -1,0 +1,24 @@
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  /* Elite slim rail — never eat canvas with a fat shelf on wide desks */
+  --shelf-col: 200px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+
+/* Shelf rail width == --shelf-col; canvas starts at shelf right (no overlap). */
+.app.with-shelf .workspace {
+  grid-template-columns: var(--shelf-col) minmax(0, 1fr);
+}
+
+.app.with-shelf .module-shelf {
+  width: 100%;
+  max-width: var(--shelf-col);
+}

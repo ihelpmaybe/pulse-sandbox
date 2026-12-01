@@ -1,0 +1,91 @@
+/* HEX chart (hexchart.com feed) — fills node width, compact chrome */
+
+.hex-chart-panel {
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.hex-chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.hex-chart-toggle,
+.hex-chart-refresh,
+.hex-chart-log,
+.hex-chart-pairs button,
+.hex-chart-res button {
+  appearance: none;
+  border: 1px solid var(--line, #2a3344);
+  background: #141a24;
+  color: var(--text, #e8edf5);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.hex-chart-toggle {
+  font-weight: 600;
+}
+
+.hex-chart-pairs,
+.hex-chart-res {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.hex-chart-pairs button.on,
+.hex-chart-res button.on,
+.hex-chart-log.on {
+  border-color: #ff3b3b;
+  background: #2a1520;
+  color: #ffb4b4;
+}
+
+.hex-chart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+.hex-chart-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hex-chart-ext {
+  margin-left: auto;
+  color: #7eb8ff;
+  text-decoration: none;
+  font-size: 11px;
+}
+
+.hex-chart-ext:hover {
+  text-decoration: underline;
+}
+
+.hex-chart-canvas {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line, #2a3344);
+  background: #0b0f14;
+}
+
+.hex-chart-loading {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px dashed var(--line, #2a3344);
+  color: #7a8494;
+  font-size: 12px;
+  background: #0b0f14;
+}

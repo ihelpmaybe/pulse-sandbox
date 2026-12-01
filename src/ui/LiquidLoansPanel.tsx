@@ -1,0 +1,214 @@
+/** Liquid Loans vault clear-sign — BorrowerOperations on Action Kit. */
+import { useCallback, useState } from "react";
+import { parseEther, parseUnits, type Address } from "viem";
+import {
+  LL_CONTRACTS,
+  prepareLlAddColl,
+  prepareLlCloseVault,
+  prepareLlOpenVault,
+  prepareLlRepayUsdl,
+  prepareLlWithdrawUsdl,
+} from "../chain/liquidLoans";
+import { fetchLlHintsForOp } from "../chain/liquidLoansHints";
+import { useDesk } from "../desk/DeskContext";
+import { useClearSignFlow } from "../lab/clearSignFlow";
+import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
+import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { LiquidLoansRedeemFold } from "./LiquidLoansRedeemFold";
+import { LiquidLoansStabilityFold } from "./LiquidLoansStabilityFold";
+
+type Op = "open" | "add" | "draw" | "repay" | "close";
+
+export function LiquidLoansPanel() {
+  const flow = useClearSignFlow();
+  const { rpcUrl, address } = useDesk();
+  const [op, setOp] = useState<Op>("open");
+  const [collPls, setCollPls] = useState("1000000");
+  const [usdl, setUsdl] = useState("2000");
+  const [hintLine, setHintLine] = useState<string | null>(null);
+  const [arming, setArming] = useState(false);
+
+  const arm = useCallback(async () => {
+    flow.setError("");
+    setHintLine(null);
+    setArming(true);
+
+    let upperHint: Address | undefined;
+    let lowerHint: Address | undefined;
+
+    if (op !== "close") {
+      const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
+      try {
+        if (op === "open") {
+          const collWei = parseEther(collPls.trim());
+          const borrowWei = parseUnits(usdl.trim(), 18);
+          const hres = await fetchLlHintsForOp(rpc, {
+            op: "open",
+            collWei,
+            borrowWei,
+          });
+          if (hres.ok) {
+            upperHint = hres.hints.upperHint;
+            lowerHint = hres.hints.lowerHint;
+            setHintLine(
+              `SortedVaults hints · NICR ${hres.hints.nicr.toString().slice(0, 8)}…`,
+            );
+          } else {
+            setHintLine(`hints 0x0 · ${hres.error}`);
+          }
+        } else {
+          if (!/^0x[a-fA-F0-9]{40}$/.test(address ?? "")) {
+            flow.setError("Desk address required for vault hints");
+            setArming(false);
+            return;
+          }
+          const borrower = address as Address;
+          if (op === "add") {
+            const addCollWei = parseEther(collPls.trim());
+            const hres = await fetchLlHintsForOp(rpc, {
+              op: "add",
+              borrower,
+              addCollWei,
+            });
+            if (hres.ok) {
+              upperHint = hres.hints.upperHint;
+              lowerHint = hres.hints.lowerHint;
+              setHintLine(`SortedVaults hints (add coll)`);
+            } else {
+              setHintLine(`hints 0x0 · ${hres.error}`);
+            }
+          } else if (op === "draw") {
+            const drawWei = parseUnits(usdl.trim(), 18);
+            const hres = await fetchLlHintsForOp(rpc, {
+              op: "draw",
+              borrower,
+              drawWei,
+            });
+            if (hres.ok) {
+              upperHint = hres.hints.upperHint;
+              lowerHint = hres.hints.lowerHint;
+              setHintLine(`SortedVaults hints (draw)`);
+            } else {
+              setHintLine(`hints 0x0 · ${hres.error}`);
+            }
+          } else {
+            const repayWei = parseUnits(usdl.trim(), 18);
+            const hres = await fetchLlHintsForOp(rpc, {
+              op: "repay",
+              borrower,
+              repayWei,
+            });
+            if (hres.ok) {
+              upperHint = hres.hints.upperHint;
+              lowerHint = hres.hints.lowerHint;
+              setHintLine(`SortedVaults hints (repay)`);
+            } else {
+              setHintLine(`hints 0x0 · ${hres.error}`);
+            }
+          }
+        }
+      } catch {
+        setHintLine("hints 0x0 · parse/RPC failed");
+      }
+    }
+
+    let plan;
+    if (op === "open") {
+      plan = prepareLlOpenVault({
+        collPls,
+        borrowUsdl: usdl,
+        upperHint,
+        lowerHint,
+      });
+    } else if (op === "add") {
+      plan = prepareLlAddColl({ collPls, upperHint, lowerHint });
+    } else if (op === "draw") {
+      plan = prepareLlWithdrawUsdl({
+        amountUsdl: usdl,
+        upperHint,
+        lowerHint,
+      });
+    } else if (op === "repay") {
+      plan = prepareLlRepayUsdl({
+        amountUsdl: usdl,
+        upperHint,
+        lowerHint,
+      });
+    } else {
+      plan = prepareLlCloseVault();
+    }
+    setArming(false);
+    if (plan && "error" in plan) {
+      flow.setError(plan.error);
+      return;
+    }
+    flow.arm(plan);
+  }, [address, collPls, flow, op, rpcUrl, usdl]);
+
+  return (
+    <div className="liquid-loans nodrag">
+      <div className="hint law">
+        BorrowerOps {LL_CONTRACTS.borrowerOperations.slice(0, 8)}… · USDL min
+        draw ~2000 (reserve incl.) · SortedVaults hints on Preview
+      </div>
+      {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
+      <label className="hint">
+        Op
+        <select value={op} onChange={(e) => setOp(e.target.value as Op)}>
+          <option value="open">Open vault</option>
+          <option value="add">Add PLS coll</option>
+          <option value="draw">Draw USDL</option>
+          <option value="repay">Repay USDL</option>
+          <option value="close">Close vault</option>
+        </select>
+      </label>
+      {op === "open" || op === "add" ? (
+        <label className="hint">
+          PLS collateral
+          <input
+            value={collPls}
+            onChange={(e) => setCollPls(e.target.value)}
+          />
+        </label>
+      ) : null}
+      {op === "open" || op === "draw" || op === "repay" ? (
+        <label className="hint">
+          USDL
+          <input value={usdl} onChange={(e) => setUsdl(e.target.value)} />
+        </label>
+      ) : null}
+      <button type="button" onClick={() => void arm()} disabled={arming}>
+        {arming ? "Reading hints…" : "Preview"}
+      </button>
+      {flow.preview ? (
+        <>
+          <ClearSignTxSummary
+            lines={flow.preview}
+            addressSource={flow.addressSource}
+            footer={flow.hint}
+          />
+          <div className="title-row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              onClick={() => void flow.confirm()}
+            >
+              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+            </button>
+            <button type="button" onClick={flow.cancel}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : null}
+      {flow.error ? <div className="hint law">{flow.error}</div> : null}
+      {flow.txHashes.length > 0 ? (
+        <div className="hint">
+          tx {flow.txHashes.map((h) => h.slice(0, 10)).join(" · ")}…
+        </div>
+      ) : null}
+      <LiquidLoansStabilityFold />
+      <LiquidLoansRedeemFold />
+    </div>
+  );
+}

@@ -1,0 +1,31 @@
+# Ledger Speculos — official emulator (ghcr.io/ledgerhq/speculos).
+# Day-one Ledger path on Sandbox = inject / Ledger Live deep-link (HwPeer).
+# APDU / eth.elf = optional ledger-lab profile only — do not claim APDU smoke
+# without a real Nano ETH app ELF in apps/ and API :5000 answering.
+# Next wire (when ELF lands): @ledgerhq/hw-transport-http → hw-app-eth (not soft HD).
+#
+#   docker compose --profile ledger-lab up -d
+# Docs: https://speculos.ledger.com/user/docker.html
+
+services:
+  speculos:
+    image: ghcr.io/ledgerhq/speculos:latest
+    container_name: pulse-sandbox-speculos
+    volumes:
+      - ./apps:/speculos/apps
+    # Optional: drop real Nano ETH app ELF here before ledger-lab APDU smoke.
+    command:
+      [
+        "--display",
+        "headless",
+        "--api-port",
+        "5000",
+        "--apdu-port",
+        "40000",
+        "apps/eth.elf",
+      ]
+    ports:
+      - "5000:5000"
+      - "40000:40000"
+    profiles:
+      - ledger-lab
