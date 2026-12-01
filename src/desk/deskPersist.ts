@@ -105,8 +105,19 @@ function reviveNodeLastQuote(node: Node): Node {
   return { ...node, data: { ...data, lastQuote: next } };
 }
 
+/** Lite RPC mode rides on node.data next to desk.rpcUrl — revive legacy null/missing. */
+function reviveLiteRpcMode(node: Node): Node {
+  if (node.id !== "lite-rpc" && node.type !== "lite-rpc") return node;
+  if (!isRecord(node.data)) {
+    return { ...node, data: { mode: null } };
+  }
+  const mode = node.data.mode;
+  if (mode === "local" || mode === "hosted" || mode === null) return node;
+  return { ...node, data: { ...node.data, mode: null } };
+}
+
 export function normalizePersistedNodes(nodes: Node[]): Node[] {
-  return nodes.map(reviveNodeLastQuote);
+  return nodes.map((n) => reviveLiteRpcMode(reviveNodeLastQuote(n)));
 }
 
 function dropEdgesToMissing(nodes: Node[], edges: Edge[]): Edge[] {
