@@ -9,12 +9,16 @@ import {
   type HexStakeSummary,
 } from "../chain/hexStakes";
 import { openDexScreenerToken } from "../lib/dexscreener";
+import { formatTapePrice, loadTapeSpot } from "../lib/tapeFeed";
 import { fetchCoinBalance, formatUnits } from "../lib/tokenBalances";
 import { HEX_COIN } from "../modules/hex";
+import { TAPE_PAIRS } from "../modules/tapePairs";
 import { HexChartPanel } from "./HexChartPanel";
 import { HexGoodAccountingFold } from "./HexGoodAccountingFold";
 import { HexStakePanel } from "./HexStakePanel";
 import { formatAgeLabel } from "./useQuoteGate";
+
+const HEX_TAPE = TAPE_PAIRS.find((p) => p.id === "hex");
 
 type Props = {
   rpcUrl: string;
@@ -29,6 +33,9 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [, setTick] = useState(0);
+  /** hours-033 — same DexScreener tape as markets page */
+  const [tapePrice, setTapePrice] = useState<number | null>(null);
+  const [tapeErr, setTapeErr] = useState<string | null>(null);
 
   useEffect(() => {
     if (globalsAt == null) return;
@@ -44,6 +51,17 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
       setGlobals(g);
       setGlobalsAt(Date.now());
       if (!g.ok) setErr(g.error);
+
+      if (HEX_TAPE) {
+        try {
+          const spot = await loadTapeSpot(HEX_TAPE.pair, HEX_TAPE.side);
+          setTapePrice(spot.priceUsd);
+          setTapeErr(spot.priceUsd == null ? "tape price down" : null);
+        } catch (e) {
+          setTapePrice(null);
+          setTapeErr(e instanceof Error ? e.message : "tape price down");
+        }
+      }
 
       if (address) {
         const [s, b] = await Promise.all([
@@ -124,9 +142,22 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
       ) : (
         <div className="hint">loading protocol…</div>
       )}
+      {tapePrice != null ? (
+        <div className="hint addr-live" title="Same DexScreener tape as markets">
+          HEX tape {formatTapePrice(tapePrice)}
+        </div>
+      ) : tapeErr ? (
+        <div className="hint hex-err warn">HEX tape down · {tapeErr}</div>
+      ) : null}
       {stakes && !stakes.ok ? (
         <div className="hint hex-err warn">
           Stakes read failed · {stakes.error}
+        </div>
+      ) : null}
+      {stakes?.ok && stakes.truncated ? (
+        <div className="hint warn">
+          Showing {stakes.shown} of {stakes.stakeCount} stakes — older rows stay;
+          refresh after stakeEnd to drop only that id
         </div>
       ) : null}
 
