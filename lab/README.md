@@ -1,5 +1,10 @@
 # Pulse sandbox lab
 
+Modular library map: [LIBRARY-SUBJECTS.md](./LIBRARY-SUBJECTS.md).  
+Uploadable library TODO (subjects + OpenBB + share packs + AI + gap gates G1–G11): [TODO-LIBRARY.md](./TODO-LIBRARY.md).  
+20-explorer swarm todos: [TODO-SWARM.md](./TODO-SWARM.md).  
+ROI / build order: [ROI-PLAN.md](./ROI-PLAN.md).
+
 ## Lab HD vs Trezor
 
 | Mode | What it is |
