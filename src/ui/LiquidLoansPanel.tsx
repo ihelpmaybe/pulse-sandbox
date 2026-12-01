@@ -51,7 +51,7 @@ export function LiquidLoansPanel() {
             upperHint = hres.hints.upperHint;
             lowerHint = hres.hints.lowerHint;
             setHintLine(
-              `SortedVaults hints · NICR ${hres.hints.nicr.toString().slice(0, 8)}…`,
+              `Would-be ratio · NICR ${hres.hints.nicr.toString()} · ${collPls} PLS in / ${usdl} USDL out`,
             );
           } else {
             setHintLine(`hints 0x0 · ${hres.error}`);
@@ -154,7 +154,14 @@ export function LiquidLoansPanel() {
       {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
       <label className="hint">
         Op
-        <select value={op} onChange={(e) => setOp(e.target.value as Op)}>
+        <select
+          value={op}
+          onChange={(e) => {
+            setOp(e.target.value as Op);
+            flow.cancel();
+            setHintLine(null);
+          }}
+        >
           <option value="open">Open vault</option>
           <option value="add">Add PLS coll</option>
           <option value="draw">Draw USDL</option>
@@ -162,6 +169,16 @@ export function LiquidLoansPanel() {
           <option value="close">Close vault</option>
         </select>
       </label>
+      {op === "open" ? (
+        <div className="hint law">
+          Open · one sign: collateral in and debt out. Ratio is the NICR line
+          after Preview.
+        </div>
+      ) : op === "add" ? (
+        <div className="hint law">Add coll · own sign · USDL debt does not change</div>
+      ) : op === "draw" ? (
+        <div className="hint law">Draw debt · own sign · PLS collateral does not change</div>
+      ) : null}
       {op === "open" || op === "add" ? (
         <label className="hint">
           PLS collateral
@@ -178,7 +195,17 @@ export function LiquidLoansPanel() {
         </label>
       ) : null}
       <button type="button" onClick={() => void arm()} disabled={arming}>
-        {arming ? "Reading hints…" : "Preview"}
+        {arming
+          ? "Reading hints…"
+          : op === "open"
+            ? "Preview open (coll + debt)"
+            : op === "add"
+              ? "Preview add coll"
+              : op === "draw"
+                ? "Preview draw debt"
+                : op === "repay"
+                  ? "Preview repay"
+                  : "Preview close"}
       </button>
       {flow.preview ? (
         <>
