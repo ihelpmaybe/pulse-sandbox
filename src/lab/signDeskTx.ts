@@ -48,6 +48,21 @@ export function deskBroadcastHint(args: {
   return "Practice money — preview only · pick Anvil :8545 + Practice money (Anvil #0) to broadcast sim";
 }
 
+function logBroadcastPath(
+  path: "lab" | "injected" | "trezor",
+  args: { from: Address; chainId: number },
+): void {
+  try {
+    if (typeof console !== "undefined" && console.debug) {
+      console.debug(
+        `[desk-broadcast] path=${path} chainId=${args.chainId} from=${args.from.slice(0, 10)}…`,
+      );
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export async function signAndBroadcastDesk(args: {
   rpcUrl: string;
   from: Address;
@@ -63,6 +78,7 @@ export async function signAndBroadcastDesk(args: {
           "Practice money preview only — Network → Anvil :8545 + Practice money (Anvil #0) for sim broadcast",
       };
     }
+    logBroadcastPath("lab", { from: args.from, chainId: args.tx.chainId });
     return anvilSimBroadcast({
       rpcUrl: args.rpcUrl,
       from: args.from,
@@ -71,6 +87,10 @@ export async function signAndBroadcastDesk(args: {
   }
 
   if (args.addressSource === "injected") {
+    logBroadcastPath("injected", {
+      from: args.from,
+      chainId: args.tx.chainId,
+    });
     return signAndBroadcastInjected({
       rpcUrl: args.rpcUrl,
       from: args.from,
@@ -86,6 +106,7 @@ export async function signAndBroadcastDesk(args: {
     };
   }
 
+  logBroadcastPath("trezor", { from: args.from, chainId: args.tx.chainId });
   return signAndBroadcastLegacy({
     rpcUrl: args.rpcUrl,
     from: args.from,

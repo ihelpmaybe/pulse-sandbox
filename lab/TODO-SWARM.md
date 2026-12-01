@@ -113,7 +113,7 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `plainConnectError.ts` — `isConnectUserAbort` exported but unused; signing cancel should clear preview via abort detector
 - [ ] `signEthereumTx.ts` — legacy tx only (`gasPrice` + `ethereumSignTransaction`); no EIP-1559 path when node returns base fee market
 - [ ] `signEthereumTx.ts` — `gatherFees` applies +20% gas limit buffer; `anvilSimBroadcast.ts` sends with `gasPrice: undefined` (lab vs device fee behavior diverges)
-- [ ] `signDeskTx.ts` — router is three-way (trezor / injected / lab); no shared metric/logging for which path broadcast
+- [x] `signDeskTx.ts` — router is three-way (trezor / injected / lab); no shared metric/logging for which path broadcast
 - [ ] `anvilSimBroadcast.ts` — gated to `ANVIL_ACCOUNT_0` only; pasted Lab HD addresses always preview-only even on `:8545`
 - [ ] `confirmCopy.ts` vs `lab/HARDWARE-HONEST.md` — Lab footer wording drift (“preview only · no broadcast” doc vs `clearSignFooter` Pulse/Anvil split)
 - [ ] `ClearSignTxSummary.tsx` — panels using only `addressSource` miss `deskBroadcastHint` Anvil sim line that `footer={flow.hint}` panels get (`WalletActionsPanel`, `WalletSendNode`, etc.)
@@ -121,8 +121,8 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [ ] `HexStakePanel.tsx` — custom preview/sign loop + `deskBroadcastHint`; not `useClearSignFlow` (duplicate phase/error handling vs kit)
 - [x] `chain/actions/walletBasics.ts` `prepareApproveErc20` — step has no `payTo: spender`; spender invisible on clear-sign face
 - [x] `WalletActionsPanel.tsx` approve mode — spender input has no `splitAddrForVerify` / poison hints (send mode has them)
-- [ ] `ClearSignTxSummary.tsx` — ERC-20 transfer labels `to` as “Contract”; relies on `payTo` for human recipient (OK for send, not for approve)
-- [ ] `ClearSignTxSummary.tsx` — shows selector + byte length only; no decoded approve amount/spender for standard `approve` calldata
+- [x] `ClearSignTxSummary.tsx` — ERC-20 transfer labels `to` as “Contract”; relies on `payTo` for human recipient (OK for send, not for approve)
+- [x] `ClearSignTxSummary.tsx` — shows selector + byte length only; no decoded approve amount/spender for standard `approve` calldata
 - [ ] `clearSignFlow.ts` — multi-step `confirm` pushes partial `txHashes` on mid-loop failure; UI shows truncated hashes without which step failed
 - [ ] `clearSignFlow.ts` — `rememberTrustedDest` on `payTo`/plain send only; approve paths without `payTo` never remember spender
 - [ ] `WalletSendNode.tsx` — `useClearSignFlow` signs desk `address`; `TxRiskStrip` / meta use `fromBag.address` from hop node without equality guard
