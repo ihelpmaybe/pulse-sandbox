@@ -109,7 +109,11 @@ export function useClearSignFlow() {
     setError(null);
     const hashes: string[] = [];
     try {
-      for (const step of plan.steps) {
+      for (let stepIdx = 0; stepIdx < plan.steps.length; stepIdx += 1) {
+        const step = plan.steps[stepIdx]!;
+        const stepFace = `step ${stepIdx + 1}/${plan.steps.length}${
+          step.label ? ` · ${step.label}` : ""
+        }`;
         const broadcastChainId = plan.broadcastChainId ?? chainId;
         const r = await signAndBroadcastDesk({
           rpcUrl,
@@ -132,11 +136,15 @@ export function useClearSignFlow() {
             setTxHashes(hashes);
             return false;
           }
-          setError(
+          const base =
             addressSource === "trezor"
               ? plainConnectError(r.error)
-              : r.error,
-          );
+              : r.error;
+          const prior =
+            hashes.length > 0
+              ? ` · prior ok: ${hashes.map((h) => h.slice(0, 10)).join(", ")}…`
+              : "";
+          setError(`${stepFace} failed — ${base}${prior}`);
           setPhase("preview");
           setTxHashes(hashes);
           return false;
