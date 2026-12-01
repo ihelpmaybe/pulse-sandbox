@@ -1,10 +1,29 @@
-# Pulse Sandbox — modular library subjects
+﻿# Pulse Sandbox — modular library subjects
 
 Big subjects first. Tiny todos hang under these later.  
 **Checklist / GitHub-ready TODO:** [TODO-LIBRARY.md](./TODO-LIBRARY.md) (subjects, OpenBB, share packs, AI reports, **gap gates G**, **third-party modules H**).  
 Doctrine: one desk, equal public pipes, network calls beat donation sites.  
 **Build through the gaps** (setup, attack surface, fiat honesty, RPC physics, Pulse-first scope, curation, mobile, clear-sign assurance, advice line, survival, agent no-sign).  
 Shelf money-path stays: Network → Buy → Bridge → Trade → Wallet → Earn → Plan.
+
+
+## Desk vs modular components
+
+| Desk (build first) | Modular components (after desk contract) |
+|--------------------|------------------------------------------|
+| 1 Network / mini RPC | 4–8 Buy, bridge, trade, HEX, earn |
+| 2 Keys & clear-sign | 9 Portfolio plugs (bag schema + positions) |
+| 3 Move money (shell) | 10–11 Markets surfaces + Lena feeds |
+| 12 Fees chrome | Protocol fee hops as module stamps |
+| 13 Safety | Module-specific risk strips |
+| 15 Python/MCP **socket** | OpenBB / research **packs** |
+| 16 Desk chrome + theme tokens | Module faces consume tokens |
+| 17 ABI / easy reads | Protocol modules use read helpers |
+| 23 Walk **shell** | Walk **content** / gallery |
+| 26 Audit **UI** | Third-party module **bodies** |
+
+Priority: **D0 desk → D1 desk rails → M0 modules**. Full order in `ROI-PLAN.md`.
+
 
 **Promotion rule:** door / link → live module when the desk can call the network (or a shared localhost worker) itself.
 
@@ -307,3 +326,4 @@ Checklist: `TODO-LIBRARY.md` section **G**
 1. Per-subject **module families** (still coarse) under each heading.  
 2. Only then the long todo drip (1000+) hung on these IDs.  
 3. Do not merge this into `tts/out/_open_todos_unique.txt` — Sandbox lab owns it.
+
