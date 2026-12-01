@@ -210,6 +210,133 @@ function Invoke-DefillamaPulseTvl($res) {
   }
 }
 
+# Desk Reach — same fan-out as Vite DESK_REACH_TARGETS (scripts/desk-reach-targets.json)
+$script:DeskReachCacheJson = $null
+$script:DeskReachCacheAt = [datetime]::MinValue
+$script:ReachTtlSec = 90
+
+function Get-DeskReachTargets {
+  $path = Join-Path $root "desk-reach-targets.json"
+  if (-not (Test-Path -LiteralPath $path)) {
+    $path = Join-Path $PSScriptRoot "desk-reach-targets.json"
+  }
+  if (-not (Test-Path -LiteralPath $path)) { return @() }
+  try {
+    return @(Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json)
+  } catch {
+    return @()
+  }
+}
+
+function Invoke-DeskReachProbe($target) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  $id = [string]$target.id
+  $label = [string]$target.label
+  $claim = [string]$target.claim
+  $url = [string]$target.url
+  $kind = [string]$target.kind
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    if ($kind -eq "rpc") {
+      $wc.Headers["Content-Type"] = "application/json"
+      $body = '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}'
+      $text = $wc.UploadString($url, "POST", $body)
+      $ok = ($text -match '"result"' -or $text -match '"jsonrpc"')
+      $note = if ($text.Length -gt 120) { $text.Substring(0, 120) } else { $text }
+      $status = 200
+      if ($ok -and $null -ne $target.expectChainId) {
+        try {
+          $chainBody = '{"jsonrpc":"2.0","id":2,"method":"eth_chainId","params":[]}'
+          $chainText = $wc.UploadString($url, "POST", $chainBody)
+          $chainObj = $chainText | ConvertFrom-Json
+          $parsed = [Convert]::ToInt32([string]$chainObj.result, 16)
+          if ($parsed -ne [int]$target.expectChainId) {
+            $ok = $false
+            $note = "chainId $parsed ≠ $($target.expectChainId)"
+          }
+        } catch {
+          $ok = $false
+          $note = $_.Exception.Message
+        }
+      }
+    } else {
+      $text = $wc.DownloadString($url)
+      $ok = $true
+      $status = 200
+      $note = $null
+      if ($id -eq "tokensex") {
+        # DownloadString only succeeds on 2xx — treat success as 200
+        $ok = $true
+      }
+      if ($id -eq "suite") {
+        $ok = $true
+        $note = "Suite /status"
+      }
+      if ($id -eq "simpleswap-api") {
+        $ok = $false
+        $note = "x-api-key required"
+      }
+    }
+    $sw.Stop()
+    return [ordered]@{
+      id = $id; label = $label; claim = $claim; ok = [bool]$ok
+      status = $status; ms = [int]$sw.ElapsedMilliseconds; note = $note
+    }
+  } catch {
+    $sw.Stop()
+    $msg = $_.Exception.Message
+    $status = $null
+    $note = $msg
+    if ($id -eq "suite" -and $msg -match "404") {
+      $note = "Suite Desktop missing — /status not up"
+    }
+    if ($id -eq "simpleswap-api" -and $msg -match "401") {
+      $note = "x-api-key required"
+    }
+    if ($id -eq "tokensex" -and $msg -match "403") {
+      $note = "403 blocked from desk"
+    }
+    return [ordered]@{
+      id = $id; label = $label; claim = $claim; ok = $false
+      status = $status; ms = [int]$sw.ElapsedMilliseconds; note = $note
+    }
+  }
+}
+
+function Invoke-DeskReach($req, $res) {
+  $force = (Get-QueryParam $req.Url "force") -eq "1"
+  $now = [datetime]::UtcNow
+  if (
+    -not $force -and
+    $script:DeskReachCacheJson -and
+    ($now - $script:DeskReachCacheAt).TotalSeconds -lt $script:ReachTtlSec
+  ) {
+    $cached = $script:DeskReachCacheJson | ConvertFrom-Json
+    $cached.cached = $true
+    Write-JsonResponse $res 200 ($cached | ConvertTo-Json -Compress -Depth 6)
+    return
+  }
+  $targets = Get-DeskReachTargets
+  if ($targets.Count -eq 0) {
+    Write-JsonResponse $res 200 '{"when":"","rows":[],"cached":false,"error":"desk-reach-targets.json missing"}'
+    return
+  }
+  $rows = New-Object System.Collections.Generic.List[object]
+  foreach ($t in $targets) {
+    $rows.Add((Invoke-DeskReachProbe $t))
+  }
+  $body = [ordered]@{
+    when = (Get-Date).ToUniversalTime().ToString("o")
+    rows = @($rows)
+    cached = $false
+  }
+  $json = $body | ConvertTo-Json -Compress -Depth 6
+  $script:DeskReachCacheJson = $json
+  $script:DeskReachCacheAt = $now
+  Write-JsonResponse $res 200 $json
+}
+
 function Invoke-TrezorSuite($res) {
   foreach ($u in @("http://127.0.0.1:21335/status", "http://127.0.0.1:21335/")) {
     try {
@@ -460,8 +587,7 @@ while ($listener.IsListening -and -not $script:ShouldStop) {
 
     if ($path -eq "/desk-reach" -and $req.HttpMethod -eq "GET") {
       Touch-Beat
-      # Full probe fan-out lives in Vite; portable pack returns honest empty board.
-      Write-JsonResponse $res 200 '{"when":"","rows":[],"cached":false,"error":"desk-reach full probe is Vite-desk only · portable pack stub"}'
+      Invoke-DeskReach $req $res
       continue
     }
 

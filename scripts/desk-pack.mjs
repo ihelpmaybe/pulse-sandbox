@@ -57,13 +57,14 @@ const copies = [
   ["Open-Pulse-Sandbox-Debug.cmd", "Open-Pulse-Sandbox-Debug.cmd"],
   ["Stop-Pulse-Sandbox.cmd", "Stop-Pulse-Sandbox.cmd"],
   ["serve-desk.ps1", "serve-desk.ps1"],
+  ["desk-reach-targets.json", "desk-reach-targets.json"],
 ];
 for (const [srcName, destName] of copies) {
   const src = join(root, "scripts", srcName);
   if (existsSync(src)) copyFileSync(src, join(dist, destName));
 }
 
-/* Emit allowlist for portable /rpc-proxy (same hosts as Vite desk). */
+/* Emit allowlist + desk-reach targets for portable serve-desk.ps1. */
 const tsxBin = join(
   root,
   "node_modules",
@@ -83,6 +84,20 @@ if (emit.status !== 0) {
     "desk-pack: emit-rpc-allow-hosts failed — serve-desk will use fallback hosts",
   );
   if (emit.stderr) console.warn(emit.stderr);
+}
+const emitReach = spawnSync(
+  tsxBin,
+  [
+    join(root, "scripts", "emit-desk-reach-targets.mts"),
+    join(dist, "desk-reach-targets.json"),
+  ],
+  { cwd: root, encoding: "utf8", shell: process.platform === "win32" },
+);
+if (emitReach.status !== 0) {
+  console.warn(
+    "desk-pack: emit-desk-reach-targets failed — portable /desk-reach may stub",
+  );
+  if (emitReach.stderr) console.warn(emitReach.stderr);
 }
 
 const isWin = process.platform === "win32";
