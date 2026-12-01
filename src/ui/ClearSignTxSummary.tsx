@@ -1,4 +1,9 @@
-import { formatEther, type Hex } from "viem";
+import {
+  decodeFunctionData,
+  erc20Abi,
+  formatEther,
+  type Hex,
+} from "viem";
 import { clearSignFooter, clearSignLeadIn } from "../wallet/confirmCopy";
 import { useDesk } from "../desk/DeskContext";
 import { deskChainProfile } from "../modules/desk-chains";
@@ -23,6 +28,28 @@ function calldataHints(data: Hex): { bytes: number; selector: string } {
   const bytes = Math.floor(hex.length / 2);
   const selector = data.length >= 10 ? data.slice(0, 10) : data;
   return { bytes, selector };
+}
+
+const APPROVE_SEL = "0x095ea7b3";
+
+type ApproveDecode = {
+  spender: string;
+  amountRaw: bigint;
+  unlimited: boolean;
+};
+
+function decodeApproveCalldata(data: Hex): ApproveDecode | null {
+  const { selector } = calldataHints(data);
+  if (selector.toLowerCase() !== APPROVE_SEL) return null;
+  try {
+    const decoded = decodeFunctionData({ abi: erc20Abi, data });
+    if (decoded.functionName !== "approve") return null;
+    const [spender, amount] = decoded.args as readonly [`0x${string}`, bigint];
+    const unlimited = amount >= 2n ** 255n;
+    return { spender, amountRaw: amount, unlimited };
+  } catch {
+    return null;
+  }
 }
 
 /** Standing Lab / inject / device footer — PulseX / Piteas / LP clear-sign. */
@@ -76,18 +103,25 @@ export function ClearSignTxSummary({
       </div>
       {lines.map((line, i) => {
         const { bytes, selector } = calldataHints(line.data);
+        const approve = decodeApproveCalldata(line.data);
         const creating = !line.to || !line.to.startsWith("0x");
         /** Native coin send — `to` is the recipient EOA, not a contract */
         const nativeSend =
           !creating &&
           line.valueWei > 0n &&
           (line.data === "0x" || line.data === "0x0" || bytes <= 0);
-        const recipient = line.payTo || (nativeSend ? line.to : undefined);
+        const recipient =
+          line.payTo ||
+          approve?.spender ||
+          (nativeSend ? line.to : undefined);
+        const isApprove = Boolean(approve);
         const toExplorer =
           !creating && chain.explorer && line.to.startsWith("0x")
             ? `${chain.explorer.replace(/\/$/, "")}/address/${line.to}`
             : null;
         const recipParts = recipient ? splitAddrForVerify(recipient) : null;
+        const contractKind = isApprove ? "Token" : "Contract";
+        const humanKind = isApprove ? "Spender" : "Pay to";
         return (
           <div key={`${line.label}-${i}`} className="clear-sign-line">
             <div className="clear-sign-label">{line.label}</div>
@@ -110,7 +144,7 @@ export function ClearSignTxSummary({
                   "Create a new contract"
                 ) : (
                   <>
-                    Contract{" "}
+                    {contractKind}{" "}
                     {toExplorer ? (
                       <a
                         className="nodrag"
@@ -127,9 +161,9 @@ export function ClearSignTxSummary({
                 )}
               </div>
             )}
-            {!nativeSend && line.payTo ? (
-              <div className="hint clear-sign-payto" title={line.payTo}>
-                Pay to{" "}
+            {!nativeSend && recipient ? (
+              <div className="hint clear-sign-payto" title={recipient}>
+                {humanKind}{" "}
                 {recipParts ? (
                   <code className="addr-verify">
                     <span className="addr-edge">{recipParts.head}</span>
@@ -137,8 +171,25 @@ export function ClearSignTxSummary({
                     <span className="addr-edge">{recipParts.tail}</span>
                   </code>
                 ) : (
-                  line.payTo
+                  recipient
                 )}
+              </div>
+            ) : null}
+            {approve ? (
+              <div
+                className="hint"
+                title={
+                  approve.unlimited || approve.amountRaw === 0n
+                    ? undefined
+                    : `${approve.amountRaw.toString()} raw`
+                }
+              >
+                Allowance{" "}
+                {approve.amountRaw === 0n
+                  ? "0 (revoke)"
+                  : approve.unlimited
+                    ? "unlimited"
+                    : `${approve.amountRaw.toString()} raw`}
               </div>
             ) : null}
             <div
@@ -153,6 +204,10 @@ export function ClearSignTxSummary({
                 <>
                   Amount {formatEther(line.valueWei)} {chain.currency}
                 </>
+              ) : isApprove ? (
+                <>
+                  Native send {`0 ${chain.currency}`}
+                </>
               ) : (
                 <>
                   Send amount{" "}
@@ -165,6 +220,7 @@ export function ClearSignTxSummary({
             {!nativeSend ? (
               <div className="hint">
                 Data {bytes} bytes · id {selector}
+                {isApprove ? " · approve" : ""}
               </div>
             ) : null}
           </div>
