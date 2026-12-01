@@ -224,6 +224,68 @@ if (!read("lab/EVM-NATIVE.md").includes("peer home")) {
   );
 }
 
+/* HEX earn stack — desk walk checklist (files + corridor + watch open) */
+const hexStack = [
+  ["src/HexNode.tsx", "hex-node"],
+  ["src/ui/HexStakePanel.tsx", "hex-stake-panel"],
+  ["src/ui/WalletWatchHex.tsx", "wallet-watch-hex"],
+  ["src/modules/hedron.ts", "hedron-module"],
+  ["src/modules/icosa.ts", "icosa-module"],
+  ["src/modules/maximus.ts", "maximus-module"],
+  ["src/fees/corridorEdges.ts", "corridor-hex"],
+];
+for (const [rel, id] of hexStack) {
+  if (!existsSync(join(root, rel))) {
+    find(
+      `hex-stack-missing-${id}`,
+      "P1",
+      `HEX stack missing ${rel}`,
+      "Earn walk needs HEX → Hedron → Icosa → Maximus wired",
+      "Restore module / panel file",
+    );
+  }
+}
+const corridorHex = read("src/fees/corridorEdges.ts");
+if (
+  !corridorHex.includes("CORRIDOR_HEX_ID") ||
+  !corridorHex.includes("e-coins-hex") ||
+  !corridorHex.includes("e-hex-feemap")
+) {
+  find(
+    "hex-corridor-fee-edge",
+    "P2",
+    "HEX corridor fee edges incomplete",
+    "Coins→HEX and/or HEX→Fee Map auto-wire missing",
+    "Keep CORRIDOR_HEX_ID rules in corridorEdges.ts",
+  );
+}
+const watchHex = read("src/ui/WalletWatchHex.tsx");
+if (!watchHex.includes("Open HEX desk") || !watchHex.includes("makeHexNode")) {
+  find(
+    "wallet-watch-open-hex",
+    "P2",
+    "WalletWatchHex missing Open HEX desk promote",
+    "Truncated stakes should jump to pulse-hex",
+    "Wire makeHexNode / fitView from WalletWatchHex",
+  );
+}
+const shelfEarn = read("src/modules/registryShelf.ts");
+const hexShelfOrder = [
+  shelfEarn.indexOf("HEX_MODULE"),
+  shelfEarn.indexOf("HEDRON_MODULE"),
+  shelfEarn.indexOf("ICOSA_MODULE"),
+  shelfEarn.indexOf("MAXIMUS_MODULE"),
+];
+if (hexShelfOrder.some((i) => i < 0) || hexShelfOrder.some((v, i, a) => i > 0 && v < a[i - 1])) {
+  find(
+    "hex-shelf-order",
+    "P2",
+    "Earn shelf HEX cluster out of order",
+    "Want HEX → Hedron → Icosa → Maximus adjacent",
+    "Sort registryShelf earn group",
+  );
+}
+
 // Lab≠costume leftovers
 const srcRoot = join(root, "src");
 function walkTs(dir, out = []) {
