@@ -2,7 +2,7 @@
  * Pulse bubbles feed — GeckoTerminal via /tape-gecko (PCS Pulse Top 50 shaped).
  */
 import { fillMissingLogos } from "./bubbleLogos";
-import { allowNow, msUntilAllowed, POLITE } from "./polite";
+import { allowNow, msUntilAllowed, POLITE, politeFetch } from "./polite";
 import type { BubblesMetric } from "../modules/bubbles";
 
 const PAGES = 5;
@@ -152,11 +152,9 @@ async function fetchPoolBundle(): Promise<CacheEntry> {
         const url =
           `/tape-gecko/api/v2/networks/pulsechain/pools` +
           `?page=${page}&include=base_token&sort=h24_volume_usd_desc`;
-        let res = await fetch(url, { headers: { accept: "application/json" } });
-        if (res.status === 429) {
-          await new Promise((r) => setTimeout(r, 700));
-          res = await fetch(url, { headers: { accept: "application/json" } });
-        }
+        const res = await politeFetch(url, {
+          headers: { accept: "application/json" },
+        });
         if (!res.ok) throw new Error(`pool feed ${res.status}`);
         return (await res.json()) as {
           data?: GeckoPool[];

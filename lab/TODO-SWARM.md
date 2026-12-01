@@ -50,7 +50,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 **polite.ts / rpcCall.ts**
 
 - [x] Route `src/lib/pulseHomeChain.ts` through `rpcCall()` + desk `rpcUrl` (remove hardcoded publicnode direct `fetch`)
-- [ ] Grep audit: replace stray public RPC `fetch` in chain modules with `rpcCall` / `politeFetch` (`bubbleFeed.ts`, `tapeFeed.ts` where on-chain)
+- [x] Grep audit: replace stray public RPC `fetch` in chain modules with `rpcCall` / `politeFetch` (`bubbleFeed.ts`, `tapeFeed.ts` where on-chain)
 - [x] `rpcCall` fallback direct `post(rpcUrl)` when proxy 404 — document when portable pack has no proxy in `lab/POLITE-APIS.md`
 - [x] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)
 - [x] Network-adjacent: optional DEV line on `RpcCorner` after user ping (`user: true` path)
@@ -118,7 +118,7 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `confirmCopy.ts` vs `lab/HARDWARE-HONEST.md` — Lab footer wording drift (“preview only · no broadcast” doc vs `clearSignFooter` Pulse/Anvil split)
 - [x] `ClearSignTxSummary.tsx` — panels using only `addressSource` miss `deskBroadcastHint` Anvil sim line that `footer={flow.hint}` panels get (`WalletActionsPanel`, `WalletSendNode`, etc.)
 - [x] `PulseXTradeQuoteFace.tsx` / `NineMmSwapFace.tsx` / `PiteasQuoteSignFace.tsx` — `ClearSignTxSummary` without `footer={flow.hint}` or `deskBroadcastHint`
-- [ ] `HexStakePanel.tsx` — custom preview/sign loop + `deskBroadcastHint`; not `useClearSignFlow` (duplicate phase/error handling vs kit)
+- [x] `HexStakePanel.tsx` — custom preview/sign loop + `deskBroadcastHint`; not `useClearSignFlow` (duplicate phase/error handling vs kit)
 - [x] `chain/actions/walletBasics.ts` `prepareApproveErc20` — step has no `payTo: spender`; spender invisible on clear-sign face
 - [x] `WalletActionsPanel.tsx` approve mode — spender input has no `splitAddrForVerify` / poison hints (send mode has them)
 - [x] `ClearSignTxSummary.tsx` — ERC-20 transfer labels `to` as “Contract”; relies on `payTo` for human recipient (OK for send, not for approve)

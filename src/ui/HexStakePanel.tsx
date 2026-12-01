@@ -21,7 +21,10 @@ import {
   deskCanBroadcast,
   signAndBroadcastDesk,
 } from "../lab/signDeskTx";
-import { plainConnectError } from "../trezor/plainConnectError";
+import {
+  isConnectUserAbort,
+  plainConnectError,
+} from "../trezor/plainConnectError";
 import { HEX_TOKEN } from "../chain/hexGlobal";
 import {
   confirmBroadcastLabel,
@@ -161,6 +164,11 @@ export function HexStakePanel({
       },
     });
     if (!r.ok) {
+      if (isConnectUserAbort(r.error)) {
+        setError(plainConnectError(r.error));
+        clearPreview();
+        return;
+      }
       setError(
         addressSource === "trezor"
           ? plainConnectError(r.error)
@@ -179,6 +187,7 @@ export function HexStakePanel({
     addressSource,
     canBroadcast,
     chainId,
+    clearPreview,
     derivationPath,
     onRefresh,
     pending,
@@ -298,6 +307,11 @@ export function HexStakePanel({
           <ClearSignTxSummary
             lines={preview}
             addressSource={addressSource}
+            footer={deskBroadcastHint({
+              addressSource,
+              rpcUrl,
+              from: address,
+            })}
           />
           <TxRiskStrip tokenAddress={HEX_TOKEN} amountHuman={amount} />
           <div className="hex-stake-actions">
@@ -310,7 +324,7 @@ export function HexStakePanel({
                 {confirmBroadcastLabel(addressSource, phase === "signing")}
               </button>
             ) : (
-              <div className="hint">
+              <div className="hint law">
                 {deskBroadcastHint({
                   addressSource,
                   rpcUrl,
