@@ -149,17 +149,17 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 
 ## Swarm 03 · Trade DEX LP
 
-- [ ] Walk PulseXTradePanel exact-in: quote → preview → sign; `usePulseXTradeSign.ts` calldata matches `prepareExactInSwap`
-- [ ] Walk PulseX exact-out toggle (`TradeSwapInputs`); clear-sign sells the quoted in-amount (`pulsexExactOut.ts`)
-- [ ] Fee-on-transfer checkbox routes `swapExactTokensForTokensSupportingFeeOnTransferTokens` (`prepareExactInSwap`)
+- [x] Walk PulseXTradePanel exact-in: quote → preview → sign; `usePulseXTradeSign.ts` calldata matches `prepareExactInSwap`
+- [x] Walk PulseX exact-out toggle (`TradeSwapInputs`); clear-sign sells the quoted in-amount (`pulsexExactOut.ts`)
+- [x] Fee-on-transfer checkbox routes `swapExactTokensForTokensSupportingFeeOnTransferTokens` (`prepareExactInSwap`)
 - [x] Slippage face shows coin loss at bps, not percent alone (`PulseXTradeQuoteFace.tsx`)
-- [ ] Stale quote gate: amount/coin change clears quote; sign blocked via `useQuoteGate("pulsex")`
-- [ ] Failed quote lines: no route / no liquidity / RPC (`quoteExactIn` errors surfaced in panel)
-- [ ] Minimum received on sign equals last quote or forces re-quote (`README` sittings 42)
-- [ ] PulseX V2 only on desk; no V1 router label bleed (`pulsexRouterAbi` / face copy)
-- [ ] `registerDeskQuote` + `lastQuote.venueId: "pulsex"` stamps Fee Map row only for PulseX
-- [ ] Quotes blocked when desk chain ≠ 369 (`LabRpcChainWarn` / gate before quote)
-- [ ] Extract slice from `PulseXTradePanel.tsx` (~357 lines) before walk-audit god-file band
+- [x] Stale quote gate: amount/coin change clears quote; sign blocked via `useQuoteGate("pulsex")`
+- [x] Failed quote lines: no route / no liquidity / RPC (`quoteExactIn` errors surfaced in panel)
+- [x] Minimum received on sign equals last quote or forces re-quote (`README` sittings 42)
+- [x] PulseX V2 only on desk; no V1 router label bleed (`pulsexRouterAbi` / face copy)
+- [x] `registerDeskQuote` + `lastQuote.venueId: "pulsex"` stamps Fee Map row only for PulseX
+- [x] Quotes blocked when desk chain ≠ 369 (`LabRpcChainWarn` / gate before quote)
+- [x] Extract slice from `PulseXTradePanel.tsx` (~357 lines) before walk-audit god-file band
 - [x] NineMm V2 vs V3 label on face matches signed route (`NineMmSwapFace.tsx` router label)
 - [ ] NineMm exact-out V2 quote path mirrors PulseX direction rule (`NineMmQuotePanel.tsx`)
 - [ ] V3 swap clear-sign uses `NINE_MM_V3_SWAP_ROUTER` when preview says V3
@@ -167,7 +167,7 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [ ] V3 positions read lists NFT tokenIds for paste into LP fold (`NineMmV3PositionsFold.tsx`)
 - [ ] 9mm LP limits stay external door; face says “LP external” (`NineMmDeskExtras.tsx`)
 - [ ] `lastQuote.venueId: "9mm"` does not stamp PulseX/Piteas Fee Map rows
-- [ ] Piteas `protocols` joined into `routeHint` — one-hop vs multi-hop visually distinct (`PiteasQuoteFace.tsx`)
+- [x] Piteas `protocols` joined into `routeHint` — one-hop vs multi-hop visually distinct (`PiteasQuoteFace.tsx`)
 - [ ] Piteas remembers `prepared.router` until next quote (`PiteasQuotePanel.tsx` sitting 3)
 - [ ] Piteas clear-sign min-out matches quoted `amountOut`; stale quote age on sign (`PiteasQuoteSignFace.tsx`)
 - [ ] Piteas timeout / no-route / bad-pair are separate error strings (`raceMs` 15s quote)
