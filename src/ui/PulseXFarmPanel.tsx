@@ -35,6 +35,12 @@ export function PulseXFarmPanel({
   const [catalogLoading, setCatalogLoading] = useState(false);
 
   useEffect(() => {
+    if (defaultLpToken && /^0x[a-fA-F0-9]{40}$/i.test(defaultLpToken)) {
+      setLpToken((cur) => (cur.trim() ? cur : defaultLpToken));
+    }
+  }, [defaultLpToken]);
+
+  useEffect(() => {
     const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
     let cancelled = false;
     setCatalogLoading(true);
