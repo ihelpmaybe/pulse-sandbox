@@ -72,14 +72,11 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (addressSource === "trezor" && address) {
-      updateNodeData(id, { address });
-      return;
-    }
-    /** hours-026 — disconnect / non-Trezor signer: drop cached from-address */
-    if (data.address) {
-      updateNodeData(id, { address: "" });
-    }
+    /** Desk signer is source of truth for from-card — avoid stale hop after reconnect. */
+    const next =
+      addressSource === "trezor" && address ? address : "";
+    if ((data.address || "") === next) return;
+    updateNodeData(id, { address: next });
   }, [address, addressSource, data.address, id, updateNodeData]);
 
   const shown =
