@@ -44,6 +44,7 @@ export const PULSE_RPC_ENDPOINTS: RpcEndpoint[] = [
     face: "lite",
   },
   { url: "https://pulsechain-rpc.publicnode.com", kind: "http", face: "network" },
+  /* WSS = display-only · never POST via /rpc-proxy */
   { url: "wss://rpc.hairylabs.io/ws", kind: "ws" },
   { url: "https://rpc.hairylabs.io", kind: "http", face: "network" },
   { url: "https://rpc.pulsechain.com", kind: "http", face: "network" },
