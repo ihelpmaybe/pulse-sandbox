@@ -83,10 +83,12 @@ export function RouteOptRankList({
   winnerId,
   usedLiveStamp,
   rows,
+  freshQuotesOnDesk = false,
 }: {
   amountIn: bigint;
   winnerId: string;
   usedLiveStamp: boolean;
+  freshQuotesOnDesk?: boolean;
   rows: Array<{
     corridorId: string;
     label: string;
@@ -101,6 +103,12 @@ export function RouteOptRankList({
         Winner: {winnerLabel} · higher amountOutApprox @ {formatWei(amountIn)} in
         {usedLiveStamp ? ' · live stamp hop(s) used' : ''}
       </div>
+      {!usedLiveStamp && freshQuotesOnDesk ? (
+        <div className="hint" role="status" style={{ marginBottom: 8 }}>
+          Desk has fresh quotes but rank used pack bps — Pull A/B again or set
+          amountIn to match stamp wei
+        </div>
+      ) : null}
       <div
         style={{
           display: 'grid',
