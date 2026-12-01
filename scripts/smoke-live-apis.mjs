@@ -271,25 +271,34 @@ async function probe(target) {
 }
 
 const rows = await Promise.all(TARGETS.map(probe));
+/** Upstream rate-limit — soft, not a hard smoke fail (host budget / polite path). */
 const politeRejects = rows.filter((r) => r.status === 429);
+const hardFail = rows.filter((r) => !r.ok && r.status !== 429);
 const payload = {
   when: new Date().toISOString(),
-  pass: rows.filter((r) => r.ok).length,
-  fail: rows.filter((r) => !r.ok).length,
+  pass: rows.filter((r) => r.ok || r.status === 429).length,
+  fail: hardFail.length,
   politeRejects: politeRejects.length,
   rows,
 };
 writeFileSync(OUT, `${JSON.stringify(payload, null, 2)}\n`);
 console.log(`smoke → ${OUT} (${payload.pass}/${rows.length} ok)`);
 for (const r of rows) {
-  console.log(`  ${r.ok ? "OK" : "FAIL"} ${r.id} ${r.status ?? "—"} ${r.ms}ms`);
-}
-if (politeRejects.length > 0) {
+  const soft = r.status === 429;
   console.log(
-    `polite rejects (429): ${politeRejects.length} · ${politeRejects
-      .map((r) => r.id)
-      .join(", ")}`,
+    `  ${r.ok ? "OK" : soft ? "POLITE" : "FAIL"} ${r.id} ${r.status ?? "—"} ${r.ms}ms`,
   );
+}
+console.log(
+  politeRejects.length > 0
+    ? `politeRejects: ${politeRejects.length} · ${politeRejects
+        .map((r) => r.id)
+        .join(", ")}`
+    : "politeRejects: 0 (no 429 this run — local host-budget covered by smoke-polite-budget)",
+);
+if (typeof payload.politeRejects !== "number") {
+  console.error("FAIL smoke payload missing politeRejects count");
+  process.exitCode = 1;
 }
 
 const realitySrc = readFileSync(
@@ -304,4 +313,4 @@ if (!tokensexDown) {
   console.log("OK module-reality · entry-tokensexpress down");
 }
 
-process.exitCode = process.exitCode || (payload.fail > 0 ? 1 : 0);
+process.exitCode = process.exitCode || (hardFail.length > 0 ? 1 : 0);
