@@ -7,6 +7,7 @@ import { useDesk } from "../desk/DeskContext";
 import { pingHttpRpc } from "../lib/rpcPing";
 import { allowNow } from "../lib/polite";
 import {
+  LAB_ANVIL_SCRIPT,
   LITE_RPC_COMPOSE_HINT,
   LITE_RPC_GITLAB,
   LITE_RPC_HOSTED,
@@ -36,6 +37,8 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   const { rpcUrl, setRpcUrl } = useDesk();
   const [probing, setProbing] = useState(false);
   const [line, setLine] = useState<string>("");
+  const [localHint, setLocalHint] = useState<string | null>(null);
+  const [armErr, setArmErr] = useState<string | null>(null);
   const [copyHint, setCopyHint] = useState<string | null>(null);
 
   /** hours-009 — one desk endpoint (corner paste / Network); lite card does not keep a second */
@@ -44,10 +47,33 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   const activeHosted = isLiteHostedRpc(deskEndpoint);
 
   const armDesk = useCallback(
-    (url: string, nextMode: "local" | "hosted") => {
+    async (url: string, nextMode: "local" | "hosted") => {
+      setArmErr(null);
+      setProbing(true);
+      const r = await pingHttpRpc(url, PULSECHAIN.chainId);
+      setProbing(false);
+      if (!r.ok) {
+        if (isLocalRpc(url)) {
+          setLocalHint(
+            ":8545 = Anvil or your Lite box — desk never auto-starts. Start one, then arm.",
+          );
+        }
+        setArmErr(r.error ?? "unreachable");
+        setLine(`unreachable · ${r.error ?? "fail"}`);
+        return;
+      }
+      if (r.chainId != null && r.chainId !== PULSECHAIN.chainId) {
+        setArmErr(`wrong chain ${r.chainId} · need ${PULSECHAIN.chainId}`);
+        setLine(`wrong chain · got ${r.chainId}`);
+        return;
+      }
+      setLocalHint(null);
       setRpcUrl(url);
       updateNodeData(nodeId, { mode: nextMode });
       updateNodeData(NETWORK_ID, { selectedUrl: url });
+      setLine(
+        `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${nextMode}`,
+      );
     },
     [nodeId, setRpcUrl, updateNodeData],
   );
@@ -62,25 +88,31 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
     }
   }, []);
 
-  const probe = useCallback(
-    async (url: string, force = false) => {
-      if (!force && !allowNow(`lite-rpc-ping:${url}`, 12_000)) return;
-      setProbing(true);
-      const r = await pingHttpRpc(url, PULSECHAIN.chainId);
-      const kind = isLocalRpc(url)
-        ? "local"
-        : isLiteHostedRpc(url)
-          ? "hosted"
-          : "desk";
-      setLine(
-        r.ok
-          ? `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${kind}`
-          : `unreachable · ${r.error ?? "fail"}`,
+  const probe = useCallback(async (url: string, force = false) => {
+    if (!force && !allowNow(`lite-rpc-ping:${url}`, 12_000)) return;
+    setProbing(true);
+    const r = await pingHttpRpc(url, PULSECHAIN.chainId);
+    const kind = isLocalRpc(url)
+      ? "local"
+      : isLiteHostedRpc(url)
+        ? "hosted"
+        : "desk";
+    if (!r.ok && isLocalRpc(url)) {
+      setLocalHint(
+        ":8545 = Anvil or your Lite box — desk never auto-starts. Start one, then probe.",
       );
-      setProbing(false);
-    },
-    [],
-  );
+    } else if (r.ok && isLocalRpc(url)) {
+      setLocalHint(null);
+    }
+    setLine(
+      r.ok
+        ? `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${kind}`
+        : r.chainId != null && r.chainId !== PULSECHAIN.chainId
+          ? `wrong chain · got ${r.chainId}`
+          : `unreachable · ${r.error ?? "fail"}`,
+    );
+    setProbing(false);
+  }, []);
 
   useEffect(() => {
     void probe(deskEndpoint);
@@ -111,7 +143,8 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
           <button
             type="button"
             className={activeLocal ? "primary" : undefined}
-            onClick={() => armDesk(LOCAL_RPC_URL, "local")}
+            disabled={probing}
+            onClick={() => void armDesk(LOCAL_RPC_URL, "local")}
           >
             {activeLocal ? "Desk on local" : "Use local :8545"}
           </button>
@@ -136,6 +169,13 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
           >
             Copy compose path
           </button>
+          <button
+            type="button"
+            onClick={() => void copy(LAB_ANVIL_SCRIPT, "Anvil script path copied")}
+            title={`${LAB_ANVIL_SCRIPT} · -KeepAnvil`}
+          >
+            Copy Anvil script
+          </button>
           <a
             className="hint"
             href={LITE_RPC_GITLAB}
@@ -144,6 +184,14 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
           >
             open pulsechain-lite-rpc
           </a>
+          <div className="hint" title="Lab fork script · keeps Anvil on :8545">
+            Lab: {LAB_ANVIL_SCRIPT} · -KeepAnvil
+          </div>
+          {localHint ? (
+            <div className="hint lite-rpc-local-warn" title={localHint}>
+              {localHint}
+            </div>
+          ) : null}
         </div>
 
         <div className="lite-rpc-card">
@@ -154,7 +202,8 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
           <button
             type="button"
             className={activeHosted ? "primary" : undefined}
-            onClick={() => armDesk(LITE_RPC_HOSTED, "hosted")}
+            disabled={probing}
+            onClick={() => void armDesk(LITE_RPC_HOSTED, "hosted")}
           >
             {activeHosted ? "Desk on shared" : "Use shared lite"}
           </button>
@@ -171,6 +220,11 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
       {line ? (
         <div className="hint truncate" title={line}>
           {line}
+        </div>
+      ) : null}
+      {armErr ? (
+        <div className="hint lite-rpc-arm-err" title={armErr}>
+          Arm blocked · {armErr}
         </div>
       ) : null}
       {copyHint ? <div className="hint">{copyHint}</div> : null}

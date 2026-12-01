@@ -325,6 +325,18 @@
   margin: 8px 0;
 }
 
+/* Narrow panel: stack cards — no empty right strip */
+@media (max-width: 600px) {
+  .react-flow__node-lite-rpc .lite-rpc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.react-flow__node-lite-rpc .lite-rpc-local-warn,
+.react-flow__node-lite-rpc .lite-rpc-arm-err {
+  color: #fbbf24;
+}
+
 .react-flow__node-lite-rpc .lite-rpc-card {
   display: flex;
   flex-direction: column;
