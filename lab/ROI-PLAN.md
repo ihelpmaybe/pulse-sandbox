@@ -1,4 +1,4 @@
-# Pulse Sandbox — ROI plan (why planning first)
+﻿# Pulse Sandbox — ROI plan (why planning first)
 
 Planning is not delay. For a desk this size, **wrong shape for months** costs more than a week of maps.
 
@@ -8,12 +8,29 @@ Companion: `TODO-LIBRARY.md` · `LIBRARY-SUBJECTS.md` · `TODO-SWARM.md`
 
 ---
 
+## Hard split: Desk vs modular components
+
+These are **two products in one repo**. Do not blur them.
+
+| | **The Desk** | **Modular components** |
+|--|--------------|-------------------------|
+| What | Shell you open every day | Snap-in jobs (protocols, charts, portfolio plugs, walks) |
+| Owns | RPC corner, shelf chrome, clear-sign kit, persist/export, arrows, reality badges, theme tokens, mini-RPC attach, worker/MCP socket | `ModuleDef` + panel + optional `chain/` + feeds into desk contracts |
+| Rule | **Build / harden desk first** | Modules plug into a finished desk contract — never invent a parallel app |
+| Fail mode | God-file panels, modules that bypass clear-sign | Shipping 50 protocol cards on a shaky shell |
+
+**Law:** Desk first. Modules second. A beautiful module on a broken desk is waste.
+
+Desk contract modules must speak: polite RPC · clear-sign for writes · reality badge · shelf group · optional schema for AI/packs.
+
+---
+
 ## What “awesome” means (win condition)
 
-Someone opens the desk and **doesn’t need twenty sites**.  
-Their AI connects and **reads/writes reports** on the same pipes.  
-Protocol teams ship **modules here** instead of donation frontends.  
-Under load, people use **packs + their mini RPC**, not a melted public endpoint.
+Someone opens the **desk** and doesn’t need twenty sites.  
+Modules fill the shelf without each becoming a new website.  
+AI connects to the **same desk pipes**.  
+Under load: packs + mini RPC.
 
 If a feature doesn’t move that needle, it’s chrome.
 
@@ -23,150 +40,113 @@ If a feature doesn’t move that needle, it’s chrome.
 
 | Score | Meaning |
 |-------|---------|
-| **A** | Unlocks many modules or the equal-field story |
-| **B** | Strong for one lane; compounds later |
-| **C** | Nice; ship after A/B rails exist |
-| **K** | Kill / defer — pretty, gated, or fork theater |
+| **A** | Strengthens the **desk** contract or unlocks many modules |
+| **B** | Strong module / lane; compounds after desk is solid |
+| **C** | Nice; after A/B |
+| **K** | Kill / defer |
 
-**Cheap test:** Does this delete a site visit, a special-data club, or an RPC stampede — or only look busy?
-
----
-
-## Build order (rails before ornaments)
-
-### Tier 0 — already mostly true (protect & finish)
-| Rail | Why ROI |
-|------|---------|
-| Shelf + ModuleDef + clear-sign | The product shape |
-| Polite RPC + desk persist | Equality under spam + save maps |
-| PulseX / HEX / bridge / bag cores | Proof the desk beats a site |
-| Reality badges / atlas statuses | Curation seed |
-
-**Do:** harden assurance (G8), don’t rewrite.
-
-### Tier 1 — force multipliers (build next)
-| Bet | ROI | Unlocks |
-|-----|-----|---------|
-| **Easy chain reads (I)** | A | Authors, audits, AI, ABI face |
-| **Own mini RPC (J)** | A | Sovereignty + scale |
-| **Share walks + packs + audit (D)** | A | Teaching, RPC relief, virality |
-| **Module audit one-click (H3b)** | A | Safe third-party growth |
-| **Export MD + schemas (E)** | A | Human+AI reports |
-| **MCP worker spine (C/E)** | A | “Connect my AI” |
-
-Without Tier 1, “kidnap Web3” is a slogan.
-
-### Tier 2 — density (make them never leave)
-| Bet | ROI |
-|-----|-----|
-| Deep more earn/HEX/trade doors → live | B |
-| Tape/markets honesty + charts | B |
-| Fee corridor completeness | B |
-| Community module scaffold (H) | B (after H3b) |
-| OpenBB Pulse provider | B (after MCP spine) |
-
-### Tier 3 — reach (after rails)
-| Bet | ROI |
-|-----|-----|
-| Mobile honesty / tape phone | C→B if labeled |
-| Walk marketplace / featured gallery | C |
-| Sim/trace sidecar | C |
-| Multi-chain beyond narrow exit | K until Pulse desk is unavoidable |
+**Cheap test:** Desk improvement or module that needs a finished desk? If the shell is still shaky, desk wins.
 
 ---
 
-## Anti-ROI (do not spend planning or build here)
+## Priority list — **desk first**
 
-- Fork OpenBB / TradeCanvas as the product  
-- Pro-gated data tiers  
-- Auto-execute shared walks  
+### Phase D0 — Desk foundation (do this before new protocol toys)
+Protect and finish the shell you already have:
+
+1. Clear-sign kit + Lab/Trezor honesty (every write path)  
+2. RPC corner + polite layer + chain-id match  
+3. Shelf + `ModuleDef` + reality badges (live / door / local)  
+4. Persist / export / import / tidy / money arrows  
+5. Safety basics (lookalike, dust, spam hide)  
+6. Theme **tokens** file (dark-first) — shared by modules later  
+
+*Exit:* stranger can open desk, paste RPC, add a card, clear-sign without lying labels.
+
+### Phase D1 — Desk force multipliers (still desk, not “more HEX features”)
+1. Easy chain reads / ABI face on desk  
+2. Mini RPC attach (sovereign read)  
+3. Walk pack import/export on desk (no auto-sign)  
+4. Module **audit** face on desk (so modules can be trusted later)  
+5. Worker/MCP **socket** on desk (health + schemas; OpenBB later)  
+6. Lena View **host slot** on desk (chart module shell; BarFeed next)  
+
+*Exit:* desk can read chain, attach your node, load a walk, audit a module, talk to AI stub, host Lena.
+
+### Phase M0 — Modular components (only after D0; prefer after D1 rails you need)
+Build as **separate modules** that implement the desk contract:
+
+1. Local portfolio composition (bag/watch/positions schema)  
+2. Trade / HEX / earn / bridge density (deep lives, not new shells)  
+3. Tape / markets as surfaces that deep-link desk  
+4. Lena BarFeed adapters (tape/RPC/packs → bars)  
+5. Theme applied across module faces  
+6. Third-party scaffold (after audit rail exists)  
+7. OpenBB provider pack (after worker socket)  
+
+### Phase M1 — Reach (after modular density)
+Walk marketplace · community shelf · sim sidecar · honest mobile · multi-chain only when desk is magnet-grade  
+
+---
+
+## Build order (short)
+
+```
+D0 desk foundation  →  D1 desk rails  →  M0 modules  →  M1 reach
+```
+
+Never: M0 protocol flood before D0.  
+Never: invent a second desk inside a module.
+
+---
+
+## Anti-ROI
+
+- Fork OpenBB / chart megarepos as the desk  
+- Pro-gated data  
+- Auto-execute walks  
 - Donation marketing shells  
-- “Universal every L2” before Pulse is magnet-grade  
-- AI that can broadcast  
+- Universal every-L2 before Pulse desk is unavoidable  
+- AI broadcast  
+- **Shipping modules to paper over a weak desk**
 
 ---
 
-## Planning artifacts (this session’s gold)
+## Map to subjects
+
+| Desk (D0–D1) | Modules (M0+) |
+|--------------|---------------|
+| Network/RPC, mini RPC (1, J) | Trade, HEX, earn, bridge doors→live |
+| Keys & clear-sign (2) | Portfolio plugs (B9 positions) |
+| Desk chrome + theme tokens (16, B16b) | Lena chart **content**/feeds (B11 after host slot) |
+| Safety (13) | Atlas eco-doors promoted to deep |
+| Easy reads / ABI (I, 17) | Third-party protocol modules (H) |
+| Walk pack shell (D) | Walk content / gallery |
+| Worker/MCP socket (E/C) | OpenBB / research packs |
+| Module audit UI (H3b) | Community packs |
+
+Swarm todos: tag each line **desk** or **module**; desk wins ties until D0/D1 exit.
+
+---
+
+## Planning artifacts
 
 | File | Job |
 |------|-----|
-| `LIBRARY-SUBJECTS.md` | Big subjects map |
-| `TODO-LIBRARY.md` | Checklist + gaps G + OpenBB + share + AI + modules + reads + mini RPC |
-| `TODO-SWARM.md` | 20-explorer drip (~880 grounded checkboxes — kill-pass next) |
-| `ROI-PLAN.md` | This file — order and kill |
+| `LIBRARY-SUBJECTS.md` | Subjects + desk vs module tags |
+| `TODO-LIBRARY.md` | Checklists; desk-first callout at top |
+| `TODO-SWARM.md` | Explorer drip — kill-pass with desk/module tags |
+| `ROI-PLAN.md` | This file |
 
 ---
 
-## Priority stack (judge this first)
+## How to spend more planning / build
 
-Do **not** treat ~969 swarm lines as equal. Sequence:
+1. Tag swarm A/B/K + **desk|module**  
+2. One-pagers only for **D1** bets  
+3. Assurance matrix for desk clear-sign  
+4. Mini RPC shortlist  
+5. Walk schema draft  
+6. MCP tool list (no sendTx)  
 
-### P0 — Debt that already promised (ship / close)
-1. Safety + clear-sign hours (lookalike typed middle, dust copy-as-to, bag spam) — Swarm 02/13  
-2. Hours walk closures that README already sells (HEX/LL/bag/revoke) — Swarm 04/05/08  
-3. Honesty labels: Lab vs Trezor, door vs live, Anvil vs mini RPC — G3/G8/J  
-
-*Why first:* one wrong clear-sign or pretend-live badge kills the whole “delete frontends” bet.
-
-### P1 — Force-multiplier rails (next builds)
-1. **Easy chain reads** — paste addr → call view → result (Swarm 12 · I)  
-2. **Mini RPC shortlist + attach** — one recommended local path (Swarm 19/01 · J); merge duplicate swarm items  
-3. **Walk pack v1** — schema + export/import file, no auto-sign (Swarm 15 · D)  
-4. **Module audit one-click** — before community flood (Swarm 16 H3b)  
-5. **Worker health stub + schemas** — MCP/MD later; health + JSON first (Swarm 14 · E/C)  
-6. **Lena View chart rail** — depend on `lena-view`; one desk chart module + BarFeed from tape (don’t invent a second TV)  
-
-*Why:* every later protocol module gets cheaper and safer. Charting = one modular piece both products share.
-
-### P2 — Density (never leave the desk)
-- **Local portfolio composition** — shared holdings schema + bag/watch/stakes/LP as modules (B9; Swarm 08)  
-- **Theme tokens** — dark-first shared sheet for desk + tape + Lena (B16b); early token file OK even before full polish  
-- Trade / HEX / earn deep faces (Swarm 03–05)  
-- Tape/markets backlog (Swarm 07)  
-- Fees/routes strip honesty (Swarm 09)  
-- Atlas capital Suggest actually wired (Swarm 11)  
-- Desk chrome split/persist polish (Swarm 10)  
-
-### P3 — Reach (after rails)
-- OpenBB Pulse provider (after worker stub)  
-- Third-party scaffold + community shelf (after H3b)  
-- Walk marketplace / share codes  
-- Temper/sim sidecar  
-- Full mobile desk (until then: honest “wide desk” + tape phone)  
-
-### Explicit defer / kill
-- Fork OpenBB/chart megarepos as UI  
-- Auto-execute walks  
-- Pro data tier  
-- Every-L2 universal  
-- Community modules without audit  
-- Building mobile canvas before P1 rails  
-
----
-
-## Plan hygiene changes (do these to the docs)
-
-1. **Kill-pass swarm** — tag each line A (P0/P1) · B (P2) · K (dupe/fantasy); merge Swarm 01∩19 mini-RPC  
-2. **One-pagers only for P1** — five bets, not 20  
-3. **Don’t expand H (community) until H3b audit exists**  
-4. **OpenBB after worker stub** — compatible yes, kitchen-sink no  
-5. **Mobile = honesty chip now**, full desk later (G7)  
-
----
-
-## How to spend more planning usage (high yield)
-
-1. Kill-pass on `TODO-SWARM.md` (A/B/K) against this stack  
-2. **Five P1 one-pagers** — done-when, wrap what, G-gates, first slice  
-3. **Assurance matrix:** every `canSign` module × clear-sign fields  
-4. **Mini RPC shortlist:** 3 options → one default  
-5. **Walk schema draft:** one JSON 8-step capital walk  
-6. **MCP tool list draft:** names + who may call (no sendTx)  
-
-Stop planning a bet when the first slice is obvious — then ship that slice.
-
----
-
-## One-line ROI thesis
-
-**Rails that make every future module cheap and safe beat any single pretty protocol page.**
+Stop planning a bet when the first slice is obvious — then ship that slice **on the desk contract**.

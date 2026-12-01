@@ -1,4 +1,4 @@
-# Pulse Sandbox — library TODO (upload later)
+﻿# Pulse Sandbox — library TODO (upload later)
 
 Single file for GitHub later. Not the desk `todos.json` (that stays tiny).  
 
@@ -7,6 +7,12 @@ Single file for GitHub later. Not the desk `todos.json` (that stays tiny).
 Doctrine: one desk · equal public pipes · network calls beat siloed frontends · Python for data beside the TS desk · share walks/packs · no gated “special data” · AI reads/writes reports, never silent-signs.
 
 **Build rule:** subjects A–E ship **through** section **G** (load-bearing gaps). A module that ignores G is not done.
+
+
+**Hard split:** **Desk** (shell: RPC, clear-sign, shelf, persist, theme tokens, mini-RPC attach, MCP socket) vs **modular components** (protocol/chart/portfolio plugs). See `ROI-PLAN.md`.
+
+**Build rule:** **Desk first (Phase D0 → D1), then modules (M0).** Never ship a module flood on a shaky shell. Subjects A–E also ship **through** section **G**. A module that ignores G or bypasses the desk contract is not done.
+
 
 Companion map (prose): `LIBRARY-SUBJECTS.md`  
 **20-explorer cool-shit drip:** `TODO-SWARM.md`  
@@ -655,3 +661,4 @@ People must be able to **check a module fast** without reading the whole repo.
 | Markets / charts / tape | surfaces + plan reference |
 | Python / OpenBB | local worker + plan |
 | Desk chrome / equality | shell + docs |
+
