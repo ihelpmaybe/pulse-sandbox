@@ -100,6 +100,11 @@ export function TradeSwapInputs({
         </select>
       </label>
 
+      {swapMode === "exactOut" ? (
+        <div className="hint law">
+          Exact out · you set what you receive; quote is what you must sell
+        </div>
+      ) : null}
       {swapMode === "exactIn" && onFeeOnTransferChange ? (
         <label className="ww-quiet fot-label">
           <input
@@ -107,8 +112,13 @@ export function TradeSwapInputs({
             checked={feeOnTransfer === true}
             onChange={(e) => onFeeOnTransferChange(e.target.checked)}
           />
-          Fee-on-transfer token (Router02 supporting swap)
+          Fee-on-transfer · uses supporting swap (off = normal exact-in)
         </label>
+      ) : null}
+      {swapMode === "exactIn" && feeOnTransfer ? (
+        <div className="hint law">
+          Clear-sign will say SupportingFeeOnTransfer — not the normal swap
+        </div>
       ) : null}
     </>
   );

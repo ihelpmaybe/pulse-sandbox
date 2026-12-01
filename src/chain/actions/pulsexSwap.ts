@@ -1,7 +1,7 @@
 /**
  * PulseX Router02 swaps — ClearSignPlan builders (Action Kit).
  */
-import type { Address } from "viem";
+import { formatUnits, type Address } from "viem";
 import type { ClearSignPlan } from "../../lab/clearSignFlow";
 import type { CoinDef } from "../../modules/coins";
 import {
@@ -82,11 +82,13 @@ export function preparePulsexExactOutPlan(args: {
     router: args.router ?? PULSEX_V2_ROUTER,
   });
 
+  const inFace = formatUnits(args.amountIn, args.tokenIn.decimals);
+  /** hours-035 — clear-sign matches receive amount; quote is the sell side */
   return preparedToPlan(
     "dex.pulsex.exactOut",
-    `PulseX exact-out · ${args.tokenIn.symbol} → ${args.tokenOut.symbol}`,
+    `PulseX exact-out · receive ${args.amountOutHuman.trim()} ${args.tokenOut.symbol} · sell ≤ ${inFace} ${args.tokenIn.symbol}`,
     prepared,
-    `swapTokensForExact* · ${args.amountOutHuman.trim()} ${args.tokenOut.symbol}`,
+    `swapTokensForExact* · want ${args.amountOutHuman.trim()} ${args.tokenOut.symbol}`,
     `Approve ${args.tokenIn.symbol} for Router02`,
   );
 }
