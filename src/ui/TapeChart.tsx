@@ -110,6 +110,8 @@ export function TapeChart({
   }
 
   const cw = w / shown.length;
+  /* Featured charts get thicker bodies; tiles stay thin so wicks read */
+  const featured = height >= 160;
   return (
     <svg className="tape-chart" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
       {markAtl ? (
@@ -128,12 +130,16 @@ export function TapeChart({
       {shown.map((b, i) => {
         const green = b.c >= b.o;
         const ink = green ? "#3dd68c" : "#f07178";
-        const bw = Math.max(2.4, Math.min(16, cw * 0.62));
+        const bw = Math.max(
+          featured ? 3.2 : 2.2,
+          Math.min(featured ? 18 : 12, cw * (featured ? 0.58 : 0.48)),
+        );
         const left = i * cw + (cw - bw) / 2;
         const mid = left + bw / 2;
         const top = y(Math.max(b.o, b.c));
         const bot = y(Math.min(b.o, b.c));
-        const body = Math.max(1.4, bot - top);
+        const body = Math.max(featured ? 1.8 : 1.2, bot - top);
+        const wick = featured ? 1.6 : 1.1;
         return (
           <g key={b.t}>
             <line
@@ -142,10 +148,20 @@ export function TapeChart({
               y1={y(b.h)}
               y2={y(b.l)}
               stroke={ink}
-              strokeWidth="1.4"
+              strokeWidth={wick}
               strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
             />
-            <rect x={left} y={top} width={bw} height={body} fill={ink} rx="0.6" />
+            <rect
+              x={left}
+              y={top}
+              width={bw}
+              height={body}
+              fill={ink}
+              stroke={ink}
+              strokeWidth={0.6}
+              rx="0.5"
+            />
           </g>
         );
       })}

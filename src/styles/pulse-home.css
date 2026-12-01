@@ -204,11 +204,27 @@ a.ph-go.ghost,
   font-weight: 450;
 }
 
+/* Wide: one dense control strip — fill width, no double-row clutter */
 .ph-tools {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   justify-content: flex-start;
   gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ph-tools::-webkit-scrollbar {
+  display: none;
+}
+.ph-tools .tape-controls {
+  flex: 0 0 auto;
+}
+.ph-tools .ph-filter {
+  flex: 1 1 140px;
+  min-width: 120px;
+  max-width: 220px;
 }
 
 .tape-page .tape-controls {
@@ -601,6 +617,13 @@ a.ph-go.ghost,
   }
 }
 
+/* Mid width: keep one row; drop Sort before it wraps into a second row */
+@media (max-width: 1100px) {
+  .ph-tools .tape-controls[aria-label="Sort"] {
+    display: none;
+  }
+}
+
 @media (max-width: 720px) {
   .tape-page {
     --wrap: min(100% - 16px, 1480px);
@@ -655,24 +678,21 @@ a.ph-go.ghost,
     gap: 8px;
     padding: 2px 2px 8px;
   }
-  /* One dense control strip — scroll sideways instead of wrapping into scroll theater */
+  /* Mid/narrow: denser strip; hide Sort (use Board default) */
   .ph-tools {
-    flex-wrap: nowrap;
-    align-items: center;
     gap: 6px;
-    overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
     padding-bottom: 2px;
-  }
-  .ph-tools::-webkit-scrollbar {
-    display: none;
   }
   .ph-tools .tape-controls {
     flex-shrink: 0;
   }
-  .ph-tools .tape-controls:nth-child(4) {
+  .ph-tools .tape-controls[aria-label="Sort"] {
     display: none;
+  }
+  .ph-tools .ph-filter {
+    flex: 0 0 auto;
+    max-width: 120px;
   }
   .tape-page .tape-controls button {
     padding: 5px 9px;
