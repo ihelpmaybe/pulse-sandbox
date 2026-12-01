@@ -95,12 +95,12 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 
 ## Swarm 02 · Keys & clear-sign
 
-- [ ] `TrezorWalletNode.tsx` + `DeskSignerMenu.tsx` — `exportAddressFromGesture(0)` hardcoded; no account index / alternate `m/44'/60'/0'/0/n` picker
-- [ ] `suiteConnect.ts` — `ethAddressPath` exists but nothing in UI passes non-zero `accountIndex` into `signAndBroadcastLegacy`
-- [ ] `TrezorWalletNode.tsx` — `Get address` disabled when `need-suite` banner even though `warmSuiteModule` could fall through to Suite Web popup
-- [ ] `TrezorHopNode.tsx` `TrezorFromFace` — requires `isSuiteConnectInited()` only; unlike wallet node does not call `warmSuiteModule` before export
-- [ ] `TrezorHopNode.tsx` `TrezorFromFace` — no Lab/Browser source chips when desk `addressSource` is `lab` or `injected`
-- [ ] `TrezorWalletNode.tsx` — device chrome shows `TREZOR_WALLET.law` (“keys stay on device”) while `lab-chip` can be on same screen; clarify when desk signer is Practice money
+- [x] `TrezorWalletNode.tsx` + `DeskSignerMenu.tsx` — `exportAddressFromGesture(0)` hardcoded; no account index / alternate `m/44'/60'/0'/0/n` picker
+- [x] `suiteConnect.ts` — `ethAddressPath` exists but nothing in UI passes non-zero `accountIndex` into `signAndBroadcastLegacy`
+- [x] `TrezorWalletNode.tsx` — `Get address` disabled when `need-suite` banner even though `warmSuiteModule` could fall through to Suite Web popup
+- [x] `TrezorHopNode.tsx` `TrezorFromFace` — requires `isSuiteConnectInited()` only; unlike wallet node does not call `warmSuiteModule` before export
+- [x] `TrezorHopNode.tsx` `TrezorFromFace` — no Lab/Browser source chips when desk `addressSource` is `lab` or `injected`
+- [x] `TrezorWalletNode.tsx` — device chrome shows `TREZOR_WALLET.law` (“keys stay on device”) while `lab-chip` can be on same screen; clarify when desk signer is Practice money
 - [ ] `DeskSignerMenu.tsx` — connected state is disconnect-only; no `ReceiveQrFace` for phone→CEX→desk receive (only `TrezorWalletNode` has QR)
 - [ ] `ReceiveQrFace.tsx` — mounted only from `TrezorWalletNode`; `walk-audit.mjs` still wants signer-bar receive path
 - [ ] `TrezorHopNode.tsx` `ReceiveAddressFace` — paste address + kind probe; no `splitAddrForVerify` middle row and no QR for receive-card address
