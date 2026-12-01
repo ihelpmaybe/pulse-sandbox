@@ -91,6 +91,19 @@ export async function waitRpcHostBudget(rpcUrl: string): Promise<void> {
   }
 }
 
+/**
+ * Smoke/test only — pack the rolling window so the next waitRpcHostBudget
+ * must hostWait (does not sleep). Process exit abandons any later waiter.
+ */
+export function fillRpcHostBudgetForTest(rpcUrl: string): void {
+  const host = rpcHostFromUrl(rpcUrl);
+  const now = Date.now();
+  hostCallTimes.set(
+    host,
+    Array.from({ length: RPC_HOST_MAX_PER_WINDOW }, () => now),
+  );
+}
+
 export const POLITE = {
   /** Default TTL for eth_call / balance-style reads */
   rpcTtlMs: 8_000,

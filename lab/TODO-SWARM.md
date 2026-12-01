@@ -54,7 +54,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [x] `rpcCall` fallback direct `post(rpcUrl)` when proxy 404 — document when portable pack has no proxy in `lab/POLITE-APIS.md`
 - [x] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)
 - [x] Network-adjacent: optional DEV line on `RpcCorner` after user ping (`user: true` path)
-- [ ] `scripts/smoke-live-apis.mjs`: assert `politeRejects` printed when host budget trips during smoke
+- [x] `scripts/smoke-live-apis.mjs`: assert `politeRejects` printed when host budget trips during smoke
 - [x] Document inflight 4 + 10/60s host window in `CONTRIBUTING.md` one-liner pointing at `polite.ts` header
 
 **Anvil lab**
@@ -77,7 +77,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 **Equal pipes / multi-chain**
 
-- [ ] `deskChainRpcHosts()` in vite proxy: verify custom `RpcCorner` https paste host gets allowlisted after viem catalog rebuild — test with obscure chain id
+- [x] `deskChainRpcHosts()` in vite proxy: verify custom `RpcCorner` https paste host gets allowlisted after viem catalog rebuild — test with obscure chain id
 - [x] `EthNetworkNode` / ETH picker: same probe pattern as Pulse `RpcCorner` (shared small `useRpcHealth` hook?)
 - [x] `armDeskChain.ts`: on RPC switch, invalidate `rpcCall` coalesce keys for old host (document or `bypassCache` burst)
 - [x] `modules/ethereum-rpc-endpoints.ts`: keep `RPC_ALLOW_HOSTS` merge in sync with `rpc-endpoints.ts` comment contract
