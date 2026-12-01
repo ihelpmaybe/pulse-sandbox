@@ -1,11 +1,19 @@
+/* Desk theme tokens (D0) — modules + Lena should map here, not invent hex. */
 :root {
   color-scheme: dark;
   --bg: #0c0e12;
   --panel: #141820;
+  --surface: #1a2030;
   --line: #2a3140;
   --text: #e8ecf4;
   --muted: #8b93a7;
   --accent: #6ea8ff;
+  --pulse-gold: #e0b84a;
+  --warn: #c9a227;
+  --danger: #ff5d73;
+  --up: #3dd68c;
+  --down: #ff5d73;
+  --focus: var(--accent);
 }
 
 * {
