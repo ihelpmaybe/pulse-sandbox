@@ -15,6 +15,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HEDRON_MODULE } from "../src/modules/hedron.ts";
 import { ICOSA_MODULE } from "../src/modules/icosa.ts";
+import { MAXIMUS_MODULE } from "../src/modules/maximus.ts";
 import { ecoById } from "../src/modules/ecosystemCatalog.ts";
 import { DEFAULT_RPC_URL } from "../src/modules/rpc-endpoints.ts";
 import {
@@ -78,9 +79,16 @@ function mainCatalog(): void {
   if (SHELF_SRC.includes("ICOSA_MODULE") && SHELF_SRC.includes("makeIcosaNode")) {
     ok(`shelf · ${ICOSA_MODULE.id}`);
   } else bad("shelf", `missing ${ICOSA_MODULE.id}`);
+  if (
+    SHELF_SRC.includes("MAXIMUS_MODULE") &&
+    SHELF_SRC.includes("makeMaximusNode")
+  ) {
+    ok(`shelf · ${MAXIMUS_MODULE.id}`);
+  } else bad("shelf", `missing ${MAXIMUS_MODULE.id}`);
 
   catalogModule("earn-hedron", "hex-hedron");
   catalogModule("earn-icosa", "hex-icosa");
+  catalogModule("earn-maximus", "stake-maximus");
 }
 
 function mainEncode(): void {

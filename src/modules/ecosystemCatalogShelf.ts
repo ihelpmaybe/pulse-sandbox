@@ -38,6 +38,17 @@ export const ECOSYSTEM_CATALOG_SHELF: EcosystemItem[] = [
     moduleId: "hex-hedron",
   },
   {
+    id: "earn-maximus",
+    label: "Maximus",
+    group: "tool",
+    url: "https://maximus.cash",
+    feeNote: "TEAM / pool stakes · shelf stake-maximus",
+    status: "confirmed",
+    inApp: "door",
+    wired: "atlas",
+    moduleId: "stake-maximus",
+  },
+  {
     id: "earn-actuator",
     label: "Actuator",
     group: "tool",

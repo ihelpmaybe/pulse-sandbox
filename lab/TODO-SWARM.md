@@ -221,21 +221,21 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `HexFrontPanel` — single refresh coalesces globals + stakes + balance (no double-RPC on Portfolio + HEX node)
 - [x] Add `npm run smoke:hex` — live RPC `fetchHexGlobalFace` + `fetchHexStakeSummary` + encode `prepareStakeStart`/`prepareStakeEnd`
 - [x] Wire `smoke:hex` into default `npm run smoke` (or document gap vs `smoke:hedron`) — opt-in like `smoke:hedron`, not in default `smoke`
-- [ ] `smoke-hedron-catalog.mts` — shelf assert `MAXIMUS_MODULE` + `makeMaximusNode` in `registryShelf.ts`
+- [x] `smoke-hedron-catalog.mts` — shelf assert `MAXIMUS_MODULE` + `makeMaximusNode` in `registryShelf.ts`
 - [ ] `smoke-hedron-catalog.mts` — extend encode loop for Hedron mint/claim/loan planners (not only HSIM + Icosa)
 - [ ] `smoke-anvil-clearsign.mts` — cover `prepareStakeGoodAccounting` + portfolio HEX stake face reads
-- [ ] `ecosystemCatalogShelf.ts` — earn door for `stake-maximus` with `moduleId` (like `earn-hedron` / `earn-icosa`)
+- [x] `ecosystemCatalogShelf.ts` — earn door for `stake-maximus` with `moduleId` (like `earn-hedron` / `earn-icosa`)
 - [ ] `HedronPanel` — `TxRiskStrip` / token hints on HDRN burn + loan ops (parity with `HexStakePanel`)
 - [ ] `IcosaFold` / `MaximusFold` — `TxRiskStrip` for IERC20 approves + stake amounts
 - [ ] `HedronPanel` — compact op picker grid on wide node (`cs-fold-grid` width law)
 - [ ] `HedronPanel` — field visibility audit: `mintNative`/`claimNative` vs `HSI_OPS` checklist alignment
 - [ ] `hedronReads.ts` — optional in-desk face (HSI count / HDRN day) without external bookmarks
 - [ ] `IcosaFold` — stake index/id fields if contract needs them beyond amount-only start/add/end
-- [ ] `MaximusFold` — show error when `digMaximusTeamFace` fails (not silent `writeHint` skip)
+- [x] `MaximusFold` — show error when `digMaximusTeamFace` fails (not silent `writeHint` skip)
 - [ ] `MaximusFold` — on-chain TEAM/pool position read fold (stake ids) before blind `endStake` inputs
 - [ ] `maximus.ts` chain — smoke encode all pool ops in `smoke-hedron` or dedicated `smoke:maximus`
 - [ ] `hexChartFeed.ts` — document / script to refresh `public/hexchart/HEX-*-1D.json` from CoinTrader UDF
-- [ ] `hexChartFeed.ts` — non-`1D` resolutions: clearer error when live fails (no snapshot fallback today)
+- [x] `hexChartFeed.ts` — non-`1D` resolutions: clearer error when live fails (no snapshot fallback today)
 - [x] `HexChartPanel` — stale snapshot badge + last bar date in meta strip
 - [x] `HexChartCanvas` — resize observer / re-fit when HEX node width changes (`tidyDeskLayout` 520px)
 - [ ] Tape / markets — align HEX USD label with `fetchHexChartTicker` or cite DexScreener vs hexchart divergence

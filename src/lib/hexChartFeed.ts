@@ -178,7 +178,14 @@ export async function fetchHexChartHistory(
           return snap;
         }
       }
-      throw err instanceof Error ? err : new Error("hexchart history failed");
+      const detail =
+        err instanceof Error ? err.message : "hexchart history failed";
+      if (resolution !== "1D") {
+        throw new Error(
+          `${detail} · no shipped snapshot for ${resolution} (only 1D falls back)`,
+        );
+      }
+      throw err instanceof Error ? err : new Error(detail);
     }
   })().finally(() => histFlight.delete(key));
 
