@@ -37,7 +37,7 @@ function shortAddr(a: string) {
 
 export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
   const { updateNodeData } = useReactFlow();
-  const { setCoinId, setTradeIntent, address, rpcUrl } = useDesk();
+  const { setCoinId, setTradeIntent, address, rpcUrl, isPulseHome } = useDesk();
   const selectedId = data.selectedId || readLastCoinId();
   const selected =
     PULSE_COINS.find((c) => c.id === selectedId) ?? PULSE_COINS[0];
@@ -52,12 +52,12 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
   }, [data.selectedId, id, updateNodeData]);
 
   useEffect(() => {
-    if (selected) setCoinId(selected.id);
-  }, [selected, setCoinId]);
+    if (isPulseHome && selected) setCoinId(selected.id);
+  }, [isPulseHome, selected, setCoinId]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!address || !selected) {
+    if (!isPulseHome || !address || !selected) {
       setBal(null);
       return;
     }
@@ -77,7 +77,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
     return () => {
       cancelled = true;
     };
-  }, [address, rpcUrl, selected]);
+  }, [address, isPulseHome, rpcUrl, selected]);
 
   const select = useCallback(
     (coin: CoinDef) => {
@@ -110,8 +110,13 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
         <span className="meta">desk pick</span>
       </div>
       <div className="hint">Tap a coin — PulseX / DEX follow this pick</div>
+      {!isPulseHome ? (
+        <div className="hint law">
+          Pulse coins stay off this list while Ethereum is armed
+        </div>
+      ) : null}
       <div className="coin-grid nodrag nowheel">
-        {PULSE_COINS.map((c) => (
+        {(isPulseHome ? PULSE_COINS : []).map((c) => (
           <button
             key={c.id}
             type="button"
@@ -124,6 +129,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
           </button>
         ))}
       </div>
+      {isPulseHome ? (
       <div className="coin-detail">
         <img src={selected.logo} alt="" width={28} height={28} />
         <div>
@@ -162,6 +168,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
           ) : null}
         </div>
       </div>
+      ) : null}
       <div className="hint">{data.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>

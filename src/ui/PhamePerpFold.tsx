@@ -1,8 +1,10 @@
 /** PHAME PositionRouter — verified open/close/cancel clear-sign. */
 import { useCallback, useEffect, useState } from "react";
+import { getAddress, isAddress, type Address } from "viem";
 import {
   PHAME_POSITION_ROUTER,
   digPhameRouterFace,
+  fetchPhamePositionFace,
   formatPhameDigFace,
   phameTraderWriteSummary,
   preparePhameCancelDecrease,
@@ -11,6 +13,7 @@ import {
   preparePhameIncreasePosition,
   preparePhameIncreasePositionEth,
 } from "../chain/phame";
+import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
@@ -23,6 +26,9 @@ type Op =
 
 export function PhamePerpFold() {
   const flow = useClearSignFlow();
+  const { address, rpcUrl } = useDesk();
+  const [posLine, setPosLine] = useState<string | null>(null);
+  const [posErr, setPosErr] = useState<string | null>(null);
   const [op, setOp] = useState<Op>("increase");
   const [writeHint, setWriteHint] = useState(phameTraderWriteSummary());
 
@@ -48,6 +54,35 @@ export function PhamePerpFold() {
       setWriteHint(formatPhameDigFace(r));
     })();
   }, []);
+
+  useEffect(() => {
+    const first = path.split(",")[0]?.trim() ?? "";
+    if (!address || !isAddress(first) || !isAddress(indexToken.trim())) {
+      setPosLine(null);
+      setPosErr(null);
+      return;
+    }
+    let cancel = false;
+    void fetchPhamePositionFace(
+      rpcUrl,
+      address as Address,
+      getAddress(first),
+      getAddress(indexToken.trim()),
+      isLong === "true",
+    ).then((r) => {
+      if (cancel) return;
+      if (!r.ok) {
+        setPosLine(null);
+        setPosErr(r.error);
+        return;
+      }
+      setPosErr(null);
+      setPosLine(r.none ? "none" : r.line);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, indexToken, isLong, path, rpcUrl]);
 
   const arm = useCallback(() => {
     let plan;
@@ -131,6 +166,17 @@ export function PhamePerpFold() {
       <div className="hint fine">
         Paste path + prices from phame.io · W {writeHint}
       </div>
+      {posErr ? (
+        <div className="hint warn">Position · {posErr}</div>
+      ) : posLine === "none" ? (
+        <div className="hint">Position · none</div>
+      ) : posLine ? (
+        <div className="hint addr-live">Position · {posLine}</div>
+      ) : (
+        <div className="hint">
+          Position · path[0] + index + long/short to read this wallet
+        </div>
+      )}
       <div className="cs-fold-grid nodrag">
         <label>
           Op

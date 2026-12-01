@@ -1,5 +1,6 @@
 /** POWERCITY EARN / FLEX — BorrowerOperations clear-sign (≠ Liquid Loans). */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { Address } from "viem";
 import {
   type PowercityCdpProduct,
   PC_EARN,
@@ -10,6 +11,8 @@ import {
   preparePcRepayStable,
   preparePcWithdrawStable,
 } from "../chain/powercityCdp";
+import { fetchPcSpFaceBalances, type PcSpBalanceRow } from "../chain/powercitySp";
+import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { PowercityLiquidateFold } from "./PowercityLiquidateFold";
@@ -19,12 +22,37 @@ type Op = "open" | "add" | "draw" | "repay" | "close";
 
 export function PowercityCdpPanel() {
   const flow = useClearSignFlow();
+  const { address, rpcUrl } = useDesk();
+  const [spRows, setSpRows] = useState<PcSpBalanceRow[]>([]);
+  const [spErr, setSpErr] = useState<string | null>(null);
   const [product, setProduct] = useState<PowercityCdpProduct>("earn");
   const [op, setOp] = useState<Op>("open");
   const [coll, setColl] = useState("100000");
   const [stable, setStable] = useState("2000");
 
   const pc = product === "earn" ? PC_EARN : PC_FLEX;
+
+  useEffect(() => {
+    if (!address) {
+      setSpRows([]);
+      setSpErr(null);
+      return;
+    }
+    let cancel = false;
+    void fetchPcSpFaceBalances(rpcUrl, address as Address).then((r) => {
+      if (cancel) return;
+      if (!r.ok) {
+        setSpRows([]);
+        setSpErr(r.error);
+        return;
+      }
+      setSpErr(null);
+      setSpRows(r.rows);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, rpcUrl]);
 
   const arm = useCallback(() => {
     let plan;
@@ -72,6 +100,21 @@ export function PowercityCdpPanel() {
         BorrowerOps {pc.borrowerOperations.slice(0, 10)}… · hints = 0 · ≠ USDL
         Liquid Loans
       </div>
+      {spErr ? (
+        <div className="hint warn">SP balances · {spErr}</div>
+      ) : spRows.length === 2 ? (
+        <div className="hint addr-live">
+          {spRows.map((row) => (
+            <div key={row.product}>
+              {row.label} · {row.amount} {row.symbol}
+            </div>
+          ))}
+        </div>
+      ) : address ? (
+        <div className="hint">SP balances · reading earn / flex…</div>
+      ) : (
+        <div className="hint">SP balances · connect to read earn and flex</div>
+      )}
       <label className="hint">
         Op
         <select value={op} onChange={(e) => setOp(e.target.value as Op)}>

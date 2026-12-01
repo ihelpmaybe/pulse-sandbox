@@ -3,8 +3,10 @@
  * PositionRouter 0x8B5c…7a2D · Vault 0x3dC4…7cA26 (doc / DefiLlama).
  */
 import {
+  decodeFunctionResult,
   encodeFunctionData,
   erc20Abi,
+  formatUnits,
   getAddress,
   isAddress,
   isHex,
@@ -12,6 +14,7 @@ import {
   type Address,
   type Hex,
 } from "viem";
+import { rpcCall } from "../lib/rpcCall";
 import type { ClearSignPlan } from "../lab/clearSignFlow";
 import { fetchContractFace, formatWriteFace, type ContractFace } from "./abiFace";
 import { preparedToPlan } from "./actions/preparedToPlan";
@@ -391,4 +394,83 @@ export function preparePhameCancelDecrease(args: {
     { to: PHAME_POSITION_ROUTER, data: data as Hex, value: 0n },
     "PositionRouter · cancel decrease",
   );
+}
+
+const vaultPosAbi = [
+  {
+    type: "function",
+    name: "getPosition",
+    stateMutability: "view",
+    inputs: [
+      { name: "_account", type: "address" },
+      { name: "_collateralToken", type: "address" },
+      { name: "_indexToken", type: "address" },
+      { name: "_isLong", type: "bool" },
+    ],
+    outputs: [
+      { name: "size", type: "uint256" },
+      { name: "collateral", type: "uint256" },
+      { name: "averagePrice", type: "uint256" },
+      { name: "entryFundingRate", type: "uint256" },
+      { name: "reserveAmount", type: "uint256" },
+      { name: "realisedPnl", type: "uint256" },
+      { name: "hasProfit", type: "bool" },
+      { name: "lastIncreasedTime", type: "uint256" },
+    ],
+  },
+] as const;
+
+export type PhamePositionFace =
+  | { ok: true; none: true }
+  | { ok: true; none: false; line: string }
+  | { ok: false; error: string };
+
+/** hours-075 — Vault getPosition for this wallet before any sign */
+export async function fetchPhamePositionFace(
+  rpcUrl: string,
+  account: Address,
+  collateralToken: Address,
+  indexToken: Address,
+  isLong: boolean,
+): Promise<PhamePositionFace> {
+  const data = encodeFunctionData({
+    abi: vaultPosAbi,
+    functionName: "getPosition",
+    args: [account, collateralToken, indexToken, isLong],
+  });
+  const call = await rpcCall<Hex>(rpcUrl, "eth_call", [
+    { to: PHAME_VAULT, data },
+    "latest",
+  ]);
+  if (!call.ok) return { ok: false, error: call.error };
+  if (!call.result || call.result === "0x") {
+    return { ok: false, error: "empty getPosition" };
+  }
+  try {
+    const decoded = decodeFunctionResult({
+      abi: vaultPosAbi,
+      functionName: "getPosition",
+      data: call.result,
+    }) as readonly [
+      bigint,
+      bigint,
+      bigint,
+      bigint,
+      bigint,
+      bigint,
+      boolean,
+      bigint,
+    ];
+    const [size, collateral] = decoded;
+    if (size === 0n && collateral === 0n) {
+      return { ok: true, none: true };
+    }
+    return {
+      ok: true,
+      none: false,
+      line: `size ${formatUnits(size, 30)} · coll ${formatUnits(collateral, 30)} · ${isLong ? "long" : "short"}`,
+    };
+  } catch {
+    return { ok: false, error: "getPosition decode failed" };
+  }
 }

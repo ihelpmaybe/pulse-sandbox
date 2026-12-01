@@ -3,6 +3,7 @@
  * Vault 0x7F51AC3…473c · no pool catalog here — paste poolId + userData from phux.io / scan.
  */
 import {
+  decodeAbiParameters,
   encodeFunctionData,
   erc20Abi,
   formatUnits,
@@ -14,6 +15,7 @@ import {
   type Address,
   type Hex,
 } from "viem";
+import { HEX_TOKEN } from "./hexGlobal";
 import { WPLS } from "./pulsex";
 import type { ClearSignPlan } from "../lab/clearSignFlow";
 import { fetchContractFace, formatWriteFace, type ContractFace } from "./abiFace";
@@ -67,7 +69,46 @@ function tokenSignTag(asset: Address, amount: bigint): string {
   if (a === EUSDC.toLowerCase()) {
     return `${formatUnits(amount, 6)} eUSDC`;
   }
+  if (a === HEX_TOKEN.toLowerCase()) {
+    return `${formatUnits(amount, 8)} HEX`;
+  }
   return `${formatUnits(amount, 18)} ${asset.slice(0, 8)}…`;
+}
+
+function bptInFromUserData(userData: Hex): string | null {
+  try {
+    const parts = decodeAbiParameters(
+      [{ type: "uint256" }, { type: "uint256" }],
+      userData,
+    );
+    return `${formatUnits(parts[1], 18)} BPT`;
+  } catch {
+    try {
+      const parts = decodeAbiParameters(
+        [{ type: "uint256" }, { type: "uint256" }, { type: "uint256" }],
+        userData,
+      );
+      return `${formatUnits(parts[1], 18)} BPT`;
+    } catch {
+      return null;
+    }
+  }
+}
+
+function exitPoolSignLine(
+  poolId: Hex,
+  assets: Address[],
+  minAmountsOut: bigint[],
+  userData: Hex,
+): string {
+  const outs = assets
+    .map((a, i) => tokenSignTag(a, minAmountsOut[i] ?? 0n))
+    .join(" + ");
+  const lp = bptInFromUserData(userData);
+  const poolName = `pool ${poolId.slice(0, 10)}…`;
+  return lp
+    ? `exitPool · ${poolName} · in ${lp} · min out ${outs}`
+    : `exitPool · ${poolName} · min out ${outs}`;
 }
 
 function joinPoolSignLine(
@@ -464,12 +505,12 @@ export function preparePhuxVaultExitRaw(args: {
 
   return preparedToPlan(
     "dex.phux.exitRaw",
-    "PHUX Vault · exitPool (raw)",
+    "PHUX Vault · exit (not a join)",
     {
       to: PHUX_VAULT,
       data: data as Hex,
       value: 0n,
     },
-    `exitPool · pool ${poolId.slice(0, 10)}…`,
+    exitPoolSignLine(poolId, assets, minAmountsOut, userData),
   );
 }
