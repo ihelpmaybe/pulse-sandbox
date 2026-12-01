@@ -235,8 +235,12 @@ export function RouteOptPanel() {
     if (!deskHopsA?.pulled.pullMeta?.length) return null;
     const live = deskHopsA.pulled.pullMeta.filter((m) => m.kind === 'live').length;
     const mixed = deskHopsA.pulled.pullMeta.filter((m) => m.kind === 'mixed').length;
-    if (live === 0 && mixed === 0) return 'pack only';
-    return `${live} live · ${mixed} mixed`;
+    const pack = deskHopsA.pulled.pullMeta.filter((m) => m.kind === 'pack').length;
+    /* hours-116 — stamped only; missing hops say missing, never invented */
+    if (live === 0 && mixed === 0) {
+      return pack > 0 ? `pack only · ${pack} hop(s) missing stamp` : 'missing stamps';
+    }
+    return `${live} live · ${mixed} mixed${pack > 0 ? ` · ${pack} missing` : ''}`;
   }, [deskHopsA?.pulled.pullMeta]);
 
   return (

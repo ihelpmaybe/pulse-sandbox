@@ -63,7 +63,7 @@ export function KrakenNode({ data, id }: NodeProps<KrakenFlowNode>) {
         </button>
       </div>
       <div className="meta">
-        door · Kraken · fee pack manual · fiat → ETH → bridge
+        door · Kraken · opens the site · no fake quote · fiat → ETH → bridge
       </div>
       <div className={`status status-${status}`}>{statusLabel}</div>
       <KrakenFeePanel nodeId={id} data={data} />

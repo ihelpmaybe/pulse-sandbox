@@ -72,6 +72,8 @@ export function missingSignerProtocolEdges(
   const linked = new Set(edges.map((e) => undirectedPair(e.source, e.target)));
   const out: { id: string; signerId: string; protocolId: string }[] = [];
   for (const protocol of protocols) {
+    /* hours-108 — never draw a card at itself */
+    if (protocol.id === signer.id) continue;
     if (linked.has(undirectedPair(signer.id, protocol.id))) continue;
     out.push({
       id: moneyEdgeId(signer.id, protocol.id),

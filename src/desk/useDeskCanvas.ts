@@ -134,6 +134,9 @@ export function useDeskCanvas(): DeskCanvasApi {
 
   const onConnect: OnConnect = useCallback(
     (connection: Connection) => {
+      if (!connection.source || !connection.target) return;
+      /* hours-108 — same card is not an arrow */
+      if (connection.source === connection.target) return;
       setEdges((eds) => addEdge({ ...connection, animated: true }, eds));
     },
     [setEdges],
