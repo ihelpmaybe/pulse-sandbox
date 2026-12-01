@@ -2,8 +2,8 @@
 
 > Auditor lane feeds this. Fixer bot pops **open** P0→P2, marks `status: done` in `fixer-queue.json`, re-runs check/smoke.
 
-**Last tick:** 2026-12-01T13:33:27.045Z  
-**Note:** walk-audit · +1 new · 4 open · 118 total
+**Last tick:** 2026-12-01T13:40:23.257Z  
+**Note:** walk-audit · +1 new · 5 open · 119 total
 
 ## Open
 
@@ -19,17 +19,23 @@
 - Hint: Same rule as PulseX: amount out, amount in, clear-sign matches. V3 is a separate sitting.
 - Seen: 1
 
+### P2 · `godfile-src-modules-registryShelf.ts`
+- **src/modules/registryShelf.ts at 482 lines (warn band)**
+- Why: Approaching god-file hygiene threshold
+- Hint: Extract one panel/section module before it crosses 500
+- Seen: 1
+
 ### P2 · `godfile-src-ui-WalletWatchPanel.tsx`
 - **src/ui/WalletWatchPanel.tsx at 497 lines (warn band)**
 - Why: Approaching god-file hygiene threshold
 - Hint: Extract one panel/section module before it crosses 500
-- Seen: 1
+- Seen: 2
 
 ### P2 · `speculos-no-eth-elf`
 - **Speculos compose has no eth.elf mounted**
 - Why: Ledger lab profile cannot honestly smoke APDU
 - Hint: Drop real Nano ETH app ELF or deep-link-only until then
-- Seen: 4
+- Seen: 5
 
 ## Done (recent)
 
