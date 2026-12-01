@@ -22,15 +22,37 @@ export type QuoteOk = {
 
 export type QuoteErr = { ok: false; error: string };
 
-/** Short RPC / viem failures for trade UI — no hex dumps. */
+/** Short RPC / viem failures for trade UI — no hex dumps. hours-040 */
 export function plainPulsexQuoteError(raw: string): string {
   const msg = raw.trim();
   if (!msg) return "quote failed";
   const lower = msg.toLowerCase();
-  if (lower.includes("execution reverted") || lower.includes("revert"))
-    return "quoter reverted — no pool or bad path";
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("network") ||
+    lower.includes("econnrefused") ||
+    lower.includes("enotfound") ||
+    lower.includes("rpc down") ||
+    lower.includes("unreachable")
+  )
+    return "RPC down — desk endpoint unreachable";
   if (lower.includes("timeout") || lower.includes("timed out"))
     return "RPC timeout — retry";
+  if (
+    lower.includes("insufficient_liquidity") ||
+    lower.includes("insufficient liquidity") ||
+    lower.includes("inexufficient_output") ||
+    lower.includes("ds-math") ||
+    lower.includes("reserve")
+  )
+    return "no liquidity — pool too thin for this size";
+  if (
+    lower.includes("execution reverted") ||
+    lower.includes("revert") ||
+    lower.includes("no pair") ||
+    lower.includes("invalid path")
+  )
+    return "no route — no PulseX path for this pair";
   if (/0x[a-f0-9]{8,}/i.test(msg) && msg.length > 80)
     return "RPC quote failed";
   if (msg.length > 96) return `${msg.slice(0, 92)}…`;
@@ -72,7 +94,7 @@ export async function quoteExactIn(
   );
   if (!call.ok) return { ok: false, error: plainPulsexQuoteError(call.error) };
   if (!call.result || call.result === "0x") {
-    return { ok: false, error: "no route / empty quote" };
+    return { ok: false, error: "no route — empty quote from Router02" };
   }
 
   try {

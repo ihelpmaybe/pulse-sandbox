@@ -58,7 +58,7 @@ export async function quoteExactOut(
   );
   if (!call.ok) return { ok: false, error: plainPulsexQuoteError(call.error) };
   if (!call.result || call.result === "0x") {
-    return { ok: false, error: "no route / empty quote" };
+    return { ok: false, error: "no route — empty quote from Router02" };
   }
 
   try {

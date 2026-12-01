@@ -506,12 +506,13 @@
       "title": "Slippage is coins, not only a percent",
       "why": "The face shows how many coins of the output you might lose at the chosen slippage.",
       "hint": "The face shows how many coins of the output you might lose at the chosen slippage.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 37
+      "order": 37,
+      "note": "2026-12-01 D0: PulseX face shows coins lost at slippage + min out"
     },
     {
       "id": "hours-038",
@@ -519,12 +520,13 @@
       "title": "A stale quote is labeled stale",
       "why": "Changing the amount or the coins clears the old quote. The sign button waits for a fresh one.",
       "hint": "Changing the amount or the coins clears the old quote. The sign button waits for a fresh one.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 38
+      "order": 38,
+      "note": "2026-12-01 D0: amount/coin change clears quote+preview; sign waits for fresh"
     },
     {
       "id": "hours-039",
@@ -532,12 +534,13 @@
       "title": "The PulseX clear-sign names both coins",
       "why": "Sold coin, bought coin, minimum received. Those three match the quote on the card.",
       "hint": "Sold coin, bought coin, minimum received. Those three match the quote on the card.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 39
+      "order": 39,
+      "note": "2026-12-01 D0: PulseX clear-sign names sell/buy/min received"
     },
     {
       "id": "hours-040",
@@ -545,12 +548,13 @@
       "title": "A failed PulseX quote says why",
       "why": "No route, no liquidity, and RPC down are different lines. The button is not a silent no-op.",
       "hint": "No route, no liquidity, and RPC down are different lines. The button is not a silent no-op.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 40
+      "order": 40,
+      "note": "2026-12-01 D0: quote errors split RPC down / no liquidity / no route"
     },
     {
       "id": "hours-041",
