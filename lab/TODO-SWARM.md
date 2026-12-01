@@ -101,12 +101,12 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `TrezorHopNode.tsx` `TrezorFromFace` — requires `isSuiteConnectInited()` only; unlike wallet node does not call `warmSuiteModule` before export
 - [x] `TrezorHopNode.tsx` `TrezorFromFace` — no Lab/Browser source chips when desk `addressSource` is `lab` or `injected`
 - [x] `TrezorWalletNode.tsx` — device chrome shows `TREZOR_WALLET.law` (“keys stay on device”) while `lab-chip` can be on same screen; clarify when desk signer is Practice money
-- [ ] `DeskSignerMenu.tsx` — connected state is disconnect-only; no `ReceiveQrFace` for phone→CEX→desk receive (only `TrezorWalletNode` has QR)
-- [ ] `ReceiveQrFace.tsx` — mounted only from `TrezorWalletNode`; `walk-audit.mjs` still wants signer-bar receive path
-- [ ] `TrezorHopNode.tsx` `ReceiveAddressFace` — paste address + kind probe; no `splitAddrForVerify` middle row and no QR for receive-card address
-- [ ] `ReceiveQrFace.tsx` — QR payload is checksum address only (no `ethereum:` / chainId); wrong-network phone send risk called out in copy but not encoded
-- [ ] `ReceiveQrFace.tsx` — `onCopy` no-ops when `splitAddrForVerify` returns null; no error when checksum invalid
-- [ ] `base.4.css` `.trezor-receive-qr img` — white QR tile (`background: #fff`); audit against `no-white-screens` on wide trezor panel
+- [x] `DeskSignerMenu.tsx` — connected state is disconnect-only; no `ReceiveQrFace` for phone→CEX→desk receive (only `TrezorWalletNode` has QR)
+- [x] `ReceiveQrFace.tsx` — mounted only from `TrezorWalletNode`; `walk-audit.mjs` still wants signer-bar receive path
+- [x] `TrezorHopNode.tsx` `ReceiveAddressFace` — paste address + kind probe; no `splitAddrForVerify` middle row and no QR for receive-card address
+- [x] `ReceiveQrFace.tsx` — QR payload is checksum address only (no `ethereum:` / chainId); wrong-network phone send risk called out in copy but not encoded
+- [x] `ReceiveQrFace.tsx` — `onCopy` no-ops when `splitAddrForVerify` returns null; no error when checksum invalid
+- [x] `base.4.css` `.trezor-receive-qr img` — white QR tile (`background: #fff`); audit against `no-white-screens` on wide trezor panel
 - [ ] `suiteConnect.ts` — `probeSuiteDesktop` WS timeout 800ms; may false-flag `need-suite` on slow Suite boot
 - [ ] `TrezorSuiteNode.tsx` — polite `reachMinClientMs` gate on reprobe; `TrezorWalletNode` `Recheck` bypasses same gate (inconsistent health story)
 - [ ] `suiteConnect.ts` — `resetSuiteConnect` / `TrezorConnect.dispose` never called from `DeskSignerMenu` disconnect or Suite module teardown

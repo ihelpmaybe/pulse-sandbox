@@ -49,6 +49,20 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
     () => (mode === "send" ? splitAddrForVerify(toRaw) : null),
     [mode, toRaw],
   );
+  const spenderLiveHints = useMemo(
+    () =>
+      mode === "approve" && spenderRaw.trim()
+        ? addressDefenseHints({
+            recipient: spenderRaw,
+            fromAddress: flow.address,
+          })
+        : [],
+    [flow.address, mode, spenderRaw],
+  );
+  const spenderVerify = useMemo(
+    () => (mode === "approve" ? splitAddrForVerify(spenderRaw) : null),
+    [mode, spenderRaw],
+  );
 
   const token = useMemo(
     () => SEND_TOKENS.find((c) => c.id === tokenId) ?? SEND_TOKENS[0],
@@ -224,15 +238,37 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
 
       {mode === "approve" ? (
         <>
+          <div className="hint law">
+            Poison checks on · verify the middle of Spender (router / farm)
+          </div>
           <label className="hint">
             Spender
             <input
               value={spenderRaw}
               onChange={(e) => setSpenderRaw(e.target.value)}
-              placeholder="router / farm 0x…"
+              placeholder="router / farm 0x… (check the middle)"
               spellCheck={false}
+              autoComplete="off"
             />
           </label>
+          {spenderVerify ? (
+            <div className="hint addr-live" title={spenderVerify.checksum}>
+              Verify middle{" "}
+              <code className="addr-verify">
+                <span className="addr-edge">{spenderVerify.head}</span>
+                <span className="addr-mid">{spenderVerify.mid}</span>
+                <span className="addr-edge">{spenderVerify.tail}</span>
+              </code>
+            </div>
+          ) : null}
+          {spenderLiveHints.map((h, i) => (
+            <div
+              key={`sp-def-${i}`}
+              className={`hint${h.tone === "warn" ? " warn" : ""}`}
+            >
+              {h.text}
+            </div>
+          ))}
           <label className="hint">
             Amount
             <input
@@ -293,12 +329,24 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
                 ? null
                 : (token?.address ?? null)
             }
-            recipient={mode === "send" ? toRaw || null : null}
+            recipient={
+              mode === "send"
+                ? toRaw || null
+                : mode === "approve"
+                  ? spenderRaw || null
+                  : null
+            }
             amountHuman={amount || null}
             fromAddress={flow.address}
           />
           <LookalikeAckGate
-            recipient={mode === "send" ? toRaw : null}
+            recipient={
+              mode === "send"
+                ? toRaw
+                : mode === "approve"
+                  ? spenderRaw
+                  : null
+            }
             fromAddress={flow.address}
           >
             {({ blocked }) => (
