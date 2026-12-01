@@ -97,7 +97,7 @@ export function prepareStakeStart(
 export function prepareStakeEnd(
   stakeIndex: number,
   stakeId: number,
-  opts?: { formattedHex?: string },
+  opts?: { formattedHex?: string; mature?: boolean },
 ): PreparedHexTx {
   const data = encodeFunctionData({
     abi: HEX_STAKE_WRITE_ABI,
@@ -105,10 +105,15 @@ export function prepareStakeEnd(
     args: [BigInt(stakeIndex), stakeId],
   });
   const principal = opts?.formattedHex?.trim();
+  const early = opts?.mature === false;
   /** hours-029/032 — names the stake; payout estimate = principal (interest/penalty not simulated) */
   const payout = principal
-    ? ` · estimate ~${principal} HEX principal (interest/penalty not simulated)`
-    : "";
+    ? early
+      ? ` · early end · estimate ≤${principal} HEX principal (penalty not simulated)`
+      : ` · estimate ~${principal} HEX principal (interest not simulated)`
+    : early
+      ? " · early end · penalty applies on-chain"
+      : "";
   return {
     to: HEX_TOKEN,
     data,

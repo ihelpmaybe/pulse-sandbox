@@ -69,7 +69,9 @@ export function PortfolioHexStakes({ rpcUrl, address }: Props) {
           {address
             ? busy
               ? "reading…"
-              : `${count} open`
+              : stakes?.ok && stakes.truncated
+                ? `${count}+ open · face ${stakes.shown}`
+                : `${count} open`
             : "need desk address"}
         </span>
       </div>
@@ -82,6 +84,8 @@ export function PortfolioHexStakes({ rpcUrl, address }: Props) {
           currentDay={currentDay}
           balLabel={balLabel}
           onRefresh={() => void refresh()}
+          stakeCount={stakes?.ok ? stakes.stakeCount : null}
+          truncated={stakes?.ok ? stakes.truncated : false}
         />
       )}
     </div>

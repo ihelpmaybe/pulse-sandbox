@@ -2,6 +2,9 @@
  * Desk stamp-all — panels register their existing Quote runners.
  * No new aggregator: Promise.allSettled over PulseX / Piteas / 9mm paths.
  * Quotes only. This does not sign or broadcast.
+ *
+ * Sitting 48 — each runner stamps its own venueId on lastQuote; Fee Map /
+ * Route Opt ignore foreign stamps via livePull.readTradeLastQuote.
  */
 import { PULSECHAIN } from "../modules/pulsechain";
 
