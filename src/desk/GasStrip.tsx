@@ -5,6 +5,7 @@ import {
   cacheAgeMs,
   isPoliteDebug,
   POLITE,
+  politeStats,
 } from "../lib/polite";
 import { useVisibleInterval } from "../lib/useVisiblePoll";
 import { deskChainProfile } from "../modules/desk-chains";
@@ -54,6 +55,9 @@ export function GasStrip() {
       } else {
         next += " · cache miss";
       }
+      const s = politeStats();
+      next += ` · ${s.hint}`;
+      if (s.hostWait > 0) next += ` · hostWaits ${s.hostWait}`;
     }
     setLine(next);
   }, [chain.currency, chain.label, rpcUrl]);

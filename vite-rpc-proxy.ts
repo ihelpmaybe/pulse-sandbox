@@ -11,6 +11,7 @@ import {
 } from "./src/chain/hyperlane";
 import { DESK_REACH_TARGETS } from "./src/lib/deskReachTargets";
 import { portfolioVenueById } from "./src/modules/portfolio";
+import { POLITE } from "./src/lib/polite";
 import { rpcProxyAllowed } from "./src/lib/rpcUrlPolicy";
 import { deskChainRpcHosts } from "./src/modules/desk-chains";
 import { RPC_ALLOW_HOSTS as PULSE_ETH_RPC_HOSTS } from "./src/modules/rpc-endpoints";
@@ -288,8 +289,9 @@ export function pulseRpcProxy(): Plugin {
           const full = new URL(req.url || "/", "http://127.0.0.1");
           const force = full.searchParams.get("force") === "1";
           const now = Date.now();
-          const REACH_TTL_MS = 90_000;
-          const REACH_CONCURRENCY = 3;
+          /* Shared with polite.ts — portable pack should match these numbers */
+          const REACH_TTL_MS = POLITE.reachTtlMs;
+          const REACH_CONCURRENCY = POLITE.reachConcurrency;
           if (
             !force &&
             deskReachCache &&
