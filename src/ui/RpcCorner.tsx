@@ -2,11 +2,12 @@
  * Desk RPC — top corner. Up or down, plus which endpoint.
  * Not a card on the map.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDesk } from "../desk/DeskContext";
-import { rpcCall } from "../lib/rpcCall";
+import { pingHttpRpcWithFailover } from "../lib/rpcPing";
 import { rpcProxyAllowed } from "../lib/rpcUrlPolicy";
 import { deskChainProfile } from "../modules/desk-chains";
+import { isLocalRpc, isLiteHostedRpc } from "../modules/rpc-endpoints";
 
 const CUSTOM_KEY = "pulse-sandbox-custom-rpcs";
 const CUSTOM_CAP = 8;
@@ -17,6 +18,12 @@ function shortHost(url: string): string {
   } catch {
     return url;
   }
+}
+
+function optionLabel(url: string, label?: string): string {
+  if (isLocalRpc(url)) return label ?? "Anvil lab :8545";
+  if (isLiteHostedRpc(url)) return `Lite · ${label ?? shortHost(url)}`;
+  return label ?? shortHost(url);
 }
 
 function readCustom(): string[] {
@@ -54,7 +61,7 @@ function rememberCustom(url: string): string[] {
 }
 
 type Ping =
-  | { kind: "up"; height: number }
+  | { kind: "up"; height: number; failover?: boolean; from?: string }
   | { kind: "mismatch"; got: number }
   | { kind: "down"; error: string };
 
@@ -62,67 +69,84 @@ export function RpcCorner() {
   const { chainId, rpcUrl, setRpcUrl } = useDesk();
   const profile = deskChainProfile(chainId);
   const selected = rpcUrl || profile.defaultRpcUrl;
-  const options = profile.httpRpcs.filter((e) => e.kind === "http");
-  const catalogHosts = options.map((o) => {
-    try {
-      return new URL(o.url).host;
-    } catch {
-      return "";
-    }
-  }).filter(Boolean);
+  /* Corner = Network face — Lite hosted stays on the Lite node */
+  const options = useMemo(
+    () =>
+      profile.httpRpcs.filter((e) => e.kind === "http" && e.face !== "lite"),
+    [profile.httpRpcs],
+  );
+  const optionUrls = useMemo(() => options.map((o) => o.url), [options]);
+  const catalogHosts = useMemo(
+    () =>
+      options
+        .map((o) => {
+          try {
+            return new URL(o.url).host;
+          } catch {
+            return "";
+          }
+        })
+        .filter(Boolean),
+    [options],
+  );
   const [customs, setCustoms] = useState<string[]>(() => readCustom());
   const [draft, setDraft] = useState("");
   const [draftErr, setDraftErr] = useState<string | null>(null);
   const [ping, setPing] = useState<Ping | null>(null);
+  const customsKey = customs.join("|");
 
   useEffect(() => {
     if (!selected) return;
     let cancel = false;
     setPing(null);
     void (async () => {
-      const chain = await rpcCall<string>(selected, "eth_chainId", [], {
-        user: true,
-        bypassCache: true,
-      });
+      const candidates = [...optionUrls, ...customs].filter(
+        (u) => u && u !== selected,
+      );
+      const result = await pingHttpRpcWithFailover(
+        selected,
+        chainId,
+        candidates,
+      );
       if (cancel) return;
-      if (!chain.ok) {
-        setPing({ kind: "down", error: chain.error });
+      if (!result.ok) {
+        if (result.chainId != null && result.chainId !== chainId) {
+          setPing({ kind: "mismatch", got: result.chainId });
+          return;
+        }
+        setPing({ kind: "down", error: result.error ?? "down" });
         return;
       }
-      const got = Number.parseInt(chain.result, 16);
-      if (!Number.isFinite(got)) {
-        setPing({ kind: "down", error: "bad chainId" });
+      if (result.failover && result.url && result.url !== selected) {
+        setRpcUrl(result.url);
+        setPing({
+          kind: "up",
+          height: result.height ?? 0,
+          failover: true,
+          from: shortHost(selected),
+        });
         return;
       }
-      if (got !== chainId) {
-        setPing({ kind: "mismatch", got });
-        return;
-      }
-      const block = await rpcCall<string>(selected, "eth_blockNumber", [], {
-        user: true,
+      setPing({
+        kind: "up",
+        height: result.height ?? 0,
+        failover: false,
       });
-      if (cancel) return;
-      if (!block.ok) {
-        setPing({ kind: "down", error: block.error });
-        return;
-      }
-      const height = Number.parseInt(block.result, 16);
-      if (!Number.isFinite(height)) {
-        setPing({ kind: "down", error: "bad block" });
-        return;
-      }
-      setPing({ kind: "up", height });
     })();
     return () => {
       cancel = true;
     };
-  }, [chainId, selected]);
+    // customsKey stands in for customs[]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- customs via key
+  }, [chainId, selected, optionUrls, customsKey, setRpcUrl]);
 
   const state =
     !ping ? "checking" : ping.kind === "up" ? "up" : "down";
   const label =
     state === "up"
-      ? "RPC up"
+      ? ping?.kind === "up" && ping.failover
+        ? "RPC failover"
+        : "RPC up"
       : ping?.kind === "mismatch"
         ? "RPC mismatch"
         : state === "down"
@@ -131,7 +155,9 @@ export function RpcCorner() {
   const detail = !ping
     ? "Checking…"
     : ping.kind === "up"
-      ? `block ${ping.height.toLocaleString()}`
+      ? ping.failover && ping.from
+        ? `block ${ping.height.toLocaleString()} · was ${ping.from}`
+        : `block ${ping.height.toLocaleString()}`
       : ping.kind === "mismatch"
         ? `got ${ping.got} · desk ${chainId}`
         : ping.error;
@@ -174,7 +200,7 @@ export function RpcCorner() {
     <div className="rpc-corner nodrag" title={`${selected}\n${detail}`}>
       <span className={`rpc-corner-state rpc-corner-${state}`}>{label}</span>
       <span
-        className={`rpc-corner-detail${ping?.kind === "mismatch" ? " rpc-corner-mismatch" : ""}`}
+        className={`rpc-corner-detail${ping?.kind === "mismatch" ? " rpc-corner-mismatch" : ""}${ping?.kind === "up" && ping.failover ? " rpc-corner-failover" : ""}`}
       >
         {detail}
       </span>
@@ -193,12 +219,12 @@ export function RpcCorner() {
         ) : null}
         {options.map((o) => (
           <option key={o.url} value={o.url}>
-            {o.label ?? shortHost(o.url)}
+            {optionLabel(o.url, o.label)}
           </option>
         ))}
         {extra.map((u) => (
           <option key={u} value={u}>
-            {shortHost(u)}
+            {optionLabel(u)}
           </option>
         ))}
       </select>
@@ -210,7 +236,21 @@ export function RpcCorner() {
         spellCheck={false}
         onChange={(e) => {
           setDraft(e.target.value);
-          setDraftErr(null);
+          if (!e.target.value.trim()) {
+            setDraftErr(null);
+            return;
+          }
+          try {
+            const u = new URL(e.target.value.trim());
+            if (u.protocol !== "https:" && u.protocol !== "http:") {
+              setDraftErr("http or https only");
+              return;
+            }
+            const gate = rpcProxyAllowed(u.toString(), catalogHosts);
+            setDraftErr(gate.ok ? null : gate.error);
+          } catch {
+            setDraftErr("bad url");
+          }
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") applyDraft();

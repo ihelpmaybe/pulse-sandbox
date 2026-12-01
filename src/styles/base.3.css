@@ -75,6 +75,10 @@
   color: #8b93a7;
 }
 
+.rpc-corner-failover {
+  color: #fbbf24;
+}
+
 .rpc-corner-mismatch,
 .rpc-corner-draft-err {
   color: #e07a7a;
