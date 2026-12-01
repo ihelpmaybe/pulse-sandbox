@@ -9,7 +9,8 @@ Desk is a lab — not a scraper. Soft limits live in `src/lib/polite.ts`.
 | **Hidden tab** | `useVisibleInterval` — GasStrip + Watcher pause polls |
 | **Stats** | `politeStats()` · console if `localStorage POLITE_DEBUG=1` |
 | **Dev proxy UA** | `PulseSandbox/0.1` on vite upstream fetches |
-| **Failover ping** | Max **3** RPC hosts tried |
+| **Failover ping** | Max **3** RPC hosts tried · `RpcCorner` auto-selects backup |
+| **WSS rows** in `PULSE_RPC_ENDPOINTS` | Display-only · never `POST` via `/rpc-proxy` |
 | **Network Probe** | Auto remount cool-down 15s |
 | **Desk Reach** | Server 90s cache · concurrency 3 · client ≥20s between runs |
 | **Wallet Watcher** | Poll **90s** · balance concurrency 3 · HEX stakes TTL = poll |
