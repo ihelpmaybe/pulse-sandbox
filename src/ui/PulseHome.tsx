@@ -112,6 +112,7 @@ export function PulseHome() {
         </a>
         <nav className="ph-links" aria-label="Page">
           <a href="#markets">Stats</a>
+          <a href="./bubbles.html">Bubbles</a>
           <a href="#start">Developers</a>
           <a href="./">Desk</a>
         </nav>

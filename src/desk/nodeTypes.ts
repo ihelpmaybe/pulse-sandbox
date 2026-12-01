@@ -42,6 +42,7 @@ import { LiteRpcNode } from "../LiteRpcNode";
 import { FeeMapNode } from "../FeeMapNode";
 import { RouteOptNode } from "../RouteOptNode";
 import { TapeNode } from "../TapeNode";
+import { BubblesNode } from "../BubblesNode";
 import { GridBotNode } from "../GridBotNode";
 import { HoodiSwapNode } from "../HoodiSwapNode";
 import { TestMarketNode } from "../TestMarketNode";
@@ -92,6 +93,7 @@ export const deskNodeTypes = {
   "fee-map": face(FeeMapNode),
   "route-opt": face(RouteOptNode),
   tape: face(TapeNode),
+  bubbles: face(BubblesNode),
   "grid-bot": face(GridBotNode),
   "hoodi-swap": face(HoodiSwapNode),
   "test-market": face(TestMarketNode),

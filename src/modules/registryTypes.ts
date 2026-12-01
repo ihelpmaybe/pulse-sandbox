@@ -43,6 +43,7 @@ export type ModuleKind =
   | "ecosystem-atlas"
   | "ecosystem-stats"
   | "tape"
+  | "bubbles"
   | "grid-bot"
   | "hoodi-swap"
   | "test-market"
