@@ -217,6 +217,10 @@ export function PulseXLpPanel() {
 
   return (
     <div className="pulsex-trade nodrag">
+      <div className="hint law">
+        Clear-sign add / remove for one pair · LP token is the pair address
+        between wallet and pool
+      </div>
       <div className="title-row" style={{ gap: 6 }}>
         <button
           type="button"

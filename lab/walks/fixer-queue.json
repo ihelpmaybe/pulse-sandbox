@@ -211,12 +211,13 @@
       "title": "PulseX LP on the desk",
       "why": "Clear-sign add and remove for one pair. The arrow shows the LP token between the wallet and the pair.",
       "hint": "Clear-sign add and remove for one pair. The arrow shows the LP token between the wallet and the pair.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 16
+      "order": 16,
+      "note": "2026-12-01 D0: PulseX LP clear-sign add/remove face; LP = pair address"
     },
     {
       "id": "hours-017",
@@ -448,12 +449,13 @@
       "title": "HEX price matches the tape",
       "why": "The card and the markets page use the same price source. If that source is down, both say down.",
       "hint": "The card and the markets page use the same price source. If that source is down, both say down.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 33
+      "order": 33,
+      "note": "2026-12-01 D0: HEX face uses same DexScreener tape as markets; down says down"
     },
     {
       "id": "hours-034",
@@ -461,12 +463,13 @@
       "title": "A second HEX stake does not replace the first",
       "why": "Adding a stake keeps the older rows. Ending one removes only that row.",
       "hint": "Adding a stake keeps the older rows. Ending one removes only that row.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 34
+      "order": 34,
+      "note": "2026-12-01 D0: stake rows keyed by stakeId; FACE_LIMIT 40; truncated banner keeps older"
     },
     {
       "id": "hours-035",

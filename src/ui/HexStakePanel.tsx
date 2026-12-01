@@ -243,9 +243,10 @@ export function HexStakePanel({
               currentDay >= row.lockedDay + row.stakedDays;
             const gaOpen = hexStakeGoodAccountingOpen(row, currentDay);
             return (
-              <li key={`${row.index}-${row.stakeId}`}>
+              <li key={`stake-${row.stakeId}-${row.index}`}>
                 <div className="hex-stake-row-main">
                   <span className="idx">#{row.index}</span>
+                  <span className="hint">id {row.stakeId}</span>
                   <span className="amt">{row.formattedHex} HEX</span>
                   <span className="days">{row.stakedDays}d</span>
                   <span className="hint">

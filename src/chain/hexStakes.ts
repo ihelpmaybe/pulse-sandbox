@@ -42,7 +42,8 @@ const HEX_STAKE_ABI = [
   },
 ] as const;
 
-const FACE_LIMIT = 12;
+/** hours-034 — list many open stakes; never collapse into one face number */
+const FACE_LIMIT = 40;
 
 export type HexStakeRow = {
   index: number;
