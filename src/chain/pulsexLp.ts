@@ -258,6 +258,39 @@ export function encodeLpApproveToken(spender: Address, amount: bigint): Hex {
   });
 }
 
+/** Expected token/PLS out for burning `liquidity` of a WPLS pair (pro-rata reserves). */
+export function quoteRemoveLiquidityEthAmounts(args: {
+  liquidity: bigint;
+  totalSupply: bigint;
+  tokenReserve: bigint;
+  wplsReserve: bigint;
+  slippageBps: number;
+}): {
+  amountTokenExpected: bigint;
+  amountEthExpected: bigint;
+  amountTokenMin: bigint;
+  amountEthMin: bigint;
+} | null {
+  if (
+    args.liquidity <= 0n ||
+    args.totalSupply <= 0n ||
+    args.tokenReserve <= 0n ||
+    args.wplsReserve <= 0n
+  ) {
+    return null;
+  }
+  const amountTokenExpected =
+    (args.liquidity * args.tokenReserve) / args.totalSupply;
+  const amountEthExpected =
+    (args.liquidity * args.wplsReserve) / args.totalSupply;
+  return {
+    amountTokenExpected,
+    amountEthExpected,
+    amountTokenMin: minWithSlippage(amountTokenExpected, args.slippageBps),
+    amountEthMin: minWithSlippage(amountEthExpected, args.slippageBps),
+  };
+}
+
 /** Remove LP for token/PLS pair — approve LP pair token to Router02, then remove. */
 export function prepareRemoveLiquidityETH(args: {
   token: CoinDef;

@@ -176,19 +176,19 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] No Pulse→ETH Rubic preset until API returns routes (`RUBIC-BREAK.md` — keep hidden)
 - [x] Rubic card stays quote-only; no broadcast button; site open for execution
 - [x] Exported desk drops Rubic compare rows; re-fetch on open (`deskPersist.ts`)
-- [ ] PulseXLp add PLS pair: ratio quote + addLiquidityETH clear-sign (`usePulseXLpAddPls.ts`)
-- [ ] PulseXLp token–token add uses `preparePulsexAddPairPlan` + approve when needed
-- [ ] PulseXLp remove: LP amount → min token/PLS on clear-sign (`PulseXLpRemoveSection.tsx`)
+- [x] PulseXLp add PLS pair: ratio quote + addLiquidityETH clear-sign (`usePulseXLpAddPls.ts`)
+- [x] PulseXLp token–token add uses `preparePulsexAddPairPlan` + approve when needed
+- [x] PulseXLp remove: LP amount → min token/PLS on clear-sign (`PulseXLpRemoveSection.tsx`)
 - [x] Pool strip stale >2m warns and refresh ↻ works (`PulseXLpPoolStrip.tsx` + `usePulseXLpPoolRead`)
 - [ ] Factory `getPair` + reserves smoke: `scripts/smoke-lp-read.mts` green on default RPC
-- [ ] LP arrow money rule: LP token between wallet and pair (sitting 16 — canvas `nodeMoneyAddress`)
+- [x] LP arrow money rule: LP token between wallet and pair (sitting 16 — canvas `nodeMoneyAddress`)
 - [ ] `PulseXFarmPanel` reads MasterChef catalog (`pulsexFarmRead.ts`); pick row fills pid + lpToken
-- [ ] Farm deposit / harvest / withdraw / emergency each own clear-sign (`pulsexFarm.ts`)
-- [ ] Farm section wired from LP panel with `defaultLpToken` from active pool (`PulseXLpFarmSection.tsx`)
-- [ ] Grid bot law on face: plan-only, no sign (`modules/grid-bot.ts` + `GridBotNode.tsx`)
-- [ ] Grid mid from `loadTapeSpot` — audit vs README sitting 7 “PulseX live price” (tape vs on-chain)
-- [ ] Grid rungs from `planGrid` math: spacing %, levels, budget USD (`chain/gridPlan.ts`)
-- [ ] Grid pair select limited to tape pairs pls/hex/plsx/inc/weth (`GridBotPanel.tsx`)
+- [x] Farm deposit / harvest / withdraw / emergency each own clear-sign (`pulsexFarm.ts`)
+- [x] Farm section wired from LP panel with `defaultLpToken` from active pool (`PulseXLpFarmSection.tsx`)
+- [x] Grid bot law on face: plan-only, no sign (`modules/grid-bot.ts` + `GridBotNode.tsx`)
+- [x] Grid mid from `loadTapeSpot` — audit vs README sitting 7 “PulseX live price” (tape vs on-chain)
+- [x] Grid rungs from `planGrid` math: spacing %, levels, budget USD (`chain/gridPlan.ts`)
+- [x] Grid pair select limited to tape pairs pls/hex/plsx/inc/weth (`GridBotPanel.tsx`)
 - [ ] Hoodi swap only when `chainId === HOODI_CHAIN_ID` (`hoodiSwap.ts` constants)
 - [ ] Hoodi flow: wrap ETH → WETH → vault approve → deposit shares stepwise (`HoodiSwapPanel.tsx`)
 - [ ] Hoodi gas estimate fallback when `readHoodiGasPrice` fails (`HOODI_GAS_FALLBACK_WEI`)
