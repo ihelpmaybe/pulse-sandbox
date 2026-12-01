@@ -336,3 +336,17 @@ export function stampsAppliedHint(notes: HopPullNote[] | undefined): string | nu
     story.length > 0 ? ` · story pack ${story.length}` : "";
   return `live: ${liveBit}${storyBit}`;
 }
+
+/** WAVE-600 #155 — toast when stamp venueId ≠ trade node venue. */
+export function venueMismatchPullHint(
+  notes: HopPullNote[] | undefined,
+): string | null {
+  if (!notes?.length) return null;
+  const hits = notes.filter(
+    (n) =>
+      n.detail.includes("ignored lastQuote") ||
+      n.detail.includes("stamp venue"),
+  );
+  if (!hits.length) return null;
+  return hits.map((n) => n.detail).join(" · ");
+}
