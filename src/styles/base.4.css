@@ -68,8 +68,11 @@
 
 .trezor-receive-qr .receive-qr-face img {
   image-rendering: pixelated;
-  background: #fff;
+  /* Light quiet-zone for phone cameras — panel chrome stays dark around it */
+  background: #f2f2f2;
   border-radius: 4px;
+  padding: 4px;
+  box-sizing: content-box;
 }
 
 .desk-how-btn {
@@ -540,7 +543,31 @@
   left: 0;
   right: auto;
   min-width: 220px;
-  max-width: min(92vw, 280px);
+  max-width: min(92vw, 320px);
+}
+
+/* Receive QR in signer popover — dark shell; img keeps light quiet-zone for cameras */
+.desk-signer-receive {
+  margin: 4px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0e1218;
+}
+
+.desk-signer-receive .receive-qr-face {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.desk-signer-receive .receive-qr-face img {
+  image-rendering: pixelated;
+  background: #f2f2f2;
+  border-radius: 4px;
+  padding: 4px;
+  box-sizing: content-box;
 }
 
 .desk-signer-field {

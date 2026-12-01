@@ -61,9 +61,13 @@ export function ReceiveQrFace({ address, hint }: Props) {
   if (!address) return null;
 
   const onCopy = () => {
-    if (!parts?.checksum) return;
+    if (!parts?.checksum) {
+      setErr("Address failed checksum — won’t copy");
+      return;
+    }
     void navigator.clipboard.writeText(parts.checksum).then(() => {
       setCopied(true);
+      setErr(null);
       window.setTimeout(() => setCopied(false), 1600);
     });
   };

@@ -39,6 +39,8 @@ import {
   warmSuiteModule,
 } from "./trezor/suiteConnect";
 import { plainConnectError } from "./trezor/plainConnectError";
+import { splitAddrForVerify } from "./lib/addressDefense";
+import { ReceiveQrFace } from "./ui/ReceiveQrFace";
 
 export type { TrezorHopNodeData };
 export type TrezorHopFlowNode = Node<TrezorHopNodeData, "trezor-hop">;
@@ -216,6 +218,8 @@ function ReceiveAddressFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
   const needsCtx = receiveNeedsExtraContext(kind);
   const [probeLine, setProbeLine] = useState<string | null>(null);
   const [probing, setProbing] = useState(false);
+  const [showReceive, setShowReceive] = useState(false);
+  const verify = addr ? splitAddrForVerify(addr) : null;
 
   const probeCode = useCallback(async () => {
     const parsed = parseDeskAddress(addr);
@@ -279,6 +283,34 @@ function ReceiveAddressFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
           aria-label="Receiving address"
         />
       </label>
+      {verify ? (
+        <div className="hint nodrag" title={verify.checksum}>
+          <code className="addr-verify">
+            <span className="addr-edge">{verify.head}</span>
+            <span className="addr-mid">{verify.mid}</span>
+            <span className="addr-edge">{verify.tail}</span>
+          </code>
+        </div>
+      ) : addr.trim() ? (
+        <div className="hint warn nodrag">Need valid 0x · check middle</div>
+      ) : null}
+      <button
+        type="button"
+        className="ghost nodrag"
+        disabled={!verify}
+        title={verify ? "Phone QR for this receive address" : "Paste a valid address first"}
+        onClick={() => setShowReceive((v) => !v)}
+      >
+        {showReceive ? "Hide receive QR" : "Receive / QR"}
+      </button>
+      {showReceive && verify ? (
+        <div className="trezor-receive-qr nodrag">
+          <ReceiveQrFace
+            address={verify.checksum}
+            hint="Phone → scan → send to this receive card (not the Trezor from-address)."
+          />
+        </div>
+      ) : null}
       <label className="treasure-field nodrag">
         <span className="net-rpc-label">Kind</span>
         <select
