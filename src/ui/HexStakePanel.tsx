@@ -43,6 +43,9 @@ type Props = {
   currentDay: number | null;
   balLabel: string | null;
   onRefresh: () => void;
+  /** On-chain stakeCount when face is capped. */
+  stakeCount?: number | null;
+  truncated?: boolean;
 };
 
 export function HexStakePanel({
@@ -50,6 +53,8 @@ export function HexStakePanel({
   currentDay,
   balLabel,
   onRefresh,
+  stakeCount = null,
+  truncated = false,
 }: Props) {
   const { address, addressSource, derivationPath, chainId, rpcUrl } =
     useDesk();
@@ -240,17 +245,33 @@ export function HexStakePanel({
         </button>
       </div>
 
-      <div className="hex-stake-label">Your stakes</div>
+      <div className="hex-stake-label">
+        Your stakes
+        {stakeCount != null && stakeCount > 0
+          ? ` · ${stakeCount}${truncated ? "+" : ""} on-chain`
+          : null}
+      </div>
       {stakes.length === 0 ? (
         <div className="hint">No open stakes on this address</div>
       ) : (
         <ul className="hex-stake-rows">
           {stakes.map((row) => {
+            const endDay = row.lockedDay + row.stakedDays;
             const mature =
               currentDay != null &&
               row.unlockedDay === 0 &&
-              currentDay >= row.lockedDay + row.stakedDays;
+              currentDay >= endDay;
+            const daysLeft =
+              currentDay != null && !mature && row.unlockedDay === 0
+                ? Math.max(0, endDay - currentDay)
+                : null;
             const gaOpen = hexStakeGoodAccountingOpen(row, currentDay);
+            const sharesShort =
+              row.stakeShares > 0n
+                ? `${row.stakeShares.toString().slice(0, 8)}${
+                    row.stakeShares.toString().length > 8 ? "…" : ""
+                  }`
+                : null;
             return (
               <li key={`stake-${row.stakeId}-${row.index}`}>
                 <div className="hex-stake-row-main">
@@ -258,9 +279,20 @@ export function HexStakePanel({
                   <span className="hint">id {row.stakeId}</span>
                   <span className="amt">{row.formattedHex} HEX</span>
                   <span className="days">{row.stakedDays}d</span>
-                  <span className="hint">
-                    end day {row.lockedDay + row.stakedDays}
+                  <span className="hint" title={`locked day ${row.lockedDay}`}>
+                    end day {endDay}
+                    {daysLeft != null ? ` · ${daysLeft}d left` : null}
                   </span>
+                  {sharesShort ? (
+                    <span className="hint" title="stakeShares">
+                      sh {sharesShort}
+                    </span>
+                  ) : null}
+                  {row.isAutoStake ? (
+                    <span className="hint" title="isAutoStake">
+                      auto
+                    </span>
+                  ) : null}
                   {mature ? <span className="mature">mature</span> : null}
                   {gaOpen ? <span className="ga-due">GA open</span> : null}
                 </div>
@@ -292,6 +324,11 @@ export function HexStakePanel({
               </li>
             );
           })}
+          {truncated && stakeCount != null ? (
+            <li className="hex-stake-more muted">
+              +{stakeCount - stakes.length} more on-chain
+            </li>
+          ) : null}
         </ul>
       )}
 

@@ -49,6 +49,7 @@ export const MODULE_REALITY: Record<string, RealityGrade> = {
   "entry-pulseswap": "live",
   "entry-tokensexpress": "down",
   "trade-9mm": "live",
+  "trade-grid": "local",
   "pulse-hex": "live",
   "pulse-nft": "door",
 

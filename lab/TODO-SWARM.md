@@ -196,7 +196,7 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] `localAgg.ts` ranks only stamped PulseX / 9mm / Piteas nodes; missing venues listed
 - [ ] Route optimizer / Fee Map ignores foreign venue stamps (sitting 48 — `deskQuoteBus.ts`)
 - [x] Trade shelf ids in tidy layout cluster: `trade-pulsex`, `trade-9mm`, `trade-piteas`, `trade-pulsex-lp`, `trade-grid`, `trade-hoodi`, `entry-rubic` (`tidyDeskLayout.ts`)
-- [ ] `reality.ts` badges: trade modules `live`, grid `local`/plan, Rubic `live` only after quote
+- [x] `reality.ts` badges: trade modules `live`, grid `local`/plan, Rubic `live` only after quote
 - [ ] `npm run typecheck` after any Trade DEX LP slice; `trade.3.css` grid layout on wide panel (`styles/trade.3.css`)
 - [ ] `npm run walk:audit` — no new P0 on `/rubic-quote` zip path or PulseXTradePanel god-file regression
 
@@ -206,15 +206,15 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 
 ## Swarm 04 · HEX stack
 
-- [ ] `HexStakePanel` — show `truncated` when `stakeCount > FACE_LIMIT` (12); mirror `WalletWatchHex` “+N more on-chain”
-- [ ] `hexStakes.ts` — surface `stakeShares` + `isAutoStake` on `HexStakeRow`; show compact on stake cards
-- [ ] `HexStakePanel` — stake row grid `repeat(auto-fill, minmax(…))` when many stakes (not tall single-column list)
+- [x] `HexStakePanel` — show `truncated` when `stakeCount > FACE_LIMIT` (12); mirror `WalletWatchHex` “+N more on-chain”
+- [x] `hexStakes.ts` — surface `stakeShares` + `isAutoStake` on `HexStakeRow`; show compact on stake cards
+- [x] `HexStakePanel` — stake row grid `repeat(auto-fill, minmax(…))` when many stakes (not tall single-column list)
 - [ ] `HexFrontPanel` / `HexStakePanel` — labeled **estimate** payout / interest per stake (globals + shares; not implied exact)
 - [ ] `hexGlobal.ts` — optional face fields from `globals()` (e.g. `stakeSharesTotal`, `claimStats`) behind “Details”
 - [ ] Extract `useHexDeskData(rpcUrl, address)` — dedupe refresh in `HexFrontPanel` + `PortfolioHexStakes`
 - [ ] `PortfolioHexStakes` — pass / show `stakes.truncated` in bar meta
 - [ ] `HexStakePanel` — “Use bag max” / validate amount ≤ on-chain balance before `prepareStakeStart`
-- [ ] `HexStakePanel` — show `lockedDay` + days-to-mature on each row (uses `currentDay`)
+- [x] `HexStakePanel` — show `lockedDay` + days-to-mature on each row (uses `currentDay`)
 - [ ] `HexStakePanel` — stakeEnd preview: explicit early-end penalty copy when not `mature`
 - [ ] Unify GA paths — `prepareStakeGoodAccounting` vs `prepareHexGoodAccountingPlan`; one ClearSign story
 - [ ] `HexGoodAccountingFold` — “Fill from my stakes” picker when `stakes` prop has GA-open rows

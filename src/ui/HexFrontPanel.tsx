@@ -174,6 +174,8 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
         currentDay={gOk?.currentDay ?? null}
         balLabel={bal}
         onRefresh={() => void refresh()}
+        stakeCount={stakes?.ok ? stakes.stakeCount : null}
+        truncated={stakes?.ok ? stakes.truncated : false}
       />
       <HexGoodAccountingFold stakes={stakeRows} />
     </div>

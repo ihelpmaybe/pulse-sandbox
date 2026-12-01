@@ -42,8 +42,8 @@ const HEX_STAKE_ABI = [
   },
 ] as const;
 
-/** hours-034 — list many open stakes; never collapse into one face number */
-const FACE_LIMIT = 40;
+/** Face cap — HexStakePanel mirrors WalletWatchHex “+N more on-chain”. */
+export const HEX_STAKE_FACE_LIMIT = 12;
 
 export type HexStakeRow = {
   index: number;
@@ -52,6 +52,8 @@ export type HexStakeRow = {
   lockedDay: number;
   unlockedDay: number;
   hearts: bigint;
+  stakeShares: bigint;
+  isAutoStake: boolean;
   formattedHex: string;
 };
 
@@ -125,7 +127,7 @@ async function fetchHexStakeSummaryUncached(
     };
   }
 
-  const take = Math.min(stakeCount, FACE_LIMIT);
+  const take = Math.min(stakeCount, HEX_STAKE_FACE_LIMIT);
   const rows: HexStakeRow[] = [];
   let totalHearts = 0n;
 
@@ -155,6 +157,7 @@ async function fetchHexStakeSummaryUncached(
       ];
       const stakeId = Number(decoded[0]);
       const stakedHearts = BigInt(decoded[1]);
+      const stakeShares = BigInt(decoded[2]);
       totalHearts += stakedHearts;
       rows.push({
         index: i,
@@ -163,6 +166,8 @@ async function fetchHexStakeSummaryUncached(
         lockedDay: Number(decoded[3]),
         unlockedDay: Number(decoded[5]),
         hearts: stakedHearts,
+        stakeShares,
+        isAutoStake: Boolean(decoded[6]),
         formattedHex: formatUnits(stakedHearts, 8),
       });
     } catch {
