@@ -360,12 +360,13 @@
       "title": "HEX stakes for this wallet are listed",
       "why": "Each stake is its own row: amount, days, and end. They are not collapsed into one number.",
       "hint": "Each stake is its own row: amount, days, and end. They are not collapsed into one number.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 27
+      "order": 27,
+      "note": "2026-12-01 D0 HEX: row list+end day; stakeStart HEX+days; stakeEnd id+principal estimate; share/day fail face; length=days"
     },
     {
       "id": "hours-028",
@@ -373,12 +374,13 @@
       "title": "stakeStart says the days and the HEX",
       "why": "The clear-sign shows both before confirm. The card does not hide the length.",
       "hint": "The clear-sign shows both before confirm. The card does not hide the length.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 28
+      "order": 28,
+      "note": "2026-12-01 D0 HEX: row list+end day; stakeStart HEX+days; stakeEnd id+principal estimate; share/day fail face; length=days"
     },
     {
       "id": "hours-029",
@@ -386,12 +388,13 @@
       "title": "stakeEnd says which stake",
       "why": "The row you picked is the one in the clear-sign. A different stake cannot be substituted.",
       "hint": "The row you picked is the one in the clear-sign. A different stake cannot be substituted.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 29
+      "order": 29,
+      "note": "2026-12-01 D0 HEX: row list+end day; stakeStart HEX+days; stakeEnd id+principal estimate; share/day fail face; length=days"
     },
     {
       "id": "hours-030",
@@ -399,12 +402,13 @@
       "title": "HEX share rate and day are on the card",
       "why": "Both come from the HEX contract on the desk RPC. A failed read says so.",
       "hint": "Both come from the HEX contract on the desk RPC. A failed read says so.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 30
+      "order": 30,
+      "note": "2026-12-01 D0 HEX: row list+end day; stakeStart HEX+days; stakeEnd id+principal estimate; share/day fail face; length=days"
     },
     {
       "id": "hours-031",
@@ -412,12 +416,13 @@
       "title": "Stake length is explained in days",
       "why": "Longer and shorter are plain. No share-rate lecture on the face.",
       "hint": "Longer and shorter are plain. No share-rate lecture on the face.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 31
+      "order": 31,
+      "note": "2026-12-01 D0 HEX: row list+end day; stakeStart HEX+days; stakeEnd id+principal estimate; share/day fail face; length=days"
     },
     {
       "id": "hours-032",
@@ -425,12 +430,13 @@
       "title": "End-stake shows the payout before you sign",
       "why": "HEX out is an estimate labeled as an estimate. The sign still names the stake.",
       "hint": "HEX out is an estimate labeled as an estimate. The sign still names the stake.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 32
+      "order": 32,
+      "note": "2026-12-01 D0 HEX: row list+end day; stakeStart HEX+days; stakeEnd id+principal estimate; share/day fail face; length=days"
     },
     {
       "id": "hours-033",

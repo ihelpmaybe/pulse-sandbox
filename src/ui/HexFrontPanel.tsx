@@ -110,18 +110,25 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
       {gOk ? (
         <div
           className="hex-globals"
-          title="HEX globals() + currentDay via rpc-proxy"
+          title="HEX globals() + currentDay via desk RPC"
         >
-          <span>T-share {gOk.tShareRateHexLabel}</span>
+          <span>share rate {gOk.tShareRateHexLabel}</span>
           <span>day {gOk.currentDay}</span>
           <span>locked {gOk.lockedHexLabel}</span>
           {age ? <span className="muted">{age}</span> : null}
         </div>
       ) : err ? (
-        <div className="hint hex-err">{err}</div>
+        <div className="hint hex-err warn">
+          HEX share rate / day read failed · {err}
+        </div>
       ) : (
         <div className="hint">loading protocol…</div>
       )}
+      {stakes && !stakes.ok ? (
+        <div className="hint hex-err warn">
+          Stakes read failed · {stakes.error}
+        </div>
+      ) : null}
 
       {!address ? (
         <div className="hint">
