@@ -1,7 +1,8 @@
 /** Phiat LendingPool / WETHGateway clear-sign. */
-import { useCallback, useMemo, useState } from "react";
-import type { Address } from "viem";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatEther, type Address } from "viem";
 import {
+  fetchPhiatAccount,
   PHIAT_LENDING_POOL,
   preparePhiatBorrowErc20,
   preparePhiatBorrowPls,
@@ -30,8 +31,10 @@ const ASSETS = PULSE_COINS.filter(
 ).slice(0, 10);
 
 export function PhiatPanel() {
-  const { address } = useDesk();
+  const { address, rpcUrl } = useDesk();
   const flow = useClearSignFlow();
+  const [posLine, setPosLine] = useState<string | null>(null);
+  const [posErr, setPosErr] = useState<string | null>(null);
   const [op, setOp] = useState<Op>("deposit");
   const [tokenId, setTokenId] = useState("pls");
   const [amount, setAmount] = useState("");
@@ -40,6 +43,34 @@ export function PhiatPanel() {
     () => ASSETS.find((c) => c.id === tokenId) ?? ASSETS[0],
     [tokenId],
   );
+
+  useEffect(() => {
+    if (!address) {
+      setPosLine(null);
+      setPosErr(null);
+      return;
+    }
+    let cancel = false;
+    void fetchPhiatAccount(rpcUrl, address as Address).then((r) => {
+      if (cancel) return;
+      if (!r.ok) {
+        setPosLine(null);
+        setPosErr(r.error);
+        return;
+      }
+      setPosErr(null);
+      const hf =
+        r.healthFactor > 2n ** 128n
+          ? "∞"
+          : formatEther(r.healthFactor);
+      setPosLine(
+        `Position · coll ${formatEther(r.collWei)} · debt ${formatEther(r.debtWei)} · health ${hf}`,
+      );
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, rpcUrl]);
 
   const arm = useCallback(() => {
     if (!address) {
@@ -117,6 +148,18 @@ export function PhiatPanel() {
       <div className="hint law">
         Pool {PHIAT_LENDING_POOL.slice(0, 10)}… · oracle-incident history —
         clear-sign only
+      </div>
+      {posLine ? (
+        <div className="hint addr-live">{posLine}</div>
+      ) : posErr ? (
+        <div className="hint warn">Position read failed · {posErr}</div>
+      ) : address ? (
+        <div className="hint">Position · reading…</div>
+      ) : (
+        <div className="hint">Position · connect to read coll / debt / health</div>
+      )}
+      <div className="hint law">
+        Liquidate · not built · door only — not a sign button
       </div>
       <label className="hint">
         Op

@@ -1,5 +1,6 @@
 /** Hedron + HSIM — ABI-first clear-sign (shelf node). */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { Address } from "viem";
 import {
   HEDRON_CONTRACTS,
   prepareHedronClaimInstanced,
@@ -19,6 +20,8 @@ import {
   prepareHsimHexStakeTokenize,
   prepareHsimHsiTransfer,
 } from "../chain/hedron";
+import { fetchHsimHsiList, type HsimHsiRow } from "../chain/hedronReads";
+import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { HsiDeskChecklist } from "./HsiDeskChecklist";
@@ -56,6 +59,10 @@ const HSI_OPS: Op[] = [
 
 export function HedronPanel() {
   const flow = useClearSignFlow();
+  const { address, rpcUrl } = useDesk();
+  const [hsiRows, setHsiRows] = useState<HsimHsiRow[]>([]);
+  const [hsiListErr, setHsiListErr] = useState<string | null>(null);
+  const [hsiCount, setHsiCount] = useState<number | null>(null);
   const [op, setOp] = useState<Op>("hsimStart");
   const [amountHex, setAmountHex] = useState("10000");
   const [lengthDays, setLengthDays] = useState("365");
@@ -71,6 +78,31 @@ export function HedronPanel() {
   const [liquidationId, setLiquidationId] = useState("0");
   const [liquidationBid, setLiquidationBid] = useState("0");
   const [hdrnBurnWei, setHdrnBurnWei] = useState("1000000000000000000");
+
+  useEffect(() => {
+    if (!address) {
+      setHsiRows([]);
+      setHsiCount(null);
+      setHsiListErr(null);
+      return;
+    }
+    let cancel = false;
+    void fetchHsimHsiList(rpcUrl, address as Address).then((r) => {
+      if (cancel) return;
+      if (!r.ok) {
+        setHsiRows([]);
+        setHsiCount(null);
+        setHsiListErr(r.error);
+        return;
+      }
+      setHsiListErr(null);
+      setHsiCount(r.count);
+      setHsiRows(r.rows);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, rpcUrl]);
 
   const arm = useCallback(() => {
     let plan;
@@ -174,6 +206,32 @@ export function HedronPanel() {
         Hedron {HEDRON_CONTRACTS.hedron.slice(0, 8)}… · HSIM{" "}
         {HEDRON_CONTRACTS.hsim.slice(0, 8)}…
       </div>
+      <div className="hint law">Mint and stake are separate writes — not one button</div>
+      {hsiListErr ? (
+        <div className="hint warn">HSI list · {hsiListErr}</div>
+      ) : hsiCount === 0 ? (
+        <div className="hint">No HSI on this wallet</div>
+      ) : hsiRows.length > 0 ? (
+        <ul className="hex-stake-rows">
+          {hsiRows.map((row) => (
+            <li key={`${row.index}-${row.address}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  setHsiIndex(String(row.index));
+                  setHsiAddress(row.address);
+                }}
+              >
+                #{row.index} {row.address.slice(0, 8)}…{row.address.slice(-4)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : address ? (
+        <div className="hint">HSI · reading…</div>
+      ) : (
+        <div className="hint">HSI · connect to list this wallet</div>
+      )}
       <label className="hint">
         Write
         <select value={op} onChange={(e) => setOp(e.target.value as Op)}>

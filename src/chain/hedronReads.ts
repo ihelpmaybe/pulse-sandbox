@@ -2,8 +2,14 @@
  * Hedron hive readers — view encoders for Hedron / HSIM (no wallet).
  * Mirrors HEX-watch read faces; used by desk smoke + future watch wire.
  */
-import { encodeFunctionData, type Address, type Hex } from "viem";
+import {
+  decodeFunctionResult,
+  encodeFunctionData,
+  type Address,
+  type Hex,
+} from "viem";
 import { HEDRON_CONTRACTS } from "./hedron";
+import { rpcCall } from "../lib/rpcCall";
 
 /**
  * HDRN PRC-20 · same address as Hedron core (not eHEX 0x57fd…).
@@ -33,6 +39,16 @@ const hsimReadAbi = [
     stateMutability: "view",
     inputs: [{ name: "hsiOwner", type: "address" }],
     outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "hsiLists",
+    stateMutability: "view",
+    inputs: [
+      { name: "hsiOwner", type: "address" },
+      { name: "hsiIndex", type: "uint256" },
+    ],
+    outputs: [{ type: "address" }],
   },
 ] as const;
 
@@ -69,4 +85,72 @@ export function encodeErc20Symbol(token: Address): { to: Address; data: Hex } {
     to: token,
     data: encodeFunctionData({ abi: erc20SymbolAbi, functionName: "symbol" }),
   };
+}
+
+export type HsimHsiRow = { index: number; address: Address };
+
+export type HsimHsiList =
+  | { ok: true; count: number; rows: HsimHsiRow[]; truncated: boolean }
+  | { ok: false; error: string };
+
+const HSI_FACE_LIMIT = 24;
+
+/** hours-067 — list this wallet's HSI as rows */
+export async function fetchHsimHsiList(
+  rpcUrl: string,
+  owner: Address,
+): Promise<HsimHsiList> {
+  const countData = encodeFunctionData({
+    abi: hsimReadAbi,
+    functionName: "hsiCount",
+    args: [owner],
+  });
+  const countCall = await rpcCall<Hex>(rpcUrl, "eth_call", [
+    { to: HEDRON_CONTRACTS.hsim, data: countData },
+    "latest",
+  ]);
+  if (!countCall.ok) return { ok: false, error: countCall.error };
+  if (!countCall.result || countCall.result === "0x") {
+    return { ok: false, error: "empty hsiCount" };
+  }
+  let count = 0;
+  try {
+    count = Number(
+      decodeFunctionResult({
+        abi: hsimReadAbi,
+        functionName: "hsiCount",
+        data: countCall.result,
+      }),
+    );
+  } catch {
+    return { ok: false, error: "hsiCount decode failed" };
+  }
+  if (!Number.isFinite(count) || count <= 0) {
+    return { ok: true, count: 0, rows: [], truncated: false };
+  }
+  const take = Math.min(count, HSI_FACE_LIMIT);
+  const rows: HsimHsiRow[] = [];
+  for (let i = 0; i < take; i++) {
+    const listData = encodeFunctionData({
+      abi: hsimReadAbi,
+      functionName: "hsiLists",
+      args: [owner, BigInt(i)],
+    });
+    const listCall = await rpcCall<Hex>(rpcUrl, "eth_call", [
+      { to: HEDRON_CONTRACTS.hsim, data: listData },
+      "latest",
+    ]);
+    if (!listCall.ok) return { ok: false, error: listCall.error };
+    try {
+      const addr = decodeFunctionResult({
+        abi: hsimReadAbi,
+        functionName: "hsiLists",
+        data: listCall.result as Hex,
+      }) as Address;
+      rows.push({ index: i, address: addr });
+    } catch {
+      return { ok: false, error: `hsiLists[${i}] decode failed` };
+    }
+  }
+  return { ok: true, count, rows, truncated: count > take };
 }
