@@ -4,7 +4,7 @@ Desk is a lab — not a scraper. Soft limits live in `src/lib/polite.ts`.
 
 | Surface | Behavior |
 | --- | --- |
-| **RPC** (`rpcCall`) | ≤4 in-flight · ≤10 calls/host/min · 8s TTL coalesce on reads · shared tab cache |
+| **RPC** (`rpcCall`) | ≤4 in-flight · ≤10 calls/host/min · 8s TTL coalesce on reads · shared tab cache · if `/rpc-proxy` 404/unreachable, falls back to direct `POST` to the RPC URL (portable zip without proxy still works when the browser can reach the host) |
 | **429 fetch** | `politeFetch` — light Retry-After backoff (Blockscout, Dex, quotes) |
 | **Hidden tab** | `useVisibleInterval` — GasStrip + Watcher pause polls |
 | **Stats** | `politeStats()` · console if `localStorage POLITE_DEBUG=1` |
