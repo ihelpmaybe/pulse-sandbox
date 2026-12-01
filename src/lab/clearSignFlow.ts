@@ -2,7 +2,7 @@
  * Clear-Sign Action Kit — one prepare → preview → (approve…) → broadcast loop.
  * Every sovereign action should arm a ClearSignPlan; panels don’t re-invent signing.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
 import { plainConnectError } from "../trezor/plainConnectError";
@@ -73,6 +73,15 @@ export function useClearSignFlow() {
     setError(null);
     setPhase((p) => (p === "preview" || p === "signing" ? "idle" : p));
   }, []);
+
+  /** hours-026 — disconnect clears signer; drop armed clear-sign so cards do not keep the old address */
+  useEffect(() => {
+    if (address) return;
+    setPlan(null);
+    setPreview(null);
+    setError(null);
+    setPhase("idle");
+  }, [address]);
 
   const arm = useCallback((next: ClearSignPlan) => {
     setError(null);

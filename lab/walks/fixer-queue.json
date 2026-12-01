@@ -139,12 +139,13 @@
       "title": "Bridge claim is a clear-sign",
       "why": "From the bridge card, a finished ETH to Pulse message can be claimed without pasting signatures as the main path.",
       "hint": "From the bridge card, a finished ETH to Pulse message can be claimed without pasting signatures as the main path.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 11
+      "order": 11,
+      "note": "2026-12-01 D0: claim auto-corridor primary; arm dismiss shown; disconnect clears from+preview"
     },
     {
       "id": "hours-012",
@@ -331,12 +332,13 @@
       "title": "Arming a chain asks the wallet",
       "why": "Ethereum and Pulse both prompt when a browser wallet is connected. A dismissed prompt is shown, not ignored.",
       "hint": "Ethereum and Pulse both prompt when a browser wallet is connected. A dismissed prompt is shown, not ignored.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 25
+      "order": 25,
+      "note": "2026-12-01 D0: claim auto-corridor primary; arm dismiss shown; disconnect clears from+preview"
     },
     {
       "id": "hours-026",
@@ -344,12 +346,13 @@
       "title": "Disconnect clears the address",
       "why": "Arrows that needed that wallet drop. Cards do not keep signing as the old address.",
       "hint": "Arrows that needed that wallet drop. Cards do not keep signing as the old address.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 26
+      "order": 26,
+      "note": "2026-12-01 D0: claim auto-corridor primary; arm dismiss shown; disconnect clears from+preview"
     },
     {
       "id": "hours-027",

@@ -89,6 +89,10 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
     <details className="omni-clear-sign-claim nodrag" open>
       <summary>Pulse→ETH claim corridor</summary>
       <div className="hint law">{OMNI_CLAIM_ETH_NOTE}</div>
+      <div className="hint">
+        Main path: paste burn hash → desk loads message + validator sigs (no
+        hand-pasting signatures). Paste boxes stay under Advanced.
+      </div>
       <div className="hint">{OMNI_CLAIM_FETCH_HINT}</div>
 
       <div
@@ -137,31 +141,34 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
         ) : null}
       </div>
 
-      <label className="hint">
-        ② Message (`encodedData`)
-        <textarea
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="auto from burn tx"
-          rows={2}
-          spellCheck={false}
-          readOnly={corridor.phase === "loading-msg"}
-        />
-      </label>
-      <label className="hint">
-        ③ Signatures (validator blob)
-        <textarea
-          value={signatures}
-          onChange={(e) => setSignatures(e.target.value)}
-          placeholder="auto from Home AMB"
-          rows={2}
-          spellCheck={false}
-          readOnly={
-            corridor.phase === "fetching-sigs" ||
-            corridor.phase === "waiting-sigs"
-          }
-        />
-      </label>
+      <details className="nodrag">
+        <summary className="hint">Advanced · paste message / signatures</summary>
+        <label className="hint">
+          Message (`encodedData`)
+          <textarea
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="auto from burn tx"
+            rows={2}
+            spellCheck={false}
+            readOnly={corridor.phase === "loading-msg"}
+          />
+        </label>
+        <label className="hint">
+          Signatures (validator blob)
+          <textarea
+            value={signatures}
+            onChange={(e) => setSignatures(e.target.value)}
+            placeholder="auto from Home AMB"
+            rows={2}
+            spellCheck={false}
+            readOnly={
+              corridor.phase === "fetching-sigs" ||
+              corridor.phase === "waiting-sigs"
+            }
+          />
+        </label>
+      </details>
 
       {corridor.status ? <div className="hint">{corridor.status}</div> : null}
       {corridor.pollHint ? (

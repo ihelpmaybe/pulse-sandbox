@@ -71,11 +71,16 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
   useEffect(() => {
     if (addressSource === "trezor" && address) {
       updateNodeData(id, { address });
+      return;
     }
-  }, [address, addressSource, id, updateNodeData]);
+    /** hours-026 — disconnect / non-Trezor signer: drop cached from-address */
+    if (data.address) {
+      updateNodeData(id, { address: "" });
+    }
+  }, [address, addressSource, data.address, id, updateNodeData]);
 
   const shown =
-    addressSource === "trezor" && address ? address : data.address || "";
+    addressSource === "trezor" && address ? address : "";
 
   const getAddress = useCallback(async () => {
     setBusy(true);
