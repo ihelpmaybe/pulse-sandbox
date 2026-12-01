@@ -223,13 +223,13 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] Wire `smoke:hex` into default `npm run smoke` (or document gap vs `smoke:hedron`) — opt-in like `smoke:hedron`, not in default `smoke`
 - [x] `smoke-hedron-catalog.mts` — shelf assert `MAXIMUS_MODULE` + `makeMaximusNode` in `registryShelf.ts`
 - [ ] `smoke-hedron-catalog.mts` — extend encode loop for Hedron mint/claim/loan planners (not only HSIM + Icosa)
-- [ ] `smoke-anvil-clearsign.mts` — cover `prepareStakeGoodAccounting` + portfolio HEX stake face reads
+- [x] `smoke-anvil-clearsign.mts` — cover `prepareStakeGoodAccounting` + portfolio HEX stake face reads
 - [x] `ecosystemCatalogShelf.ts` — earn door for `stake-maximus` with `moduleId` (like `earn-hedron` / `earn-icosa`)
-- [ ] `HedronPanel` — `TxRiskStrip` / token hints on HDRN burn + loan ops (parity with `HexStakePanel`)
-- [ ] `IcosaFold` / `MaximusFold` — `TxRiskStrip` for IERC20 approves + stake amounts
-- [ ] `HedronPanel` — compact op picker grid on wide node (`cs-fold-grid` width law)
-- [ ] `HedronPanel` — field visibility audit: `mintNative`/`claimNative` vs `HSI_OPS` checklist alignment
-- [ ] `hedronReads.ts` — optional in-desk face (HSI count / HDRN day) without external bookmarks
+- [x] `HedronPanel` — `TxRiskStrip` / token hints on HDRN burn + loan ops (parity with `HexStakePanel`)
+- [x] `IcosaFold` / `MaximusFold` — `TxRiskStrip` for IERC20 approves + stake amounts
+- [x] `HedronPanel` — compact op picker grid on wide node (`cs-fold-grid` width law)
+- [x] `HedronPanel` — field visibility audit: `mintNative`/`claimNative` vs `HSI_OPS` checklist alignment
+- [x] `hedronReads.ts` — optional in-desk face (HSI count / HDRN day) without external bookmarks
 - [ ] `IcosaFold` — stake index/id fields if contract needs them beyond amount-only start/add/end
 - [x] `MaximusFold` — show error when `digMaximusTeamFace` fails (not silent `writeHint` skip)
 - [ ] `MaximusFold` — on-chain TEAM/pool position read fold (stake ids) before blind `endStake` inputs

@@ -20,12 +20,18 @@ import {
   prepareHsimHexStakeTokenize,
   prepareHsimHsiTransfer,
 } from "../chain/hedron";
-import { fetchHsimHsiList, type HsimHsiRow } from "../chain/hedronReads";
+import {
+  fetchHedronCurrentDay,
+  fetchHsimHsiList,
+  type HsimHsiRow,
+} from "../chain/hedronReads";
 import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
+import { HDRN_TOKEN } from "../chain/hedronReads";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { HsiDeskChecklist } from "./HsiDeskChecklist";
 import { HedronHubStrip } from "./HedronHubStrip";
+import { TxRiskStrip } from "./TxRiskStrip";
 
 type Op =
   | "hsimStart"
@@ -57,12 +63,32 @@ const HSI_OPS: Op[] = [
   "loanLiquidate",
 ];
 
+const OP_FACE: { id: Op; label: string }[] = [
+  { id: "hsimStart", label: "HSIM start" },
+  { id: "hsimEnd", label: "HSIM end" },
+  { id: "hsimTokenize", label: "Tokenize" },
+  { id: "hsimDetokenize", label: "Detokenize" },
+  { id: "hsiTransfer", label: "HSI transfer" },
+  { id: "mintNative", label: "Mint native" },
+  { id: "mintInstanced", label: "Mint HSI" },
+  { id: "claimNative", label: "Claim native" },
+  { id: "claimInstanced", label: "Claim HSI" },
+  { id: "loanInstanced", label: "Loan open" },
+  { id: "loanPayment", label: "Loan pay" },
+  { id: "loanPayoff", label: "Loan payoff" },
+  { id: "loanLiquidate", label: "Liquidate" },
+  { id: "loanLiquidateBid", label: "Liq bid" },
+  { id: "loanLiquidateExit", label: "Liq exit" },
+  { id: "proofOfBenevolence", label: "HDRN burn" },
+];
+
 export function HedronPanel() {
   const flow = useClearSignFlow();
   const { address, rpcUrl } = useDesk();
   const [hsiRows, setHsiRows] = useState<HsimHsiRow[]>([]);
   const [hsiListErr, setHsiListErr] = useState<string | null>(null);
   const [hsiCount, setHsiCount] = useState<number | null>(null);
+  const [hdrnDay, setHdrnDay] = useState<number | null>(null);
   const [op, setOp] = useState<Op>("hsimStart");
   const [amountHex, setAmountHex] = useState("10000");
   const [lengthDays, setLengthDays] = useState("365");
@@ -78,6 +104,17 @@ export function HedronPanel() {
   const [liquidationId, setLiquidationId] = useState("0");
   const [liquidationBid, setLiquidationBid] = useState("0");
   const [hdrnBurnWei, setHdrnBurnWei] = useState("1000000000000000000");
+
+  useEffect(() => {
+    let cancel = false;
+    void fetchHedronCurrentDay(rpcUrl).then((r) => {
+      if (cancel) return;
+      setHdrnDay(r.ok ? r.day : null);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [rpcUrl]);
 
   useEffect(() => {
     if (!address) {
@@ -205,6 +242,8 @@ export function HedronPanel() {
       <div className="hint law">
         Hedron {HEDRON_CONTRACTS.hedron.slice(0, 8)}… · HSIM{" "}
         {HEDRON_CONTRACTS.hsim.slice(0, 8)}…
+        {hdrnDay != null ? ` · HDRN day ${hdrnDay}` : ""}
+        {hsiCount != null ? ` · HSI ${hsiCount}` : ""}
       </div>
       <div className="hint law">Mint and stake are separate writes — not one button</div>
       {hsiListErr ? (
@@ -232,27 +271,29 @@ export function HedronPanel() {
       ) : (
         <div className="hint">HSI · connect to list this wallet</div>
       )}
-      <label className="hint">
-        Write
-        <select value={op} onChange={(e) => setOp(e.target.value as Op)}>
-          <option value="hsimStart">HSIM hexStakeStart</option>
-          <option value="hsimEnd">HSIM hexStakeEnd</option>
-          <option value="hsimTokenize">HSIM hexStakeTokenize</option>
-          <option value="hsimDetokenize">HSIM hexStakeDetokenize</option>
-          <option value="hsiTransfer">HSIM hsiTransfer</option>
-          <option value="mintNative">Hedron mintNative</option>
-          <option value="mintInstanced">Hedron mintInstanced</option>
-          <option value="claimNative">Hedron claimNative</option>
-          <option value="claimInstanced">Hedron claimInstanced</option>
-          <option value="loanInstanced">Hedron loanInstanced</option>
-          <option value="loanPayment">Hedron loanPayment</option>
-          <option value="loanPayoff">Hedron loanPayoff</option>
-          <option value="loanLiquidate">Hedron loanLiquidate</option>
-          <option value="loanLiquidateBid">Hedron loanLiquidateBid</option>
-          <option value="loanLiquidateExit">Hedron loanLiquidateExit</option>
-          <option value="proofOfBenevolence">Hedron proofOfBenevolence</option>
-        </select>
-      </label>
+      <div className="hint">Write · {op}</div>
+      <div className="cs-fold-grid hedron-op-grid" role="group" aria-label="Hedron writes">
+        {OP_FACE.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            className={op === row.id ? "primary" : undefined}
+            onClick={() => setOp(row.id)}
+            title={row.id}
+          >
+            {row.label}
+          </button>
+        ))}
+      </div>
+      <div className="hint fine">
+        {needsNative
+          ? "Native mint/claim · no HSI address"
+          : needsHsi
+            ? "HSI fields · index / address"
+            : needsHsiIndexOnly
+              ? "Liquidation exit · id only"
+              : "HSIM / burn · see fields below"}
+      </div>
       {op === "hsimStart" ? (
         <>
           <label className="hint">
@@ -397,6 +438,21 @@ export function HedronPanel() {
             lines={flow.preview}
             addressSource={flow.addressSource}
             footer={flow.hint}
+          />
+          <TxRiskStrip
+            tokenAddress={HDRN_TOKEN}
+            amountHuman={
+              op === "proofOfBenevolence"
+                ? hdrnBurnWei
+                : op === "hsimStart"
+                  ? amountHex
+                  : null
+            }
+            fromAddress={address}
+            trustedAddresses={[
+              HEDRON_CONTRACTS.hedron,
+              HEDRON_CONTRACTS.hsim,
+            ]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button

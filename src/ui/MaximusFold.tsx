@@ -21,6 +21,7 @@ import {
 import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { TxRiskStrip } from "./TxRiskStrip";
 
 type Lane = "team" | "pool";
 type TeamOp = "stake" | "end" | "earlyEnd" | "claim";
@@ -299,6 +300,12 @@ export function MaximusFold() {
             lines={flow.preview}
             addressSource={flow.addressSource}
             footer={flow.hint}
+          />
+          <TxRiskStrip
+            tokenAddress={MAXIMUS_TEAM}
+            amountHuman={needsAmount ? amount : null}
+            fromAddress={address}
+            trustedAddresses={[MAXIMUS_TEAM]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button

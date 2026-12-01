@@ -9,8 +9,11 @@ import { preparePulsexExactInPlan } from "../src/chain/actions/pulsexSwap.ts";
 import { prepareWrapPls } from "../src/chain/actions/wpls.ts";
 import {
   parseHexAmount,
+  prepareStakeGoodAccounting,
   prepareStakeStart,
 } from "../src/chain/hexStakeTx.ts";
+import { fetchHexStakeSummary } from "../src/chain/hexStakes.ts";
+import { DEFAULT_RPC_URL } from "../src/modules/rpc-endpoints.ts";
 import {
   prepareLlOpenVault,
   prepareLlRedeemUsdl,
@@ -89,6 +92,8 @@ function buildCases(): Case[] {
   if (!hearts) throw new Error("hex: bad fixture hearts");
   const stake = prepareStakeStart(hearts, 365);
   assertPreparedTx("hex.stakeStart", stake);
+  const gaRaw = prepareStakeGoodAccounting(ANVIL_ACCOUNT_0, 0, 1);
+  assertPreparedTx("hex.stakeGoodAccounting", gaRaw);
 
   const cases: Case[] = [
     {
@@ -345,6 +350,15 @@ async function main(): Promise<void> {
   }
   for (const r of readCases) {
     console.log(`ok encode · ${r.name} · read`);
+  }
+
+  const hexFace = await fetchHexStakeSummary(DEFAULT_RPC_URL, ANVIL_ACCOUNT_0);
+  if (!hexFace.ok) {
+    console.warn(`hex stake face · ${hexFace.error}`);
+  } else {
+    console.log(
+      `ok face · hex stakes · count ${hexFace.stakeCount} · shown ${hexFace.shown}`,
+    );
   }
 
   const anvil = await probeAnvil();
