@@ -66,6 +66,28 @@ if (fileHas("src/lab/signDeskTx.ts", 'addressSource === "trezor"')) {
   fail("sign-router-trezor", "Trezor branch missing");
 }
 
+if (
+  fileHas("src/trezor/signEthereumTx.ts", "eip1559") &&
+  fileHas("src/chain/fairGasPrice.ts", "readFairTxFees")
+) {
+  ok("trezor-eip1559", "Connect fee path supports EIP-1559 when baseFee present");
+} else {
+  fail("trezor-eip1559", "EIP-1559 fee path missing");
+}
+
+if (
+  fileHas("src/trezor/suiteConnect.ts", "showOnTrezor") &&
+  fileHas("src/TrezorWalletNode.tsx", "showOnDevice")
+) {
+  ok("trezor-show-on-device", "Get address can confirm on device");
+} else {
+  fail("trezor-show-on-device", "showOnTrezor desk toggle missing");
+}
+
+console.log(
+  "  note · live signAndBroadcastLegacy / Suite Connect needs unlocked device — soft probes only below",
+);
+
 if (fileHas("src/lab/signDeskTx.ts", "anvilSimBroadcast")) {
   ok("sign-router-lab", "Lab Anvil sim path present");
 } else {
