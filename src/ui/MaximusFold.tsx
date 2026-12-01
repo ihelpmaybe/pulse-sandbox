@@ -1,12 +1,15 @@
 /** Maximus TEAM + perpetual pool clear-sign (Blockscout verified). */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Address } from "viem";
 import {
   MAXIMUS_POOLS,
   MAXIMUS_POOL_WRITES,
   MAXIMUS_TEAM,
   MAXIMUS_TEAM_WRITES,
   digMaximusTeamFace,
+  fetchMaximusFaceBalances,
   formatMaximusTeamFace,
+  type MaximusBalanceRow,
   prepareMaximusPoolEndStake,
   prepareMaximusPoolPledge,
   prepareMaximusPoolRedeem,
@@ -15,6 +18,7 @@ import {
   prepareMaximusTeamEnd,
   prepareMaximusTeamStake,
 } from "../chain/maximus";
+import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
@@ -24,6 +28,9 @@ type PoolOp = "pledge" | "stakeHex" | "redeem" | "endStake";
 
 export function MaximusFold() {
   const flow = useClearSignFlow();
+  const { address, rpcUrl } = useDesk();
+  const [balRows, setBalRows] = useState<MaximusBalanceRow[]>([]);
+  const [balErr, setBalErr] = useState<string | null>(null);
   const [lane, setLane] = useState<Lane>("team");
   const [teamOp, setTeamOp] = useState<TeamOp>("stake");
   const [poolOp, setPoolOp] = useState<PoolOp>("pledge");
@@ -42,6 +49,28 @@ export function MaximusFold() {
       setWriteHint(formatMaximusTeamFace(r));
     })();
   }, []);
+
+  useEffect(() => {
+    if (!address) {
+      setBalRows([]);
+      setBalErr(null);
+      return;
+    }
+    let cancel = false;
+    void fetchMaximusFaceBalances(rpcUrl, address as Address).then((r) => {
+      if (cancel) return;
+      if (!r.ok) {
+        setBalRows([]);
+        setBalErr(r.error);
+        return;
+      }
+      setBalErr(null);
+      setBalRows(r.rows);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, rpcUrl]);
 
   const amountPlaceholder = useMemo(() => {
     if (lane === "team") {
@@ -130,6 +159,21 @@ export function MaximusFold() {
       <div className="hint fine">
         Pools · W {MAXIMUS_POOL_WRITES.join(", ")}
       </div>
+      {balErr ? (
+        <div className="hint warn">Balances · {balErr}</div>
+      ) : balRows.length > 0 ? (
+        <ul className="hex-stake-rows">
+          {balRows.map((row) => (
+            <li key={row.id}>
+              {row.id} · {row.amount}
+            </li>
+          ))}
+        </ul>
+      ) : address ? (
+        <div className="hint">Balances · none on TEAM / pools</div>
+      ) : (
+        <div className="hint">Balances · connect to read TEAM / pools</div>
+      )}
       <div className="cs-fold-grid nodrag">
         <label>
           Lane

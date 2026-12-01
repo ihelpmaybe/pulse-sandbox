@@ -2,13 +2,16 @@
  * Maximus — TEAM + perpetual pools (Blockscout verified · ABI-first).
  */
 import {
+  decodeFunctionResult,
   encodeFunctionData,
   erc20Abi,
+  formatUnits,
   maxUint256,
   parseUnits,
   type Address,
   type Hex,
 } from "viem";
+import { rpcCall } from "../lib/rpcCall";
 import type { ClearSignPlan } from "../lab/clearSignFlow";
 import { fetchContractFace, formatWriteFace, type ContractFace } from "./abiFace";
 import { preparedToPlan } from "./actions/preparedToPlan";
@@ -181,7 +184,7 @@ export function prepareMaximusTeamStake(args: {
         args: [MAXIMUS_TEAM, maxUint256],
       }) as Hex,
     },
-    `stakeTeam · ${args.amountHuman.trim()} TEAM`,
+    `deposit · TEAM · ${args.amountHuman.trim()} TEAM`,
     "Approve TEAM",
   );
 }
@@ -206,7 +209,7 @@ export function prepareMaximusTeamEnd(args: {
     title: `Maximus TEAM · ${fn}`,
     steps: [
       {
-        label: `${fn} · stake ${stakeID}`,
+        label: `withdraw · TEAM · ${fn} · stake ${stakeID} · ${args.amountHuman.trim()} TEAM`,
         to: MAXIMUS_TEAM,
         data: data as Hex,
         value: 0n,
@@ -267,7 +270,7 @@ export function prepareMaximusPoolPledge(args: {
         args: [pool, maxUint256],
       }) as Hex,
     },
-    `pledgeHEX · ${args.amountHuman.trim()} HEX`,
+    `deposit · ${args.pool.trim()} · ${args.amountHuman.trim()} HEX`,
     "Approve pHEX for pool",
   );
 }
@@ -287,7 +290,7 @@ export function prepareMaximusPoolStakeHex(args: {
     title: "Maximus pool · stakeHEX",
     steps: [
       {
-        label: "stakeHEX",
+        label: `stakeHEX · ${args.pool.trim()}`,
         to: pool,
         data: data as Hex,
         value: 0n,
@@ -314,7 +317,7 @@ export function prepareMaximusPoolRedeem(args: {
     title: "Maximus pool · redeemHEX",
     steps: [
       {
-        label: `redeemHEX · ${args.amountHuman.trim()}`,
+        label: `withdraw · ${args.pool.trim()} · ${args.amountHuman.trim()} pool`,
         to: pool,
         data: data as Hex,
         value: 0n,
@@ -348,11 +351,52 @@ export function prepareMaximusPoolEndStake(args: {
     title: "Maximus pool · endStakeHEX",
     steps: [
       {
-        label: `endStakeHEX · idx ${stakeIndex} id ${stakeId}`,
+        label: `endStakeHEX · ${args.pool.trim()} · idx ${stakeIndex} id ${stakeId}`,
         to: pool,
         data: data as Hex,
         value: 0n,
       },
     ],
   };
+}
+
+export type MaximusBalanceRow = { id: string; amount: string };
+
+/** hours-071 — TEAM + pool token balances; zeros stay off the card */
+export async function fetchMaximusFaceBalances(
+  rpcUrl: string,
+  owner: Address,
+): Promise<
+  { ok: true; rows: MaximusBalanceRow[] } | { ok: false; error: string }
+> {
+  const tokens: { id: string; address: Address }[] = [
+    { id: "TEAM", address: MAXIMUS_TEAM },
+    ...MAXIMUS_POOLS.map((p) => ({ id: p.id, address: p.address })),
+  ];
+  const rows: MaximusBalanceRow[] = [];
+  for (const t of tokens) {
+    const data = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: "balanceOf",
+      args: [owner],
+    });
+    const call = await rpcCall<Hex>(rpcUrl, "eth_call", [
+      { to: t.address, data },
+      "latest",
+    ]);
+    if (!call.ok) return { ok: false, error: call.error };
+    let bal = 0n;
+    try {
+      bal = decodeFunctionResult({
+        abi: erc20Abi,
+        functionName: "balanceOf",
+        data: call.result as Hex,
+      }) as bigint;
+    } catch {
+      return { ok: false, error: `${t.id} balance decode failed` };
+    }
+    if (bal === 0n) continue;
+    rows.push({ id: t.id, amount: formatUnits(bal, 8) });
+  }
+  return { ok: true, rows };
 }

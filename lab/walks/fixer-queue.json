@@ -938,12 +938,13 @@
       "title": "Hedron mint is labeled mint",
       "why": "The clear-sign says mint and the HEX or amount involved. It is not labeled stake.",
       "hint": "The clear-sign says mint and the HEX or amount involved. It is not labeled stake.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 68
+      "order": 68,
+      "note": "2026-12-01 D0: Hedron mint labeled mint + HEX/HSI, not stake"
     },
     {
       "id": "hours-069",
@@ -951,12 +952,13 @@
       "title": "Icosa shows this wallet\u2019s stake",
       "why": "Amount and end, from the contract. An empty wallet says none.",
       "hint": "Amount and end, from the contract. An empty wallet says none.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 69
+      "order": 69,
+      "note": "2026-12-01 D0: Icosa face reads this wallet stake amount/end; empty is none"
     },
     {
       "id": "hours-070",
@@ -964,12 +966,13 @@
       "title": "Icosa end is its own clear-sign",
       "why": "The stake you picked is the stake on the sign.",
       "hint": "The stake you picked is the stake on the sign.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 70
+      "order": 70,
+      "note": "2026-12-01 D0: Icosa end clear-sign names the live stake"
     },
     {
       "id": "hours-071",
@@ -977,12 +980,13 @@
       "title": "Maximus shows pool balances",
       "why": "TEAM and the other pools on the card are separate rows. A zero row can hide.",
       "hint": "TEAM and the other pools on the card are separate rows. A zero row can hide.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 71
+      "order": 71,
+      "note": "2026-12-01 D0: Maximus TEAM + pool balances as rows; zeros hidden"
     },
     {
       "id": "hours-072",
@@ -990,12 +994,13 @@
       "title": "Maximus deposit and withdraw are different signs",
       "why": "The sign says which. The pool name is on it.",
       "hint": "The sign says which. The pool name is on it.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 72
+      "order": 72,
+      "note": "2026-12-01 D0: Maximus deposit vs withdraw labeled with pool/TEAM"
     },
     {
       "id": "hours-073",
@@ -1003,12 +1008,13 @@
       "title": "PHUX join is a clear-sign",
       "why": "The USDC and WPLS amounts are on the sign. The pool is named.",
       "hint": "The USDC and WPLS amounts are on the sign. The pool is named.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 73
+      "order": 73,
+      "note": "2026-12-01 D0: PHUX join names pool + eUSDC/WPLS amounts"
     },
     {
       "id": "hours-074",
