@@ -26,8 +26,11 @@ export function clearSignFooter(
 export function confirmBroadcastLabel(
   addressSource: string | null | undefined,
   signing: boolean,
+  /** Multi-step clear-sign face from useClearSignFlow.signingFace */
+  signingFace?: string | null,
 ): string {
   if (signing) {
+    if (signingFace) return signingFace;
     if (addressSource === "lab") return "Sending practice tx…";
     if (addressSource === "injected") return "Confirm in wallet…";
     return "Confirm on device…";

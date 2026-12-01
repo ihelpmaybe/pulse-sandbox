@@ -57,6 +57,8 @@ export function useClearSignFlow() {
   const [preview, setPreview] = useState<ClearSignTxLine[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [txHashes, setTxHashes] = useState<string[]>([]);
+  /** 1-based while signing multi-step; 0 when idle/preview/done. */
+  const [signingStep, setSigningStep] = useState(0);
 
   const canBroadcast = deskCanBroadcast({
     addressSource,
@@ -74,6 +76,7 @@ export function useClearSignFlow() {
     setPlan(null);
     setPreview(null);
     setError(null);
+    setSigningStep(0);
     setPhase((p) => (p === "preview" || p === "signing" ? "idle" : p));
   }, []);
 
@@ -83,12 +86,14 @@ export function useClearSignFlow() {
     setPlan(null);
     setPreview(null);
     setError(null);
+    setSigningStep(0);
     setPhase("idle");
   }, [address]);
 
   const arm = useCallback((next: ClearSignPlan) => {
     setError(null);
     setTxHashes([]);
+    setSigningStep(0);
     if (!next.steps.length) {
       setError("Empty plan — nothing to sign");
       return false;
@@ -111,6 +116,7 @@ export function useClearSignFlow() {
     try {
       for (let stepIdx = 0; stepIdx < plan.steps.length; stepIdx += 1) {
         const step = plan.steps[stepIdx]!;
+        setSigningStep(stepIdx + 1);
         const stepFace = `step ${stepIdx + 1}/${plan.steps.length}${
           step.label ? ` · ${step.label}` : ""
         }`;
@@ -132,6 +138,7 @@ export function useClearSignFlow() {
             setPlan(null);
             setPreview(null);
             setError(plainConnectError(r.error));
+            setSigningStep(0);
             setPhase("idle");
             setTxHashes(hashes);
             return false;
@@ -145,6 +152,7 @@ export function useClearSignFlow() {
               ? ` · prior ok: ${hashes.map((h) => h.slice(0, 10)).join(", ")}…`
               : "";
           setError(`${stepFace} failed — ${base}${prior}`);
+          setSigningStep(0);
           setPhase("preview");
           setTxHashes(hashes);
           return false;
@@ -165,6 +173,7 @@ export function useClearSignFlow() {
         }
       }
       setTxHashes(hashes);
+      setSigningStep(0);
       setPhase("done");
       setPlan(null);
       setPreview(null);
@@ -177,11 +186,13 @@ export function useClearSignFlow() {
         setError(
           addressSource === "trezor" ? plainConnectError(msg) : msg,
         );
+        setSigningStep(0);
         setPhase("idle");
         setTxHashes(hashes);
         return false;
       }
       setError(addressSource === "trezor" ? plainConnectError(msg) : msg);
+      setSigningStep(0);
       setPhase("preview");
       setTxHashes(hashes);
       return false;
@@ -197,6 +208,15 @@ export function useClearSignFlow() {
     rpcUrl,
   ]);
 
+  const signingFace =
+    phase === "signing" && signingStep > 0 && plan
+      ? `Signing ${signingStep}/${plan.steps.length}${
+          plan.steps[signingStep - 1]?.label
+            ? ` · ${plan.steps[signingStep - 1]!.label}`
+            : ""
+        }…`
+      : null;
+
   return {
     address,
     addressSource,
@@ -207,6 +227,8 @@ export function useClearSignFlow() {
     txHashes,
     canBroadcast,
     hint,
+    signingStep,
+    signingFace,
     arm,
     confirm,
     cancel,

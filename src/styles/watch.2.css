@@ -364,6 +364,26 @@
 .ww-hex-more {
   font-size: 9px;
   color: var(--muted);
+  grid-column: 1 / -1;
+  padding-top: 2px;
+  border-top: 1px dashed rgba(200, 180, 255, 0.25);
+}
+
+.ww-hex-open {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px 6px;
+  font-size: 10px;
+  color: #e8dcff;
+  background: rgba(100, 60, 160, 0.35);
+  border: 1px solid rgba(180, 140, 255, 0.35);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ww-hex-open:hover {
+  background: rgba(120, 70, 180, 0.5);
 }
 
 .ww-txs {
