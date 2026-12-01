@@ -12,10 +12,10 @@ import {
   parseStakeDays,
   hexStakeGoodAccountingOpen,
   prepareStakeEnd,
-  prepareStakeGoodAccounting,
   prepareStakeStart,
   type PreparedHexTx,
 } from "../chain/hexStakeTx";
+import { prepareHexGoodAccountingOwnPlan } from "../chain/actions/hexGoodAccounting";
 import {
   deskBroadcastHint,
   deskCanBroadcast,
@@ -166,13 +166,26 @@ export function HexStakePanel({
         setError("Need desk address for goodAccounting");
         return;
       }
-      armTx(
-        prepareStakeGoodAccounting(
-          address as Address,
-          row.index,
-          row.stakeId,
-        ),
-      );
+      const plan = prepareHexGoodAccountingOwnPlan({
+        staker: address as Address,
+        stakeIndex: row.index,
+        stakeId: row.stakeId,
+      });
+      if ("error" in plan) {
+        setError(plan.error);
+        return;
+      }
+      const step = plan.steps[0];
+      if (!step?.to || !step.data) {
+        setError("empty goodAccounting plan");
+        return;
+      }
+      armTx({
+        to: step.to,
+        data: step.data,
+        value: step.value,
+        label: step.label,
+      });
     },
     [address, armTx],
   );

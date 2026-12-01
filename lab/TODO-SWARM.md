@@ -211,14 +211,14 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `HexStakePanel` — stake row grid `repeat(auto-fill, minmax(…))` when many stakes (not tall single-column list)
 - [ ] `HexFrontPanel` / `HexStakePanel` — labeled **estimate** payout / interest per stake (globals + shares; not implied exact)
 - [ ] `hexGlobal.ts` — optional face fields from `globals()` (e.g. `stakeSharesTotal`, `claimStats`) behind “Details”
-- [ ] Extract `useHexDeskData(rpcUrl, address)` — dedupe refresh in `HexFrontPanel` + `PortfolioHexStakes`
+- [x] Extract `useHexDeskData(rpcUrl, address)` — dedupe refresh in `HexFrontPanel` + `PortfolioHexStakes`
 - [x] `PortfolioHexStakes` — pass / show `stakes.truncated` in bar meta
 - [x] `HexStakePanel` — “Use bag max” / validate amount ≤ on-chain balance before `prepareStakeStart`
 - [x] `HexStakePanel` — show `lockedDay` + days-to-mature on each row (uses `currentDay`)
 - [x] `HexStakePanel` — stakeEnd preview: explicit early-end penalty copy when not `mature`
-- [ ] Unify GA paths — `prepareStakeGoodAccounting` vs `prepareHexGoodAccountingPlan`; one ClearSign story
-- [ ] `HexGoodAccountingFold` — “Fill from my stakes” picker when `stakes` prop has GA-open rows
-- [ ] `HexFrontPanel` — single refresh coalesces globals + stakes + balance (no double-RPC on Portfolio + HEX node)
+- [x] Unify GA paths — `prepareStakeGoodAccounting` vs `prepareHexGoodAccountingPlan`; one ClearSign story
+- [x] `HexGoodAccountingFold` — “Fill from my stakes” picker when `stakes` prop has GA-open rows
+- [x] `HexFrontPanel` — single refresh coalesces globals + stakes + balance (no double-RPC on Portfolio + HEX node)
 - [x] Add `npm run smoke:hex` — live RPC `fetchHexGlobalFace` + `fetchHexStakeSummary` + encode `prepareStakeStart`/`prepareStakeEnd`
 - [x] Wire `smoke:hex` into default `npm run smoke` (or document gap vs `smoke:hedron`) — opt-in like `smoke:hedron`, not in default `smoke`
 - [ ] `smoke-hedron-catalog.mts` — shelf assert `MAXIMUS_MODULE` + `makeMaximusNode` in `registryShelf.ts`

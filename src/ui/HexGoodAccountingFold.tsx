@@ -1,8 +1,9 @@
 /**
  * Run stakeGoodAccounting for any staker (mature / overdue stakes).
  */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { HexStakeRow } from "../chain/hexStakes";
+import { hexStakeGoodAccountingOpen } from "../chain/hexStakeTx";
 import { prepareHexGoodAccountingPlan } from "../chain/actions/hexGoodAccounting";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { useDesk } from "../desk/DeskContext";
@@ -10,14 +11,23 @@ import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
 type Props = {
   stakes?: HexStakeRow[];
+  currentDay?: number | null;
 };
 
-export function HexGoodAccountingFold({ stakes = [] }: Props) {
+export function HexGoodAccountingFold({
+  stakes = [],
+  currentDay = null,
+}: Props) {
   const { address } = useDesk();
   const flow = useClearSignFlow();
   const [staker, setStaker] = useState("");
   const [stakeIndex, setStakeIndex] = useState("");
   const [stakeId, setStakeId] = useState("");
+
+  const gaOpenRows = useMemo(
+    () => stakes.filter((row) => hexStakeGoodAccountingOpen(row, currentDay)),
+    [currentDay, stakes],
+  );
 
   const fillFromRow = useCallback((row: HexStakeRow, stakerAddr: string) => {
     setStaker(stakerAddr);
@@ -87,11 +97,11 @@ export function HexGoodAccountingFold({ stakes = [] }: Props) {
           placeholder="uint40"
         />
       </label>
-      {address && stakes.length > 0 ? (
+      {address && gaOpenRows.length > 0 ? (
         <div className="hex-ga-pick">
-          <span className="hint">Your open stakes</span>
+          <span className="hint">Fill from my stakes · GA open</span>
           <ul>
-            {stakes.map((row) => (
+            {gaOpenRows.map((row) => (
               <li key={`${row.index}-${row.stakeId}`}>
                 <button
                   type="button"
@@ -103,6 +113,8 @@ export function HexGoodAccountingFold({ stakes = [] }: Props) {
             ))}
           </ul>
         </div>
+      ) : address && stakes.length > 0 ? (
+        <div className="hint">No GA-open stakes on this face yet</div>
       ) : null}
       <button type="button" onClick={onPreview}>
         Preview goodAccounting
