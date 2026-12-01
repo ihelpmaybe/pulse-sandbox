@@ -162,11 +162,11 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] Extract slice from `PulseXTradePanel.tsx` (~357 lines) before walk-audit god-file band
 - [x] NineMm V2 vs V3 label on face matches signed route (`NineMmSwapFace.tsx` router label)
 - [ ] NineMm exact-out V2 quote path mirrors PulseX direction rule (`NineMmQuotePanel.tsx`)
-- [ ] V3 swap clear-sign uses `NINE_MM_V3_SWAP_ROUTER` when preview says V3
-- [ ] V3 LP fold: mint/increase/decrease/collect plans from `NineMmV3LpFold.tsx` (NPM ticks honest)
-- [ ] V3 positions read lists NFT tokenIds for paste into LP fold (`NineMmV3PositionsFold.tsx`)
-- [ ] 9mm LP limits stay external door; face says “LP external” (`NineMmDeskExtras.tsx`)
-- [ ] `lastQuote.venueId: "9mm"` does not stamp PulseX/Piteas Fee Map rows
+- [x] V3 swap clear-sign uses `NINE_MM_V3_SWAP_ROUTER` when preview says V3
+- [x] V3 LP fold: mint/increase/decrease/collect plans from `NineMmV3LpFold.tsx` (NPM ticks honest)
+- [x] V3 positions read lists NFT tokenIds for paste into LP fold (`NineMmV3PositionsFold.tsx`)
+- [x] 9mm LP limits stay external door; face says “LP external” (`NineMmDeskExtras.tsx`)
+- [x] `lastQuote.venueId: "9mm"` does not stamp PulseX/Piteas Fee Map rows
 - [x] Piteas `protocols` joined into `routeHint` — one-hop vs multi-hop visually distinct (`PiteasQuoteFace.tsx`)
 - [ ] Piteas remembers `prepared.router` until next quote (`PiteasQuotePanel.tsx` sitting 3)
 - [ ] Piteas clear-sign min-out matches quoted `amountOut`; stale quote age on sign (`PiteasQuoteSignFace.tsx`)

@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-01T09:28:24.873Z",
-  "tickNote": "hours board \u00b7 116 sittings \u00b7 117 open",
+  "updated": "2026-12-01T13:04:46.734Z",
+  "tickNote": "walk-audit · +0 new · 3 open · 117 total",
   "items": [
     {
       "id": "hours-001",
@@ -158,7 +158,7 @@
     {
       "id": "hours-012",
       "sev": "P1",
-      "title": "Revoke shows this wallet\u2019s spenders",
+      "title": "Revoke shows this wallet’s spenders",
       "why": "Non-zero PulseX, 9mm, bridge, and HEX allowances. Clear-sign the revoke. Do not finish it on another site.",
       "hint": "Non-zero PulseX, 9mm, bridge, and HEX allowances. Clear-sign the revoke. Do not finish it on another site.",
       "status": "done",
@@ -503,7 +503,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 36,
-      "note": "2026-12-01 D0: FoT checkbox \u2192 SupportingFeeOnTransfer clear-sign label"
+      "note": "2026-12-01 D0: FoT checkbox → SupportingFeeOnTransfer clear-sign label"
     },
     {
       "id": "hours-037",
@@ -634,8 +634,8 @@
       "id": "hours-046",
       "sev": "P1",
       "title": "Piteas clear-sign matches the quoted output",
-      "why": "Minimum received is the quote\u2019s number. A new quote replaces it.",
-      "hint": "Minimum received is the quote\u2019s number. A new quote replaces it.",
+      "why": "Minimum received is the quote’s number. A new quote replaces it.",
+      "hint": "Minimum received is the quote’s number. A new quote replaces it.",
       "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
@@ -698,7 +698,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 50,
-      "note": "2026-12-01 D0: Pulse\u2192ETH own summary, confirm, arm Pulse"
+      "note": "2026-12-01 D0: Pulse→ETH own summary, confirm, arm Pulse"
     },
     {
       "id": "hours-051",
@@ -740,7 +740,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 53,
-      "note": "2026-12-01 D0: wrong chain disables ETH\u2192Pulse / Pulse\u2192ETH confirm"
+      "note": "2026-12-01 D0: wrong chain disables ETH→Pulse / Pulse→ETH confirm"
     },
     {
       "id": "hours-054",
@@ -810,7 +810,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 58,
-      "note": "2026-12-01 D0: add coll own sign \u00b7 debt unchanged"
+      "note": "2026-12-01 D0: add coll own sign · debt unchanged"
     },
     {
       "id": "hours-059",
@@ -824,7 +824,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 59,
-      "note": "2026-12-01 D0: draw USDL own sign \u00b7 collateral unchanged"
+      "note": "2026-12-01 D0: draw USDL own sign · collateral unchanged"
     },
     {
       "id": "hours-060",
@@ -927,7 +927,7 @@
     {
       "id": "hours-067",
       "sev": "P1",
-      "title": "Hedron lists this wallet\u2019s HSI",
+      "title": "Hedron lists this wallet’s HSI",
       "why": "Each HSI is a row. Mint and stake are not the same button.",
       "hint": "Each HSI is a row. Mint and stake are not the same button.",
       "status": "done",
@@ -955,7 +955,7 @@
     {
       "id": "hours-069",
       "sev": "P1",
-      "title": "Icosa shows this wallet\u2019s stake",
+      "title": "Icosa shows this wallet’s stake",
       "why": "Amount and end, from the contract. An empty wallet says none.",
       "hint": "Amount and end, from the contract. An empty wallet says none.",
       "status": "done",
@@ -1146,7 +1146,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 82,
-      "note": "2026-12-01 D0: missing price blank on watch + bag \u2014 never  theater"
+      "note": "2026-12-01 D0: missing price blank on watch + bag — never  theater"
     },
     {
       "id": "hours-083",
@@ -1174,7 +1174,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 84,
-      "note": "2026-12-01 D0: no symbol \u2192 short address, never TOKEN"
+      "note": "2026-12-01 D0: no symbol → short address, never TOKEN"
     },
     {
       "id": "hours-085",
@@ -1314,7 +1314,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 94,
-      "note": "2026-12-01 D0: PulseX/9mm/Piteas face says needs Pulse \u2014 no ETH quote"
+      "note": "2026-12-01 D0: PulseX/9mm/Piteas face says needs Pulse — no ETH quote"
     },
     {
       "id": "hours-095",
@@ -1432,8 +1432,8 @@
       "id": "hours-103",
       "sev": "P1",
       "title": "Tidy does not undo a dragged arrow",
-      "why": "The ends you chose stay. Only the line\u2019s side updates so it still meets the cards.",
-      "hint": "The ends you chose stay. Only the line\u2019s side updates so it still meets the cards.",
+      "why": "The ends you chose stay. Only the line’s side updates so it still meets the cards.",
+      "hint": "The ends you chose stay. Only the line’s side updates so it still meets the cards.",
       "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
@@ -1496,7 +1496,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 107,
-      "note": "2026-12-01 D0: money coin label XOR path label \u2014 never both"
+      "note": "2026-12-01 D0: money coin label XOR path label — never both"
     },
     {
       "id": "hours-108",
@@ -1552,7 +1552,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 111,
-      "note": "2026-12-01 D0: Coinbase door opens site \u00b7 no fake quote"
+      "note": "2026-12-01 D0: Coinbase door opens site · no fake quote"
     },
     {
       "id": "hours-112",
@@ -1566,7 +1566,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 112,
-      "note": "2026-12-01 D0: Kraken door opens site \u00b7 no fake quote"
+      "note": "2026-12-01 D0: Kraken door opens site · no fake quote"
     },
     {
       "id": "hours-113",
@@ -1580,7 +1580,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 113,
-      "note": "2026-12-01 D0: Coast door opens site \u00b7 no invented Pulse quote"
+      "note": "2026-12-01 D0: Coast door opens site · no invented Pulse quote"
     },
     {
       "id": "hours-114",
@@ -1594,7 +1594,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 114,
-      "note": "2026-12-01 D0: Liberty fail clears lastQuote \u2014 not cached success"
+      "note": "2026-12-01 D0: Liberty fail clears lastQuote — not cached success"
     },
     {
       "id": "hours-115",
@@ -1622,7 +1622,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 116,
-      "note": "2026-12-01 D0: route opt reports missing stamps \u00b7 no invented hops"
+      "note": "2026-12-01 D0: route opt reports missing stamps · no invented hops"
     },
     {
       "id": "speculos-no-eth-elf",
@@ -1631,9 +1631,9 @@
       "why": "Ledger lab profile cannot honestly smoke APDU",
       "hint": "Drop real Nano ETH app ELF or deep-link-only until then",
       "status": "open",
-      "seen": 1,
+      "seen": 3,
       "created": "2026-12-01T09:11:24.312Z",
-      "lastSeen": "2026-12-01T09:11:24.312Z"
+      "lastSeen": "2026-12-01T13:04:46.734Z"
     }
   ]
 }
