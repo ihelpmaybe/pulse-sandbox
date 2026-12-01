@@ -41,14 +41,17 @@ function facingSides(source: Node | undefined, target: Node | undefined) {
   };
 }
 
-/** Corridor bps edge labels — hidden below 0.55 zoom; hide when multi-select (WAVE-500 #128/#138). */
+/** hours-102 — coin/path labels hide before they smear; line stays */
+const LABEL_MIN_ZOOM = 0.55;
+
+/** Corridor bps edge labels — hidden far out; hide when multi-select. */
 export function useCorridorFlowEdges(
   nodes: Node[],
   edges: Edge[],
   zoom: number,
   selectedNodeCount: number,
 ): Edge[] {
-  const showCorridorLabels = zoom >= 0.55 && selectedNodeCount <= 1;
+  const showCorridorLabels = zoom >= LABEL_MIN_ZOOM && selectedNodeCount <= 1;
   return useMemo(() => {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     return edges.map((e): Edge => {
@@ -57,9 +60,15 @@ export function useCorridorFlowEdges(
         ...e,
         ...sides,
         type: "smoothstep",
-        interactionWidth: 24,
+        /* hours-105 — hit area wide enough for the gold line */
+        interactionWidth: 40,
         reconnectable: true,
       };
+      if (!showCorridorLabels && e.label) {
+        const { label: _l, labelStyle: _ls, labelBgStyle: _lb, ...rest } =
+          routed;
+        return rest;
+      }
       if (!showCorridorLabels) return routed;
       const tag = edgeFlowSymbol(e.data) ?? corridorEdgeBpsLabel(e.id);
       if (!tag || e.label) return routed;

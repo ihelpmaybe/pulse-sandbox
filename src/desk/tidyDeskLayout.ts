@@ -8,7 +8,7 @@ import { ROUTE_WALK_ID } from "../modules/route-walk";
 import { TREZOR_FROM_ID, TREZOR_TO_ID } from "../modules/trezor-hop";
 import { WALLET_SEND_ID } from "../modules/wallet-send";
 import { TX_HISTORY_ID } from "../modules/tx-history";
-import { FLOW_DESK_ANCHOR } from "./placeNearFlow";
+import { clampDeskPos, FLOW_DESK_ANCHOR } from "./placeNearFlow";
 
 const NETWORK_ID = "network-pulsechain";
 
@@ -77,6 +77,7 @@ const LANE_ORDER: Record<number, string[]> = {
   5: [
     "pulse-coins",
     "pulse-tape",
+    "pulse-bubbles",
     "pulse-hex",
     "pulse-portfolio",
     "ecosystem-atlas",
@@ -226,8 +227,9 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
   }
 
   return live.map((n) => {
-    const p = pos.get(n.id);
-    if (!p) return n;
+    const raw = pos.get(n.id);
+    if (!raw) return n;
+    const p = clampDeskPos(raw);
     if (n.position.x === p.x && n.position.y === p.y) return n;
     return { ...n, position: p };
   });

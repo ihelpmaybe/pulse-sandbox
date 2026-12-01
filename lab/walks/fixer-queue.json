@@ -1358,12 +1358,13 @@
       "title": "Tidy keeps every card on screen",
       "why": "Nothing is placed on a negative coordinate you cannot pan to. Arrows still meet the cards.",
       "hint": "Nothing is placed on a negative coordinate you cannot pan to. Arrows still meet the cards.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 98
+      "order": 98,
+      "note": "2026-12-01 D0: tidy/place clamp to non-negative coords"
     },
     {
       "id": "hours-099",
@@ -1371,12 +1372,13 @@
       "title": "Deleting a card deletes its arrows",
       "why": "No line remains that points at nothing.",
       "hint": "No line remains that points at nothing.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 99
+      "order": 99,
+      "note": "2026-12-01 D0: delete card strips its arrows"
     },
     {
       "id": "hours-100",
@@ -1384,12 +1386,13 @@
       "title": "Adding a card brings it into view",
       "why": "The new card is on screen. The rest of the map is not thrown away.",
       "hint": "The new card is on screen. The rest of the map is not thrown away.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 100
+      "order": 100,
+      "note": "2026-12-01 D0: add card fits new node into view (existing map kept)"
     },
     {
       "id": "hours-101",
@@ -1397,12 +1400,13 @@
       "title": "Two drops do not land on the same spot",
       "why": "The second card is offset from the first. You can grab both.",
       "hint": "The second card is offset from the first. You can grab both.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 101
+      "order": 101,
+      "note": "2026-12-01 D0: drop placement nudges off occupied spots"
     },
     {
       "id": "hours-102",
@@ -1410,12 +1414,13 @@
       "title": "Far zoom hides the small labels",
       "why": "Coin names and path labels disappear before they turn into a smear. The line stays.",
       "hint": "Coin names and path labels disappear before they turn into a smear. The line stays.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 102
+      "order": 102,
+      "note": "2026-12-01 D0: far zoom hides edge labels; line stays"
     },
     {
       "id": "hours-103",
@@ -1423,12 +1428,13 @@
       "title": "Tidy does not undo a dragged arrow",
       "why": "The ends you chose stay. Only the line\u2019s side updates so it still meets the cards.",
       "hint": "The ends you chose stay. Only the line\u2019s side updates so it still meets the cards.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 103
+      "order": 103,
+      "note": "2026-12-01 D0: tidy keeps dragged ends; facing sides refresh"
     },
     {
       "id": "hours-104",
@@ -1436,12 +1442,13 @@
       "title": "A dragged arrow survives a new card",
       "why": "Adding a module does not snap that arrow back to the automatic pair.",
       "hint": "Adding a module does not snap that arrow back to the automatic pair.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 104
+      "order": 104,
+      "note": "2026-12-01 D0: mergeCorridor keeps dragged pair when adding a card"
     },
     {
       "id": "hours-105",
@@ -1449,12 +1456,13 @@
       "title": "The arrow tip is easy to grab",
       "why": "The hit area is wide enough for the gold line. You do not have to hit the stroke exactly.",
       "hint": "The hit area is wide enough for the gold line. You do not have to hit the stroke exactly.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 105
+      "order": 105,
+      "note": "2026-12-01 D0: edge interactionWidth 40 for gold-line grab"
     },
     {
       "id": "hours-106",

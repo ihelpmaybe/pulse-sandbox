@@ -71,8 +71,14 @@ export function useDeskCanvasStripHandlers({
     (deleted: Node[]) => {
       const blocked = deleted.some((n) => LOCKED_DESK_IDS.has(n.id));
       if (blocked) ensureLocked();
+      /* hours-099 — deleting a card deletes its arrows */
+      const gone = new Set(deleted.map((n) => n.id));
+      if (gone.size === 0) return;
+      setEdges((eds) =>
+        eds.filter((e) => !gone.has(e.source) && !gone.has(e.target)),
+      );
     },
-    [ensureLocked],
+    [ensureLocked, setEdges],
   );
 
   return {
