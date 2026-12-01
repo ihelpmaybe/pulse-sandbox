@@ -134,7 +134,7 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [x] `WalletActionsPanel.tsx` — Wrap tab gated `isPulseHome`; no cue when Ethereum home user expects WPLS unwrap
 - [x] `WalletWatchPanel.tsx` embeds `WalletActionsPanel` — watch context has send/approve clear-sign but no receive QR for watched address
 - [x] `exportAddressFromGesture` — `showOnTrezor: false` documented in comment only; no desk toggle for on-device address verify
-- [ ] `scripts/smoke-wallet-matrix.mjs` — static string checks only; no live `signAndBroadcastLegacy` / Connect integration smoke
+- [x] `scripts/smoke-wallet-matrix.mjs` — static string checks only; no live `signAndBroadcastLegacy` / Connect integration smoke
 - [x] `TrezorWalletNode.tsx` receive copy — Lab source still offers QR with “Prefer Trezor Get address”; tighten Lab HD honesty on receive UX
 - [x] `suiteConnect.ts` — `ensureSuiteConnect` manifest `email: pulse-sandbox@localhost` fixed; document Suite allowlist expectation for operators
 - [x] `ValidatorDepositFold.tsx` + other `footer={flow.hint}` panels — audit that `canBroadcast` disabled state shows `flow.hint` not just `clearSignFooter` when Lab on Anvil
@@ -152,7 +152,7 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [ ] Walk PulseXTradePanel exact-in: quote → preview → sign; `usePulseXTradeSign.ts` calldata matches `prepareExactInSwap`
 - [ ] Walk PulseX exact-out toggle (`TradeSwapInputs`); clear-sign sells the quoted in-amount (`pulsexExactOut.ts`)
 - [ ] Fee-on-transfer checkbox routes `swapExactTokensForTokensSupportingFeeOnTransferTokens` (`prepareExactInSwap`)
-- [ ] Slippage face shows coin loss at bps, not percent alone (`PulseXTradeQuoteFace.tsx`)
+- [x] Slippage face shows coin loss at bps, not percent alone (`PulseXTradeQuoteFace.tsx`)
 - [ ] Stale quote gate: amount/coin change clears quote; sign blocked via `useQuoteGate("pulsex")`
 - [ ] Failed quote lines: no route / no liquidity / RPC (`quoteExactIn` errors surfaced in panel)
 - [ ] Minimum received on sign equals last quote or forces re-quote (`README` sittings 42)
@@ -160,7 +160,7 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [ ] `registerDeskQuote` + `lastQuote.venueId: "pulsex"` stamps Fee Map row only for PulseX
 - [ ] Quotes blocked when desk chain ≠ 369 (`LabRpcChainWarn` / gate before quote)
 - [ ] Extract slice from `PulseXTradePanel.tsx` (~357 lines) before walk-audit god-file band
-- [ ] NineMm V2 vs V3 label on face matches signed route (`NineMmSwapFace.tsx` router label)
+- [x] NineMm V2 vs V3 label on face matches signed route (`NineMmSwapFace.tsx` router label)
 - [ ] NineMm exact-out V2 quote path mirrors PulseX direction rule (`NineMmQuotePanel.tsx`)
 - [ ] V3 swap clear-sign uses `NINE_MM_V3_SWAP_ROUTER` when preview says V3
 - [ ] V3 LP fold: mint/increase/decrease/collect plans from `NineMmV3LpFold.tsx` (NPM ticks honest)

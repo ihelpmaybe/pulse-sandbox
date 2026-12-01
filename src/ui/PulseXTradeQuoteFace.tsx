@@ -121,7 +121,7 @@ export function PulseXTradeQuoteFace({
           </div>
           {slipOut != null && minOut != null ? (
             <div className="hint law">
-              Slip {slipPct}% · might lose ≈{" "}
+              Slip {slippageBps} bps ({slipPct}%) · might lose ≈{" "}
               {formatUnits(slipOut, tokenOut.decimals)} {tokenOut.symbol} · min{" "}
               {formatUnits(minOut, tokenOut.decimals)} {tokenOut.symbol}
             </div>
