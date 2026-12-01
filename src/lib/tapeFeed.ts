@@ -3,6 +3,7 @@
  * Public read APIs. No key.
  */
 import type { TapeSide } from "../modules/tapePairs";
+import { politeFetch } from "./polite";
 
 export type TapeBar = { t: number; o: number; h: number; l: number; c: number };
 
@@ -113,7 +114,7 @@ async function loadDex(pair: string): Promise<DexPair> {
   const pending = dexFlight.get(key);
   if (pending) return pending;
   const job = (async () => {
-    const res = await fetch(`/tape-dex/latest/dex/pairs/pulsechain/${pair}`);
+    const res = await politeFetch(`/tape-dex/latest/dex/pairs/pulsechain/${pair}`);
     if (!res.ok) throw new Error(`dex ${res.status}`);
     const body = (await res.json()) as { pair?: DexPair; pairs?: DexPair[] };
     const row = body.pair ?? body.pairs?.[0];
@@ -160,11 +161,9 @@ async function ohlcv(pair: string, frame: TapeFrame, token: TapeSide): Promise<T
     `/tape-gecko/api/v2/networks/pulsechain/pools/${pair}` +
     `/ohlcv/${path}?aggregate=1&limit=${limit}&currency=usd&token=${token}`;
   const job = (async () => {
-    let res = await fetch(url, { headers: { accept: "application/json" } });
-    if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 600));
-      res = await fetch(url, { headers: { accept: "application/json" } });
-    }
+    const res = await politeFetch(url, {
+      headers: { accept: "application/json" },
+    });
     if (res.status === 429) throw new Error("chart busy");
     if (!res.ok) throw new Error(`chart ${res.status}`);
     const bars = parseOhlcv(await res.json());
@@ -251,7 +250,7 @@ async function fetchTapeSpots(
   coins: readonly { id: string; pair: string; side: TapeSide }[],
 ): Promise<Record<string, Omit<TapeQuote, "bars">>> {
   const unique = [...new Set(coins.map((c) => c.pair))];
-  const res = await fetch(`/tape-dex/latest/dex/pairs/pulsechain/${unique.join(",")}`);
+  const res = await politeFetch(`/tape-dex/latest/dex/pairs/pulsechain/${unique.join(",")}`);
   if (!res.ok) throw new Error(`dex ${res.status}`);
   const body = (await res.json()) as { pair?: DexPair; pairs?: DexPair[] };
   const rows = body.pairs ?? (body.pair ? [body.pair] : []);
@@ -405,13 +404,9 @@ async function geckoOhlcv(
   const url =
     `/tape-gecko/api/v2/networks/pulsechain/pools/${pair}` +
     `/ohlcv/${path}?aggregate=1&limit=${limit}&currency=usd&token=${token}`;
-  const res = await fetch(url, { headers: { accept: "application/json" } });
-  if (res.status === 429) {
-    await new Promise((r) => setTimeout(r, 700));
-    const retry = await fetch(url, { headers: { accept: "application/json" } });
-    if (!retry.ok) return [];
-    return parseOhlcv(await retry.json());
-  }
+  const res = await politeFetch(url, {
+    headers: { accept: "application/json" },
+  });
   if (!res.ok) return [];
   return parseOhlcv(await res.json());
 }
@@ -462,7 +457,7 @@ async function fetchTapeCharts(
             `${c.id}D: tokenDayDatas(first: ${limit}, orderBy: date, orderDirection: desc, where: {token: "${c.token.toLowerCase()}"}) { date priceUSD }`,
         )
         .join("\n");
-  const res = await fetch(GRAPH, {
+  const res = await politeFetch(GRAPH, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ query: `query { ${hours} }` }),
@@ -492,7 +487,7 @@ async function fetchTapeCharts(
             `${c.id}D: tokenDayDatas(first: ${frame === "hour" ? 2 : 7}, orderBy: date, orderDirection: desc, where: {token: "${c.token.toLowerCase()}"}) { date priceUSD }`,
         )
         .join("\n");
-      const dayRes = await fetch(GRAPH, {
+      const dayRes = await politeFetch(GRAPH, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ query: `query { ${days} }` }),
