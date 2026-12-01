@@ -1022,12 +1022,13 @@
       "title": "PHUX exit is a clear-sign",
       "why": "The LP amount in and the coins out are on the sign. Join is not reused for exit.",
       "hint": "The LP amount in and the coins out are on the sign. Join is not reused for exit.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 74
+      "order": 74,
+      "note": "2026-12-01 D0: PHUX exit names BPT in + min coins out; not a join"
     },
     {
       "id": "hours-075",
@@ -1035,12 +1036,13 @@
       "title": "PHAME shows the position",
       "why": "Whatever the contract reports for this wallet is on the face before a sign exists.",
       "hint": "Whatever the contract reports for this wallet is on the face before a sign exists.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 75
+      "order": 75,
+      "note": "2026-12-01 D0: PHAME vault getPosition on the face before sign"
     },
     {
       "id": "hours-076",
@@ -1048,12 +1050,13 @@
       "title": "Powercity earn and flex are two balances",
       "why": "They are not one summed number. Each can be zero.",
       "hint": "They are not one summed number. Each can be zero.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 76
+      "order": 76,
+      "note": "2026-12-01 D0: Powercity earn and flex SP balances shown separately"
     },
     {
       "id": "hours-077",
@@ -1061,12 +1064,13 @@
       "title": "Powercity deposit is a clear-sign",
       "why": "Earn or flex is named. The token and amount are on the sign.",
       "hint": "Earn or flex is named. The token and amount are on the sign.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 77
+      "order": 77,
+      "note": "2026-12-01 D0: Powercity deposit labeled earn/flex + token + amount"
     },
     {
       "id": "hours-078",
@@ -1074,12 +1078,13 @@
       "title": "Powercity withdraw is a clear-sign",
       "why": "The side and the amount are on the sign. Deposit is not reused.",
       "hint": "The side and the amount are on the sign. Deposit is not reused.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 78
+      "order": 78,
+      "note": "2026-12-01 D0: Powercity withdraw own sign, not a deposit"
     },
     {
       "id": "hours-079",
@@ -1087,12 +1092,13 @@
       "title": "The coins list follows the desk chain",
       "why": "Pulse coins on Pulse. They do not stay on screen after you arm Ethereum.",
       "hint": "Pulse coins on Pulse. They do not stay on screen after you arm Ethereum.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 79
+      "order": 79,
+      "note": "2026-12-01 D0: Pulse coin grid hides when Ethereum is armed"
     },
     {
       "id": "hours-080",

@@ -2,7 +2,16 @@
  * POWERCITY Stability Pool — provideToSP / withdrawFromSP / withdrawETHGainToTrove.
  * SP addresses from TroveManager.stabilityPool() on PulseChain (Blockscout 2026-11-28).
  */
-import { encodeFunctionData, erc20Abi, parseUnits, type Address, type Hex } from "viem";
+import {
+  decodeFunctionResult,
+  encodeFunctionData,
+  erc20Abi,
+  formatUnits,
+  parseUnits,
+  type Address,
+  type Hex,
+} from "viem";
+import { rpcCall } from "../lib/rpcCall";
 import type { ClearSignPlan } from "../lab/clearSignFlow";
 import {
   type PowercityCdpProduct,
@@ -80,7 +89,7 @@ export function preparePcSpDeposit(args: {
         value: 0n,
       },
       {
-        label: `provideToSP ${args.amountStable} ${pc.stableSymbol}`,
+        label: `deposit · ${pc.label} · ${args.amountStable} ${pc.stableSymbol}`,
         to: pc.stabilityPool,
         data: data as Hex,
         value: 0n,
@@ -106,7 +115,7 @@ export function preparePcSpWithdraw(args: {
     title: `POWERCITY ${pc.label} · Stability Pool withdraw`,
     steps: [
       {
-        label: `withdrawFromSP ${args.amountStable} ${pc.stableSymbol}`,
+        label: `withdraw · ${pc.label} · ${args.amountStable} ${pc.stableSymbol} · not a deposit`,
         to: pc.stabilityPool,
         data: data as Hex,
         value: 0n,
@@ -138,4 +147,74 @@ export function preparePcSpClaimCollGain(args: {
       },
     ],
   };
+}
+
+const spDepositAbi = [
+  {
+    type: "function",
+    name: "getCompoundedLUSDDeposit",
+    stateMutability: "view",
+    inputs: [{ name: "_depositor", type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+] as const;
+
+export type PcSpBalanceRow = {
+  product: PowercityCdpProduct;
+  label: string;
+  symbol: string;
+  amount: string;
+};
+
+async function fetchOneSpDeposit(
+  rpcUrl: string,
+  owner: Address,
+  product: PowercityCdpProduct,
+): Promise<{ ok: true; amount: bigint } | { ok: false; error: string }> {
+  const pc = powercityProduct(product);
+  const data = encodeFunctionData({
+    abi: spDepositAbi,
+    functionName: "getCompoundedLUSDDeposit",
+    args: [owner],
+  });
+  const call = await rpcCall<Hex>(rpcUrl, "eth_call", [
+    { to: pc.stabilityPool, data },
+    "latest",
+  ]);
+  if (!call.ok) return { ok: false, error: call.error };
+  if (!call.result || call.result === "0x") {
+    return { ok: false, error: `empty ${pc.label} SP deposit` };
+  }
+  try {
+    const amount = decodeFunctionResult({
+      abi: spDepositAbi,
+      functionName: "getCompoundedLUSDDeposit",
+      data: call.result,
+    }) as bigint;
+    return { ok: true, amount };
+  } catch {
+    return { ok: false, error: `${pc.label} SP decode failed` };
+  }
+}
+
+/** hours-076 — earn and flex as two balances, never summed */
+export async function fetchPcSpFaceBalances(
+  rpcUrl: string,
+  owner: Address,
+): Promise<
+  { ok: true; rows: PcSpBalanceRow[] } | { ok: false; error: string }
+> {
+  const rows: PcSpBalanceRow[] = [];
+  for (const product of ["earn", "flex"] as const) {
+    const r = await fetchOneSpDeposit(rpcUrl, owner, product);
+    if (!r.ok) return r;
+    const pc = powercityProduct(product);
+    rows.push({
+      product,
+      label: pc.label,
+      symbol: pc.stableSymbol,
+      amount: formatUnits(r.amount, 18),
+    });
+  }
+  return { ok: true, rows };
 }
