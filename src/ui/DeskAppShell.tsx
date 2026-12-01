@@ -129,6 +129,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
             defaultEdgeOptions={{
               type: "smoothstep",
               animated: false,
+              interactionWidth: 40,
               style: { stroke: "#e0b84a", strokeWidth: 3 },
               markerEnd: {
                 type: "arrowclosed",
