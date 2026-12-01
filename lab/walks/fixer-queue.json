@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-01T13:04:46.734Z",
-  "tickNote": "walk-audit · +0 new · 3 open · 117 total",
+  "updated": "2026-12-01T13:33:27.045Z",
+  "tickNote": "walk-audit · +1 new · 4 open · 118 total",
   "items": [
     {
       "id": "hours-001",
@@ -1625,15 +1625,26 @@
       "note": "2026-12-01 D0: route opt reports missing stamps · no invented hops"
     },
     {
+      "id": "godfile-src-ui-WalletWatchPanel.tsx",
+      "sev": "P2",
+      "title": "src/ui/WalletWatchPanel.tsx at 497 lines (warn band)",
+      "why": "Approaching god-file hygiene threshold",
+      "hint": "Extract one panel/section module before it crosses 500",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-01T13:33:27.045Z",
+      "lastSeen": "2026-12-01T13:33:27.045Z"
+    },
+    {
       "id": "speculos-no-eth-elf",
       "sev": "P2",
       "title": "Speculos compose has no eth.elf mounted",
       "why": "Ledger lab profile cannot honestly smoke APDU",
       "hint": "Drop real Nano ETH app ELF or deep-link-only until then",
       "status": "open",
-      "seen": 3,
+      "seen": 4,
       "created": "2026-12-01T09:11:24.312Z",
-      "lastSeen": "2026-12-01T13:04:46.734Z"
+      "lastSeen": "2026-12-01T13:33:27.045Z"
     }
   ]
 }
