@@ -112,12 +112,13 @@
       "title": "One RPC",
       "why": "The corner paste box is the desk endpoint. The lite RPC card reads that same one and does not keep a second.",
       "hint": "The corner paste box is the desk endpoint. The lite RPC card reads that same one and does not keep a second.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 9
+      "order": 9,
+      "note": "2026-12-01 D0: one desk RPC on lite card; native PLS To+mid; ERC20 symbol fallback; sticky Trezor path; Demo not Trezor"
     },
     {
       "id": "hours-010",
@@ -218,12 +219,13 @@
       "title": "A PLS send says the amount and the destination",
       "why": "The clear-sign shows PLS, the amount, and the middle of the address before confirm.",
       "hint": "The clear-sign shows PLS, the amount, and the middle of the address before confirm.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 17
+      "order": 17,
+      "note": "2026-12-01 D0: one desk RPC on lite card; native PLS To+mid; ERC20 symbol fallback; sticky Trezor path; Demo not Trezor"
     },
     {
       "id": "hours-018",
@@ -231,12 +233,13 @@
       "title": "A token send names the coin",
       "why": "Symbol, amount, and decimals are on the clear-sign. A missing symbol shows the short address, not a blank.",
       "hint": "Symbol, amount, and decimals are on the clear-sign. A missing symbol shows the short address, not a blank.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 18
+      "order": 18,
+      "note": "2026-12-01 D0: one desk RPC on lite card; native PLS To+mid; ERC20 symbol fallback; sticky Trezor path; Demo not Trezor"
     },
     {
       "id": "hours-019",
@@ -300,12 +303,13 @@
       "title": "Trezor address matches the desk",
       "why": "After Get address, the desk address is that address. A second click does not rotate it.",
       "hint": "After Get address, the desk address is that address. A second click does not rotate it.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 23
+      "order": 23,
+      "note": "2026-12-01 D0: one desk RPC on lite card; native PLS To+mid; ERC20 symbol fallback; sticky Trezor path; Demo not Trezor"
     },
     {
       "id": "hours-024",
@@ -313,12 +317,13 @@
       "title": "Only the real device is called Trezor",
       "why": "Suite and the device path use that name. A software key is labeled demo, never Trezor.",
       "hint": "Suite and the device path use that name. A software key is labeled demo, never Trezor.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 24
+      "order": 24,
+      "note": "2026-12-01 D0: one desk RPC on lite card; native PLS To+mid; ERC20 symbol fallback; sticky Trezor path; Demo not Trezor"
     },
     {
       "id": "hours-025",

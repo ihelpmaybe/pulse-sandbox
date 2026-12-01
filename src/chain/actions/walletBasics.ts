@@ -51,6 +51,13 @@ export function prepareSendPls(args: {
   };
 }
 
+function tokenFace(symbol: string | undefined, token: Address): string {
+  const s = (symbol || "").trim();
+  if (s) return s;
+  /** hours-018 — missing symbol shows short address, not blank */
+  return `${token.slice(0, 6)}…${token.slice(-4)}`;
+}
+
 export function prepareSendErc20(args: {
   token: Address;
   tokenSymbol: string;
@@ -58,11 +65,12 @@ export function prepareSendErc20(args: {
   to: Address;
   amount: string;
 }): ClearSignPlan | { error: string } {
+  const face = tokenFace(args.tokenSymbol, args.token);
   let amount: bigint;
   try {
     amount = parseUnits(args.amount.trim(), args.decimals);
   } catch {
-    return { error: `bad ${args.tokenSymbol} amount` };
+    return { error: `bad ${face} amount` };
   }
   if (amount <= 0n) return { error: "amount must be > 0" };
   const data = encodeFunctionData({
@@ -72,10 +80,10 @@ export function prepareSendErc20(args: {
   });
   return {
     id: "wallet.sendErc20",
-    title: `Send ${args.tokenSymbol}`,
+    title: `Send ${face}`,
     steps: [
       {
-        label: `transfer ${args.amount.trim()} ${args.tokenSymbol}`,
+        label: `transfer ${args.amount.trim()} ${face}`,
         to: args.token,
         data,
         value: 0n,

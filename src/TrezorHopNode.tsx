@@ -85,7 +85,13 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
         setError("Open Trezor Suite module · warm Connect first");
         return;
       }
-      const r = await exportAddressFromGesture();
+      /** hours-023 — sticky path: second click re-reads same account, does not rotate */
+      let accountIndex = 0;
+      if (addressSource === "trezor" && derivationPath) {
+        const m = /\/(\d+)$/.exec(derivationPath);
+        if (m) accountIndex = Number(m[1]) || 0;
+      }
+      const r = await exportAddressFromGesture(accountIndex);
       if (!r.ok) {
         setError(plainConnectError(r.error) || "address export failed");
         return;
@@ -100,7 +106,7 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
     } finally {
       setBusy(false);
     }
-  }, [id, setAddress, updateNodeData]);
+  }, [addressSource, derivationPath, id, setAddress, updateNodeData]);
 
   return (
     <div className="react-flow__node-trezor-wallet react-flow__node-trezor-hop role-from">
