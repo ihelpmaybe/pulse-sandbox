@@ -119,6 +119,8 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
           amountOutWei: q.amountOut.toString(),
           at: Date.now(),
           venueId: "piteas",
+          /** hours-003 — sticky until next quote */
+          ...(q.router ? { router: q.router } : {}),
         },
       });
       const protos = q.summary.protocols;
@@ -384,6 +386,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         quoted={quoted}
         quoteWaitSec={quoteWaitSec}
         lastQuoteAge={lastQuoteAge}
+        lastRouter={lastQuote?.router ?? null}
         signPreview={signPreview}
         error={error}
         txHash={txHash}

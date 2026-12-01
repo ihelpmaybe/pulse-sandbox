@@ -34,12 +34,13 @@
       "title": "Piteas follows the last quote",
       "why": "It picks a new contract every trade. The card remembers that router and the arrow uses it until the next quote.",
       "hint": "It picks a new contract every trade. The card remembers that router and the arrow uses it until the next quote.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 3
+      "order": 3,
+      "note": "2026-12-01 D0: Piteas lastQuote stamps router until next quote"
     },
     {
       "id": "hours-004",

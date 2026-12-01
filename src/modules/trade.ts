@@ -47,4 +47,6 @@ export type TradeLastQuote = {
   at: number;
   /** Venue that produced the stamp — Fee Map ignores foreign venues */
   venueId?: TradeVenue["id"];
+  /** hours-003 — Piteas execution target until the next quote */
+  router?: string;
 };
