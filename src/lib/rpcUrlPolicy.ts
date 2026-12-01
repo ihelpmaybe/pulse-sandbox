@@ -8,7 +8,7 @@ const METADATA_HOSTS = new Set([
   "metadata.google.internal",
 ]);
 
-function isLanOrLocal(hostname: string): boolean {
+export function isLanOrLocal(hostname: string): boolean {
   const host = hostname.toLowerCase();
   if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
   const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);

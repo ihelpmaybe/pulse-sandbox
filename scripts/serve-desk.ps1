@@ -3,6 +3,10 @@
 # Also forwards allowlisted POST /rpc-proxy (same idea as vite-rpc-proxy)
 # and GET /tape-dex + /tape-gecko + /hexchart-api (same idea as the Vite dev proxy).
 # Hidden via Open-Pulse-Sandbox.vbs. Stops on Quit, tab close (bye+grace), or idle.
+#
+# Test-RpcUrlAllowed parity with src/lib/rpcUrlPolicy.ts:
+#   block metadata (169.254.*) · no userinfo · https for public · http only LAN/local
+#   catalog hosts from rpc-allow-hosts.json (emit-rpc-allow-hosts.mts / desk-pack)
 
 $ErrorActionPreference = "Stop"
 $root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
