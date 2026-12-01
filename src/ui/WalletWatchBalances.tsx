@@ -22,9 +22,21 @@ type Props = {
   hideZero?: boolean;
 };
 
+function bagTotalUsd(rows: WalletWatchBalRow[]): number | null {
+  let sum = 0;
+  let any = false;
+  for (const r of rows) {
+    if (r.valueUsd == null || !Number.isFinite(r.valueUsd)) continue;
+    sum += r.valueUsd;
+    any = true;
+  }
+  return any ? sum : null;
+}
+
 export function WalletWatchBalances({ rows, hideZero = false }: Props) {
   const shown = hideZero ? rows.filter((r) => !r.zero) : rows;
   const hidden = hideZero ? rows.length - shown.length : 0;
+  const total = bagTotalUsd(shown);
   if (shown.length === 0) {
     return (
       <div className="ww-bals ww-bals-empty">
@@ -34,6 +46,13 @@ export function WalletWatchBalances({ rows, hideZero = false }: Props) {
   }
   return (
     <div className="ww-bals">
+      {total != null ? (
+        <div className="ww-bal ww-bal-total" title="Sum of priced rows on this card">
+          <span className="sym">Bag</span>
+          <span className="amt" />
+          <span className="usd">{fmtUsd(total)}</span>
+        </div>
+      ) : null}
       {shown.map((r) => (
         <div key={r.id} className={`ww-bal${r.zero ? " zero" : ""}`}>
           <img src={r.logo} alt="" width={14} height={14} />
@@ -70,9 +89,7 @@ export function WalletWatchBalances({ rows, hideZero = false }: Props) {
           >
             {r.quote?.priced && r.quote.priceUsd != null
               ? fmtUsd(r.quote.priceUsd)
-              : r.zero
-                ? ""
-                : "—"}
+              : ""}
             {r.valueUsd != null ? ` · ${fmtUsd(r.valueUsd)}` : ""}
             {r.quote?.priceQuality === "spread" && r.quote.spreadPct != null
               ? ` · ~${r.quote.spreadPct.toFixed(0)}%`

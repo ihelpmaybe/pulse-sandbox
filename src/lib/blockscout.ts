@@ -127,6 +127,20 @@ export function shortTxHash(hash: string): string {
   return `${h.slice(0, 8)}…${h.slice(-6)}`;
 }
 
+/** hours-084 — no symbol → short address, never a generic TOKEN */
+export function tokenFaceSymbol(
+  symbol: string | undefined | null,
+  contractAddress: string | undefined | null,
+): string {
+  const s = symbol?.trim() ?? "";
+  if (s && s.toUpperCase() !== "TOKEN") return s;
+  const a = (contractAddress ?? "").trim();
+  if (/^0x[a-fA-F0-9]{40}$/.test(a)) {
+    return `${a.slice(0, 6)}…${a.slice(-4)}`;
+  }
+  return "unknown";
+}
+
 function txCountLabel(items: { hash?: string }[], hasMore: boolean): string {
   const n = items.length;
   if (n === 0) return "0 txs (scan)";
@@ -216,7 +230,7 @@ async function fetchBlockscoutTokenTransfersUncached(
     rows.push({
       hash: t.hash,
       short: shortTxHash(t.hash),
-      symbol: t.tokenSymbol?.trim() || "TOKEN",
+      symbol: tokenFaceSymbol(t.tokenSymbol, t.contractAddress),
       amountLabel,
       direction,
       tokenAddress: (t.contractAddress ?? "").toLowerCase(),

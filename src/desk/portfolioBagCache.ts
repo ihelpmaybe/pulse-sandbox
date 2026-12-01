@@ -8,6 +8,8 @@ export type DeskBagHolding = {
   amount: number;
   usd: number | null;
   priced: boolean;
+  /** Optional contract — used when symbol is missing. */
+  tokenAddress?: string | null;
 };
 
 export type DeskBagSnapshot = {
@@ -57,12 +59,36 @@ export function formatBagAge(iso: string): string {
   return `${Math.round(sec / 3600)}h ago`;
 }
 
+/** hours-082 — missing price stays blank, never $0 theater */
 export function formatUsd(n: number | null | undefined): string {
-  if (n == null || !Number.isFinite(n)) return "—";
+  if (n == null || !Number.isFinite(n)) return "";
   if (n >= 1000) return `$${n.toFixed(0)}`;
   if (n >= 1) return `$${n.toFixed(2)}`;
   if (n >= 0.01) return `$${n.toFixed(3)}`;
   return `$${n.toExponential(2)}`;
+}
+
+/** hours-083 — bag total is the sum of priced rows (cent rounding OK) */
+export function sumPricedHoldings(holdings: DeskBagHolding[]): number {
+  let sum = 0;
+  for (const h of holdings) {
+    if (!h.priced || h.usd == null || !Number.isFinite(h.usd)) continue;
+    sum += h.usd;
+  }
+  return sum;
+}
+
+export function faceSymbol(
+  symbol: string | undefined | null,
+  tokenAddress?: string | null,
+): string {
+  const s = (symbol ?? "").trim();
+  if (s && s !== "?" && s.toUpperCase() !== "TOKEN") return s;
+  const a = (tokenAddress ?? "").trim();
+  if (/^0x[a-fA-F0-9]{40}$/.test(a)) {
+    return `${a.slice(0, 6)}…${a.slice(-4)}`;
+  }
+  return s || "unknown";
 }
 
 export function formatAmt(n: number): string {
