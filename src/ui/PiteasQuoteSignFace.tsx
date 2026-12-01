@@ -19,6 +19,8 @@ type Props = {
   quoted: boolean;
   quoteWaitSec: number;
   lastQuoteAge?: string | null;
+  /** Sticky until next quote — hours-003 */
+  lastRouter?: string | null;
   signPreview: ClearSignTxLine[] | null;
   error: string | null;
   txHash: string | null;
@@ -39,6 +41,7 @@ export function PiteasQuoteSignFace({
   quoted,
   quoteWaitSec,
   lastQuoteAge = null,
+  lastRouter = null,
   signPreview,
   error,
   txHash,
@@ -53,6 +56,12 @@ export function PiteasQuoteSignFace({
     <>
       {lastQuoteAge ? (
         <div className="hint addr-live">last quote · {lastQuoteAge}</div>
+      ) : null}
+      {lastRouter ? (
+        <div className="hint addr-live" title={lastRouter}>
+          last router {lastRouter.slice(0, 8)}…{lastRouter.slice(-4)} · holds
+          until next quote
+        </div>
       ) : null}
       {rpcUrl ? (
         <div className="hint addr-live">

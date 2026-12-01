@@ -203,6 +203,7 @@ export type TradeDeskLastQuote = {
   amountOutWei: string;
   at: number;
   venueId?: "pulsex" | "piteas" | "9mm";
+  router?: string;
 };
 
 function readTradeLastQuote(

@@ -55,6 +55,7 @@ const LAST_QUOTE_KEEP_KEYS = [
   "at",
   "venue",
   "venueId",
+  "router",
 ] as const;
 
 function slimLastQuote(lq: Record<string, unknown>): Record<string, unknown> {
