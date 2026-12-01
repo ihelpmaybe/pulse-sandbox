@@ -46,6 +46,8 @@ type Props = {
   /** On-chain stakeCount when face is capped. */
   stakeCount?: number | null;
   truncated?: boolean;
+  /** Protocol T-Share rate label — estimate context only. */
+  shareRateLabel?: string | null;
 };
 
 export function HexStakePanel({
@@ -55,6 +57,7 @@ export function HexStakePanel({
   onRefresh,
   stakeCount = null,
   truncated = false,
+  shareRateLabel = null,
 }: Props) {
   const { address, addressSource, derivationPath, chainId, rpcUrl } =
     useDesk();
@@ -349,6 +352,17 @@ export function HexStakePanel({
                   ) : null}
                   {mature ? <span className="mature">mature</span> : null}
                   {gaOpen ? <span className="ga-due">GA open</span> : null}
+                </div>
+                <div
+                  className="hint"
+                  title={
+                    shareRateLabel
+                      ? `T-Share rate ${shareRateLabel} · interest not simulated`
+                      : "Interest / penalty not simulated on this face"
+                  }
+                >
+                  estimate · ~{row.formattedHex} HEX principal
+                  {shareRateLabel ? ` · rate ${shareRateLabel}` : ""}
                 </div>
                 <div className="hex-stake-row-actions">
                   <button

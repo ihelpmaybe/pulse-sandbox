@@ -108,11 +108,23 @@ export function HexChartCanvas({ bars, logScale = true, height = 320 }: Props) {
     chart.timeScale().fitContent();
   }, [bars]);
 
+  useEffect(() => {
+    const el = hostRef.current;
+    const chart = chartRef.current;
+    if (!el || !chart || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      chart.applyOptions({ width: el.clientWidth, height });
+      chart.timeScale().fitContent();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [height, bars.length]);
+
   return (
     <div
       ref={hostRef}
       className="hex-chart-canvas nodrag nowheel"
-      style={{ height }}
+      style={{ height, width: "100%" }}
       role="img"
       aria-label="HEX candlestick chart"
     />

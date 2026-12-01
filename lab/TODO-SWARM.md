@@ -197,8 +197,8 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] Route optimizer / Fee Map ignores foreign venue stamps (sitting 48 — `deskQuoteBus.ts`)
 - [x] Trade shelf ids in tidy layout cluster: `trade-pulsex`, `trade-9mm`, `trade-piteas`, `trade-pulsex-lp`, `trade-grid`, `trade-hoodi`, `entry-rubic` (`tidyDeskLayout.ts`)
 - [x] `reality.ts` badges: trade modules `live`, grid `local`/plan, Rubic `live` only after quote
-- [ ] `npm run typecheck` after any Trade DEX LP slice; `trade.3.css` grid layout on wide panel (`styles/trade.3.css`)
-- [ ] `npm run walk:audit` — no new P0 on `/rubic-quote` zip path or PulseXTradePanel god-file regression
+- [x] `npm run typecheck` after any Trade DEX LP slice; `trade.3.css` grid layout on wide panel (`styles/trade.3.css`)
+- [x] `npm run walk:audit` — no new P0 on `/rubic-quote` zip path or PulseXTradePanel god-file regression
 
 _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 
@@ -209,8 +209,8 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `HexStakePanel` — show `truncated` when `stakeCount > FACE_LIMIT` (12); mirror `WalletWatchHex` “+N more on-chain”
 - [x] `hexStakes.ts` — surface `stakeShares` + `isAutoStake` on `HexStakeRow`; show compact on stake cards
 - [x] `HexStakePanel` — stake row grid `repeat(auto-fill, minmax(…))` when many stakes (not tall single-column list)
-- [ ] `HexFrontPanel` / `HexStakePanel` — labeled **estimate** payout / interest per stake (globals + shares; not implied exact)
-- [ ] `hexGlobal.ts` — optional face fields from `globals()` (e.g. `stakeSharesTotal`, `claimStats`) behind “Details”
+- [x] `HexFrontPanel` / `HexStakePanel` — labeled **estimate** payout / interest per stake (globals + shares; not implied exact)
+- [x] `hexGlobal.ts` — optional face fields from `globals()` (e.g. `stakeSharesTotal`, `claimStats`) behind “Details”
 - [x] Extract `useHexDeskData(rpcUrl, address)` — dedupe refresh in `HexFrontPanel` + `PortfolioHexStakes`
 - [x] `PortfolioHexStakes` — pass / show `stakes.truncated` in bar meta
 - [x] `HexStakePanel` — “Use bag max” / validate amount ≤ on-chain balance before `prepareStakeStart`
@@ -236,10 +236,10 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [ ] `maximus.ts` chain — smoke encode all pool ops in `smoke-hedron` or dedicated `smoke:maximus`
 - [ ] `hexChartFeed.ts` — document / script to refresh `public/hexchart/HEX-*-1D.json` from CoinTrader UDF
 - [ ] `hexChartFeed.ts` — non-`1D` resolutions: clearer error when live fails (no snapshot fallback today)
-- [ ] `HexChartPanel` — stale snapshot badge + last bar date in meta strip
-- [ ] `HexChartCanvas` — resize observer / re-fit when HEX node width changes (`tidyDeskLayout` 520px)
+- [x] `HexChartPanel` — stale snapshot badge + last bar date in meta strip
+- [x] `HexChartCanvas` — resize observer / re-fit when HEX node width changes (`tidyDeskLayout` 520px)
 - [ ] Tape / markets — align HEX USD label with `fetchHexChartTicker` or cite DexScreener vs hexchart divergence
-- [ ] `HexChartPanel` — lazy-load Lightweight Charts when chart collapsed (`defaultOpen` false paths)
+- [x] `HexChartPanel` — lazy-load Lightweight Charts when chart collapsed (`defaultOpen` false paths)
 - [ ] Verify `vite preview` + `scripts/serve-desk.ps1` both proxy `/hexchart-api` (parity with `vite.config.ts`)
 - [ ] `smoke-wallet-matrix.mjs` — assert hexchart proxy + snapshot `GET ./hexchart/HEX-USD-1D.json`
 - [ ] `hex-chart.css` — toolbar uses width on widescreen HEX node (pairs + res on one row)
