@@ -1,14 +1,5 @@
-# Fixer queue — Pulse Sandbox
+# Open work
 
-> Auditor lane feeds this. Fixer bot pops **open** P0→P2, marks `status: done` in `fixer-queue.json`, re-runs check/smoke.
+The ordered list is [HOURS.md](./HOURS.md). Sixteen sittings. Do them from the top.
 
-**Last tick:** 2026-12-01T09:10:18.415Z  
-**Note:** walk-audit · +1 new · 1 open · 1 total
-
-## Open
-
-### P2 · `speculos-no-eth-elf`
-- **Speculos compose has no eth.elf mounted**
-- Why: Ledger lab profile cannot honestly smoke APDU
-- Hint: Drop real Nano ETH app ELF or deep-link-only until then
-- Seen: 1
+`fixer-queue.json` is the same work, for a script. The readable copy is HOURS.

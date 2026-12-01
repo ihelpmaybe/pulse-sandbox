@@ -21,8 +21,9 @@ function loadQueue() {
   }
   try {
     return JSON.parse(readFileSync(queuePath, "utf8"));
-  } catch {
-    return { updated: null, items: [] };
+  } catch (err) {
+    console.error(`fixer-queue.json did not parse — left it untouched (${err.message})`);
+    process.exit(1);
   }
 }
 
