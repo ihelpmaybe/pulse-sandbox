@@ -8,6 +8,8 @@ import { makeExplorerNode } from "../ExplorerNode";
 import { makeBridgeNode } from "../BridgeNode";
 import { makeCoinsNode } from "../CoinsNode";
 import { makeTapeNode } from "../TapeNode";
+import { makeBubblesNode } from "../BubblesNode";
+import { BUBBLES_MODULE } from "./bubbles";
 import { makeGridBotNode } from "../GridBotNode";
 import { GRID_BOT_MODULE } from "./grid-bot";
 import { makeHoodiSwapNode } from "../HoodiSwapNode";
@@ -129,6 +131,17 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     subgroup: "dex",
     notes: "main pairs · line or candles · DexScreener",
     make: (p) => makeTapeNode(p),
+  },
+  {
+    id: BUBBLES_MODULE.id,
+    kind: "bubbles",
+    label: BUBBLES_MODULE.label,
+    locked: false,
+    canSign: false,
+    group: "trade",
+    subgroup: "dex",
+    notes: "crypto bubbles · mcap/vol/liq · % change color",
+    make: (p) => makeBubblesNode(p),
   },
   {
     id: GRID_BOT_MODULE.id,

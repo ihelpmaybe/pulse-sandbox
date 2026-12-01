@@ -1,0 +1,266 @@
+/* Crypto Bubbles — PCS-shaped layout */
+
+.react-flow__node-bubbles {
+  width: 980px;
+  background: #000;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px 12px 12px;
+  font-size: 12px;
+}
+
+.react-flow__node-bubbles .title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.bubbles-board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.bubbles-board-fill {
+  flex: 1;
+  height: 100%;
+}
+
+.bubbles-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bubbles-range {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.bubbles-range button,
+.bubbles-refresh {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  border: none;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bubbles-range button:last-child {
+  border-right: none;
+}
+
+.bubbles-range button.on {
+  background: rgba(212, 175, 55, 0.16);
+  color: #ffd54f;
+}
+
+.bubbles-refresh {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.bubbles-refresh:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bubbles-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.bubbles-stats .up {
+  color: #00ff88;
+  font-weight: 700;
+}
+
+.bubbles-stats .down {
+  color: #ff4444;
+  font-weight: 700;
+}
+
+.bubbles-stage {
+  position: relative;
+  width: 100%;
+  min-height: 520px;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.bubbles-stage-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+}
+
+.bubbles-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: default;
+  background: #000;
+}
+
+.bubbles-empty-wrap {
+  display: grid;
+  place-items: center;
+}
+
+.bubbles-empty {
+  color: rgba(255, 255, 255, 0.55);
+  padding: 1rem;
+}
+
+.bubbles-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+}
+
+.bubbles-warn {
+  color: #f0a070;
+}
+
+/* Full page — PCS hero language */
+.bubbles-page {
+  min-height: 100vh;
+  background: #000;
+  color: #fff;
+  font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+.bubbles-hero {
+  position: relative;
+  text-align: center;
+  padding: 72px 24px 48px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 30%, rgba(0, 255, 136, 0.08), transparent 60%),
+    radial-gradient(ellipse 50% 50% at 80% 20%, rgba(255, 68, 68, 0.07), transparent 55%),
+    #000;
+}
+
+.bubbles-hero-eyebrow {
+  margin: 0 0 12px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.bubbles-hero h1 {
+  margin: 0 0 14px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+}
+
+.bubbles-subtitle {
+  margin: 0 auto;
+  max-width: 680px;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: clamp(0.9375rem, 2vw, 1.0625rem);
+  line-height: 1.65;
+}
+
+.bubbles-instruction {
+  margin: 16px auto 0;
+  color: rgba(212, 175, 55, 0.75);
+  font-size: 0.8125rem;
+}
+
+.bubbles-page-nav {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.bubbles-page-nav a {
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bubbles-page-nav a:hover {
+  border-color: rgba(212, 175, 55, 0.55);
+  color: #ffd54f;
+}
+
+.bubbles-section {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 36px 20px 60px;
+}
+
+.bubbles-section-intro {
+  margin-bottom: 18px;
+}
+
+.bubbles-section-intro h2 {
+  margin: 0 0 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.bubbles-section-intro p {
+  margin: 0;
+  max-width: 720px;
+  color: rgba(255, 255, 255, 0.58);
+  line-height: 1.6;
+  font-size: 0.9375rem;
+}
+
+.bubbles-section .bubbles-stage {
+  min-height: 720px;
+  height: 720px;
+}
+
+@media (max-width: 720px) {
+  .bubbles-hero {
+    padding: 48px 16px 32px;
+  }
+
+  .bubbles-section .bubbles-stage {
+    min-height: 520px;
+    height: 560px;
+  }
+
+  .react-flow__node-bubbles {
+    width: min(980px, 94vw);
+  }
+}

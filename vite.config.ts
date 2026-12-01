@@ -19,6 +19,15 @@ export default defineConfig({
   optimizeDeps: {
     include: ["events", "@trezor/connect-web"],
   },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(root, "index.html"),
+        tape: path.resolve(root, "tape.html"),
+        bubbles: path.resolve(root, "bubbles.html"),
+      },
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 5179,
