@@ -20,7 +20,15 @@ import {
 import { PULSE_COINS } from "../src/modules/coins.ts";
 import { ANVIL_ACCOUNT_0 } from "../src/lab/anvilKeys.ts";
 import { canAnvilSimBroadcast } from "../src/lab/anvilSimBroadcast.ts";
-import { prepareStakeStart, parseHexAmount } from "../src/chain/hexStakeTx.ts";
+import {
+  HEX_STAKE_DAYS_MAX,
+  HEX_STAKE_DAYS_MIN,
+  hexStakeGoodAccountingOpen,
+  parseHexAmount,
+  parseStakeDays,
+  prepareStakeStart,
+} from "../src/chain/hexStakeTx.ts";
+import { prepareHexGoodAccountingOwnPlan } from "../src/chain/actions/hexGoodAccounting.ts";
 import {
   clearSignFooter,
   confirmBroadcastLabel,
@@ -277,6 +285,82 @@ function runFootguns(iters: number, seed: number): Bucket[] {
           );
         }
       }
+    }
+
+    {
+      const dayRaw = pick(rng, [
+        "0",
+        "-1",
+        "1",
+        String(HEX_STAKE_DAYS_MIN),
+        String(HEX_STAKE_DAYS_MAX),
+        String(HEX_STAKE_DAYS_MAX + 1),
+        "5555.5",
+        "abc",
+        "",
+      ]);
+      const parsed = parseStakeDays(dayRaw);
+      const n = Number(dayRaw.trim());
+      const expectOk =
+        Number.isInteger(n) &&
+        n >= HEX_STAKE_DAYS_MIN &&
+        n <= HEX_STAKE_DAYS_MAX;
+      record(
+        hex,
+        (parsed !== null) === expectOk,
+        `hex days boundary "${dayRaw}" → ${parsed}`,
+      );
+    }
+
+    {
+      const stakeId = pick(rng, [-1, 0, 1, 2 ** 40, 2 ** 40 - 1]);
+      const stakeIndex = pick(rng, [-1, 0, 1, 99]);
+      const plan = prepareHexGoodAccountingOwnPlan({
+        staker: ANVIL_ACCOUNT_0,
+        stakeIndex,
+        stakeId,
+      });
+      const expectErr =
+        !Number.isInteger(stakeIndex) ||
+        stakeIndex < 0 ||
+        !Number.isInteger(stakeId) ||
+        stakeId < 0 ||
+        stakeId > 0xffff_ffff_ff;
+      if (expectErr) {
+        record(hex, "error" in plan, `ga reject idx=${stakeIndex} id=${stakeId}`);
+      } else {
+        record(
+          hex,
+          !("error" in plan) && plan.steps[0]!.data.length >= 10,
+          `ga encode idx=${stakeIndex} id=${stakeId}`,
+        );
+      }
+    }
+
+    {
+      const currentDay = pick(rng, [null, 100, 200, 5555] as const);
+      const lockedDay = 100;
+      const stakedDays = 50;
+      const unlockedDay = pick(rng, [0, 1]);
+      const open = hexStakeGoodAccountingOpen(
+        {
+          index: 0,
+          stakeId: 1,
+          hearts: 1n,
+          stakeShares: 1n,
+          lockedDay,
+          stakedDays,
+          unlockedDay,
+          isAutoStake: false,
+          formattedHex: "1",
+        },
+        currentDay,
+      );
+      const expect =
+        currentDay != null &&
+        unlockedDay === 0 &&
+        currentDay >= lockedDay + stakedDays;
+      record(hex, open === expect, `ga open day=${currentDay} unlocked=${unlockedDay}`);
     }
 
     {

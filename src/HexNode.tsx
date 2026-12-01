@@ -32,7 +32,8 @@ export function HexNode({ data }: NodeProps<HexFlowNode>) {
   );
 }
 
-export function makeHexNode(position = { x: 1540, y: 40 }): HexFlowNode {
+/** Default sits in tidy band 5 (coins/tape/HEX) — leftish so chart fits above fold. */
+export function makeHexNode(position = { x: 1180, y: 120 }): HexFlowNode {
   return {
     id: HEX_MODULE.id,
     type: "hex",
