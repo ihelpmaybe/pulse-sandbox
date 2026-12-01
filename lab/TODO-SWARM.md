@@ -78,16 +78,16 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 **Equal pipes / multi-chain**
 
 - [ ] `deskChainRpcHosts()` in vite proxy: verify custom `RpcCorner` https paste host gets allowlisted after viem catalog rebuild — test with obscure chain id
-- [ ] `EthNetworkNode` / ETH picker: same probe pattern as Pulse `RpcCorner` (shared small `useRpcHealth` hook?)
-- [ ] `armDeskChain.ts`: on RPC switch, invalidate `rpcCall` coalesce keys for old host (document or `bypassCache` burst)
-- [ ] `modules/ethereum-rpc-endpoints.ts`: keep `RPC_ALLOW_HOSTS` merge in sync with `rpc-endpoints.ts` comment contract
+- [x] `EthNetworkNode` / ETH picker: same probe pattern as Pulse `RpcCorner` (shared small `useRpcHealth` hook?)
+- [x] `armDeskChain.ts`: on RPC switch, invalidate `rpcCall` coalesce keys for old host (document or `bypassCache` burst)
+- [x] `modules/ethereum-rpc-endpoints.ts`: keep `RPC_ALLOW_HOSTS` merge in sync with `rpc-endpoints.ts` comment contract
 
 **Smoke / CI**
 
 - [x] `smoke-desk-spine.mts`: add `rpcProxyAllowed` negative case URL in comment block for manual curl
 - [x] `montecarlo-footguns.mts`: add case public RPC + `canAnvilSimBroadcast` false (already partial — assert message string)
-- [ ] `walk-audit.mjs`: flag if `RpcNode.tsx` probes all endpoints on mount without `allowNow` gate
-- [ ] Add `npm run smoke:rpc-pack` script: `emit-rpc-allow-hosts` + curl local Vite `/rpc-proxy` POST smoke (optional Foundry skip)
+- [x] `walk-audit.mjs`: flag if `RpcNode.tsx` probes all endpoints on mount without `allowNow` gate
+- [x] Add `npm run smoke:rpc-pack` script: `emit-rpc-allow-hosts` + curl local Vite `/rpc-proxy` POST smoke (optional Foundry skip)
 
 _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 

@@ -20,6 +20,7 @@
     "montecarlo:footguns": "tsx scripts/montecarlo-footguns.mts",
     "lab:blast": "tsx scripts/lab-blast-fake.mts",
     "smoke:spine": "tsx scripts/smoke-desk-spine.mts",
+    "smoke:rpc-pack": "tsx scripts/smoke-rpc-faces.mts && tsx scripts/smoke-rpc-allow-hosts.mts && tsx scripts/rpc-url-policy.test.mts",
     "smoke:hedron": "tsx scripts/smoke-hedron-catalog.mts",
     "preview": "vite preview",
     "desk:pack": "node scripts/desk-pack.mjs",

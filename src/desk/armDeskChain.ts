@@ -1,3 +1,4 @@
+import { cacheClear } from "../lib/polite";
 import { deskChainProfile } from "../modules/desk-chains";
 import {
   ensureInjectedChain,
@@ -40,6 +41,8 @@ export async function armDeskChain(
 
   opts.setDeskChain(opts.chainId);
   if (opts.setRpcUrl && rpc) opts.setRpcUrl(rpc);
+  /* Drop stale eth_call / gas coalesces from the previous host */
+  cacheClear("rpc:");
 
   if (opts.addressSource !== "injected") {
     return {
