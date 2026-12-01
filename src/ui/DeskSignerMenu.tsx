@@ -22,6 +22,7 @@ import { signerSourceLabel } from "../wallet/signerLabel";
 import {
   exportAddressFromGesture,
   isSuiteConnectInited,
+  resetSuiteConnect,
   warmSuiteModule,
 } from "../trezor/suiteConnect";
 import { plainConnectError } from "../trezor/plainConnectError";
@@ -182,8 +183,11 @@ export function DeskSignerMenu() {
     setShowReceive(false);
     setPreferredInjectedProvider(null);
     rememberInjectRdns(null);
+    if (addressSource === "trezor") {
+      resetSuiteConnect();
+    }
     setAddress(null);
-  }, [setAddress]);
+  }, [addressSource, setAddress]);
 
   useEffect(() => {
     if (addressSource !== "injected") return;

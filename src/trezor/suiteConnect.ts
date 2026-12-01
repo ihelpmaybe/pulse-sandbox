@@ -68,7 +68,8 @@ export async function probeSuiteDesktop(): Promise<"ok" | "missing" | "unknown">
         }
         resolve(v);
       };
-      const kill = window.setTimeout(() => done("missing"), 800);
+      /** Slow Suite boot can miss 800ms; 2.5s still fails closed if Desktop is down. */
+      const kill = window.setTimeout(() => done("missing"), 2500);
       ws.addEventListener("open", () => done("ok"));
       ws.addEventListener("error", () => done("missing"));
     });

@@ -26,6 +26,7 @@ import {
 } from "./trezor/trezorProbes";
 import { truncateMid } from "./lib/truncateMid";
 import { ReceiveQrFace } from "./ui/ReceiveQrFace";
+import { POLITE, allowNow, msUntilAllowed } from "./lib/polite";
 
 /** Suite Desktop protocol handler — opens installed app when registered. */
 const SUITE_OPEN_HREF = "trezorsuite://";
@@ -74,10 +75,23 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
   const [suiteProbe, setSuiteProbe] = useState<LocalProbeResult | null>(null);
   const [showReceive, setShowReceive] = useState(false);
   const [accountIndex, setAccountIndex] = useState(0);
+  const [probeGate, setProbeGate] = useState<string | null>(null);
+  const [reprobeWaitSec, setReprobeWaitSec] = useState(0);
   const finish = colorFor(data.colorId);
   const name = data.deviceName?.trim() || data.label || "Trezor";
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force?: boolean) => {
+    if (
+      !force &&
+      !allowNow("suite-probe-client", POLITE.reachMinClientMs)
+    ) {
+      const wait = Math.ceil(
+        msUntilAllowed("suite-probe-client", POLITE.reachMinClientMs) / 1000,
+      );
+      setProbeGate(`host-budget wait ${wait}s — not a hard fail`);
+      return;
+    }
+    setProbeGate(null);
     setStatus("checking");
     const probe = await probeSuiteHttp();
     setSuiteProbe(probe);
@@ -94,8 +108,19 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
   }, []);
 
   useEffect(() => {
-    void refresh();
+    void refresh(true);
   }, [refresh]);
+
+  useEffect(() => {
+    const tick = () => {
+      const ms = msUntilAllowed("suite-probe-client", POLITE.reachMinClientMs);
+      setReprobeWaitSec(ms > 0 ? Math.ceil(ms / 1000) : 0);
+      if (ms <= 0) setProbeGate(null);
+    };
+    tick();
+    const id = window.setInterval(tick, 500);
+    return () => window.clearInterval(id);
+  }, [suiteProbe?.checkedAt]);
 
   const getAddress = useCallback(async () => {
     setError(null);
@@ -111,7 +136,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
     const result = await exportAddressFromGesture(accountIndex);
     if (!result.ok) {
       setError(plainConnectError(result.error));
-      await refresh();
+      await refresh(true);
       return;
     }
     setAddress(result.address, result.derivationPath);
@@ -312,10 +337,21 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
             />
           ))}
         </div>
-        <button type="button" className="ghost" onClick={() => void refresh()}>
-          Recheck
+        <button
+          type="button"
+          className="ghost"
+          disabled={reprobeWaitSec > 0}
+          title={
+            reprobeWaitSec > 0
+              ? `host-budget wait ${reprobeWaitSec}s`
+              : "Reprobe Suite HTTP"
+          }
+          onClick={() => void refresh()}
+        >
+          {reprobeWaitSec > 0 ? `wait ${reprobeWaitSec}s` : "Recheck"}
         </button>
       </div>
+      {probeGate ? <div className="hint">{probeGate}</div> : null}
       {error ? <div className="hint err">{error}</div> : null}
       <div className="hint law">{data.law}</div>
       {isEthHome ? (

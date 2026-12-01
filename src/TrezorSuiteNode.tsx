@@ -3,6 +3,7 @@ import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { TREZOR_SUITE } from "./modules/hardware";
 import {
   isSuiteConnectInited,
+  resetSuiteConnect,
   warmSuiteModule,
 } from "./trezor/suiteConnect";
 import { plainConnectError } from "./trezor/plainConnectError";
@@ -93,6 +94,9 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
   const warm = useCallback(async () => {
     setConnect("warming");
     setError(null);
+    if (isSuiteConnectInited()) {
+      resetSuiteConnect();
+    }
     const result = await warmSuiteModule();
     if (!result.ok) {
       setConnect("error");
@@ -103,6 +107,13 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
     setConnect("ready");
     await recheckProbes(true);
   }, [recheckProbes]);
+
+  const dropConnect = useCallback(() => {
+    resetSuiteConnect();
+    setChannel(null);
+    setConnect("idle");
+    setError(null);
+  }, []);
 
   const connectLabel =
     connect === "idle"
@@ -135,7 +146,7 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
               ? `host-budget wait ${reprobeWaitSec}s`
               : undefined
           }
-          onClick={() => void recheckProbes(true)}
+          onClick={() => void recheckProbes(false)}
         >
           {reprobeWaitSec > 0 ? `wait ${reprobeWaitSec}s` : "Reprobe"}
         </button>
@@ -173,6 +184,16 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
       >
         {connect === "ready" ? "Re-init Connect" : "Init Connect (real)"}
       </button>
+      {connect === "ready" ? (
+        <button
+          type="button"
+          className="nodrag ghost"
+          title="TrezorConnect.dispose — frees Suite session for this desk"
+          onClick={dropConnect}
+        >
+          Drop Connect
+        </button>
+      ) : null}
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );
