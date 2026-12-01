@@ -65,6 +65,26 @@
   color: #8b93a7;
 }
 
+.rpc-corner-detail {
+  flex: 0 1 auto;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #8b93a7;
+}
+
+.rpc-corner-mismatch,
+.rpc-corner-draft-err {
+  color: #e07a7a;
+  font-size: 11px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .rpc-corner-select,
 .rpc-corner-custom {
   background: #12141a;
