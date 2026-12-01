@@ -36,7 +36,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [x] Remove portable stub JSON error on zip `/desk-reach` — match Vite `DESK_REACH_TARGETS` fan-out
 - [x] Share `REACH_TTL_MS` / `REACH_CONCURRENCY` constants — import `POLITE.reachTtlMs` / `reachConcurrency` or single `deskReachConfig.ts`
 - [x] Port `/hyperlane-igp-quote` handler to `serve-desk.ps1` (currently 501 in portable pack)
-- [ ] Audit `walk-audit.mjs` P0/P1 zip-missing routes after port; clear `fixer-queue.json` items for shipped routes
+- [x] Audit `walk-audit.mjs` P0/P1 zip-missing routes after port; clear `fixer-queue.json` items for shipped routes
 - [x] `scripts/desk-pack.mjs`: run `npm run desk:allow` on every pack so `rpc-allow-hosts.json` matches `emit-rpc-allow-hosts.mts`
 - [x] Hygiene check: diff Vite `RPC_ALLOW_HOSTS` build vs packed `rpc-allow-hosts.json` host count (fail on drift &gt; N)
 - [x] `serve-desk.ps1` `Test-RpcUrlAllowed`: document parity with `rpcUrlPolicy.ts` in file header (metadata block, https-only public http)
@@ -55,12 +55,12 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [x] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)
 - [ ] Network-adjacent: optional DEV line on `RpcCorner` after user ping (`user: true` path)
 - [ ] `scripts/smoke-live-apis.mjs`: assert `politeRejects` printed when host budget trips during smoke
-- [ ] Document inflight 4 + 10/60s host window in `CONTRIBUTING.md` one-liner pointing at `polite.ts` header
+- [x] Document inflight 4 + 10/60s host window in `CONTRIBUTING.md` one-liner pointing at `polite.ts` header
 
 **Anvil lab**
 
-- [ ] `RpcCorner` + `LabRpcChainWarn`: when `isLocalRpc` and probe fails, link copy for `npm run smoke:anvil-clearsign` prereq
-- [ ] `LabRpcChainWarn`: distinguish Lite box on :8545 vs Anvil fork (same URL — copy says “start Lite compose **or** `lab-fork-swap.ps1`”)
+- [x] `RpcCorner` + `LabRpcChainWarn`: when `isLocalRpc` and probe fails, link copy for `npm run smoke:anvil-clearsign` prereq
+- [x] `LabRpcChainWarn`: distinguish Lite box on :8545 vs Anvil fork (same URL — copy says “start Lite compose **or** `lab-fork-swap.ps1`”)
 - [ ] `smoke-wallet-matrix.mjs`: document expected anvil probe when Foundry absent (skip not fail)
 - [ ] `anvilSimBroadcast.ts`: align error copy with `confirmCopy.ts` Anvil footer strings
 - [ ] `DeskSignerMenu` Anvil #0: disable when RPC not local (already partial) — unit test `canAnvilSimBroadcast` gates in `smoke-desk-spine.mts`

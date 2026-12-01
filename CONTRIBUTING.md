@@ -29,6 +29,8 @@ Canvas: fee-corridor edge bps labels render only when map zoom ≥ **0.55** (`Ap
 
 Details: `lab/HYGIENE.md`
 
+Polite RPC budget: ≤**4** in-flight + **10** calls / host / 60s — see `src/lib/polite.ts` header and `lab/POLITE-APIS.md`.
+
 ## Boundaries
 
 - Do not commit `.env` or partner secrets (see `.env.example`).
