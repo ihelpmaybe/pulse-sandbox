@@ -1,7 +1,7 @@
 /**
  * Modular HEX chart — hexchart.com data (CoinTrader / CoinMarketCap) + Lightweight Charts.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   HEX_CHART_PAIRS,
   HEX_CHART_RESOLUTIONS,
@@ -15,13 +15,26 @@ import {
   type HexChartResolution,
   type HexChartTicker,
 } from "../lib/hexChartFeed";
-import { HexChartCanvas } from "./HexChartCanvas";
+
+type CanvasProps = {
+  bars: HexChartBar[];
+  logScale?: boolean;
+  height?: number;
+};
 
 type Props = {
   /** Start open (HEX front defaults true). */
   defaultOpen?: boolean;
   height?: number;
 };
+
+function lastBarDateLabel(bars: HexChartBar[]): string | null {
+  const last = bars[bars.length - 1];
+  if (!last || !Number.isFinite(last.t)) return null;
+  const d = new Date(last.t * 1000);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10);
+}
 
 export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
   const [open, setOpen] = useState(defaultOpen);
@@ -33,6 +46,20 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
   const [source, setSource] = useState<"live" | "snapshot" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [Canvas, setCanvas] = useState<ComponentType<CanvasProps> | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!open || Canvas) return;
+    let cancelled = false;
+    void import("./HexChartCanvas").then((m) => {
+      if (!cancelled) setCanvas(() => m.HexChartCanvas);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [Canvas, open]);
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -139,11 +166,19 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
               {source === "live"
                 ? "live · CoinMarketCap via CoinTrader"
                 : source === "snapshot"
-                  ? "snapshot · CoinMarketCap"
+                  ? "snapshot · CoinMarketCap · stale until ↻"
                   : busy
                     ? "loading…"
                     : ""}
             </span>
+            {lastBarDateLabel(bars) ? (
+              <span className="muted" title="Last candle time (UTC date)">
+                last bar {lastBarDateLabel(bars)}
+              </span>
+            ) : null}
+            {source === "snapshot" ? (
+              <span className="hint warn">stale snapshot</span>
+            ) : null}
             <a
               className="hex-chart-ext"
               href={hexChartPageUrl(pair)}
@@ -155,11 +190,13 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
             </a>
           </div>
           {err ? <div className="hint hex-err">{err}</div> : null}
-          {bars.length >= 2 ? (
-            <HexChartCanvas bars={bars} logScale={logScale} height={height} />
+          {bars.length >= 2 && Canvas ? (
+            <Canvas bars={bars} logScale={logScale} height={height} />
           ) : !err ? (
             <div className="hex-chart-loading" style={{ height }}>
-              {busy ? "Loading candles…" : "No bars"}
+              {busy || (open && !Canvas)
+                ? "Loading candles…"
+                : "No bars"}
             </div>
           ) : null}
         </>

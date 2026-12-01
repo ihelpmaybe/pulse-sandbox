@@ -89,15 +89,24 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
       </div>
 
       {gOk ? (
-        <div
-          className="hex-globals"
-          title="HEX globals() + currentDay via desk RPC"
-        >
-          <span>share rate {gOk.tShareRateHexLabel}</span>
-          <span>day {gOk.currentDay}</span>
-          <span>locked {gOk.lockedHexLabel}</span>
-          {age ? <span className="muted">{age}</span> : null}
-        </div>
+        <>
+          <div
+            className="hex-globals"
+            title="HEX globals() + currentDay via desk RPC"
+          >
+            <span>share rate {gOk.tShareRateHexLabel}</span>
+            <span>day {gOk.currentDay}</span>
+            <span>locked {gOk.lockedHexLabel}</span>
+            {age ? <span className="muted">{age}</span> : null}
+          </div>
+          <details className="hex-globals-details nodrag">
+            <summary>Details · protocol totals</summary>
+            <div className="hint">
+              stakeSharesTotal {gOk.stakeSharesTotalLabel} · claimStats{" "}
+              {gOk.claimStatsLabel} · not a personal payout
+            </div>
+          </details>
+        </>
       ) : err ? (
         <div className="hint hex-err warn">
           HEX share rate / day read failed · {err}
@@ -139,6 +148,7 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
         onRefresh={() => void refresh()}
         stakeCount={stakes?.ok ? stakes.stakeCount : null}
         truncated={stakes?.ok ? stakes.truncated : false}
+        shareRateLabel={gOk?.tShareRateHexLabel ?? null}
       />
       <HexGoodAccountingFold
         stakes={stakeRows}

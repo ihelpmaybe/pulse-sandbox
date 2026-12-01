@@ -47,6 +47,9 @@ export type HexGlobalFace =
       tShareRateHexLabel: string;
       currentDay: number;
       lockedHexLabel: string;
+      /** Protocol totals — Details fold only; not a per-stake payout. */
+      stakeSharesTotalLabel: string;
+      claimStatsLabel: string;
     }
   | { ok: false; error: string };
 
@@ -112,6 +115,8 @@ async function fetchHexGlobalFaceUncached(
     ];
     const shareRateRaw = globals[2];
     const lockedHearts = globals[0];
+    const stakeSharesTotal = globals[5];
+    const claimStats = globals[7];
     const currentDay = Number(
       decodeFunctionResult({
         abi: HEX_GLOBAL_ABI,
@@ -131,6 +136,8 @@ async function fetchHexGlobalFaceUncached(
       }),
       currentDay,
       lockedHexLabel: formatUnits(lockedHearts, 8),
+      stakeSharesTotalLabel: stakeSharesTotal.toLocaleString(),
+      claimStatsLabel: claimStats.toString(),
     };
   } catch {
     return { ok: false, error: "globals decode failed" };
