@@ -1,19 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
-import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
-import {
-  parseAmount,
-  prepareExactInSwap,
-  prepareExactOutSwap,
-  quoteExactIn,
-  quoteExactOut,
-  tradeableCoins,
-} from "../chain/pulsex";
-import {
-  estimateGasViaRpc,
-  summarizePulsexSwapFees,
-} from "../fees/pulsexHop";
+import { parseAmount, tradeableCoins } from "../chain/pulsex";
+import { summarizePulsexSwapFees } from "../fees/pulsexHop";
 import type { CoinDef } from "../modules/coins";
 import { PulseXTradeQuoteFace } from "./PulseXTradeQuoteFace";
 import { TradeSwapInputs, type PulsexSwapMode } from "./TradeSwapInputs";
@@ -25,14 +14,9 @@ import {
   useSyncTradeLastQuote,
 } from "./useQuoteGate";
 import { usePulseXTradeSign } from "./usePulseXTradeSign";
-import { raceMs } from "../lib/raceMs";
+import { usePulseXTradeQuote } from "./usePulseXTradeQuote";
 
 type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
-
-/** Quote button must not sit on Quoting forever (RPC budget / hung eth_call). */
-const PULSEX_QUOTE_MS = 15_000;
-/** Gas estimate is optional — never hold the quote face for this. */
-const PULSEX_GAS_EST_MS = 6_000;
 
 function isTradeableCoin(coins: CoinDef[], id: string): boolean {
   return coins.some((c) => c.id === id);
@@ -131,136 +115,25 @@ export function PulseXTradePanel({ nodeId }: PulseXPanelProps) {
     clearGas();
   }, [clearGas, tokenIn.id, tokenOut.id]);
 
-  const fetchSwapGasEstimate = useCallback(
-    async (
-      amountIn: bigint,
-      amountOut: bigint,
-      from: Address,
-      mode: PulsexSwapMode,
-    ): Promise<bigint | null> => {
-      try {
-        const prepared =
-          mode === "exactOut"
-            ? prepareExactOutSwap({
-                tokenIn,
-                tokenOut,
-                amountOut,
-                amountIn,
-                recipient: from,
-                slippageBps,
-              })
-            : prepareExactInSwap({
-                tokenIn,
-                tokenOut,
-                amountIn,
-                amountOut,
-                recipient: from,
-                slippageBps,
-              });
-        return await estimateGasViaRpc(rpcUrl, from, {
-          to: prepared.to,
-          data: prepared.data as Hex,
-          value: prepared.value,
-        });
-      } catch {
-        return null;
-      }
-    },
-    [rpcUrl, slippageBps, tokenIn, tokenOut],
-  );
-
-  const runQuote = useCallback(async () => {
-    setError(null);
-    setTxHash(null);
-    setQuoteOut(null);
-    setQuoteIn(null);
-    clearGas();
-    setPhase("quoting");
-    try {
-      const quoteJob = (async () => {
-        if (swapMode === "exactIn") {
-          const amountIn = parseAmount(amountHuman, tokenIn.decimals);
-          if (amountIn === null) return { err: "bad amount" as const };
-          const q = await quoteExactIn(rpcUrl, tokenIn, tokenOut, amountIn);
-          if (!q.ok) return { err: q.error };
-          return {
-            mode: "exactIn" as const,
-            amountIn,
-            amountOut: q.amountOut,
-          };
-        }
-        const amountOut = parseAmount(amountHuman, tokenOut.decimals);
-        if (amountOut === null) return { err: "bad amount" as const };
-        const q = await quoteExactOut(rpcUrl, tokenIn, tokenOut, amountOut);
-        if (!q.ok) return { err: q.error };
-        return {
-          mode: "exactOut" as const,
-          amountIn: q.amountIn,
-          amountOut,
-        };
-      })();
-
-      const got = await raceMs(
-        quoteJob,
-        PULSEX_QUOTE_MS,
-        "PulseX quote timed out — RPC busy or hung; retry",
-      );
-      if ("err" in got) {
-        setError(got.err || "quote failed");
-        return;
-      }
-
-      if (got.mode === "exactIn") {
-        setQuoteOut(got.amountOut);
-      } else {
-        setQuoteIn(got.amountIn);
-      }
-      updateNodeData(nodeId, {
-        lastQuote: {
-          amountInWei: got.amountIn.toString(),
-          amountOutWei: got.amountOut.toString(),
-          at: Date.now(),
-          venueId: "pulsex",
-        },
-      });
-
-      /* Gas sketch after quote face is live — never block Quoting. */
-      if (address) {
-        void raceMs(
-          fetchSwapGasEstimate(
-            got.amountIn,
-            got.amountOut,
-            address as Address,
-            got.mode,
-          ),
-          PULSEX_GAS_EST_MS,
-          "gas estimate timed out",
-        )
-          .then((gas) => {
-            setGasEstimateWei(gas);
-            setGasEstimateAt(gas != null ? Date.now() : null);
-          })
-          .catch(() => {
-            /* optional */
-          });
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "quote failed");
-    } finally {
-      setPhase("idle");
-    }
-  }, [
-    address,
-    amountHuman,
-    clearGas,
-    fetchSwapGasEstimate,
-    nodeId,
+  const { runQuote, fetchSwapGasEstimate } = usePulseXTradeQuote({
     rpcUrl,
-    swapMode,
+    address,
+    nodeId,
     tokenIn,
     tokenOut,
+    amountHuman,
+    slippageBps,
+    swapMode,
+    clearGas,
+    setPhase,
+    setError,
+    setTxHash,
+    setQuoteOut,
+    setQuoteIn,
+    setGasEstimateWei,
+    setGasEstimateAt,
     updateNodeData,
-  ]);
+  });
 
   useEffect(() => registerDeskQuote(tradeModuleId("pulsex"), runQuote), [runQuote]);
 

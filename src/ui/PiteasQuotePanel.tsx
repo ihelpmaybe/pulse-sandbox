@@ -127,11 +127,13 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
       const protos = q.summary.protocols;
       const hops = protos.length;
       setRouteHint(
-        hops
-          ? `${hops} hop${hops === 1 ? "" : "s"} · ${protos.join(" · ")}`
-          : q.summary.gasUseEstimate != null
-            ? `gas est ~${q.summary.gasUseEstimate}`
-            : "aggregator route",
+        hops === 1
+          ? `one-hop · ${protos[0]}`
+          : hops > 1
+            ? `multi-hop (${hops}) · ${protos.join(" → ")}`
+            : q.summary.gasUseEstimate != null
+              ? `gas est ~${q.summary.gasUseEstimate}`
+              : "aggregator route",
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "quote failed");
