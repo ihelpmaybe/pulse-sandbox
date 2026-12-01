@@ -171,15 +171,15 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] Piteas remembers `prepared.router` until next quote (`PiteasQuotePanel.tsx` sitting 3)
 - [x] Piteas clear-sign min-out matches quoted `amountOut`; stale quote age on sign (`PiteasQuoteSignFace.tsx`)
 - [x] Piteas timeout / no-route / bad-pair are separate error strings (`raceMs` 15s quote)
-- [ ] Rubic preset ETH/Base USDC → Pulse USDC live via `/rubic-quote` (`chain/rubic.ts` + vite + `serve-desk.ps1`)
-- [ ] Rubic compare rows stamp provider onto fee hop (click/`Enter`) (`RubicQuotePanel.tsx`)
-- [ ] No Pulse→ETH Rubic preset until API returns routes (`RUBIC-BREAK.md` — keep hidden)
-- [ ] Rubic card stays quote-only; no broadcast button; site open for execution
-- [ ] Exported desk drops Rubic compare rows; re-fetch on open (`deskPersist.ts`)
+- [x] Rubic preset ETH/Base USDC → Pulse USDC live via `/rubic-quote` (`chain/rubic.ts` + vite + `serve-desk.ps1`)
+- [x] Rubic compare rows stamp provider onto fee hop (click/`Enter`) (`RubicQuotePanel.tsx`)
+- [x] No Pulse→ETH Rubic preset until API returns routes (`RUBIC-BREAK.md` — keep hidden)
+- [x] Rubic card stays quote-only; no broadcast button; site open for execution
+- [x] Exported desk drops Rubic compare rows; re-fetch on open (`deskPersist.ts`)
 - [ ] PulseXLp add PLS pair: ratio quote + addLiquidityETH clear-sign (`usePulseXLpAddPls.ts`)
 - [ ] PulseXLp token–token add uses `preparePulsexAddPairPlan` + approve when needed
 - [ ] PulseXLp remove: LP amount → min token/PLS on clear-sign (`PulseXLpRemoveSection.tsx`)
-- [ ] Pool strip stale >2m warns and refresh ↻ works (`PulseXLpPoolStrip.tsx` + `usePulseXLpPoolRead`)
+- [x] Pool strip stale >2m warns and refresh ↻ works (`PulseXLpPoolStrip.tsx` + `usePulseXLpPoolRead`)
 - [ ] Factory `getPair` + reserves smoke: `scripts/smoke-lp-read.mts` green on default RPC
 - [ ] LP arrow money rule: LP token between wallet and pair (sitting 16 — canvas `nodeMoneyAddress`)
 - [ ] `PulseXFarmPanel` reads MasterChef catalog (`pulsexFarmRead.ts`); pick row fills pid + lpToken

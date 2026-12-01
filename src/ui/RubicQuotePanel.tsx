@@ -263,6 +263,22 @@ export function RubicQuotePanel({ nodeId, data }: Props) {
           ))}
         </div>
       ) : null}
+      <div className="swap-actions">
+        <button
+          type="button"
+          className="ghost-link"
+          title={data.origin || "https://app.rubic.exchange"}
+          onClick={() =>
+            window.open(
+              data.origin || "https://app.rubic.exchange",
+              "_blank",
+              "noopener,noreferrer",
+            )
+          }
+        >
+          Open Rubic · execute there
+        </button>
+      </div>
       <div className="hint">
         api-v2.rubic.exchange · quote only · no broadcast · Pulse→ETH hidden
         until Rubic lists routes
