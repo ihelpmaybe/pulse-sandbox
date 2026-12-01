@@ -230,10 +230,10 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `HedronPanel` — compact op picker grid on wide node (`cs-fold-grid` width law)
 - [x] `HedronPanel` — field visibility audit: `mintNative`/`claimNative` vs `HSI_OPS` checklist alignment
 - [x] `hedronReads.ts` — optional in-desk face (HSI count / HDRN day) without external bookmarks
-- [ ] `IcosaFold` — stake index/id fields if contract needs them beyond amount-only start/add/end
+- [x] `IcosaFold` — stake index/id fields if contract needs them beyond amount-only start/add/end
 - [x] `MaximusFold` — show error when `digMaximusTeamFace` fails (not silent `writeHint` skip)
-- [ ] `MaximusFold` — on-chain TEAM/pool position read fold (stake ids) before blind `endStake` inputs
-- [ ] `maximus.ts` chain — smoke encode all pool ops in `smoke-hedron` or dedicated `smoke:maximus`
+- [x] `MaximusFold` — on-chain TEAM/pool position read fold (stake ids) before blind `endStake` inputs
+- [x] `maximus.ts` chain — smoke encode all pool ops in `smoke-hedron` or dedicated `smoke:maximus`
 - [ ] `hexChartFeed.ts` — document / script to refresh `public/hexchart/HEX-*-1D.json` from CoinTrader UDF
 - [x] `hexChartFeed.ts` — non-`1D` resolutions: clearer error when live fails (no snapshot fallback today)
 - [x] `HexChartPanel` — stale snapshot badge + last bar date in meta strip
@@ -243,16 +243,16 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] Verify `vite preview` + `scripts/serve-desk.ps1` both proxy `/hexchart-api` (parity with `vite.config.ts`)
 - [x] `smoke-wallet-matrix.mjs` — assert hexchart proxy + snapshot `GET ./hexchart/HEX-USD-1D.json`
 - [x] `hex-chart.css` — toolbar uses width on widescreen HEX node (pairs + res on one row)
-- [ ] `flow-nodes.2.css` — portfolio + hex node stake sections share truncated banner styles
-- [ ] `WalletWatchHex` — link “open HEX desk” / shelf promote `pulse-hex` when stakes truncated
+- [x] `flow-nodes.2.css` — portfolio + hex node stake sections share truncated banner styles
+- [x] `WalletWatchHex` — link “open HEX desk” / shelf promote `pulse-hex` when stakes truncated
 - [x] `modules/hex.ts` — `HEX_MODULE.law` reality badge matches `reality.ts` `pulse-hex: live`
-- [ ] `fees/corridorEdges.ts` `CORRIDOR_HEX_ID` — fee strip on HEX stake broadcast path
-- [ ] `walk-audit.mjs` / `walk:novice` — include HEX stack nodes in desk walk checklist
+- [x] `fees/corridorEdges.ts` `CORRIDOR_HEX_ID` — fee strip on HEX stake broadcast path
+- [x] `walk-audit.mjs` / `walk:novice` — include HEX stack nodes in desk walk checklist
 - [ ] `montecarlo-footguns.mts` — add GA open / invalid stakeId / days boundary cases for HEX
 - [ ] `HsiDeskChecklist` — icosa vs hedron lane copy review (`IcosaNode` + `HedronNode`)
 - [x] `registryShelf.ts` earn group — sort HEX adjacent doors (hex → hedron → icosa → maximus)
 - [ ] `HexNode` default position vs `tidyDeskLayout` — HEX + chart visible above fold on restore
-- [ ] `clearSignFlow` — Hedron/Icosa/Maximus multi-step plans show step progress (HDRN approve + stake)
+- [x] `clearSignFlow` — Hedron/Icosa/Maximus multi-step plans show step progress (HDRN approve + stake)
 - [ ] `chain/hexStakeTx.ts` — `HEX_STAKE_WRITE_ABI` single export consumed by action kit + panel (no drift)
 - [ ] Document `pulse-sandbox/lab/TODO-LIBRARY.md` B7 items ↔ shipped files (stake/chart/hedron split)
 
@@ -262,11 +262,11 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 
 ## Swarm 05 · Earn CDP lend
 
-- [ ] `nodeMoneyAddress.ts`: map `lend-liquidloans` → `LL_CONTRACTS.borrowerOperations` for money arrows
-- [ ] `nodeMoneyAddress.ts`: map `lend-phiat` → `PHIAT_LENDING_POOL` (or WETH gateway if deposits route there)
-- [ ] `nodeMoneyAddress.ts`: map `lend-powercity` → active EARN/FLEX `borrowerOperations` (side-aware later)
-- [ ] `nodeMoneyAddress.ts`: map `phux-vault` → `PHUX_VAULT` `0x7F51…473c`
-- [ ] `nodeMoneyAddress.ts`: map `perp-phame` → `PHAME_POSITION_ROUTER` `0x8B5c…7a2D`
+- [x] `nodeMoneyAddress.ts`: map `lend-liquidloans` → `LL_CONTRACTS.borrowerOperations` for money arrows
+- [x] `nodeMoneyAddress.ts`: map `lend-phiat` → `PHIAT_LENDING_POOL` (or WETH gateway if deposits route there)
+- [x] `nodeMoneyAddress.ts`: map `lend-powercity` → active EARN/FLEX `borrowerOperations` (side-aware later)
+- [x] `nodeMoneyAddress.ts`: map `phux-vault` → `PHUX_VAULT` `0x7F51…473c`
+- [x] `nodeMoneyAddress.ts`: map `perp-phame` → `PHAME_POSITION_ROUTER` `0x8B5c…7a2D`
 - [ ] Walk hours-001: Trezor + each earn card auto-edge; Blockscout tokentx sets `flow` symbol; hand-dragged edges untouched
 - [ ] Walk hours-064: Liquid Loans arrow follows collateral token (PLS/WPLS), not USDL-only rows
 - [ ] Walk hours-057: open preview shows resulting ICR/ratio on card face, not only on clear-sign summary

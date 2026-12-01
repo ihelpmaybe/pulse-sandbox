@@ -140,6 +140,24 @@ confuse(
   "Plain: “Bag works with desk RPC; full scan needs Ours running (optional)”",
 );
 
+confuse(
+  "hex-stakes-truncated-where",
+  "U1",
+  "stuck",
+  "Watch shows HEX stakes + “more on-chain” — where do I stake / end?",
+  "WalletWatch is a peek; stakeStart/end lives on the HEX card",
+  "Use “Open HEX desk” on the watch strip (or shelf pulse-hex)",
+);
+
+confuse(
+  "hex-stake-fee-map",
+  "U2",
+  "copy",
+  "HEX stake clear-sign mentions Fee Map — am I paying a swap fee?",
+  "Corridor language next to protocol stake looks like a DEX toll",
+  "Plain: “HEX stake is gas only — Fee Map is optional corridor wiring”",
+);
+
 /* jargon hits in chrome files */
 const JARGON = [
   ["eip-6963", /EIP-?6963/i, "U2", "EIP-6963 shows up in UI chrome"],

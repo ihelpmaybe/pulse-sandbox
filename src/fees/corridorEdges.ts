@@ -217,6 +217,18 @@ export const CORRIDOR_EDGE_RULES: readonly CorridorEdgeRule[] = [
     requires: [CORRIDOR_COINS_ID, CORRIDOR_HEX_ID],
   },
   {
+    id: "e-watch-hex",
+    source: CORRIDOR_WATCH_ID,
+    target: CORRIDOR_HEX_ID,
+    requires: [CORRIDOR_WATCH_ID, CORRIDOR_HEX_ID],
+  },
+  {
+    id: "e-hex-feemap",
+    source: CORRIDOR_HEX_ID,
+    target: CORRIDOR_FEE_MAP_ID,
+    requires: [CORRIDOR_HEX_ID, CORRIDOR_FEE_MAP_ID],
+  },
+  {
     id: "e-watch-portfolio",
     source: CORRIDOR_WATCH_ID,
     target: CORRIDOR_PORTFOLIO_ID,

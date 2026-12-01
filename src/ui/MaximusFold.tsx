@@ -250,6 +250,11 @@ export function MaximusFold() {
             />
           </label>
         ) : null}
+        {(teamOp === "end" || teamOp === "earlyEnd" || (lane === "pool" && poolOp === "endStake")) ? (
+          <div className="hint law" title="No stakeLists face yet — paste from explorer / stakeTeam receipt">
+            End needs stake id from your stakeTeam / pool stake tx — bag face is balances only
+          </div>
+        ) : null}
         {(teamOp === "end" || teamOp === "earlyEnd") && lane === "team" ? (
           <label>
             stakeID

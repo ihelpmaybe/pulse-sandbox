@@ -418,6 +418,12 @@ export function HexStakePanel({
               from: address,
             })}
           />
+          <div
+            className="hint law"
+            title="Desk corridor may wire coins → HEX → Fee Map — that is map chrome, not a stake toll"
+          >
+            HEX stake · gas only · no swap fee
+          </div>
           <TxRiskStrip tokenAddress={HEX_TOKEN} amountHuman={amount} />
           <div className="hex-stake-actions">
             {canBroadcast ? (
