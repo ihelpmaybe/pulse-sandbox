@@ -35,7 +35,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [x] Port full `/desk-reach` probe loop from `vite-rpc-proxy.ts` into `scripts/serve-desk.ps1` (or shared `.mjs` both call)
 - [x] Remove portable stub JSON error on zip `/desk-reach` — match Vite `DESK_REACH_TARGETS` fan-out
 - [x] Share `REACH_TTL_MS` / `REACH_CONCURRENCY` constants — import `POLITE.reachTtlMs` / `reachConcurrency` or single `deskReachConfig.ts`
-- [ ] Port `/hyperlane-igp-quote` handler to `serve-desk.ps1` (currently 501 in portable pack)
+- [x] Port `/hyperlane-igp-quote` handler to `serve-desk.ps1` (currently 501 in portable pack)
 - [ ] Audit `walk-audit.mjs` P0/P1 zip-missing routes after port; clear `fixer-queue.json` items for shipped routes
 - [x] `scripts/desk-pack.mjs`: run `npm run desk:allow` on every pack so `rpc-allow-hosts.json` matches `emit-rpc-allow-hosts.mts`
 - [x] Hygiene check: diff Vite `RPC_ALLOW_HOSTS` build vs packed `rpc-allow-hosts.json` host count (fail on drift &gt; N)
@@ -45,13 +45,13 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 - [x] Add `scripts/rpc-url-policy.test.mts` — blocked metadata hosts, credentialed URLs, LAN http allow, catalog host allow
 - [x] Export `isLanOrLocal` from `rpcUrlPolicy.ts` for tests (or test via `rpcProxyAllowed` only)
-- [ ] Log 403 reason string from Vite `/rpc-proxy` body matches PowerShell `Invoke-RpcProxy` for same bad URL
+- [x] Log 403 reason string from Vite `/rpc-proxy` body matches PowerShell `Invoke-RpcProxy` for same bad URL
 
 **polite.ts / rpcCall.ts**
 
 - [x] Route `src/lib/pulseHomeChain.ts` through `rpcCall()` + desk `rpcUrl` (remove hardcoded publicnode direct `fetch`)
 - [ ] Grep audit: replace stray public RPC `fetch` in chain modules with `rpcCall` / `politeFetch` (`bubbleFeed.ts`, `tapeFeed.ts` where on-chain)
-- [ ] `rpcCall` fallback direct `post(rpcUrl)` when proxy 404 — document when portable pack has no proxy in `lab/POLITE-APIS.md`
+- [x] `rpcCall` fallback direct `post(rpcUrl)` when proxy 404 — document when portable pack has no proxy in `lab/POLITE-APIS.md`
 - [x] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)
 - [ ] Network-adjacent: optional DEV line on `RpcCorner` after user ping (`user: true` path)
 - [ ] `scripts/smoke-live-apis.mjs`: assert `politeRejects` printed when host budget trips during smoke

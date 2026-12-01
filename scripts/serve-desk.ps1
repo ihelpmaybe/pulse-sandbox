@@ -112,19 +112,26 @@ function Test-LanOrLocal([string]$hostName) {
   return $false
 }
 
-function Test-RpcUrlAllowed([string]$url) {
+# Returns $null when allowed; otherwise same reason strings as src/lib/rpcUrlPolicy.ts
+function Get-RpcUrlDenyReason([string]$url) {
   try {
     $u = [Uri]$url
-    if ($u.Scheme -ne "http" -and $u.Scheme -ne "https") { return $false }
-    if ($u.UserInfo) { return $false }
+    if ($u.UserInfo) { return "no user or password in the url" }
+    if ($u.Scheme -ne "http" -and $u.Scheme -ne "https") { return "http or https only" }
     $hostName = $u.Host.ToLowerInvariant()
-    if ($hostName -eq "169.254.169.254" -or $hostName.StartsWith("169.254.")) { return $false }
-    if ($script:RpcAllow.Contains($u.Authority)) { return $true }
-    if ($u.Scheme -eq "http" -and -not (Test-LanOrLocal $hostName)) { return $false }
-    return $true
+    if ($hostName -eq "169.254.169.254" -or $hostName.StartsWith("169.254.")) { return "blocked host" }
+    if ($script:RpcAllow.Contains($u.Authority)) { return $null }
+    if ($u.Scheme -eq "http" -and -not (Test-LanOrLocal $hostName)) {
+      return "custom public RPC must be https"
+    }
+    return $null
   } catch {
-    return $false
+    return "bad url"
   }
+}
+
+function Test-RpcUrlAllowed([string]$url) {
+  return $null -eq (Get-RpcUrlDenyReason $url)
 }
 
 function Get-QueryParam([uri]$uri, [string]$name) {
@@ -304,6 +311,119 @@ function Invoke-DeskReachProbe($target) {
   }
 }
 
+# Hyperlane USDC warp (Ethereum → Pulse) — matches src/chain/hyperlane.ts
+$script:HyperlaneWarp = "0x7E5db36f762A3eae5d6ef18f16dEe9DF619bb539"
+$script:HyperlaneDomain = 369
+$script:HyperlaneFallbackRecipient = "0xeaEAcA6cB7806e815CF7D75A637EC96159519230"
+$script:HyperlaneSelector = "8bd90b82" # quoteTransferRemote(uint32,bytes32,uint256)
+$script:EthPublicRpc = "https://ethereum-rpc.publicnode.com"
+
+function ConvertTo-UsdcWei([string]$amountUsdc) {
+  if ([string]::IsNullOrWhiteSpace($amountUsdc) -or $amountUsdc -notmatch '^\d+(\.\d+)?$') {
+    return $null
+  }
+  $parts = $amountUsdc.Split(".")
+  $whole = [bigint]$parts[0]
+  $frac = if ($parts.Count -gt 1) { $parts[1] } else { "" }
+  $padded = ($frac + "000000").Substring(0, [Math]::Min(6, ($frac + "000000").Length))
+  if ($padded.Length -lt 6) { $padded = $padded.PadRight(6, "0") }
+  $padded = $padded.Substring(0, 6)
+  return ($whole * [bigint]1000000) + [bigint]$padded
+}
+
+function ConvertTo-AbiWordHex([string]$hexNo0x, [int]$bytes = 32) {
+  $h = $hexNo0x.ToLowerInvariant() -replace '^0x', ''
+  if ($h.Length % 2 -eq 1) { $h = "0$h" }
+  $need = $bytes * 2
+  if ($h.Length -gt $need) { $h = $h.Substring($h.Length - $need) }
+  return $h.PadLeft($need, "0")
+}
+
+function New-HyperlaneQuoteCalldata([string]$recipient, [bigint]$amountWei) {
+  $dest = ConvertTo-AbiWordHex ([Convert]::ToString($script:HyperlaneDomain, 16))
+  $recv = ($recipient -replace '^0x', '').ToLowerInvariant()
+  if ($recv.Length -ne 40) { return $null }
+  $recvWord = ConvertTo-AbiWordHex $recv
+  $amt = ConvertTo-AbiWordHex ([string]$amountWei.ToString("x"))
+  return "0x$($script:HyperlaneSelector)$dest$recvWord$amt"
+}
+
+function ConvertFrom-HexUInt([string]$word) {
+  $h = $word.TrimStart("0")
+  if ([string]::IsNullOrWhiteSpace($h)) { return [bigint]0 }
+  return [bigint]::Parse($h, [System.Globalization.NumberStyles]::HexNumber)
+}
+
+function ConvertFrom-HyperlaneQuoteResult([string]$hex, [string]$amountUsdc, [string]$recipient) {
+  $h = ($hex -replace '^0x', '').ToLowerInvariant()
+  if ($h.Length -lt 192) { return $null }
+  # dynamic array: offset · length · (addr,amount) × N
+  $len = [int](ConvertFrom-HexUInt $h.Substring(64, 64))
+  if ($len -lt 1) { return $null }
+  $base = 128
+  $nativeAmt = ConvertFrom-HexUInt $h.Substring($base + 64, 64)
+  $totalUsdcWei = ""
+  $totalUsdcHuman = $amountUsdc
+  if ($len -ge 2) {
+    $tokenAmt = ConvertFrom-HexUInt $h.Substring($base + 128 + 64, 64)
+    $totalUsdcWei = [string]$tokenAmt
+    $totalUsdcHuman = ([double]$tokenAmt / 1e6).ToString("0.######", [CultureInfo]::InvariantCulture)
+  }
+  $eth = ([double]$nativeAmt / 1e18).ToString("0.############", [CultureInfo]::InvariantCulture)
+  return [ordered]@{
+    ok = $true
+    amountUsdc = $amountUsdc
+    nativeFeeWei = [string]$nativeAmt
+    nativeFeeEth = $eth
+    totalUsdcWei = $totalUsdcWei
+    totalUsdcHuman = $totalUsdcHuman
+    recipient = $recipient
+  }
+}
+
+function Invoke-HyperlaneIgpQuote($req, $res) {
+  $amountUsdc = Get-QueryParam $req.Url "amountUsdc"
+  if ([string]::IsNullOrWhiteSpace($amountUsdc)) { $amountUsdc = "100" }
+  $recipient = Get-QueryParam $req.Url "recipient"
+  if ([string]::IsNullOrWhiteSpace($recipient)) { $recipient = $script:HyperlaneFallbackRecipient }
+  if ($recipient -notmatch '^0x[a-fA-F0-9]{40}$') {
+    Write-JsonResponse $res 400 '{"ok":false,"error":"recipient 0x…40"}'
+    return
+  }
+  $amountWei = ConvertTo-UsdcWei $amountUsdc
+  if ($null -eq $amountWei -or $amountWei -le 0) {
+    Write-JsonResponse $res 400 '{"ok":false,"error":"amount like 100 or 10.5"}'
+    return
+  }
+  $data = New-HyperlaneQuoteCalldata $recipient $amountWei
+  if (-not $data) {
+    Write-JsonResponse $res 400 '{"ok":false,"error":"bad recipient"}'
+    return
+  }
+  $rpcBody = "{`"jsonrpc`":`"2.0`",`"id`":1,`"method`":`"eth_call`",`"params`":[{`"to`":`"$($script:HyperlaneWarp)`",`"data`":`"$data`"},`"latest`"]}"
+  try {
+    $wc = New-Object Net.WebClient
+    $wc.Headers["Content-Type"] = "application/json"
+    $wc.Headers["User-Agent"] = "PulseSandbox/0.1 (portable-desk; polite-rpc)"
+    $text = $wc.UploadString($script:EthPublicRpc, "POST", $rpcBody)
+    $j = $text | ConvertFrom-Json
+    if ($j.error -or -not $j.result) {
+      $msg = if ($j.error.message) { [string]$j.error.message } else { "eth_call failed" }
+      $esc = $msg -replace '"',''''
+      Write-JsonResponse $res 502 ("{`"ok`":false,`"error`":`"$esc`"}")
+      return
+    }
+    $decoded = ConvertFrom-HyperlaneQuoteResult ([string]$j.result) $amountUsdc $recipient
+    if (-not $decoded) {
+      Write-JsonResponse $res 502 '{"ok":false,"error":"no native IGP quote"}'
+      return
+    }
+    Write-JsonResponse $res 200 ($decoded | ConvertTo-Json -Compress -Depth 4)
+  } catch {
+    Write-JsonResponse $res 502 ("{`"ok`":false,`"error`":`"" + ($_.Exception.Message -replace '"','''') + "`"}")
+  }
+}
+
 function Invoke-DeskReach($req, $res) {
   $force = (Get-QueryParam $req.Url "force") -eq "1"
   $now = [datetime]::UtcNow
@@ -403,8 +523,14 @@ function Invoke-UpstreamGetPassthrough([string]$target, $res) {
 
 function Invoke-RpcProxy($req, $res) {
   $upstream = Get-QueryParam $req.Url "url"
-  if ([string]::IsNullOrWhiteSpace($upstream) -or -not (Test-RpcUrlAllowed $upstream)) {
-    Write-JsonResponse $res 403 '{"error":"rpc host not allowlisted"}'
+  if ([string]::IsNullOrWhiteSpace($upstream)) {
+    Write-JsonResponse $res 400 '{"error":"missing url"}'
+    return
+  }
+  $deny = Get-RpcUrlDenyReason $upstream
+  if ($null -ne $deny) {
+    $esc = $deny -replace '"',''''
+    Write-JsonResponse $res 403 ("{`"error`":`"$esc`"}")
     return
   }
   $reader = New-Object IO.StreamReader($req.InputStream, $req.ContentEncoding)
@@ -593,7 +719,7 @@ while ($listener.IsListening -and -not $script:ShouldStop) {
 
     if ($path -eq "/hyperlane-igp-quote" -and $req.HttpMethod -eq "GET") {
       Touch-Beat
-      Write-JsonResponse $res 501 '{"ok":false,"error":"hyperlane IGP quote needs Vite desk proxy (eth_call) · not in portable pack yet"}'
+      Invoke-HyperlaneIgpQuote $req $res
       continue
     }
 
