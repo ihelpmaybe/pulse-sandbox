@@ -24,16 +24,13 @@ Standing rules for this desk (WAVE 100 · items 41–48 · WAVE 200 · 61–70).
 
 ## LP preview rule
 
-- Lab HD on PulseX LP = **preview only** (calldata + clear-sign face). Never broadcast as hardware / Trezor.
-- Add-liquidity / approve broadcast runs only when `addressSource === "trezor"` from the Wallet module.
-- Token symbols belong in preview labels; Lab never claims a device confirmed the LP.
+- Lab HD on PulseX LP = **preview calldata** by default. Broadcast uses the same `deskCanBroadcast` gate as the rest of the desk (Connect · browser inject · Anvil #0 on `:8545`).
+- Lab never claims a device confirmed the LP. Token symbols belong in preview labels.
 
 ## Piteas preview rule
 
-- Lab HD on Piteas = **quote + clear-sign preview only** (aggregator calldata via `/piteas-prepare`). No broadcast from Lab path.
-- Swap broadcast runs only when `addressSource === "trezor"` from the Wallet module (Connect → device).
-- Face copy: “Lab HD · quoted · preview path” — never Trezor, hardware wallet, or device signing.
-- `ClearSignTxSummary` footer: same Lab / inject / device lines as above (not a hard “never broadcast” when Anvil sim is armed).
+- Lab HD on Piteas = **quote + clear-sign preview** by default. Broadcast uses `deskCanBroadcast` (Connect · inject · Anvil #0).
+- Face copy: never label Lab as Trezor / hardware. Footers use Lab / inject / device lines (Anvil sim is not “never broadcast”).
 
 ## Perch handoff
 

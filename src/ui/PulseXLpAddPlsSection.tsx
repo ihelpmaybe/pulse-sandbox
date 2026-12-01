@@ -1,5 +1,8 @@
 import type { AddressSource } from "../desk/DeskContext";
-import { confirmBroadcastLabel } from "../wallet/confirmCopy";
+import {
+  confirmBroadcastLabel,
+  lawBroadcastLine,
+} from "../wallet/confirmCopy";
 import { ClearSignTxSummary, type ClearSignTxLine } from "./ClearSignTxSummary";
 
 type Phase = "idle" | "preview" | "signing" | "done";
@@ -57,6 +60,12 @@ export function PulseXLpAddPlsActions({
         >
           {confirmBroadcastLabel(addressSource, phase === "signing")}
         </button>
+      ) : null}
+      {phase === "preview" && !canBroadcast ? (
+        <div className="hint law">
+          {lawBroadcastLine(addressSource, false) ||
+            "Preview only — attach Connect / browser wallet / Anvil #0 to broadcast"}
+        </div>
       ) : null}
       {phase === "preview" ? (
         <button type="button" onClick={onClearPreview}>

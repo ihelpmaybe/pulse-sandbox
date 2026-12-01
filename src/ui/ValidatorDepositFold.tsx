@@ -103,10 +103,16 @@ export function ValidatorDepositFold() {
                 addressSource={flow.addressSource}
                 footer={flow.hint}
               />
+              {!flow.canBroadcast ? (
+                <div className="hint law">{flow.hint}</div>
+              ) : null}
               <div className="title-row" style={{ gap: 6 }}>
                 <button
                   type="button"
                   disabled={!flow.canBroadcast || flow.phase === "signing"}
+                  title={
+                    !flow.canBroadcast ? flow.hint ?? undefined : undefined
+                  }
                   onClick={() => void flow.confirm()}
                 >
                   {flow.phase === "signing" ? "Signing…" : "Confirm"}
