@@ -89,6 +89,11 @@ export function localAggregateDesk(nodes: Node[]): LocalAggResult {
     }
   }
 
+  const missingBit =
+    missing.length > 0
+      ? ` · missing ${missing.map((m) => m.label).join(" / ")}`
+      : "";
+
   if (stamps.length === 0) {
     return {
       best: null,
@@ -96,10 +101,10 @@ export function localAggregateDesk(nodes: Node[]): LocalAggResult {
       missing,
       hint:
         onDesk.length === 0
-          ? "Add PulseX to swap"
+          ? `Add PulseX / 9mm / Piteas to swap${missingBit}`
           : onDesk.length === 1
-            ? ""
-            : "Stamp quotes on the swap cards you placed — local agg ranks those",
+            ? `Stamp a quote on ${onDesk[0]!.label}${missingBit}`
+            : `Stamp quotes on the swap cards you placed — local agg ranks those${missingBit}`,
     };
   }
 
@@ -133,7 +138,9 @@ export function localAggregateDesk(nodes: Node[]): LocalAggResult {
     missing,
     hint:
       best.vs.length > 0
-        ? `Local agg · ${best.label} best out vs ${best.vs.join(" / ")}`
-        : "",
+        ? `Local agg · ${best.label} best out vs ${best.vs.join(" / ")}${missingBit}`
+        : missingBit
+          ? `Local agg · ${best.label} only stamped${missingBit}`
+          : "",
   };
 }

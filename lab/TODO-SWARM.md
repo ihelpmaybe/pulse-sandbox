@@ -168,9 +168,9 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] 9mm LP limits stay external door; face says “LP external” (`NineMmDeskExtras.tsx`)
 - [x] `lastQuote.venueId: "9mm"` does not stamp PulseX/Piteas Fee Map rows
 - [x] Piteas `protocols` joined into `routeHint` — one-hop vs multi-hop visually distinct (`PiteasQuoteFace.tsx`)
-- [ ] Piteas remembers `prepared.router` until next quote (`PiteasQuotePanel.tsx` sitting 3)
-- [ ] Piteas clear-sign min-out matches quoted `amountOut`; stale quote age on sign (`PiteasQuoteSignFace.tsx`)
-- [ ] Piteas timeout / no-route / bad-pair are separate error strings (`raceMs` 15s quote)
+- [x] Piteas remembers `prepared.router` until next quote (`PiteasQuotePanel.tsx` sitting 3)
+- [x] Piteas clear-sign min-out matches quoted `amountOut`; stale quote age on sign (`PiteasQuoteSignFace.tsx`)
+- [x] Piteas timeout / no-route / bad-pair are separate error strings (`raceMs` 15s quote)
 - [ ] Rubic preset ETH/Base USDC → Pulse USDC live via `/rubic-quote` (`chain/rubic.ts` + vite + `serve-desk.ps1`)
 - [ ] Rubic compare rows stamp provider onto fee hop (click/`Enter`) (`RubicQuotePanel.tsx`)
 - [ ] No Pulse→ETH Rubic preset until API returns routes (`RUBIC-BREAK.md` — keep hidden)
@@ -193,7 +193,7 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [ ] Hoodi flow: wrap ETH → WETH → vault approve → deposit shares stepwise (`HoodiSwapPanel.tsx`)
 - [ ] Hoodi gas estimate fallback when `readHoodiGasPrice` fails (`HOODI_GAS_FALLBACK_WEI`)
 - [ ] Hoodi clear-sign labels match wrap vs deposit vs approve (`ClearSignTxSummary`)
-- [ ] `localAgg.ts` ranks only stamped PulseX / 9mm / Piteas nodes; missing venues listed
+- [x] `localAgg.ts` ranks only stamped PulseX / 9mm / Piteas nodes; missing venues listed
 - [ ] Route optimizer / Fee Map ignores foreign venue stamps (sitting 48 — `deskQuoteBus.ts`)
 - [x] Trade shelf ids in tidy layout cluster: `trade-pulsex`, `trade-9mm`, `trade-piteas`, `trade-pulsex-lp`, `trade-grid`, `trade-hoodi`, `entry-rubic` (`tidyDeskLayout.ts`)
 - [ ] `reality.ts` badges: trade modules `live`, grid `local`/plan, Rubic `live` only after quote
