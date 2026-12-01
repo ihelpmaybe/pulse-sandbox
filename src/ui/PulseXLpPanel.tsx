@@ -1,7 +1,15 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useReactFlow } from "@xyflow/react";
 import type { Address } from "viem";
 import { useDesk } from "../desk/DeskContext";
-import { lpTokens, parseAmount, formatUnits } from "../chain/pulsexLp";
+import { PULSEX_LP_MODULE } from "../modules/pulsex-lp";
+import {
+  formatUnits,
+  lpTokens,
+  parseAmount,
+  prepareRemoveLiquidityETH,
+  quoteRemoveLiquidityEthAmounts,
+} from "../chain/pulsexLp";
 import { preparePulsexAddPairPlan } from "../chain/actions/pulsexLpAdd";
 import { preparedToPlan } from "../chain/actions/preparedToPlan";
 import { quoteTokenForWpls, quoteTokenPair } from "../chain/pulsexPoolRead";
@@ -9,9 +17,6 @@ import { useClearSignFlow } from "../lab/clearSignFlow";
 import { deskCanBroadcast } from "../lab/signDeskTx";
 import { lawBroadcastLine } from "../wallet/confirmCopy";
 import { signerSourceLabel } from "../wallet/signerLabel";
-import {
-  prepareRemoveLiquidityETH,
-} from "../chain/pulsexLp";
 import { LabRpcChainWarn } from "./LabRpcChainWarn";
 import { PulseXLpFarmSection } from "./PulseXLpFarmSection";
 import { PulseXLpPoolStrip } from "./PulseXLpPoolStrip";
@@ -40,6 +45,7 @@ type AddPairKind = "pls" | "token";
 
 export function PulseXLpPanel() {
   const { rpcUrl, address, addressSource, derivationPath, chainId } = useDesk();
+  const { updateNodeData } = useReactFlow();
   const removeFlow = useClearSignFlow();
   const addPairFlow = useClearSignFlow();
   const tokens = useMemo(() => lpTokens(), []);
@@ -102,24 +108,38 @@ export function PulseXLpPanel() {
       setError("bad LP amount");
       return;
     }
+    const quoted = quoteRemoveLiquidityEthAmounts({
+      liquidity,
+      totalSupply: pool.pool.totalSupply,
+      tokenReserve: pool.pool.tokenReserve,
+      wplsReserve: pool.pool.wplsReserve,
+      slippageBps,
+    });
+    if (!quoted) {
+      setError("cannot size remove mins from pool reserves");
+      return;
+    }
     const prepared = prepareRemoveLiquidityETH({
       token,
       pair: pool.pool.pair as Address,
       liquidity,
       recipient: address as Address,
-      amountTokenMin: 0n,
-      amountEthMin: 0n,
+      amountTokenMin: quoted.amountTokenMin,
+      amountEthMin: quoted.amountEthMin,
+      slippageBps,
     });
+    const minTok = formatUnits(quoted.amountTokenMin, token.decimals, 6);
+    const minPls = formatUnits(quoted.amountEthMin, 18, 6);
     const plan = preparedToPlan(
       "dex.pulsex.lp.remove",
       `Remove LP · ${token.symbol}/PLS`,
       prepared,
-      `removeLiquidityETH · ${token.symbol}`,
+      `removeLiquidityETH · ${token.symbol} · min ${minTok} ${token.symbol} / ${minPls} PLS`,
       `Approve LP for Router02`,
     );
     removeFlow.arm(plan);
     setError(null);
-  }, [address, lpHuman, pool, removeFlow, token]);
+  }, [address, lpHuman, pool, removeFlow, slippageBps, token]);
 
   const applyReserveQuote = useCallback(() => {
     if (!pool?.ok || !token) return;
@@ -212,6 +232,18 @@ export function PulseXLpPanel() {
   }, [pool, token]);
 
   const defaultLpToken = pool?.ok ? pool.pool.pair : null;
+
+  useEffect(() => {
+    const pair =
+      pool?.ok
+        ? pool.pool.pair
+        : tokenPair?.pair
+          ? tokenPair.pair
+          : null;
+    updateNodeData(PULSEX_LP_MODULE.id, {
+      pairAddress: pair,
+    });
+  }, [pool, tokenPair, updateNodeData]);
 
   const txHash = addPls.txHash;
 

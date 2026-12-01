@@ -90,6 +90,10 @@ export function nodeMoneyAddress(
   const data = (node.data ?? {}) as Record<string, unknown>;
   const own = pick(data.address) ?? pick(data.overrideAddress);
   if (own) return own;
+  /* hours-016 — LP card money = active pair (LP token), stamped after pool read */
+  if (node.id === "trade-pulsex-lp" || node.type === "pulsex-lp") {
+    return pick(data.pairAddress);
+  }
   const known = CONTRACT_BY_ID[node.id];
   if (known) return known.toLowerCase();
   if (SIGNER_IDS.has(node.id)) return pick(deskAddress);
