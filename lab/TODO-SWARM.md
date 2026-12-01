@@ -194,7 +194,7 @@ _Explorer: [ebd7670a](ebd7670a-2884-434a-bb45-1ba1847221e8)_
 - [x] Hoodi gas estimate fallback when `readHoodiGasPrice` fails (`HOODI_GAS_FALLBACK_WEI`)
 - [x] Hoodi clear-sign labels match wrap vs deposit vs approve (`ClearSignTxSummary`)
 - [x] `localAgg.ts` ranks only stamped PulseX / 9mm / Piteas nodes; missing venues listed
-- [ ] Route optimizer / Fee Map ignores foreign venue stamps (sitting 48 — `deskQuoteBus.ts`)
+- [x] Route optimizer / Fee Map ignores foreign venue stamps (sitting 48 — `deskQuoteBus.ts`)
 - [x] Trade shelf ids in tidy layout cluster: `trade-pulsex`, `trade-9mm`, `trade-piteas`, `trade-pulsex-lp`, `trade-grid`, `trade-hoodi`, `entry-rubic` (`tidyDeskLayout.ts`)
 - [x] `reality.ts` badges: trade modules `live`, grid `local`/plan, Rubic `live` only after quote
 - [ ] `npm run typecheck` after any Trade DEX LP slice; `trade.3.css` grid layout on wide panel (`styles/trade.3.css`)
@@ -212,15 +212,15 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [ ] `HexFrontPanel` / `HexStakePanel` — labeled **estimate** payout / interest per stake (globals + shares; not implied exact)
 - [ ] `hexGlobal.ts` — optional face fields from `globals()` (e.g. `stakeSharesTotal`, `claimStats`) behind “Details”
 - [ ] Extract `useHexDeskData(rpcUrl, address)` — dedupe refresh in `HexFrontPanel` + `PortfolioHexStakes`
-- [ ] `PortfolioHexStakes` — pass / show `stakes.truncated` in bar meta
-- [ ] `HexStakePanel` — “Use bag max” / validate amount ≤ on-chain balance before `prepareStakeStart`
+- [x] `PortfolioHexStakes` — pass / show `stakes.truncated` in bar meta
+- [x] `HexStakePanel` — “Use bag max” / validate amount ≤ on-chain balance before `prepareStakeStart`
 - [x] `HexStakePanel` — show `lockedDay` + days-to-mature on each row (uses `currentDay`)
-- [ ] `HexStakePanel` — stakeEnd preview: explicit early-end penalty copy when not `mature`
+- [x] `HexStakePanel` — stakeEnd preview: explicit early-end penalty copy when not `mature`
 - [ ] Unify GA paths — `prepareStakeGoodAccounting` vs `prepareHexGoodAccountingPlan`; one ClearSign story
 - [ ] `HexGoodAccountingFold` — “Fill from my stakes” picker when `stakes` prop has GA-open rows
 - [ ] `HexFrontPanel` — single refresh coalesces globals + stakes + balance (no double-RPC on Portfolio + HEX node)
-- [ ] Add `npm run smoke:hex` — live RPC `fetchHexGlobalFace` + `fetchHexStakeSummary` + encode `prepareStakeStart`/`prepareStakeEnd`
-- [ ] Wire `smoke:hex` into default `npm run smoke` (or document gap vs `smoke:hedron`)
+- [x] Add `npm run smoke:hex` — live RPC `fetchHexGlobalFace` + `fetchHexStakeSummary` + encode `prepareStakeStart`/`prepareStakeEnd`
+- [x] Wire `smoke:hex` into default `npm run smoke` (or document gap vs `smoke:hedron`) — opt-in like `smoke:hedron`, not in default `smoke`
 - [ ] `smoke-hedron-catalog.mts` — shelf assert `MAXIMUS_MODULE` + `makeMaximusNode` in `registryShelf.ts`
 - [ ] `smoke-hedron-catalog.mts` — extend encode loop for Hedron mint/claim/loan planners (not only HSIM + Icosa)
 - [ ] `smoke-anvil-clearsign.mts` — cover `prepareStakeGoodAccounting` + portfolio HEX stake face reads

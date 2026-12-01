@@ -94,6 +94,27 @@ export function HexStakePanel({
     [address],
   );
 
+  const bagHearts = useCallback((): bigint | null => {
+    if (!balLabel) return null;
+    const raw = balLabel.replace(/,/g, "").replace(/\s*HEX\s*$/i, "").trim();
+    return parseHexAmount(raw);
+  }, [balLabel]);
+
+  const onUseBagMax = useCallback(() => {
+    const bag = bagHearts();
+    if (bag == null || bag <= 0n) {
+      setError("no bag balance to fill");
+      return;
+    }
+    /* HEX faces use 8 decimals — keep human string without trailing dust noise */
+    const whole = bag / 100_000_000n;
+    const frac = bag % 100_000_000n;
+    const fracStr = frac.toString().padStart(8, "0").replace(/0+$/, "");
+    setAmount(fracStr ? `${whole}.${fracStr}` : whole.toString());
+    clearPreview();
+    setError(null);
+  }, [bagHearts, clearPreview]);
+
   const onPreviewStake = useCallback(() => {
     const hearts = parseHexAmount(amount);
     const d = parseStakeDays(days);
@@ -105,18 +126,31 @@ export function HexStakePanel({
       setError(`days ${HEX_STAKE_DAYS_MIN}–${HEX_STAKE_DAYS_MAX}`);
       return;
     }
+    const bag = bagHearts();
+    if (bag != null && hearts > bag) {
+      setError(
+        `amount ${amount} HEX > bag ${balLabel ?? "—"} — Use bag max or lower`,
+      );
+      return;
+    }
     armTx(prepareStakeStart(hearts, d));
-  }, [amount, armTx, days]);
+  }, [amount, armTx, bagHearts, balLabel, days]);
 
   const onEnd = useCallback(
     (row: HexStakeRow) => {
+      const endDay = row.lockedDay + row.stakedDays;
+      const mature =
+        currentDay != null &&
+        row.unlockedDay === 0 &&
+        currentDay >= endDay;
       armTx(
         prepareStakeEnd(row.index, row.stakeId, {
           formattedHex: row.formattedHex,
+          mature,
         }),
       );
     },
-    [armTx],
+    [armTx, currentDay],
   );
 
   useEffect(() => {
@@ -202,7 +236,14 @@ export function HexStakePanel({
   return (
     <div className="hex-stake nodrag nowheel">
       <div className="hex-stake-label">Stake HEX</div>
-      {balLabel ? <div className="hint">bag {balLabel}</div> : null}
+      {balLabel ? (
+        <div className="hint hex-bag-row">
+          bag {balLabel}{" "}
+          <button type="button" className="ghost-link" onClick={onUseBagMax}>
+            Use bag max
+          </button>
+        </div>
+      ) : null}
       <div className="hex-stake-form">
         <label className="hex-field">
           <span>Amount</span>
