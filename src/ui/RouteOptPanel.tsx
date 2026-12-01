@@ -380,6 +380,7 @@ export function RouteOptPanel() {
           amountIn={rank.amountIn}
           winnerId={rank.winnerId}
           usedLiveStamp={rank.usedLiveStamp}
+          freshQuotesOnDesk={quoteFresh.maxQuoteAt > 0}
           rows={[
             {
               corridorId: corridorA.id,

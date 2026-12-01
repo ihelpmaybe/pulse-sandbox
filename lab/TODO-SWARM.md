@@ -497,11 +497,11 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 - [x] `livePull.ts` — ChangeNOW: keep rate note leg; document no implied bps in pull notes UI
 - [x] `fromDesk.ts` — dedupe same venue: surface which hop won in pull notes (matches `EntryDoorNode` tooltip)
 - [x] `FeeMapPanel.tsx` — venueId mismatch detail in pull toast when stamp venue ≠ node (`WAVE-600` #155)
-- [ ] `liveStampCheck.ts` — “Set amountIn to stamp” when rank notional ≠ `hop.liveStamp.amountInWei`
-- [ ] `RouteOptPanel.tsx` — rank banner when `usedLiveStamp` false but desk has fresh quotes
-- [ ] `RouteOptCompareStrip.tsx` — Liberty↔Rubic advisory when both `lastQuote` (`deskQuoteScan`)
-- [ ] `RouteOptPanel.tsx` — quote freshness age on face (`scanDeskQuoteFreshness`)
-- [ ] `modules/route-opt.ts` — Pull B explicit alt DEX when `listDeskDexVenues().length > 2`
+- [x] `liveStampCheck.ts` — “Set amountIn to stamp” when rank notional ≠ `hop.liveStamp.amountInWei`
+- [x] `RouteOptPanel.tsx` — rank banner when `usedLiveStamp` false but desk has fresh quotes
+- [x] `RouteOptCompareStrip.tsx` — Liberty↔Rubic advisory when both `lastQuote` (`deskQuoteScan`)
+- [x] `RouteOptPanel.tsx` — quote freshness age on face (`scanDeskQuoteFreshness`)
+- [x] `modules/route-opt.ts` — Pull B explicit alt DEX when `listDeskDexVenues().length > 2`
 - [ ] `corridorEdges.ts` — regression test: `e-provex-feemap` when `bridge-provex` + `fee-map` on desk
 - [ ] `corridorEdges.ts` — CEX+ETH: confirm no `e-*-bridge` fallback edges when Ethereum present
 - [ ] `useCorridorFlowEdges.ts` + `corridorEdgeLabels.ts` — edge bps labels sane at zoom ≥0.55, hidden multi-select
