@@ -248,12 +248,12 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `modules/hex.ts` — `HEX_MODULE.law` reality badge matches `reality.ts` `pulse-hex: live`
 - [x] `fees/corridorEdges.ts` `CORRIDOR_HEX_ID` — fee strip on HEX stake broadcast path
 - [x] `walk-audit.mjs` / `walk:novice` — include HEX stack nodes in desk walk checklist
-- [ ] `montecarlo-footguns.mts` — add GA open / invalid stakeId / days boundary cases for HEX
-- [ ] `HsiDeskChecklist` — icosa vs hedron lane copy review (`IcosaNode` + `HedronNode`)
+- [x] `montecarlo-footguns.mts` — add GA open / invalid stakeId / days boundary cases for HEX
+- [x] `HsiDeskChecklist` — icosa vs hedron lane copy review (`IcosaNode` + `HedronNode`)
 - [x] `registryShelf.ts` earn group — sort HEX adjacent doors (hex → hedron → icosa → maximus)
-- [ ] `HexNode` default position vs `tidyDeskLayout` — HEX + chart visible above fold on restore
+- [x] `HexNode` default position vs `tidyDeskLayout` — HEX + chart visible above fold on restore
 - [x] `clearSignFlow` — Hedron/Icosa/Maximus multi-step plans show step progress (HDRN approve + stake)
-- [ ] `chain/hexStakeTx.ts` — `HEX_STAKE_WRITE_ABI` single export consumed by action kit + panel (no drift)
+- [x] `chain/hexStakeTx.ts` — `HEX_STAKE_WRITE_ABI` single export consumed by action kit + panel (no drift)
 - [ ] Document `pulse-sandbox/lab/TODO-LIBRARY.md` B7 items ↔ shipped files (stake/chart/hedron split)
 
 _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_

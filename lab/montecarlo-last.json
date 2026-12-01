@@ -1,56 +1,56 @@
 {
-  "when": "2026-11-29T06:54:36.302Z",
+  "when": "2026-12-01T13:41:29.125Z",
   "seed": 5262419,
-  "iters": 2000,
+  "iters": 200,
   "labOnly": true,
   "mainnet": false,
   "buckets": [
     {
       "name": "wrap.failClosed",
-      "iters": 2000,
-      "pass": 2000,
+      "iters": 200,
+      "pass": 200,
       "fail": 0,
       "samples": []
     },
     {
       "name": "parseAmount.failClosed",
-      "iters": 2000,
-      "pass": 2000,
+      "iters": 200,
+      "pass": 200,
       "fail": 0,
       "samples": []
     },
     {
       "name": "pulsex.directHub",
-      "iters": 2000,
-      "pass": 2000,
+      "iters": 200,
+      "pass": 200,
       "fail": 0,
       "samples": []
     },
     {
       "name": "pulsex.exactIn.encodeOrReject",
-      "iters": 2000,
-      "pass": 2000,
+      "iters": 200,
+      "pass": 200,
       "fail": 0,
       "samples": []
     },
     {
       "name": "hex.stakeStart.encodeOrReject",
-      "iters": 2000,
-      "pass": 2000,
+      "iters": 800,
+      "pass": 800,
       "fail": 0,
       "samples": []
     },
     {
       "name": "anvilSim.gateRejectsForeign",
-      "iters": 2000,
-      "pass": 2000,
+      "iters": 200,
+      "pass": 200,
       "fail": 0,
       "samples": []
     },
     {
       "name": "signer.confirmCopy",
-      "iters": 2000,
-      "pass": 2000,
+      "iters": 200,
+      "pass": 200,
       "fail": 0,
       "samples": []
     }
@@ -64,37 +64,37 @@
       },
       {
         "path": "src/WalletSendNode.tsx",
-        "lines": 241,
+        "lines": 288,
         "over": false
       },
       {
         "path": "src/TrezorSuiteNode.tsx",
-        "lines": 196,
+        "lines": 217,
         "over": false
       },
       {
         "path": "src/ui/PulseXTradePanel.tsx",
-        "lines": 367,
+        "lines": 267,
         "over": false
       },
       {
         "path": "src/ui/FeeMapPanel.tsx",
-        "lines": 404,
+        "lines": 413,
         "over": false
       },
       {
         "path": "src/ui/WalletWatchPanel.tsx",
-        "lines": 459,
+        "lines": 497,
         "over": false
       },
       {
         "path": "src/modules/registryShelf.ts",
-        "lines": 443,
+        "lines": 482,
         "over": false
       },
       {
         "path": "src/desk/tidyDeskLayout.ts",
-        "lines": 220,
+        "lines": 246,
         "over": false
       }
     ],

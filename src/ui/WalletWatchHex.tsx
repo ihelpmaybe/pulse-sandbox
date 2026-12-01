@@ -42,7 +42,7 @@ export function WalletWatchHex({
       void fitView({ nodes: [existing], padding: 0.35, duration: 280 });
       return;
     }
-    const hex = makeHexNode({ x: 1600, y: 200 });
+    const hex = makeHexNode();
     setNodes((nds) => [...nds.map((n) => ({ ...n, selected: false })), { ...hex, selected: true }]);
     void fitView({ nodes: [hex], padding: 0.35, duration: 280 });
   }, [fitView, getNodes, setNodes]);

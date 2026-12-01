@@ -21,13 +21,15 @@ const HEDRON = [
 ] as const;
 
 const ICOSA = [
-  ["icsaStakeStart / add / end", "Stake ICSA, add more, or end that stake."],
-  ["hdrnStakeStart / add / end", "Same three steps for HDRN inside Icosa."],
+  ["icsaStakeStart / add / end", "One ICSA stake per wallet — start, add capital, or end. No stake index field."],
+  ["hdrnStakeStart / add / end", "Same three steps for HDRN inside Icosa (also one stake face per wallet)."],
+  ["Not Hedron HSIs", "Icosa does not tokenize HEX into HSIs. That lane is Hedron / HSI Watch."],
 ] as const;
 
 const STILL = [
   ["Live dollars on this card", "Auction and price reads still run in HSI Watch. This desk signs; it does not crawl auctions yet."],
   ["Custom RPC", "HSI Watch tries your RPC first. This desk still uses its own Pulse RPC."],
+  ["Hedron vs Icosa", "Hedron = HEX→HSI + HDRN loans. Icosa = stake ICSA/HDRN. Do not mix the checklists."],
 ] as const;
 
 function Rows({ rows }: { rows: readonly (readonly [string, string])[] }) {
