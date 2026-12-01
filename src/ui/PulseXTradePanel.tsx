@@ -322,33 +322,44 @@ export function PulseXTradePanel({ nodeId }: PulseXPanelProps) {
           setQuoteOut(null);
           setQuoteIn(null);
           clearGas();
+          sign.clearPreview();
         }}
         feeOnTransfer={feeOnTransfer}
         onFeeOnTransferChange={(v) => {
           setFeeOnTransfer(v);
           setQuoteOut(null);
           clearGas();
+          sign.clearPreview();
         }}
-        onFlip={flip}
+        onFlip={() => {
+          flip();
+          sign.clearPreview();
+        }}
         onTokenInChange={(id) => {
           setTokenInId(id);
           setQuoteOut(null);
           setQuoteIn(null);
           clearGas();
+          sign.clearPreview();
         }}
         onTokenOutChange={(id) => {
           setTokenOutId(id);
           setQuoteOut(null);
           setQuoteIn(null);
           clearGas();
+          sign.clearPreview();
         }}
         onAmountChange={(v) => {
           setAmountHuman(v);
           setQuoteOut(null);
           setQuoteIn(null);
           clearGas();
+          sign.clearPreview();
         }}
-        onSlippageChange={setSlippageBps}
+        onSlippageChange={(bps) => {
+          setSlippageBps(bps);
+          sign.clearPreview();
+        }}
       />
 
       <PulseXTradeQuoteFace
@@ -361,6 +372,10 @@ export function PulseXTradePanel({ nodeId }: PulseXPanelProps) {
         gasEstimateAt={gasEstimateAt}
         quoteWaitSec={quoteWaitSec}
         lastQuoteAge={lastQuoteAge}
+        slippageBps={slippageBps}
+        quoteFresh={
+          swapMode === "exactIn" ? quoteOut !== null : quoteIn !== null
+        }
         address={address}
         addressSource={addressSource}
         canBroadcast={sign.canBroadcast}

@@ -49,11 +49,17 @@ export function preparePulsexExactInPlan(args: {
   }
 
   const fot = args.feeOnTransfer ? " · fee-on-transfer" : "";
+  const minOut = formatUnits(
+    args.amountOut - (args.amountOut * BigInt(Math.max(0, Math.min(10_000, args.slippageBps)))) / 10_000n,
+    args.tokenOut.decimals,
+  );
+  const quotedOut = formatUnits(args.amountOut, args.tokenOut.decimals);
+  /** hours-039 — sold, bought, minimum received match the quote */
   return preparedToPlan(
     args.feeOnTransfer ? "dex.pulsex.feeOnTransfer" : "dex.pulsex.swapExactIn",
-    `PulseX exact-in · ${args.tokenIn.symbol} → ${args.tokenOut.symbol}${fot}`,
+    `PulseX exact-in · sell ${args.amountInHuman.trim()} ${args.tokenIn.symbol} → buy ≈ ${quotedOut} ${args.tokenOut.symbol} · min ${minOut} ${args.tokenOut.symbol}${fot}`,
     prepared,
-    `swapExact*${args.feeOnTransfer ? "SupportingFeeOnTransfer" : ""} · ${args.amountInHuman.trim()} ${args.tokenIn.symbol}`,
+    `swapExact*${args.feeOnTransfer ? "SupportingFeeOnTransfer" : ""} · sell ${args.amountInHuman.trim()} ${args.tokenIn.symbol} · min ${minOut} ${args.tokenOut.symbol}`,
     `Approve ${args.tokenIn.symbol} for Router02`,
   );
 }

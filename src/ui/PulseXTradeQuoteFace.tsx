@@ -34,6 +34,9 @@ type Props = {
   quoteWaitSec?: number;
   /** Node lastQuote stamp age — parity with Trade Recheck line. */
   lastQuoteAge?: string | null;
+  slippageBps?: number;
+  /** hours-038 — amount/coin change cleared quote; sign waits */
+  quoteFresh?: boolean;
   address: string | null;
   addressSource: string | null | undefined;
   /** Anvil Test HD #0 or device Connect — show broadcast button */
@@ -58,6 +61,8 @@ export function PulseXTradeQuoteFace({
   gasEstimateAt = null,
   quoteWaitSec = 0,
   lastQuoteAge = null,
+  slippageBps = 100,
+  quoteFresh = true,
   address,
   addressSource,
   canBroadcast = false,
@@ -74,11 +79,24 @@ export function PulseXTradeQuoteFace({
   const gasAge =
     gasEstimateAt != null ? formatAgeLabel(gasEstimateAt) : null;
   const routerShort = `${PULSEX_V2_ROUTER.slice(0, 8)}…${PULSEX_V2_ROUTER.slice(-4)}`;
+  const slipPct = slippageBps / 100;
+  const slipOut =
+    quoteOut != null
+      ? (quoteOut * BigInt(Math.max(0, Math.min(10_000, slippageBps)))) /
+        10_000n
+      : null;
+  const minOut =
+    quoteOut != null && slipOut != null ? quoteOut - slipOut : null;
 
   return (
     <>
       {lastQuoteAge ? (
         <div className="hint addr-live">last quote · {lastQuoteAge}</div>
+      ) : null}
+      {!quoteFresh ? (
+        <div className="hint warn">
+          Quote stale — amount or coins changed. Quote again before sign.
+        </div>
       ) : null}
       {error ? <div className="hint err">{error}</div> : null}
       {swapMode === "exactIn" && quoteOut !== null ? (
@@ -87,6 +105,13 @@ export function PulseXTradeQuoteFace({
             ≈ {formatUnits(quoteOut, tokenOut.decimals)} {tokenOut.symbol}
             {isNative(tokenIn) ? " · native PLS in" : " · ERC-20 path"}
           </div>
+          {slipOut != null && minOut != null ? (
+            <div className="hint law">
+              Slip {slipPct}% · might lose ≈{" "}
+              {formatUnits(slipOut, tokenOut.decimals)} {tokenOut.symbol} · min{" "}
+              {formatUnits(minOut, tokenOut.decimals)} {tokenOut.symbol}
+            </div>
+          ) : null}
           {feeLegs ? (
             <div className="hint fee-legs">
               fee legs · pool {feeLegs.poolFeeBps} bps (~
@@ -198,7 +223,8 @@ export function PulseXTradeQuoteFace({
           <button
             type="button"
             className={phase === "signing" ? "primary busy" : "primary"}
-            disabled={phase === "signing"}
+            disabled={phase === "signing" || !quoteFresh}
+            title={!quoteFresh ? "Quote again — this preview is stale" : undefined}
             onClick={() => void onConfirmSign()}
           >
             {confirmBroadcastLabel(addressSource, phase === "signing")}
@@ -215,6 +241,7 @@ export function PulseXTradeQuoteFace({
           disabled={
             !isPulseHome ||
             !address ||
+            !quoteFresh ||
             phase === "quoting" ||
             phase === "signing"
           }
@@ -223,7 +250,9 @@ export function PulseXTradeQuoteFace({
               ? "Pulse mainnet only"
               : !address
                 ? "Connect a browser wallet or Get address on Trezor first"
-                : undefined
+                : !quoteFresh
+                  ? "Quote again first — amount or coins changed"
+                  : undefined
           }
           onClick={() => void onSwap()}
         >
