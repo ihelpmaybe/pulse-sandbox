@@ -9,26 +9,26 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 ## Swarm 01 · Network & mini RPC
 
-- [ ] Align `RpcEndpoint.face` labels in `src/modules/rpc-endpoints.ts` so every HTTP row has `network` | `lite` | `both` (no silent `undefined` faces)
-- [ ] Document WSS-only entries in `PULSE_RPC_ENDPOINTS` as display-only in `lab/README.md` or `lab/POLITE-APIS.md` (never POST via proxy)
-- [ ] Add unit smoke for `networkHttpRpcs()` — Lite hosted (`face: "lite"`) must not appear in Network picker merge in `desk-chains.ts`
-- [ ] Add unit smoke for `rpcFailoverCandidates()` — never rotates from public into `LITE_RPC_HOSTED` or `LOCAL_RPC_URL` unless active is local
-- [ ] Wire `pingHttpRpcWithFailover()` into `src/ui/RpcCorner.tsx` when active endpoint is down (cap `FAILOVER_MAX` at 3)
-- [ ] Show failover hint in `RpcCorner` when a backup URL was auto-selected (`rpcPing.ts` `failover` flag)
-- [ ] `RpcCorner` paste box: validate via `rpcProxyAllowed()` client-side message before `setRpcUrl` (mirror `src/lib/rpcUrlPolicy.ts`)
-- [ ] Mark Anvil lab row in `RpcCorner` dropdown when `isLocalRpc(selected)` — distinct from public hosts
-- [ ] Hide or tag `face: "lite"` Project Pi URL in corner select (Lite node owns hosted spare)
-- [ ] Reconcile duplicate `makePulseRpcNode` exports in `NetworkNode.tsx` vs `RpcNode.tsx` — one canonical factory
-- [ ] Register or delete orphan `src/RpcNode.tsx` — not in `nodeTypes.ts` / `registryShelf.ts` today
-- [ ] If keeping `RpcNode`: replace `Promise.all` probe fan-out with `mapLimit` from `polite.ts` (respect host budget)
-- [ ] If keeping `RpcNode`: filter probe list to `networkHttpRpcs()` + ETH pack, not full `PULSE_RPC_ENDPOINTS` WSS rows
-- [ ] `LiteRpcPanel`: one-line link to `scripts/lab-fork-swap.ps1` + `-KeepAnvil` from `LAB_ANVIL_SCRIPT` constant
-- [ ] `LiteRpcPanel`: show honest “:8545 = Anvil **or** your Lite box — desk never auto-starts” when local probe fails
-- [ ] `LiteRpcPanel`: arm Pulse only when `pingHttpRpc` returns chainId 369 (block arm on wrong chainId)
+- [x] Align `RpcEndpoint.face` labels in `src/modules/rpc-endpoints.ts` so every HTTP row has `network` | `lite` | `both` (no silent `undefined` faces)
+- [x] Document WSS-only entries in `PULSE_RPC_ENDPOINTS` as display-only in `lab/README.md` or `lab/POLITE-APIS.md` (never POST via proxy)
+- [x] Add unit smoke for `networkHttpRpcs()` — Lite hosted (`face: "lite"`) must not appear in Network picker merge in `desk-chains.ts`
+- [x] Add unit smoke for `rpcFailoverCandidates()` — never rotates from public into `LITE_RPC_HOSTED` or `LOCAL_RPC_URL` unless active is local
+- [x] Wire `pingHttpRpcWithFailover()` into `src/ui/RpcCorner.tsx` when active endpoint is down (cap `FAILOVER_MAX` at 3)
+- [x] Show failover hint in `RpcCorner` when a backup URL was auto-selected (`rpcPing.ts` `failover` flag)
+- [x] `RpcCorner` paste box: validate via `rpcProxyAllowed()` client-side message before `setRpcUrl` (mirror `src/lib/rpcUrlPolicy.ts`)
+- [x] Mark Anvil lab row in `RpcCorner` dropdown when `isLocalRpc(selected)` — distinct from public hosts
+- [x] Hide or tag `face: "lite"` Project Pi URL in corner select (Lite node owns hosted spare)
+- [x] Reconcile duplicate `makePulseRpcNode` exports in `NetworkNode.tsx` vs `RpcNode.tsx` — one canonical factory
+- [x] Register or delete orphan `src/RpcNode.tsx` — not in `nodeTypes.ts` / `registryShelf.ts` today
+- [x] If keeping `RpcNode`: replace `Promise.all` probe fan-out with `mapLimit` from `polite.ts` (respect host budget)
+- [x] If keeping `RpcNode`: filter probe list to `networkHttpRpcs()` + ETH pack, not full `PULSE_RPC_ENDPOINTS` WSS rows
+- [x] `LiteRpcPanel`: one-line link to `scripts/lab-fork-swap.ps1` + `-KeepAnvil` from `LAB_ANVIL_SCRIPT` constant
+- [x] `LiteRpcPanel`: show honest “:8545 = Anvil **or** your Lite box — desk never auto-starts” when local probe fails
+- [x] `LiteRpcPanel`: arm Pulse only when `pingHttpRpc` returns chainId 369 (block arm on wrong chainId)
 - [ ] Persist `LiteRpcNodeData.mode` through `deskPersist.ts` alongside `rpcUrl`
 - [ ] Shelf card `registryShelf.ts` lite-rpc: surface `mode` + last probe line on collapsed face
-- [ ] `tidyDeskLayout.ts`: keep Lite RPC near Network on spawn; document z-order in comment
-- [ ] `flow-nodes.4.css`: compact grid breakpoint when panel width &lt; 600px (two cards stack without empty strip)
+- [x] `tidyDeskLayout.ts`: keep Lite RPC near Network on spawn; document z-order in comment
+- [x] `flow-nodes.4.css`: compact grid breakpoint when panel width &lt; 600px (two cards stack without empty strip)
 
 **vite-rpc-proxy / portable parity**
 

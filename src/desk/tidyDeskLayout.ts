@@ -65,6 +65,7 @@ const LANE_ORDER: Record<number, string[]> = {
   ],
   1: [ETH_NETWORK_ID],
   2: ["pulse-bridge", "bridge-liberty"],
+  /* z-band 3: Network + Lite RPC spawn together (Lite beside Network) */
   3: [NETWORK_ID, LITE_RPC_NODE_ID],
     4: [
       "trade-pulsex",
