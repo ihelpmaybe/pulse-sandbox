@@ -31,7 +31,7 @@
 
 ## Blockers
 
-- **9mm:** quote not persisted on node yet — pack-only pull.
+- **9mm:** fixed — `NineMmQuotePanel` stamps `data.lastQuote` with `venueId: "9mm"`; Fee Map / Route Opt B pull live when quoted.
 - **Rubic human amount:** no wei conversion on desk — spread stamped; mismatch in pull note.
 - **ChangeNOW:** no fee % from API — note leg only, no implied bps math.
 - **Cross-asset ranks:** live stamps exact only when rank notional matches quoted `amountInWei` (same token/decimals).

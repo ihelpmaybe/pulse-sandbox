@@ -492,11 +492,11 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 - [ ] `FeeMapPanel.tsx` — Gas hint: one-line PLS + USD + `source` on face after `applyGasHintToCorridor` (`lab/WAVE-600.md` #162)
 - [ ] `gasHintApply.ts` — skip patching gas legs that already have `flatUsd` (`lab/WAVE-600.md` #161)
 - [ ] `feeFace.ts` — gas face shows wei/USD when present, not only `+gas`
-- [ ] `livePull.ts` — 9mm: persist `data.lastQuote` on stamp so Route Opt B / Fee Map pull aren’t pack-only (`lab/fees/LIVE-PULL.md` blocker)
+- [x] `livePull.ts` — 9mm: persist `data.lastQuote` on stamp so Route Opt B / Fee Map pull aren’t pack-only (`lab/fees/LIVE-PULL.md` blocker)
 - [ ] `livePull.ts` — Rubic human `amountIn`: wei stamp path or honest pull banner on Fee Map face
 - [ ] `livePull.ts` — ChangeNOW: keep rate note leg; document no implied bps in pull notes UI
 - [ ] `fromDesk.ts` — dedupe same venue: surface which hop won in pull notes (matches `EntryDoorNode` tooltip)
-- [ ] `FeeMapPanel.tsx` — venueId mismatch detail in pull toast when stamp venue ≠ node (`WAVE-600` #155)
+- [x] `FeeMapPanel.tsx` — venueId mismatch detail in pull toast when stamp venue ≠ node (`WAVE-600` #155)
 - [ ] `liveStampCheck.ts` — “Set amountIn to stamp” when rank notional ≠ `hop.liveStamp.amountInWei`
 - [ ] `RouteOptPanel.tsx` — rank banner when `usedLiveStamp` false but desk has fresh quotes
 - [ ] `RouteOptCompareStrip.tsx` — Liberty↔Rubic advisory when both `lastQuote` (`deskQuoteScan`)

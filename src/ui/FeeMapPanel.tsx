@@ -19,7 +19,7 @@ import {
   firstLiveStampMismatch,
   liveStampAmountWarnings,
 } from "../fees/liveStampCheck";
-import { stampsAppliedHint } from "../fees/livePull";
+import { stampsAppliedHint, venueMismatchPullHint } from "../fees/livePull";
 import {
   corridorExportPayload,
   corridorImportFailureMessage,
@@ -151,14 +151,17 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
     const pulled = pullCorridorHopsFromDesk(getNodes());
     setPullNotes(pulled.notes.length ? pulled.notes : null);
     const stampLine = stampsAppliedHint(pulled.pullMeta);
+    const mismatchLine = venueMismatchPullHint(pulled.pullMeta);
     setStampHint(stampLine);
     if (pullToastTimer.current) clearTimeout(pullToastTimer.current);
-    const toastLine = stampLine ?? "Pulled · fee packs only";
+    const toastLine = mismatchLine
+      ? `${stampLine ?? "Pulled"} · ${mismatchLine}`
+      : (stampLine ?? "Pulled · fee packs only");
     setPullToast(toastLine);
     pullToastTimer.current = setTimeout(() => {
       setPullToast((cur) => (cur === toastLine ? null : cur));
       pullToastTimer.current = null;
-    }, 1500);
+    }, mismatchLine ? 3200 : 1500);
     setResult(null);
     const fresh = scanDeskQuoteFreshness(getNodes());
     if (fresh.maxQuoteAt > 0) setLastPulledQuoteAt(fresh.maxQuoteAt);
