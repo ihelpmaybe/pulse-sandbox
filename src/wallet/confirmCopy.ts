@@ -18,7 +18,7 @@ export function clearSignFooter(
     return "Confirm in browser wallet (extension / device popup)";
   }
   if (addressSource === "trezor") {
-    return "Review on screen, then sign on device";
+    return "Review on screen, then sign on device · Connect → Suite → device";
   }
   return "Attach Browser wallet, Trezor, or Practice wallet to broadcast";
 }

@@ -133,13 +133,13 @@ _Explorer: [64d8f844](64d8f844-b1f8-4f17-9c4c-f2eab525d561)_
 - [ ] `useDeskCanvasPersistEffects.ts` — reload restores `lab`/`injected`/`trezor` but not rebound EIP-6963 provider (walk-audit P1 injected persistence)
 - [x] `WalletActionsPanel.tsx` — Wrap tab gated `isPulseHome`; no cue when Ethereum home user expects WPLS unwrap
 - [x] `WalletWatchPanel.tsx` embeds `WalletActionsPanel` — watch context has send/approve clear-sign but no receive QR for watched address
-- [ ] `exportAddressFromGesture` — `showOnTrezor: false` documented in comment only; no desk toggle for on-device address verify
+- [x] `exportAddressFromGesture` — `showOnTrezor: false` documented in comment only; no desk toggle for on-device address verify
 - [ ] `scripts/smoke-wallet-matrix.mjs` — static string checks only; no live `signAndBroadcastLegacy` / Connect integration smoke
-- [ ] `TrezorWalletNode.tsx` receive copy — Lab source still offers QR with “Prefer Trezor Get address”; tighten Lab HD honesty on receive UX
-- [ ] `suiteConnect.ts` — `ensureSuiteConnect` manifest `email: pulse-sandbox@localhost` fixed; document Suite allowlist expectation for operators
+- [x] `TrezorWalletNode.tsx` receive copy — Lab source still offers QR with “Prefer Trezor Get address”; tighten Lab HD honesty on receive UX
+- [x] `suiteConnect.ts` — `ensureSuiteConnect` manifest `email: pulse-sandbox@localhost` fixed; document Suite allowlist expectation for operators
 - [ ] `ValidatorDepositFold.tsx` + other `footer={flow.hint}` panels — audit that `canBroadcast` disabled state shows `flow.hint` not just `clearSignFooter` when Lab on Anvil
-- [ ] `modules/hardware.ts` — `TREZOR_WALLET.signingSpine` string not surfaced on clear-sign footer (only `confirmCopy` trezor line)
-- [ ] Mobile ~390px (`lab/TODO-LIBRARY.md` G7) — no responsive rules on `.trezor-receive-qr` / `.clear-sign-preview` in `flow-nodes.3.css` for narrow node width
+- [x] `modules/hardware.ts` — `TREZOR_WALLET.signingSpine` string not surfaced on clear-sign footer (only `confirmCopy` trezor line)
+- [x] Mobile ~390px (`lab/TODO-LIBRARY.md` G7) — no responsive rules on `.trezor-receive-qr` / `.clear-sign-preview` in `flow-nodes.3.css` for narrow node width
 - [ ] `PulseXLpAddPlsSection.tsx` / `PulseXLpRemoveSection.tsx` — use `addressSource` on summary; confirm `deskCanBroadcast` gate matches LP law in `HARDWARE-HONEST.md`
 - [ ] `WalletSendNode.tsx` — vault/contract receive blocked (`receiveNeedsExtraContext`) but clear-sign preview can still arm for EOA; document deposit-path gap on module law line
 

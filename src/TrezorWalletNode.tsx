@@ -75,6 +75,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
   const [suiteProbe, setSuiteProbe] = useState<LocalProbeResult | null>(null);
   const [showReceive, setShowReceive] = useState(false);
   const [accountIndex, setAccountIndex] = useState(0);
+  const [showOnDevice, setShowOnDevice] = useState(false);
   const [probeGate, setProbeGate] = useState<string | null>(null);
   const [reprobeWaitSec, setReprobeWaitSec] = useState(0);
   const finish = colorFor(data.colorId);
@@ -133,7 +134,9 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
         return;
       }
     }
-    const result = await exportAddressFromGesture(accountIndex);
+    const result = await exportAddressFromGesture(accountIndex, {
+      showOnTrezor: showOnDevice,
+    });
     if (!result.ok) {
       setError(plainConnectError(result.error));
       await refresh(true);
@@ -141,7 +144,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
     }
     setAddress(result.address, result.derivationPath);
     setStatus("link-ready");
-  }, [accountIndex, refresh, setAddress]);
+  }, [accountIndex, refresh, setAddress, showOnDevice]);
 
   const statusLabel =
     status === "checking"
@@ -296,14 +299,29 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
           >
             Get address
           </button>
+          <label
+            className="hint nodrag"
+            title="Show address on the Trezor screen during Get address"
+          >
+            <input
+              type="checkbox"
+              className="nodrag"
+              checked={showOnDevice}
+              disabled={status === "busy"}
+              onChange={(e) => setShowOnDevice(e.target.checked)}
+            />{" "}
+            show on device
+          </label>
           <button
             type="button"
             className="nodrag trezor-hw-btn"
-            disabled={!address}
+            disabled={!address || addressSource !== "trezor"}
             title={
-              address
-                ? "Full address + Phone QR (Coinbase → here)"
-                : "Get address first"
+              addressSource !== "trezor"
+                ? "Cold receive QR needs Trezor Get address (not Practice / browser)"
+                : address
+                  ? "Full address + Phone QR (Coinbase → here)"
+                  : "Get address first"
             }
             onClick={() => setShowReceive((v) => !v)}
           >
@@ -311,15 +329,18 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
           </button>
         </div>
       </div>
-      {showReceive && address ? (
+      {addressSource === "lab" || addressSource === "injected" ? (
+        <div className="hint warn nodrag">
+          {addressSource === "lab"
+            ? "Practice address — not cold receive. Hit Get address on the device for Coinbase → Trezor."
+            : "Browser wallet address — for cold receive use Get address on Trezor."}
+        </div>
+      ) : null}
+      {showReceive && address && addressSource === "trezor" ? (
         <div className="trezor-receive-qr nodrag">
           <ReceiveQrFace
             address={address}
-            hint={
-              addressSource === "trezor"
-                ? "Buy on Coinbase on your phone → scan → send to this Trezor. Desk stays on the PC."
-                : "Phone can scan this address to send. Prefer Trezor Get address for cold receive."
-            }
+            hint="Buy on Coinbase on your phone → scan → send to this Trezor. Desk stays on the PC."
           />
         </div>
       ) : null}
