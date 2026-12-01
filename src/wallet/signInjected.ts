@@ -46,6 +46,24 @@ export async function signAndBroadcastInjected(args: {
   try {
     await ensureInjectedChain(args.chainId, args.rpcUrl, provider);
 
+    const chainRaw = await provider.request({ method: "eth_chainId" });
+    const chainHex =
+      typeof chainRaw === "string"
+        ? chainRaw
+        : typeof chainRaw === "number"
+          ? `0x${chainRaw.toString(16)}`
+          : "";
+    const walletChain = chainHex ? Number.parseInt(chainHex, 16) : NaN;
+    if (
+      Number.isFinite(walletChain) &&
+      walletChain !== args.chainId
+    ) {
+      return {
+        ok: false,
+        error: `Browser wallet still on chain ${walletChain} — desk wants ${args.chainId}. Switch network in the wallet, then retry.`,
+      };
+    }
+
     const accountsRaw = await provider.request({ method: "eth_accounts" });
     const accounts = Array.isArray(accountsRaw)
       ? accountsRaw.filter((a): a is string => typeof a === "string")

@@ -18,7 +18,7 @@ Standing rules for this desk (WAVE 100 · items 41–48 · WAVE 200 · 61–70).
 ## Clear-sign preview
 
 - PulseX Router02, Piteas, and **PulseX LP** panels build calldata first, show **Clear-sign preview** (to, value, selector, byte length), then sign on device — no “try on mainnet” nag.
-- Footer is always **Lab vs device**: Lab HD → “preview only · no broadcast”; Wallet (Connect) → “Review on screen, then sign on device”.
+- Footer is **Lab / inject / device** (`confirmCopy.clearSignFooter` + `deskBroadcastHint`): Lab on Pulse → practice preview until Network is local Anvil; Anvil + Practice #0 → sim broadcast; inject → browser wallet; Connect → sign on device.
 
 ## LP preview rule
 
@@ -31,7 +31,7 @@ Standing rules for this desk (WAVE 100 · items 41–48 · WAVE 200 · 61–70).
 - Lab HD on Piteas = **quote + clear-sign preview only** (aggregator calldata via `/piteas-prepare`). No broadcast from Lab path.
 - Swap broadcast runs only when `addressSource === "trezor"` from the Wallet module (Connect → device).
 - Face copy: “Lab HD · quoted · preview path” — never Trezor, hardware wallet, or device signing.
-- `ClearSignTxSummary` footer: Lab HD → preview only · no broadcast; Connect → review on screen, then sign on device.
+- `ClearSignTxSummary` footer: same Lab / inject / device lines as above (not a hard “never broadcast” when Anvil sim is armed).
 
 ## Perch handoff
 

@@ -100,9 +100,18 @@ export function DeskProvider({ children }: { children: ReactNode }) {
         setAddressSource("injected");
         return;
       }
+      /** Connect only when path looks like BIP-44 ETH — typos / empty ≠ Trezor. */
+      const path = (derivationPathOrLab ?? "").trim();
+      const trezorPath = /^m\/44'\/60'\/\d+'\/\d+\/\d+$/.test(path);
+      if (trezorPath) {
+        setAddressRaw(next);
+        setDerivationPath(path);
+        setAddressSource("trezor");
+        return;
+      }
       setAddressRaw(next);
-      setDerivationPath(derivationPathOrLab);
-      setAddressSource("trezor");
+      setDerivationPath(null);
+      setAddressSource("lab");
     },
     [],
   );
