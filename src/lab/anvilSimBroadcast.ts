@@ -51,11 +51,14 @@ export async function anvilSimBroadcast(args: {
     return {
       ok: false,
       error:
-        "Sim broadcast only on Anvil :8545 with Test HD Anvil #0 (local fork)",
+        "Practice wallet · preview only on Pulse — switch Network to local Anvil :8545 with Test HD Anvil #0 to send",
     };
   }
   if (args.from.toLowerCase() !== ANVIL_ACCOUNT_0.toLowerCase()) {
-    return { ok: false, error: "sim from must be Anvil #0" };
+    return {
+      ok: false,
+      error: "Practice sim from must be Test HD Anvil #0 (local fork only)",
+    };
   }
 
   try {

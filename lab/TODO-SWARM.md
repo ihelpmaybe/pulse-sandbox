@@ -53,7 +53,7 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 - [ ] Grep audit: replace stray public RPC `fetch` in chain modules with `rpcCall` / `politeFetch` (`bubbleFeed.ts`, `tapeFeed.ts` where on-chain)
 - [x] `rpcCall` fallback direct `post(rpcUrl)` when proxy 404 — document when portable pack has no proxy in `lab/POLITE-APIS.md`
 - [x] DEV-only `politeStats().hint` on `GasStrip` when `POLITE_DEBUG=1` (pattern from `DeskReachPanel`)
-- [ ] Network-adjacent: optional DEV line on `RpcCorner` after user ping (`user: true` path)
+- [x] Network-adjacent: optional DEV line on `RpcCorner` after user ping (`user: true` path)
 - [ ] `scripts/smoke-live-apis.mjs`: assert `politeRejects` printed when host budget trips during smoke
 - [x] Document inflight 4 + 10/60s host window in `CONTRIBUTING.md` one-liner pointing at `polite.ts` header
 
@@ -61,15 +61,15 @@ Do not merge into vault board. Upload with Sandbox GitHub later.
 
 - [x] `RpcCorner` + `LabRpcChainWarn`: when `isLocalRpc` and probe fails, link copy for `npm run smoke:anvil-clearsign` prereq
 - [x] `LabRpcChainWarn`: distinguish Lite box on :8545 vs Anvil fork (same URL — copy says “start Lite compose **or** `lab-fork-swap.ps1`”)
-- [ ] `smoke-wallet-matrix.mjs`: document expected anvil probe when Foundry absent (skip not fail)
-- [ ] `anvilSimBroadcast.ts`: align error copy with `confirmCopy.ts` Anvil footer strings
-- [ ] `DeskSignerMenu` Anvil #0: disable when RPC not local (already partial) — unit test `canAnvilSimBroadcast` gates in `smoke-desk-spine.mts`
+- [x] `smoke-wallet-matrix.mjs`: document expected anvil probe when Foundry absent (skip not fail)
+- [x] `anvilSimBroadcast.ts`: align error copy with `confirmCopy.ts` Anvil footer strings
+- [x] `DeskSignerMenu` Anvil #0: disable when RPC not local (already partial) — unit test `canAnvilSimBroadcast` gates in `smoke-desk-spine.mts`
 
 **Desk Reach**
 
-- [ ] Add Reach row for `DEFAULT_RPC_URL` host alias if distinct from `rpc-publicnode` id in `deskReachTargets.ts`
-- [ ] Map `local-rpc` Reach ok → shelf badge for Lite RPC module in `reality.ts` `DESK_REACH_PROBE_TO_MODULE`
-- [ ] `DeskReachPanel` portable mode: show explicit “full board needs Vite dev” when `j.error` stub from zip
+- [x] Add Reach row for `DEFAULT_RPC_URL` host alias if distinct from `rpc-publicnode` id in `deskReachTargets.ts`
+- [x] Map `local-rpc` Reach ok → shelf badge for Lite RPC module in `reality.ts` `DESK_REACH_PROBE_TO_MODULE`
+- [x] `DeskReachPanel` portable mode: show explicit “full board needs Vite dev” when `j.error` stub from zip
 - [ ] Persist last Reach snapshot read path in panel footer (`lab/desk-reach-raw.json` timestamp)
 - [ ] `subscribeReality` overlay: when `rpc-publicnode` down, bump Network/RpcCorner degraded state (HTTP ≠ live but pipe dead is actionable)
 - [ ] Probe `lite-rpc-hosted` Reach row independently of user selecting hosted in Lite panel

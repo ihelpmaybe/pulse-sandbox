@@ -161,7 +161,7 @@ export function RpcCorner() {
     : ping.kind === "up"
       ? ping.failover && ping.from
         ? `block ${ping.height.toLocaleString()} · was ${ping.from}`
-        : `block ${ping.height.toLocaleString()}`
+        : `block ${ping.height.toLocaleString()}${import.meta.env.DEV ? " · user ping" : ""}`
       : ping.kind === "mismatch"
         ? `got ${ping.got} · desk ${chainId}`
         : ping.error;

@@ -58,7 +58,17 @@ export function DeskReachPanel({ tick = 0 }: Props) {
         rows?: ReachRow[];
         when?: string;
         cached?: boolean;
+        error?: string;
       };
+      if (j.error && !(j.rows?.length)) {
+        setRows([]);
+        setStatus(
+          j.error.includes("missing")
+            ? `portable pack · ${j.error}`
+            : `reach error · ${j.error}`,
+        );
+        return;
+      }
       const nextRows = j.rows ?? [];
       setRows(nextRows);
       publishDeskReachOverlay(nextRows);
@@ -76,7 +86,10 @@ export function DeskReachPanel({ tick = 0 }: Props) {
         : "";
       const delta =
         gradeDelta > 0 ? ` · ${gradeDelta} overlay≠static` : "";
-      setStatus(`${up}/${n} up · ${j.when ?? ""}${reachCache}${delta}${p}`);
+      const when = j.when ? ` · ${j.when}` : "";
+      setStatus(
+        `${up}/${n} up${when}${reachCache}${delta}${p}${j.error ? ` · note ${j.error}` : ""}`,
+      );
     } catch (e) {
       setStatus(
         `hard fail · ${e instanceof Error ? e.message : "probe failed"}`,
