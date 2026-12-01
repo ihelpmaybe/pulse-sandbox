@@ -785,12 +785,13 @@
       "title": "Liquid Loans open is a clear-sign",
       "why": "Collateral in and debt out are both on the sign. The card shows the ratio that would result.",
       "hint": "Collateral in and debt out are both on the sign. The card shows the ratio that would result.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 57
+      "order": 57,
+      "note": "2026-12-01 D0: LL open clear-sign coll+debt + NICR ratio"
     },
     {
       "id": "hours-058",
@@ -798,12 +799,13 @@
       "title": "Add collateral is its own sign",
       "why": "The amount of collateral is the amount on the sign. Debt does not change in that sign.",
       "hint": "The amount of collateral is the amount on the sign. Debt does not change in that sign.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 58
+      "order": 58,
+      "note": "2026-12-01 D0: add coll own sign \u00b7 debt unchanged"
     },
     {
       "id": "hours-059",
@@ -811,12 +813,13 @@
       "title": "Draw debt is its own sign",
       "why": "The debt amount is on the sign. Collateral does not change in that sign.",
       "hint": "The debt amount is on the sign. Collateral does not change in that sign.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 59
+      "order": 59,
+      "note": "2026-12-01 D0: draw USDL own sign \u00b7 collateral unchanged"
     },
     {
       "id": "hours-060",

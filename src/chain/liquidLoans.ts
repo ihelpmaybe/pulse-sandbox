@@ -201,7 +201,7 @@ export function prepareLlOpenVault(args: {
     title: "Liquid Loans · open vault",
     steps: [
       {
-        label: `openTrove · ${args.collPls} PLS · draw ${args.borrowUsdl} USDL`,
+        label: `openTrove · coll ${args.collPls} PLS in · debt ${args.borrowUsdl} USDL out`,
         to: LL_CONTRACTS.borrowerOperations,
         data: data as Hex,
         value: coll,
@@ -227,7 +227,7 @@ export function prepareLlAddColl(args: {
     title: "Liquid Loans · add collateral",
     steps: [
       {
-        label: `addColl ${args.collPls} PLS`,
+        label: `addColl ${args.collPls} PLS · debt unchanged`,
         to: LL_CONTRACTS.borrowerOperations,
         data: data as Hex,
         value: coll,
@@ -304,7 +304,7 @@ export function prepareLlWithdrawUsdl(args: {
     title: "Liquid Loans · draw USDL",
     steps: [
       {
-        label: `withdrawLUSD ${args.amountUsdl}`,
+        label: `withdrawLUSD ${args.amountUsdl} USDL · collateral unchanged`,
         to: LL_CONTRACTS.borrowerOperations,
         data: data as Hex,
         value: 0n,
