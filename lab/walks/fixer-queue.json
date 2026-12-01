@@ -478,12 +478,13 @@
       "title": "PulseX exact-out is a quote",
       "why": "You set the coin you want to receive. The quote shows the coin you must sell. The clear-sign matches that direction.",
       "hint": "You set the coin you want to receive. The quote shows the coin you must sell. The clear-sign matches that direction.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 35
+      "order": 35,
+      "note": "2026-12-01 D0: exact-out clear-sign receive + sell<= face"
     },
     {
       "id": "hours-036",
@@ -491,12 +492,13 @@
       "title": "Fee-on-transfer uses the supporting swap",
       "why": "The checkbox switches the router call. Off stays the normal swap. The clear-sign says which one.",
       "hint": "The checkbox switches the router call. Off stays the normal swap. The clear-sign says which one.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 36
+      "order": 36,
+      "note": "2026-12-01 D0: FoT checkbox \u2192 SupportingFeeOnTransfer clear-sign label"
     },
     {
       "id": "hours-037",
