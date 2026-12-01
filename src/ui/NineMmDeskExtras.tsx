@@ -11,9 +11,10 @@ export function NineMmDeskExtras() {
   return (
     <div className="nine-mm-extras nodrag">
       <details className="nodrag">
-        <summary>LP / limits · off face until swap is real</summary>
+        <summary>LP external · limits · off swap face</summary>
         <div className="hint law">
-          Quote + exact-in clear-sign stay above. LP and PulseLimit live here.
+          Swap quote + clear-sign stay above. V3 NPM LP is desk-local; PulseLimit
+          / range tools stay external doors.
         </div>
         <NineMmV3LpFold />
         <NineMmV3PositionsFold />
