@@ -153,6 +153,15 @@ export function useClearSignFlow() {
         if (step.payTo) rememberTrustedDest(step.payTo);
         else if ((step.data === "0x" || step.data === "0x0") && step.to) {
           rememberTrustedDest(step.to);
+        } else if (
+          step.data.toLowerCase().startsWith("0x095ea7b3") &&
+          step.data.length >= 74
+        ) {
+          /** approve(spender,…) — remember spender even if payTo omitted */
+          const spenderHex = `0x${step.data.slice(34, 74)}`;
+          if (/^0x[a-fA-F0-9]{40}$/.test(spenderHex)) {
+            rememberTrustedDest(spenderHex);
+          }
         }
       }
       setTxHashes(hashes);

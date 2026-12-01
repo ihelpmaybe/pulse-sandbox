@@ -8,6 +8,10 @@ import { clearSignFooter, clearSignLeadIn } from "../wallet/confirmCopy";
 import { useDesk } from "../desk/DeskContext";
 import { deskChainProfile } from "../modules/desk-chains";
 import { splitAddrForVerify } from "../lib/addressDefense";
+import {
+  deskBroadcastHint,
+  type DeskAddressSource,
+} from "../lab/signDeskTx";
 
 export type ClearSignTxLine = {
   label: string;
@@ -70,13 +74,17 @@ export function ClearSignTxSummary({
   /** Override only when needed; defaults from addressSource. */
   footer?: string;
 }) {
-  const { chainId } = useDesk();
+  const { chainId, rpcUrl, address } = useDesk();
   const chain = deskChainProfile(chainId);
   if (!lines.length) return null;
   const foot =
     footer ??
     (addressSource !== undefined
-      ? clearSignLabOrDeviceFooter(addressSource)
+      ? deskBroadcastHint({
+          addressSource: (addressSource ?? null) as DeskAddressSource,
+          rpcUrl,
+          from: address,
+        })
       : undefined);
   return (
     <div className="clear-sign-preview nodrag">
