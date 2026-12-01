@@ -55,8 +55,12 @@ export function LiquidLoansPanel() {
       setVaultDebt(r.debt);
       const nicr =
         r.debt > 0n ? ((r.coll * 10n ** 20n) / r.debt).toString() : "—";
+      const liqUsdlPerPls =
+        r.coll > 0n
+          ? formatUnits((r.debt * 110n * 10n ** 18n) / (r.coll * 100n), 18)
+          : "—";
       setVaultFace(
-        `Vault · ${formatEther(r.coll)} PLS · ${formatUnits(r.debt, 18)} USDL · NICR ${nicr}`,
+        `Vault · ${formatEther(r.coll)} PLS coll · ${formatUnits(r.debt, 18)} USDL debt · NICR ${nicr} · liq ~${liqUsdlPerPls} USDL/PLS (MCR 110%)`,
       );
     });
     return () => {

@@ -4,6 +4,7 @@
  * Note: protocol had an oracle incident 2026-08 — operator risk, not desk fiction.
  */
 import {
+  decodeFunctionResult,
   encodeFunctionData,
   erc20Abi,
   parseEther,
@@ -13,6 +14,7 @@ import {
 } from "viem";
 import { WPLS } from "./pulsex";
 import type { ClearSignPlan } from "../lab/clearSignFlow";
+import { rpcCall } from "../lib/rpcCall";
 
 export const PHIAT_LENDING_POOL =
   "0x2409aF0251DCB89EE3Dee572629291f9B087c668" as const satisfies Address;
@@ -420,3 +422,64 @@ export function preparePhiatSetCollateral(args: {
 }
 
 export { WPLS };
+
+const accountAbi = [
+  {
+    type: "function",
+    name: "getUserAccountData",
+    stateMutability: "view",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [
+      { name: "totalCollateralETH", type: "uint256" },
+      { name: "totalDebtETH", type: "uint256" },
+      { name: "availableBorrowsETH", type: "uint256" },
+      { name: "currentLiquidationThreshold", type: "uint256" },
+      { name: "ltv", type: "uint256" },
+      { name: "healthFactor", type: "uint256" },
+    ],
+  },
+] as const;
+
+export type PhiatAccountFace =
+  | {
+      ok: true;
+      collWei: bigint;
+      debtWei: bigint;
+      healthFactor: bigint;
+    }
+  | { ok: false; error: string };
+
+/** hours-065 — position before any sign */
+export async function fetchPhiatAccount(
+  rpcUrl: string,
+  user: Address,
+): Promise<PhiatAccountFace> {
+  const data = encodeFunctionData({
+    abi: accountAbi,
+    functionName: "getUserAccountData",
+    args: [user],
+  });
+  const call = await rpcCall<Hex>(rpcUrl, "eth_call", [
+    { to: PHIAT_LENDING_POOL, data },
+    "latest",
+  ]);
+  if (!call.ok) return { ok: false, error: call.error };
+  if (!call.result || call.result === "0x") {
+    return { ok: false, error: "empty getUserAccountData" };
+  }
+  try {
+    const decoded = decodeFunctionResult({
+      abi: accountAbi,
+      functionName: "getUserAccountData",
+      data: call.result,
+    }) as readonly [bigint, bigint, bigint, bigint, bigint, bigint];
+    return {
+      ok: true,
+      collWei: decoded[0],
+      debtWei: decoded[1],
+      healthFactor: decoded[5],
+    };
+  } catch {
+    return { ok: false, error: "getUserAccountData decode failed" };
+  }
+}

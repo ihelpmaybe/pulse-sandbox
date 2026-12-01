@@ -869,12 +869,13 @@
       "title": "Liquidation price is on the face",
       "why": "One number, the collateral it refers to, and the debt. No second hidden price.",
       "hint": "One number, the collateral it refers to, and the debt. No second hidden price.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 63
+      "order": 63,
+      "note": "2026-12-01 D0: LL face shows one liq number + coll + debt (MCR 110%)"
     },
     {
       "id": "hours-064",
@@ -895,12 +896,13 @@
       "title": "Phiat shows the position before any sign",
       "why": "Collateral, debt, and health if the contract exposes them. Actions that are not built stay off the button.",
       "hint": "Collateral, debt, and health if the contract exposes them. Actions that are not built stay off the button.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 65
+      "order": 65,
+      "note": "2026-12-01 D0: Phiat getUserAccountData coll/debt/health before sign"
     },
     {
       "id": "hours-066",
@@ -908,12 +910,13 @@
       "title": "A Phiat action that exists is a clear-sign",
       "why": "Anything not built stays a labeled door. The door does not look like a sign button.",
       "hint": "Anything not built stays a labeled door. The door does not look like a sign button.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 66
+      "order": 66,
+      "note": "2026-12-01 D0: Phiat liquidate labeled door not a sign button"
     },
     {
       "id": "hours-067",
@@ -921,12 +924,13 @@
       "title": "Hedron lists this wallet\u2019s HSI",
       "why": "Each HSI is a row. Mint and stake are not the same button.",
       "hint": "Each HSI is a row. Mint and stake are not the same button.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 67
+      "order": 67,
+      "note": "2026-12-01 D0: Hedron lists wallet HSI rows; mint vs stake stay separate"
     },
     {
       "id": "hours-068",
