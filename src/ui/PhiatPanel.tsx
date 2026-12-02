@@ -151,15 +151,21 @@ export function PhiatPanel() {
         Pool {PHIAT_LENDING_POOL.slice(0, 10)}… · oracle-incident history —
         clear-sign only
       </div>
-      {posLine ? (
-        <div className="hint addr-live">{posLine}</div>
-      ) : posErr ? (
-        <div className="hint warn">Position read failed · {posErr}</div>
-      ) : address ? (
-        <div className="hint">Position · reading…</div>
-      ) : (
-        <div className="hint">Position · connect to read coll / debt / health</div>
-      )}
+      <div className="earn-cdp-face-grid">
+        {posLine ? (
+          <div className="earn-cdp-face-card live">{posLine}</div>
+        ) : posErr ? (
+          <div className="earn-cdp-face-card warn">
+            Position read failed · {posErr}
+          </div>
+        ) : address ? (
+          <div className="earn-cdp-face-card">Position · reading…</div>
+        ) : (
+          <div className="earn-cdp-face-card">
+            Position · connect to read coll / debt / health
+          </div>
+        )}
+      </div>
       <div className="hint law">
         Liquidate · not built · door only — not a sign button
       </div>

@@ -128,30 +128,36 @@ export function PowercityCdpPanel() {
         BorrowerOps {pc.borrowerOperations.slice(0, 10)}… · hints = 0 · ≠ USDL
         Liquid Loans
       </div>
-      {troveFace ? (
-        <div className="hint addr-live">{troveFace}</div>
-      ) : troveErr ? (
-        <div className="hint warn">Trove · {troveErr}</div>
-      ) : address ? (
-        <div className="hint">Trove · reading {pc.label} ICR…</div>
-      ) : (
-        <div className="hint">Trove · connect to read coll / debt / ICR</div>
-      )}
-      {spErr ? (
-        <div className="hint warn">SP balances · {spErr}</div>
-      ) : spRows.length === 2 ? (
-        <div className="hint addr-live">
-          {spRows.map((row) => (
-            <div key={row.product}>
+      <div className="earn-cdp-face-grid">
+        {troveFace ? (
+          <div className="earn-cdp-face-card live">{troveFace}</div>
+        ) : troveErr ? (
+          <div className="earn-cdp-face-card warn">Trove · {troveErr}</div>
+        ) : address ? (
+          <div className="earn-cdp-face-card">
+            Trove · reading {pc.label} ICR…
+          </div>
+        ) : (
+          <div className="earn-cdp-face-card">
+            Trove · connect to read coll / debt / ICR
+          </div>
+        )}
+        {spErr ? (
+          <div className="earn-cdp-face-card warn">SP balances · {spErr}</div>
+        ) : spRows.length === 2 ? (
+          spRows.map((row) => (
+            <div key={row.product} className="earn-cdp-face-card live">
               {row.label} · {row.amount} {row.symbol}
             </div>
-          ))}
-        </div>
-      ) : address ? (
-        <div className="hint">SP balances · reading earn / flex…</div>
-      ) : (
-        <div className="hint">SP balances · connect to read earn and flex</div>
-      )}
+          ))
+        ) : address ? (
+          <div className="earn-cdp-face-card">SP balances · reading earn / flex…</div>
+        ) : (
+          <div className="earn-cdp-face-card">
+            SP balances · connect to read earn and flex
+          </div>
+        )}
+      </div>
       <label className="hint">
         Op
         <select value={op} onChange={(e) => setOp(e.target.value as Op)}>
