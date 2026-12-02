@@ -5,6 +5,7 @@
 import type { Node } from "@xyflow/react";
 import { localAggregateDesk } from "./localAgg";
 import {
+  scoreCoastRoundTrip,
   scoreUserRoundTrip,
   USER_RT_MULTIPLE,
   USER_RT_NOTIONAL_USD,
@@ -18,14 +19,22 @@ export function tallyDeskFees(nodes: Node[]): DeskFeeTally {
   const rt = scoreUserRoundTrip(nodes);
 
   if (rt.entry === "empty" && rt.hops.length === 0) {
+    const coast = scoreCoastRoundTrip();
+    const face = `empty · Coinbase keep ~$${rt.keepUsd.toFixed(0)} · ${coast.face} · $${USER_RT_NOTIONAL_USD}→${USER_RT_MULTIPLE}× · Find path`;
     return {
       found: false,
-      pathLine: "",
+      pathLine: "Suggest · planning defaults",
       totalBps: null,
-      face: `empty · Find path or Coinbase path · $${USER_RT_NOTIONAL_USD}→${USER_RT_MULTIPLE}× scored here`,
-      title:
-        "Average user: bank → Coinbase → ETH → OmniBridge → PulseX (bridged→PLS) → moon → sell → bridge out → Coinbase. Hit Find path or Coinbase path; Fee Map tallies that loop.",
-      nextHop: nextHopCue(nodes, ""),
+      face,
+      title: [
+        "Empty desk — Suggest opt compares default entry packs (no doors on map yet).",
+        rt.title,
+        "",
+        coast.title,
+        "",
+        "Hit Find path or Coinbase path to land modules; Coast path via Suggest Apply.",
+      ].join("\n"),
+      nextHop: nextHopCue(nodes, coast.face),
     };
   }
 

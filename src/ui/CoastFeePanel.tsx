@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useReactFlow } from "@xyflow/react";
+import { COAST_CST_KILL_IF, COAST_QUOTE_KILL_IF } from "../chain/coast";
 import {
   patchCoastFeePack,
   resetCoastFeePack,
@@ -40,6 +41,9 @@ export function CoastFeePanel({ nodeId, data }: Props) {
     <div className="pulsex-trade nodrag">
       <div className="meta" style={{ marginBottom: 4 }}>
         Fee pack · manual (not live)
+      </div>
+      <div className="hint warn" style={{ marginBottom: 6 }}>
+        kill_if · {COAST_CST_KILL_IF} · {COAST_QUOTE_KILL_IF}
       </div>
       {feePack.packNote ? (
         <div className="hint" style={{ marginBottom: 6 }}>
