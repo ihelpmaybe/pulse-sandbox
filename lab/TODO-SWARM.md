@@ -267,6 +267,7 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] `nodeMoneyAddress.ts`: map `lend-powercity` → active EARN/FLEX `borrowerOperations` (side-aware later)
 - [x] `nodeMoneyAddress.ts`: map `phux-vault` → `PHUX_VAULT` `0x7F51…473c`
 - [x] `nodeMoneyAddress.ts`: map `perp-phame` → `PHAME_POSITION_ROUTER` `0x8B5c…7a2D`
+- [x] `fees/corridorEdges.ts` — shelf earn/perp: `e-watch-*` · `e-coins-*` · `e-*-feemap` when wallet-watch / pulse-coins / fee-map co-locate (like `e-watch-hex`)
 - [x] Walk hours-001: Trezor + each earn card auto-edge; Blockscout tokentx sets `flow` symbol; hand-dragged edges untouched
 - [x] Walk hours-064: Liquid Loans arrow follows collateral token (PLS/WPLS), not USDL-only rows
 - [x] Walk hours-057: open preview shows resulting ICR/ratio on card face, not only on clear-sign summary

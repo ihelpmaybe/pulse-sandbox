@@ -20,6 +20,11 @@ import { PULSE_PORTFOLIO } from "../modules/portfolio";
 import { PROVEX_MODULE } from "../modules/provex";
 import { tradeModuleId } from "../modules/trade";
 import { WALLET_WATCH_MODULE } from "../modules/wallet-watch";
+import { LIQUID_LOANS_MODULE } from "../modules/liquidLoans";
+import { PHIAT_MODULE } from "../modules/phiat";
+import { POWERCITY_MODULE } from "../modules/powercity";
+import { PHUX_MODULE } from "../modules/phux";
+import { PHAME_MODULE } from "../modules/phame";
 import { TREZOR_FROM_ID, TREZOR_TO_ID } from "../modules/trezor-hop";
 import { WALLET_SEND_ID } from "../modules/wallet-send";
 
@@ -42,6 +47,22 @@ export const CORRIDOR_WATCH_ID = WALLET_WATCH_MODULE.id;
 export const CORRIDOR_PORTFOLIO_ID = PULSE_PORTFOLIO.id;
 export const CORRIDOR_COINS_ID = "pulse-coins";
 export const CORRIDOR_HEX_ID = "pulse-hex";
+export const CORRIDOR_LIQUIDLOANS_ID = LIQUID_LOANS_MODULE.id;
+export const CORRIDOR_PHIAT_ID = PHIAT_MODULE.id;
+export const CORRIDOR_POWERCITY_ID = POWERCITY_MODULE.id;
+export const CORRIDOR_PHUX_ID = PHUX_MODULE.id;
+export const CORRIDOR_PHAME_ID = PHAME_MODULE.id;
+
+const SHELF_EARN_CORRIDOR_MODULES: readonly {
+  modId: string;
+  slug: string;
+}[] = [
+  { modId: CORRIDOR_LIQUIDLOANS_ID, slug: "liquidloans" },
+  { modId: CORRIDOR_PHIAT_ID, slug: "phiat" },
+  { modId: CORRIDOR_POWERCITY_ID, slug: "powercity" },
+  { modId: CORRIDOR_PHUX_ID, slug: "phux" },
+  { modId: CORRIDOR_PHAME_ID, slug: "phame" },
+];
 
 /** Shelf module ids that trigger corridor edge sync on add. */
 export const CORRIDOR_TRIGGER_MODULE_IDS = new Set<string>([
@@ -59,6 +80,11 @@ export const CORRIDOR_TRIGGER_MODULE_IDS = new Set<string>([
   CORRIDOR_PORTFOLIO_ID,
   CORRIDOR_COINS_ID,
   CORRIDOR_HEX_ID,
+  CORRIDOR_LIQUIDLOANS_ID,
+  CORRIDOR_PHIAT_ID,
+  CORRIDOR_POWERCITY_ID,
+  CORRIDOR_PHUX_ID,
+  CORRIDOR_PHAME_ID,
   TREZOR_FROM_ID,
   WALLET_SEND_ID,
   TREZOR_TO_ID,
@@ -148,6 +174,34 @@ function entryFeeMapRules(): CorridorEdgeRule[] {
   }));
 }
 
+/** Wallet watch + pulse-coins + fee-map auto-wire for shelf earn / perp (mirrors pulse-hex). */
+function shelfEarnCorridorRules(): CorridorEdgeRule[] {
+  const rules: CorridorEdgeRule[] = [];
+  for (const { modId, slug } of SHELF_EARN_CORRIDOR_MODULES) {
+    rules.push(
+      {
+        id: `e-coins-${slug}`,
+        source: CORRIDOR_COINS_ID,
+        target: modId,
+        requires: [CORRIDOR_COINS_ID, modId],
+      },
+      {
+        id: `e-watch-${slug}`,
+        source: CORRIDOR_WATCH_ID,
+        target: modId,
+        requires: [CORRIDOR_WATCH_ID, modId],
+      },
+      {
+        id: `e-${slug}-feemap`,
+        source: modId,
+        target: CORRIDOR_FEE_MAP_ID,
+        requires: [modId, CORRIDOR_FEE_MAP_ID],
+      },
+    );
+  }
+  return rules;
+}
+
 export const CORRIDOR_EDGE_RULES: readonly CorridorEdgeRule[] = [
   /* CEX → Ethereum → OmniBridge → PulseX. RPC is not a card on this path. */
   ...cexEthRules(),
@@ -234,6 +288,7 @@ export const CORRIDOR_EDGE_RULES: readonly CorridorEdgeRule[] = [
     target: CORRIDOR_PORTFOLIO_ID,
     requires: [CORRIDOR_WATCH_ID, CORRIDOR_PORTFOLIO_ID],
   },
+  ...shelfEarnCorridorRules(),
   /* Wallet→wallet: Trezor → send → Trezor */
   {
     id: "e-trezor-send",
