@@ -47,6 +47,11 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
       ) : null}
       <DoorPackOnlyHint reason="no public quote API" />
       <div className="hint">{data.law || ONRAMP_MODULE.law}</div>
+      {id === "onramp-coinbase" || data.venueLabel === "Coinbase" ? (
+        <div className="hint" title="ReceiveQrFace on Trezor — EIP-681 QR for phone send">
+          Receive QR · Trezor node → Receive / QR · phone scans after Coinbase buy
+        </div>
+      ) : null}
       <button type="button" className="nodrag primary" onClick={open}>
         Open {data.venueLabel}
       </button>
