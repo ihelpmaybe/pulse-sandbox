@@ -31,6 +31,13 @@ export const DESK_REACH_TARGETS: DeskReachTarget[] = [
     claim: "live",
   },
   {
+    id: "api-scan-getabi",
+    label: "Blockscout getabi",
+    url: "https://api.scan.pulsechain.com/api?module=contract&action=getabi&address=0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39",
+    kind: "http",
+    claim: "live",
+  },
+  {
     id: "pulsex",
     label: "PulseX app",
     url: "https://app.pulsex.com/",

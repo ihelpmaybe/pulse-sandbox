@@ -14,6 +14,8 @@ const READ_METHODS = new Set([
   "eth_chainId",
   "eth_gasPrice",
   "eth_getBalance",
+  "eth_getBlockByHash",
+  "eth_getBlockByNumber",
   "eth_getCode",
   "eth_getTransactionCount",
   "eth_estimateGas",
@@ -23,6 +25,7 @@ export async function rpcCall<T = unknown>(
   rpcUrl: string,
   method: string,
   params: unknown[] = [],
+  /** user=true skips host budget + rpc slot (click-driven reads only). */
   opts?: { ttlMs?: number; bypassCache?: boolean; user?: boolean },
 ): Promise<{ ok: true; result: T } | { ok: false; error: string }> {
   const ttl =
