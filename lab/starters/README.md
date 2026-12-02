@@ -9,9 +9,11 @@
 | `gap/` | Make-perfect leftovers after a Codex/Cursor ship |
 | `desk/` | **Entire desk** — empty starters for chrome, clear-sign faces, every shelf module, every canvas node kind |
 | `found/` | **Full foundation spine** — auto-minted from `TODO-LIBRARY.md` (G gaps + A–J subjects) |
-| `tape/` | PulseChain.com clone / `tape.html` polish |
+| `tape/` | PulseChain.com clone / `tape.html` polish — **drained 2026-12-02**; board of record `lab/clone/STATUS.md` |
 | `swarm/` | Auto-minted from open `TODO-SWARM.md` (bulk explorer drip) |
 | `_done/` | Finished starters moved here (keep the file; don’t delete) |
+
+**Codex 2026-12-02 note:** that seat burned the **clone/tape** lane (`lab/clone/queue.json`), not desk. Live Pulse Sandbox work = `gap/` → `desk/` → `found/` → remaining `swarm/`.
 
 ## Agent loop
 
