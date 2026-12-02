@@ -158,6 +158,52 @@ confuse(
   "Plain: “HEX stake is gas only — Fee Map is optional corridor wiring”",
 );
 
+/* --- Earn shelf UX (Liquid Loans · Phiat · Powercity · PHUX · PHAME) --- */
+confuse(
+  "ll-nicr-jargon",
+  "U1",
+  "jargon",
+  "Liquid Loans shows NICR and liq ~ USDL/PLS — is that my health score?",
+  "Vault preview assumes Liquity literacy (NICR, MCR) with no plain ‘how safe am I’",
+  "Face gloss: NICR = collateral vs debt ratio · yellow/red band or ‘safe / getting close’ before the number",
+);
+
+confuse(
+  "phiat-oracle-incident",
+  "U1",
+  "fear",
+  "Phiat says oracle-incident history — can I still lend here?",
+  "Warning lives in fine print; beginner can’t tell ‘historic’ vs ‘broken right now’",
+  "One line: what failed before · what the desk still shows when oracle read fails · link to incident note",
+);
+
+confuse(
+  "powercity-earn-vs-flex",
+  "U1",
+  "stuck",
+  "POWERCITY — EARN link vs FLEX link vs trove dropdown — which product am I in?",
+  "Two products share one desk card; SP rows say earn/flex but trove op follows the dropdown only",
+  "Chooser on face: ‘PLSX → PXDC (EARN)’ vs ‘pHEX → HEXDC (FLEX)’ · door links labeled same names",
+);
+
+confuse(
+  "phux-swap-userdata-paste",
+  "U1",
+  "stuck",
+  "PHUX swap wants userData pasted — what is that and where do I get it?",
+  "Join is one-click; swap is honest paste-only — userData sounds like account settings",
+  "Tutorial step: copy userData from phux.io swap preview or block scan · join doesn’t need it",
+);
+
+confuse(
+  "phame-path-paste",
+  "U1",
+  "stuck",
+  "PHAME wants path + prices pasted from phame.io — is that my wallet path?",
+  "path[0] on the face looks like a folder path, not the collateral route the router needs",
+  "Plain: ‘path = comma-separated token addresses from phame.io trade box’ · example on placeholder",
+);
+
 /* jargon hits in chrome files */
 const JARGON = [
   ["eip-6963", /EIP-?6963/i, "U2", "EIP-6963 shows up in UI chrome"],

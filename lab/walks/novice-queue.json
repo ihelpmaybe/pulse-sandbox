@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-01T13:40:23.512Z",
-  "tickNote": "novice-walk · +2 new · 2 open · 19 total",
+  "updated": "2026-12-02T02:59:03.829Z",
+  "tickNote": "novice-walk · +5 new · 7 open · 24 total",
   "audience": "docs-usability-bot",
   "items": [
     {
@@ -89,9 +89,9 @@
       "confuse": "WalletWatch is a peek; stakeStart/end lives on the HEX card",
       "ask": "Use “Open HEX desk” on the watch strip (or shelf pulse-hex)",
       "status": "open",
-      "seen": 1,
+      "seen": 2,
       "created": "2026-12-01T13:40:23.512Z",
-      "lastSeen": "2026-12-01T13:40:23.512Z"
+      "lastSeen": "2026-12-02T02:59:03.829Z"
     },
     {
       "id": "hw-peer-vs-sign",
@@ -105,6 +105,66 @@
       "created": "2026-11-29T05:02:43.189Z",
       "lastSeen": "2026-11-29T05:10:21.992Z",
       "doneAt": "2026-11-29T05:11:46.389Z"
+    },
+    {
+      "id": "ll-nicr-jargon",
+      "sev": "U1",
+      "kind": "jargon",
+      "title": "Liquid Loans shows NICR and liq ~ USDL/PLS — is that my health score?",
+      "confuse": "Vault preview assumes Liquity literacy (NICR, MCR) with no plain ‘how safe am I’",
+      "ask": "Face gloss: NICR = collateral vs debt ratio · yellow/red band or ‘safe / getting close’ before the number",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-02T02:59:03.829Z",
+      "lastSeen": "2026-12-02T02:59:03.829Z"
+    },
+    {
+      "id": "phame-path-paste",
+      "sev": "U1",
+      "kind": "stuck",
+      "title": "PHAME wants path + prices pasted from phame.io — is that my wallet path?",
+      "confuse": "path[0] on the face looks like a folder path, not the collateral route the router needs",
+      "ask": "Plain: ‘path = comma-separated token addresses from phame.io trade box’ · example on placeholder",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-02T02:59:03.829Z",
+      "lastSeen": "2026-12-02T02:59:03.829Z"
+    },
+    {
+      "id": "phiat-oracle-incident",
+      "sev": "U1",
+      "kind": "fear",
+      "title": "Phiat says oracle-incident history — can I still lend here?",
+      "confuse": "Warning lives in fine print; beginner can’t tell ‘historic’ vs ‘broken right now’",
+      "ask": "One line: what failed before · what the desk still shows when oracle read fails · link to incident note",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-02T02:59:03.829Z",
+      "lastSeen": "2026-12-02T02:59:03.829Z"
+    },
+    {
+      "id": "phux-swap-userdata-paste",
+      "sev": "U1",
+      "kind": "stuck",
+      "title": "PHUX swap wants userData pasted — what is that and where do I get it?",
+      "confuse": "Join is one-click; swap is honest paste-only — userData sounds like account settings",
+      "ask": "Tutorial step: copy userData from phux.io swap preview or block scan · join doesn’t need it",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-02T02:59:03.829Z",
+      "lastSeen": "2026-12-02T02:59:03.829Z"
+    },
+    {
+      "id": "powercity-earn-vs-flex",
+      "sev": "U1",
+      "kind": "stuck",
+      "title": "POWERCITY — EARN link vs FLEX link vs trove dropdown — which product am I in?",
+      "confuse": "Two products share one desk card; SP rows say earn/flex but trove op follows the dropdown only",
+      "ask": "Chooser on face: ‘PLSX → PXDC (EARN)’ vs ‘pHEX → HEXDC (FLEX)’ · door links labeled same names",
+      "status": "open",
+      "seen": 1,
+      "created": "2026-12-02T02:59:03.829Z",
+      "lastSeen": "2026-12-02T02:59:03.829Z"
     },
     {
       "id": "suggest-opt-opaque",
@@ -153,9 +213,9 @@
       "confuse": "Corridor language next to protocol stake looks like a DEX toll",
       "ask": "Plain: “HEX stake is gas only — Fee Map is optional corridor wiring”",
       "status": "open",
-      "seen": 1,
+      "seen": 2,
       "created": "2026-12-01T13:40:23.512Z",
-      "lastSeen": "2026-12-01T13:40:23.512Z"
+      "lastSeen": "2026-12-02T02:59:03.829Z"
     },
     {
       "id": "jargon-calldata-src-ui-ClearSignTxSummary.tsx",
