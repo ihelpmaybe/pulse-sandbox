@@ -44,6 +44,7 @@ const criticalZip = [
   "/trezor-suite",
   "/trezor-bridge",
   "/portfolio-bag",
+  "/portfolio-probe",
   "/kraken-ticker",
   "/liberty-quote",
   "/changenow-quote",
@@ -51,12 +52,16 @@ const criticalZip = [
   "/desk-reach",
   "/hyperlane-igp-quote",
   "/perch-probe",
+  "/bridge-probe",
 ];
 for (const route of criticalZip) {
   if (viteRoutes.includes(route) && !serve.includes(route)) {
     find(
       `zip-missing-${route.slice(1)}`,
-      route === "/desk-reach" || route.startsWith("/hyperlane") || route === "/perch-probe"
+      route === "/desk-reach" ||
+        route.startsWith("/hyperlane") ||
+        route === "/perch-probe" ||
+        route === "/bridge-probe"
         ? "P1"
         : "P0",
       `Zip serve-desk missing ${route}`,
