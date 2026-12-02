@@ -17,6 +17,7 @@
     "walk:audit": "node scripts/walk-audit.mjs",
     "walk:novice": "node scripts/novice-walk.mjs",
     "smoke:anvil-clearsign": "tsx scripts/smoke-anvil-clearsign.mts",
+    "smoke:money-arrows": "tsx scripts/smoke-money-arrows.mts",
     "montecarlo:footguns": "tsx scripts/montecarlo-footguns.mts",
     "lab:blast": "tsx scripts/lab-blast-fake.mts",
     "smoke:spine": "tsx scripts/smoke-desk-spine.mts",
