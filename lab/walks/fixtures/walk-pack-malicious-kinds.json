@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "walk": {
+    "id": "bad",
+    "steps": [
+      {
+        "id": "x",
+        "label": "x",
+        "detail": "x",
+        "kind": "evil"
+      }
+    ]
+  },
+  "provenance": {
+    "generatedAt": "2026-01-01T00:00:00.000Z",
+    "generator": "test",
+    "chainId": 369,
+    "sources": []
+  }
+}

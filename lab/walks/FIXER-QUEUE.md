@@ -2,7 +2,7 @@
 
 > Auditor lane feeds this. Fixer bot pops **open** P0→P2, marks `status: done` in `fixer-queue.json`, re-runs check/smoke.
 
-**Last tick:** 2026-12-02T03:17:37.696Z  
+**Last tick:** 2026-12-02T03:31:06.114Z  
 **Note:** walk-audit · +0 new · 5 open · 120 total
 
 ## Open
@@ -23,19 +23,19 @@
 - **src/modules/registryShelf.ts at 482 lines (warn band)**
 - Why: Approaching god-file hygiene threshold
 - Hint: Extract one panel/section module before it crosses 500
-- Seen: 4
+- Seen: 6
 
 ### P2 · `godfile-src-ui-WalletWatchPanel.tsx`
 - **src/ui/WalletWatchPanel.tsx at 497 lines (warn band)**
 - Why: Approaching god-file hygiene threshold
 - Hint: Extract one panel/section module before it crosses 500
-- Seen: 5
+- Seen: 7
 
 ### P2 · `speculos-no-eth-elf`
 - **Speculos compose has no eth.elf mounted**
 - Why: Ledger lab profile cannot honestly smoke APDU
 - Hint: Drop real Nano ETH app ELF or deep-link-only until then
-- Seen: 8
+- Seen: 10
 
 ## Done (recent)
 

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulse-sandbox/walk-pack-v1",
+  "title": "WalkPackV1",
+  "type": "object",
+  "required": ["v", "walk", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "walk": {
+      "type": "object",
+      "required": ["id", "steps"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "data": { "type": "object" },
+    "provenance": { "$ref": "provenance-v1.schema.json" },
+    "audit": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["pass", "warn", "fail"] },
+        "notes": { "type": "string" },
+        "at": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "required": ["id", "label", "detail", "kind"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "type": "string" },
+        "detail": { "type": "string" },
+        "kind": {
+          "enum": [
+            "door",
+            "wallet",
+            "bridge",
+            "dex",
+            "play",
+            "stake",
+            "lend",
+            "chart",
+            "data"
+          ]
+        },
+        "moduleId": { "type": "string" },
+        "params": { "type": "object" }
+      }
+    }
+  }
+}

@@ -47,3 +47,7 @@ lab/desk-reach-raw.json
 
 # one-shot CSS split backup
 src/styles.css.bak
+
+__pycache__/
+*.pyc
+

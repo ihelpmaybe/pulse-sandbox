@@ -30,6 +30,8 @@ npm run dev
 
 Open [http://127.0.0.1:5179/](http://127.0.0.1:5179/).
 
+**Optional worker (Python 3.11+):** `cd worker && python serve_health.py` — or `uv pip install -e worker` when you add OpenBB deps. Desk does not need it.
+
 Pack a zip yourself: `npm run build` then `npm run desk:pack` → `release/pulse-sandbox-*-web.zip`.
 
 ---

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulse-sandbox/desk-snapshot-v1",
+  "title": "DeskSnapshotStripV1",
+  "description": "DeskPersistV1 shape with secrets stripped for reports",
+  "type": "object",
+  "required": ["v", "nodes", "edges"],
+  "properties": {
+    "v": { "const": 1 },
+    "nodes": { "type": "array" },
+    "edges": { "type": "array" },
+    "desk": {
+      "type": "object",
+      "properties": {
+        "rpcUrl": { "type": "string" },
+        "coinId": { "type": "string" },
+        "chainId": { "type": "integer" }
+      },
+      "not": {
+        "required": ["address"]
+      }
+    }
+  }
+}

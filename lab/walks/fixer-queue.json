@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T03:17:37.696Z",
+  "updated": "2026-12-02T03:31:06.114Z",
   "tickNote": "walk-audit · +0 new · 5 open · 120 total",
   "items": [
     {
@@ -1643,9 +1643,9 @@
       "why": "Approaching god-file hygiene threshold",
       "hint": "Extract one panel/section module before it crosses 500",
       "status": "open",
-      "seen": 4,
+      "seen": 6,
       "created": "2026-12-01T13:40:23.257Z",
-      "lastSeen": "2026-12-02T03:17:37.696Z"
+      "lastSeen": "2026-12-02T03:31:06.114Z"
     },
     {
       "id": "godfile-src-ui-WalletWatchPanel.tsx",
@@ -1654,9 +1654,9 @@
       "why": "Approaching god-file hygiene threshold",
       "hint": "Extract one panel/section module before it crosses 500",
       "status": "open",
-      "seen": 5,
+      "seen": 7,
       "created": "2026-12-01T13:33:27.045Z",
-      "lastSeen": "2026-12-02T03:17:37.696Z"
+      "lastSeen": "2026-12-02T03:31:06.114Z"
     },
     {
       "id": "speculos-no-eth-elf",
@@ -1665,9 +1665,9 @@
       "why": "Ledger lab profile cannot honestly smoke APDU",
       "hint": "Drop real Nano ETH app ELF or deep-link-only until then",
       "status": "open",
-      "seen": 8,
+      "seen": 10,
       "created": "2026-12-01T09:11:24.312Z",
-      "lastSeen": "2026-12-02T03:17:37.696Z"
+      "lastSeen": "2026-12-02T03:31:06.114Z"
     }
   ]
 }

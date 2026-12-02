@@ -28,6 +28,8 @@
     "smoke:earn": "tsx scripts/smoke-earn-catalog.mts",
     "hexchart:refresh": "tsx scripts/refresh-hexchart-snapshots.mts",
     "smoke:hex": "tsx scripts/smoke-hex.mts",
+    "smoke:walk-pack": "tsx scripts/smoke-walk-pack.mts",
+    "smoke:worker-health": "node scripts/smoke-worker-health.mjs",
     "preview": "vite preview",
     "desk:pack": "node scripts/desk-pack.mjs",
     "desk:allow": "tsx scripts/emit-rpc-allow-hosts.mts dist/rpc-allow-hosts.json"

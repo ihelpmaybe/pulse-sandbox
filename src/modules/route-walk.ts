@@ -5,13 +5,24 @@
 
 export const ROUTE_WALK_ID = "route-walk-cex" as const;
 
-export type RouteWalkKind = "door" | "wallet" | "bridge" | "dex" | "play";
+export type RouteWalkKind =
+  | "door"
+  | "wallet"
+  | "bridge"
+  | "dex"
+  | "play"
+  | "stake"
+  | "lend"
+  | "chart"
+  | "data";
 
 export type RouteWalkStep = {
   id: string;
   label: string;
   detail: string;
   kind: RouteWalkKind;
+  moduleId?: string;
+  params?: Record<string, string | number | boolean>;
 };
 
 /** Left→right story a real cash-in / cash-out user walks. */

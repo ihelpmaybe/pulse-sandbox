@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulse-sandbox/provenance-v1",
+  "title": "ProvenanceV1",
+  "type": "object",
+  "required": ["generatedAt", "generator", "chainId", "sources"],
+  "properties": {
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "generator": { "type": "string" },
+    "chainId": { "type": "integer" },
+    "sources": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "packHash": { "type": "string" },
+    "rpcHost": { "type": "string" }
+  }
+}
