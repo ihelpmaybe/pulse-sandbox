@@ -23,6 +23,7 @@
     "smoke:rpc-pack": "tsx scripts/smoke-rpc-faces.mts && tsx scripts/smoke-rpc-allow-hosts.mts && tsx scripts/rpc-url-policy.test.mts && tsx scripts/smoke-polite-budget.mts",
     "smoke:hedron": "tsx scripts/smoke-hedron-catalog.mts",
     "smoke:maximus": "tsx scripts/smoke-maximus-catalog.mts",
+    "hexchart:refresh": "tsx scripts/refresh-hexchart-snapshots.mts",
     "smoke:hex": "tsx scripts/smoke-hex.mts",
     "preview": "vite preview",
     "desk:pack": "node scripts/desk-pack.mjs",

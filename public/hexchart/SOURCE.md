@@ -10,3 +10,14 @@ Shipped daily OHLC for offline / cold-start fallback.
 
 Live desk traffic goes through `/hexchart-api` → `https://charts.cointrader.pro`.
 UI: `src/ui/HexChartPanel.tsx` + TradingView Lightweight Charts (Apache-2.0).
+
+## Refresh snapshots
+
+```bash
+npm run hexchart:refresh
+```
+
+Hits CoinTrader UDF directly (not the desk proxy) and rewrites `HEX-{USD,BTC,ETH}-1D.json`.
+Optional env: `HEXCHART_FROM` / `HEXCHART_TO` (unix seconds).
+
+**Price cite:** HEX card tape line = DexScreener pair USD. Chart ticker = CoinMarketCap via hexchart/CoinTrader. They can diverge — both labeled on the HEX face.
