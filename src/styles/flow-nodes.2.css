@@ -576,6 +576,103 @@
   background: #12161f;
 }
 
+/* Earn CDP faces (LL · Phiat · POWERCITY) — widescreen grid like hex-stake-rows */
+.react-flow__node-liquid-loans .earn-cdp-face-grid,
+.react-flow__node-phiat .earn-cdp-face-grid,
+.react-flow__node-powercity .earn-cdp-face-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.react-flow__node-liquid-loans .earn-cdp-face-grid > .earn-cdp-face-span,
+.react-flow__node-phiat .earn-cdp-face-grid > .earn-cdp-face-span,
+.react-flow__node-powercity .earn-cdp-face-grid > .earn-cdp-face-span {
+  grid-column: 1 / -1;
+}
+
+.react-flow__node-liquid-loans .earn-cdp-face-card,
+.react-flow__node-phiat .earn-cdp-face-card,
+.react-flow__node-powercity .earn-cdp-face-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: #12161f;
+  font-size: 11px;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.react-flow__node-liquid-loans .earn-cdp-face-card.warn,
+.react-flow__node-phiat .earn-cdp-face-card.warn,
+.react-flow__node-powercity .earn-cdp-face-card.warn {
+  border-color: #5a4030;
+  background: #1a1410;
+  color: #d4b84a;
+}
+
+.react-flow__node-liquid-loans .earn-cdp-face-card.live,
+.react-flow__node-phiat .earn-cdp-face-card.live,
+.react-flow__node-powercity .earn-cdp-face-card.live {
+  border-color: #3a5a4a;
+  background: #101a16;
+  color: var(--accent);
+}
+
+.react-flow__node-liquid-loans .earn-cdp-face-k,
+.react-flow__node-phiat .earn-cdp-face-k,
+.react-flow__node-powercity .earn-cdp-face-k {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.react-flow__node-liquid-loans .earn-cdp-face-v,
+.react-flow__node-phiat .earn-cdp-face-v,
+.react-flow__node-powercity .earn-cdp-face-v {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.react-flow__node-powercity .venue-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.react-flow__node-powercity .venue-picks button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: #1a2030;
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-size: 11px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.react-flow__node-powercity .venue-picks button.selected {
+  border-color: #6a8a5a;
+  background: #182418;
+}
+
+@media (max-width: 420px) {
+  .react-flow__node-liquid-loans .earn-cdp-face-grid,
+  .react-flow__node-phiat .earn-cdp-face-grid,
+  .react-flow__node-powercity .earn-cdp-face-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .react-flow__node-powercity .venue-picks {
+    grid-template-columns: 1fr;
+  }
+}
+
 .react-flow__node-hex .hex-stake-row-main,
 .react-flow__node-portfolio .hex-stake-row-main {
   display: flex;
