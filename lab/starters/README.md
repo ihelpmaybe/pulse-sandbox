@@ -17,24 +17,24 @@
 | `gap/` | Make-perfect leftovers after a Codex/Cursor ship |
 | `desk/` | **Entire desk** — chrome, clear-sign faces, shelf modules, canvas nodes |
 | `found/` | **Full foundation spine** — auto-minted from `TODO-LIBRARY.md` |
-| `clone/` | **PulseChain.com clone track** — mint from `lab/clone/SITE-BACKLOG.md` |
-| `tape/` | Stub only — points at `clone/` (do not put new jobs here) |
+| `clone/` | **OTHER AI** — PulseChain.com website/clone. This desk seat must not pick these. |
+| `tape/` | Stub only — do not put jobs here |
 | `swarm/` | Auto-minted from open `TODO-SWARM.md` |
 | `_done/` | Finished starters moved here (keep the file; don’t delete) |
 
-**Default Pulse Sandbox work:** `gap/` → `desk/` → `found/` → `swarm/`.  
-**Only when the job is beat/submit pulsechain.com:** `clone/`.
+**This seat (Cursor / Codex desk):** `gap/` → `desk/` → `found/` → `swarm/` only.  
+**Other AI:** `clone/` + HEX websites. See `lab/SEATS.md`. Do not cross.
 
 ## Agent loop
 
-1. Stop if `lab/STOP_CLONE_WAKES` exists (pauses clone wakes; desk work may continue unless pump says stop).
+1. Stop if `lab/STOP_DESK_WAKES` exists. (`STOP_CLONE_WAKES` is for the other AI’s clone track.)
 2. Pick **one** open starter — prefer:
    1. `gap/`
    2. `desk/` with `sev: P0` then `P1`
    3. `found/` with `sev: P0` then `P1`
-   4. `clone/` with `sev: P0` then `P1` **only if** the assigned job is the PulseChain.com track
-   5. remaining `found/` / `desk/` / `clone/` P2
-   6. oldest `swarm/`
+   4. remaining `found/` / `desk/` P2
+   5. oldest `swarm/`
+   6. **Never** `clone/` or `tape/` unless pump reassigned this seat in chat
 3. Read **only that file** + the paths it names. Ship the smallest real code change.
 4. `npm run typecheck` green when code touched.
 5. Move the starter into `_done/` (same basename).

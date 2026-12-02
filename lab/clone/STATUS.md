@@ -13,4 +13,5 @@
 | `lab/starters/clone/` | **Agent queue for this track** — mint via `scripts/mint-clone-starters.ps1` |
 | Early stretch files | In `lab/starters/_done/` after first pass |
 
-**Not this track:** desk (`gap/` · `desk/` · `found/` · `swarm/`) unless the job is clearly desk chrome.
+**Owner:** **other AI** (not the Pulse Sandbox desk Cursor/Codex seat). See `lab/SEATS.md`.  
+**Not this track:** desk (`gap/` · `desk/` · `found/` · `swarm/`) — that seat must not cross into clone.
