@@ -130,3 +130,104 @@
   text-transform: none;
   letter-spacing: 0;
 }
+
+.abi-face {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid #1e2430;
+  border-radius: 4px;
+  background: #0e1014;
+}
+
+.abi-face-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.abi-face-bar a {
+  font-size: 10px;
+  color: var(--accent, #8eb4d4);
+}
+
+.abi-face-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 10px;
+  margin-top: 6px;
+}
+
+.abi-recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+}
+
+.abi-recent-pick {
+  font-size: 9px;
+  padding: 1px 4px;
+}
+
+.abi-views-fold summary {
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.abi-view-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 2px 6px;
+  max-height: 120px;
+  overflow: auto;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 9px;
+}
+
+.abi-view-list button {
+  width: 100%;
+  text-align: left;
+  font-size: 9px;
+  padding: 2px 4px;
+}
+
+.abi-view-list button.picked {
+  background: #1a2838;
+}
+
+.abi-write-list {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 2px 8px;
+  max-height: 160px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 9px;
+}
+
+.abi-view-read {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+}
+
+.abi-view-out {
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

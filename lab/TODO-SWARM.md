@@ -648,22 +648,22 @@ _Explorer: [41c80ffb](41c80ffb-8d9d-4518-b654-ee9af65f496d)_
 
 ## Swarm 12 · ABI & easy chain reads
 
-- [ ] `fetchContractFace` — wrap `getabi` in `coalesce` + `POLITE.blockscoutTtlMs` (match `lib/blockscout.ts`)
-- [ ] `fetchContractFace` — `getsourcecode` (or v2) to fill `contractName` (today always `null` in `faceFromAbi`)
+- [x] `fetchContractFace` — wrap `getabi` in `coalesce` + `POLITE.blockscoutTtlMs` (match `lib/blockscout.ts`)
+- [x] `fetchContractFace` — `getsourcecode` (or v2) to fill `contractName` (today always `null` in `faceFromAbi`)
 - [ ] `abiFace.ts` — detect EIP-1967 proxy + fetch implementation ABI when proxy shell is useless (`ABI-FIRST.md`)
-- [ ] `AbiFacePanel` — explorer link `scan.pulsechain.com/address/{addr}` beside contract field
-- [ ] `AbiFacePanel` — show `views` list (expand/collapse), not only write count
-- [ ] `AbiFacePanel` — pick view → args → `eth_call` via desk `rpcUrl` + viem decode
-- [ ] `AbiFacePanel` — one-line result + revert/plain error (`fail soft` per `TODO-LIBRARY` I1)
-- [ ] `AbiFacePanel` — Enter submits dig; trim/normalize checksum address
+- [x] `AbiFacePanel` — explorer link `scan.pulsechain.com/address/{addr}` beside contract field
+- [x] `AbiFacePanel` — show `views` list (expand/collapse), not only write count
+- [x] `AbiFacePanel` — pick view → args → `eth_call` via desk `rpcUrl` + viem decode
+- [x] `AbiFacePanel` — one-line result + revert/plain error (`fail soft` per `TODO-LIBRARY` I1)
+- [x] `AbiFacePanel` — Enter submits dig; trim/normalize checksum address
 - [ ] `AbiFacePanel` — optional “send to Clear-Sign backlog” hook from selected write name
-- [ ] `src/styles/reach.css` — grid styles for `.abi-face` / `.abi-write-list` (Desk Reach widescreen)
+- [x] `src/styles/reach.css` — grid styles for `.abi-face` / `.abi-write-list` (Desk Reach widescreen)
 - [ ] `scripts/abi-face.mjs` — import shared logic from `abiFace.ts` (or shared `.mjs` split) — no duplicated parser
 - [ ] `scripts/abi-face.mjs` — 429 backoff / polite parity with `politeFetch`
-- [ ] `abi-face.mjs` + desk — document in `ABI-FIRST.md` table row (CLI exit codes)
-- [ ] Shared `ethReadView(rpcUrl, address, abi, fn, args)` helper — viem encode/decode + `rpcCall` only
-- [ ] `rpcCall.ts` — add `eth_getBlockByNumber` / `eth_getBlockByHash` to `READ_METHODS` (Explorer polls, TTL coalesce)
-- [ ] `rpcCall.ts` — document `opts.user` vs default host budget in module scaffold (`TODO-LIBRARY` I3)
+- [x] `abi-face.mjs` + desk — document in `ABI-FIRST.md` table row (CLI exit codes)
+- [x] Shared `ethReadView(rpcUrl, address, abi, fn, args)` helper — viem encode/decode + `rpcCall` only
+- [x] `rpcCall.ts` — add `eth_getBlockByNumber` / `eth_getBlockByHash` to `READ_METHODS` (Explorer polls, TTL coalesce)
+- [x] `rpcCall.ts` — document `opts.user` vs default host budget in module scaffold (`TODO-LIBRARY` I3)
 - [ ] `CoinsNode.tsx` — wire `fetchBridgedUsdcTotalSupply` when `usdc-bridged` selected (`PROTOCOL-READS` #76)
 - [ ] `CoinsNode.tsx` — wire `digTopCoreWplsPair` line when HEX/PLSX selected (`PROTOCOL-READS` #72 · `WAVE-200` #92)
 - [ ] `PROTOCOL-READS.md` — fix Coins-face claims vs current `CoinsNode.tsx` (HEX globals live on `HexFrontPanel` / Watcher)
@@ -678,18 +678,18 @@ _Explorer: [41c80ffb](41c80ffb-8d9d-4518-b654-ee9af65f496d)_
 - [ ] `mintra.ts` / `phame.ts` — same dig shortcut from module folds (already call `fetchContractFace` server-side)
 - [ ] `ExplorerNode.tsx` — “Dig ABI” deep-link or prefill into Desk Reach `AbiFacePanel` for pasted/ desk address
 - [ ] `ExplorerNode` contract token pages — token contract → one-click ABI dig (reuse `explorerTokenUrl`)
-- [ ] Desk Reach — Blockscout `getabi` row on `/desk-reach` probe board (live ≠ HTTP 200)
+- [x] Desk Reach — Blockscout `getabi` row on `/desk-reach` probe board (live ≠ HTTP 200)
 - [ ] `serve-desk.ps1` portable stub — note ABI dig needs Vite dev (like full desk-reach)
 - [ ] `vite-rpc-proxy.ts` — ensure `getabi` host not double-counted vs RPC host budget (scan API vs `rpcCall`)
-- [ ] `polite.ts` — `POLITE_DEBUG=1` logs for abi fetch coalesce hits (mirror `rpc` / `maybeLogPoliteStats`)
+- [x] `polite.ts` — `POLITE_DEBUG=1` logs for abi fetch coalesce hits (mirror `rpc` / `maybeLogPoliteStats`)
 - [ ] Ban audit — grep `src/chain` for raw `fetch(` eth JSON-RPC; route through `rpcCall`
 - [ ] Ban audit — grep chain modules for Blockscout URL without `politeFetch` / coalesce
-- [ ] `TODO-LIBRARY` I2 — recent/favorite contract addresses localStorage on Desk Reach
+- [x] `TODO-LIBRARY` I2 — recent/favorite contract addresses localStorage on Desk Reach
 - [ ] `TODO-LIBRARY` I4 — export `fetchContractFace` shape for future MCP `abi_face` (JSON-stable)
 - [ ] `TODO-LIBRARY` I4 — future MCP `contract_read` maps to shared `ethReadView` + desk RPC URL
 - [ ] `SOVEREIGN-KIT.md` — cross-link `PROTOCOL-READS` table IDs to `src/chain/*.ts` files
 - [ ] `CONTRIBUTING` snippet — “ABI-first module” checklist: dig → writes → `encodeFunctionData` → panel
-- [ ] Typecheck smoke — `AbiFacePanel` + new read helper after `ethReadView` extract
+- [x] Typecheck smoke — `AbiFacePanel` + new read helper after `ethReadView` extract
 - [ ] `walk-audit.mjs` — include Blockscout getabi probe or document skip when offline
 - [ ] Multicall — **defer** until a second consumer needs batch reads (document “not invented yet” in I1)
 - [ ] INC dailyData on-chain range — **stay skip** unless subgraph lands (`PROTOCOL-READS` #73)
@@ -703,12 +703,12 @@ _Explorer: [0adbd81f](0adbd81f-d6aa-4480-adf9-49162c332846)_
 
 ## Swarm 13 · Safety & assurance
 
-- [ ] Close **hours-020**: hard-block “copy counterparty as To” on dust rows in `WalletWatchTxs.tsx` (not title-only)
-- [ ] Close **hours-020**: if tokentx rows get a “use as To” action, refuse when `dustSuspect` (`blockscout.ts` / `moneyArrow.ts`)
+- [x] Close **hours-020**: hard-block “copy counterparty as To” on dust rows in `WalletWatchTxs.tsx` (not title-only)
+- [x] Close **hours-020**: if tokentx rows get a “use as To” action, refuse when `dustSuspect` (`blockscout.ts` / `moneyArrow.ts`)
 - [ ] Close **hours-021**: replace checkbox ack in `LookalikeAckGate.tsx` with typed middle-digit confirm per walk/README
 - [ ] Or document checkbox ack as intentional and rewrite README/HOURS/fixer-queue **hours-021** to match code
-- [ ] Unit tests for `findLookalike`, `normalizeAddr`, `readTrustedDests` in `addressDefense.ts`
-- [ ] Unit tests for `isDustLikeInbound` thresholds in `blockscout.ts` (&lt;0.01 token, zero inbound)
+- [x] Unit tests for `findLookalike`, `normalizeAddr`, `readTrustedDests` in `addressDefense.ts`
+- [x] Unit tests for `isDustLikeInbound` thresholds in `blockscout.ts` (&lt;0.01 token, zero inbound)
 - [ ] Wire `walk-audit.mjs` checks for `DEFENSE.md` shipped vs open (lookalike, dust hide, poison tip)
 - [ ] `walk-audit.mjs`: flag panels with `confirmBroadcastLabel` but missing `clearSignFooter` / `ClearSignTxSummary`
 - [ ] Close **DEFENSE.md** open item: ETH-home / non-Pulse send path same `TxRiskStrip` + middle verify as Pulse send
@@ -751,11 +751,11 @@ _Explorer: [9176fc98](9176fc98-a64b-4f33-bf36-750c054e332c)_
 
 ## Swarm 14 · AI MCP OpenBB reports
 
-- [ ] Add `worker/` package skeleton: health, version, `list_commands` JSON (C1 · no desk import of Python)
-- [ ] Define `WorkerHealth` + `WorkerTable` types in `src/lib/workerContract.ts` matching lab C1 spine
-- [ ] Thin client `src/lib/workerClient.ts` — `fetch` localhost only via `rpcUrlPolicy`-style host allowlist
+- [x] Add `worker/` package skeleton: health, version, `list_commands` JSON (C1 · no desk import of Python)
+- [x] Define `WorkerHealth` + `WorkerTable` types in `src/lib/workerContract.ts` matching lab C1 spine
+- [x] Thin client `src/lib/workerClient.ts` — `fetch` localhost only via `rpcUrlPolicy`-style host allowlist
 - [ ] Shelf module **Research rail** (`plan` / reference): badge **local** vs **live** from worker health (C1 · subject 15)
-- [ ] `START-HERE.md` + `INSTALL.md`: optional `uv pip install` worker; desk runs without it (G1)
+- [x] `START-HERE.md` + `INSTALL.md`: optional `uv pip install` worker; desk runs without it (G1)
 - [ ] Scrape **AI offline** banner when worker missing — hide research extras only (G1)
 - [ ] Package `openbb-pulsechain` provider (entry points, pin versions, Apache-2.0) (C2)
 - [ ] Provider: Pulse token/pair OHLCV from public feeds + polite RPC (align `tapeFeed` / `hexChartFeed` shapes)
@@ -764,16 +764,16 @@ _Explorer: [9176fc98](9176fc98-a64b-4f33-bf36-750c054e332c)_
 - [ ] Research panel: symbol/pair picker → table + handoff to Tape / HEX chart modules (C3)
 - [ ] Dual-source row when worker OHLCV ≠ desk `tapeFeed` / snapshot (C3 doctrine)
 - [ ] Worker-down path: Tape + `/hexchart/` snapshots unchanged (C3 fail-soft)
-- [ ] `lab/openbb/README.md`: publish a compatible second tiny pack (C4)
+- [x] `lab/openbb/README.md`: publish a compatible second tiny pack (C4)
 - [ ] Pack trust doc: hash + provenance; no unsigned remote code default (C4 · G2)
-- [ ] `schemas/` catalog: versioned JSON Schema per report slice (E3 · build order E5 first)
-- [ ] Schema: **desk snapshot** — strip secrets from `DeskPersistV1` + module ids + `deskQuoteBus` stamp summary
+- [x] `schemas/` catalog: versioned JSON Schema per report slice (E3 · build order E5 first)
+- [x] Schema: **desk snapshot** — strip secrets from `DeskPersistV1` + module ids + `deskQuoteBus` stamp summary
 - [ ] Schema: **portfolio bag** — wallet-watch balances + `walletWatchCsv` columns
 - [ ] Schema: **fee corridor** — reuse `FEE_SCHEMA_VERSION` / `FeeMapPanel` export shape
 - [ ] Schema: **HEX stakes** — globals + address stakes from hex module reads
 - [ ] Schema: **walk pack** — extend `route-walk.ts` kinds toward TODO-LIBRARY D (`kind` + module id + params)
-- [ ] Schema: **provenance block** — chain id, rpc host, sources[], pack hash, generator version (E2)
-- [ ] `reports/` allowlisted dir + desk setting; refuse writes elsewhere (E4 · G2)
+- [x] Schema: **provenance block** — chain id, rpc host, sources[], pack hash, generator version (E2)
+- [x] `reports/` allowlisted dir + desk setting; refuse writes elsewhere (E4 · G2)
 - [ ] Desk **Export report bundle**: selected nodes → JSON + CSV + MD summary (E2)
 - [ ] MD templates: portfolio, HEX stakes, vault/loan health, fee corridor, walk audit (E2)
 - [ ] Template disclaimer footer from G9 — tools & data, not advice (G9)
@@ -786,11 +786,11 @@ _Explorer: [9176fc98](9176fc98-a64b-4f33-bf36-750c054e332c)_
 - [ ] MCP read tools use desk-selected RPC from persisted strip / corner (J4 · `deskPersist` `rpcUrl`)
 - [ ] MCP cap: rate limits + log volume (G4 · polite defaults from `src/lib/polite.ts`)
 - [ ] MCP tool allowlist manifest; **no** `sendTx` / broadcast (G11)
-- [ ] `lab/CONNECT-MY-AI.md`: localhost worker URL, schema catalog path, iron-box policy (E3 · G11)
+- [x] `lab/CONNECT-MY-AI.md`: localhost worker URL, schema catalog path, iron-box policy (E3 · G11)
 - [ ] Read-only **desk AI snapshot** endpoint or export hook — structured open modules, no keys (E3)
 - [ ] Worker MCP bridges OpenBB tables → same JSON schemas as desk export (C + E spine)
 - [ ] Document dual rail: vault PulseChain MCP for deep RO research; desk/worker for equal-install locals (`lab/LIQUID-LOANS.md`, `WalletWatchStatus` MCP-only note)
-- [ ] Smoke: `scripts/smoke-worker-health.mjs` + typecheck gate in CI
+- [x] Smoke: `scripts/smoke-worker-health.mjs` + typecheck gate in CI
 - [ ] Smoke: agent tool list assertion — no sign/broadcast tools registered (G11)
 - [ ] Wire `localAgg` + stamped quotes into fee report template (E1 fees/routes)
 - [ ] Ecosystem atlas counts → reference section in MD export (`EcosystemAtlasPanel` statuses)
@@ -798,7 +798,7 @@ _Explorer: [9176fc98](9176fc98-a64b-4f33-bf36-750c054e332c)_
 - [ ] Generalize **save desk as walk** from current layout + `RouteWalkPoster` story (D1 · `route-walk-cex`)
 - [ ] Attach OHLCV/bag snapshots to walk export using provenance + content hash (D2 · E1 shared packs)
 - [ ] Research reads for bridge/DEX quotes read-only in OpenBB provider (C2 optional)
-- [ ] `vite.config.ts` dev proxy stub for worker port (localhost only) alongside existing RPC/hexchart proxies
+- [x] `vite.config.ts` dev proxy stub for worker port (localhost only) alongside existing RPC/hexchart proxies
 - [ ] CONTRIBUTING: module authors declare `schemaId` + read helpers for H3b audit diff (I3)
 - [ ] Quarterly prune checklist entry: worker/OpenBB deps pinned, no silent float (G10 · `no-silent-updates`)
 
@@ -808,15 +808,15 @@ _Explorer: [f2e4ca49](f2e4ca49-fc45-437b-a35b-29a4ccf3a190)_
 
 ## Swarm 15 · Share walks & data packs
 
-- [ ] Add `src/modules/walkPack.ts` — `WalkPackV1` envelope (`v`, `walk`, `data?`, `provenance`) separate from `DeskPersistV1` in `deskPersist.ts`
-- [ ] Extend `RouteWalkKind` in `route-walk.ts` with `stake` · `lend` · `chart` · `data` per `lab/TODO-LIBRARY.md` D1
-- [ ] Walk step shape: `id` · `kind` · `label` · `detail` · optional `moduleId` · `params` hints (no forced calldata)
-- [ ] Export `WALK_KIND_ALLOWLIST` + `rejectUnknownWalkKinds()` — mirror G2 pack allowlist in `lab/TODO-LIBRARY.md`
+- [x] Add `src/modules/walkPack.ts` — `WalkPackV1` envelope (`v`, `walk`, `data?`, `provenance`) separate from `DeskPersistV1` in `deskPersist.ts`
+- [x] Extend `RouteWalkKind` in `route-walk.ts` with `stake` · `lend` · `chart` · `data` per `lab/TODO-LIBRARY.md` D1
+- [x] Walk step shape: `id` · `kind` · `label` · `detail` · optional `moduleId` · `params` hints (no forced calldata)
+- [x] Export `WALK_KIND_ALLOWLIST` + `rejectUnknownWalkKinds()` — mirror G2 pack allowlist in `lab/TODO-LIBRARY.md`
 - [ ] Seed built-in walk `route-walk-cex` from `ROUTE_WALK_STEPS` + map each step to `stampCexWalk` module ids (`useDeskCanvas.ts` L326–331)
 - [ ] Second built-in walk **exit roundtrip** — steps derived from `userRoundTrip.ts` / `roundTripHops.ts` outbound cues (`deskFeeTallyHelpers.ts` `exitLegNextHop`)
 - [ ] Built-in **capital set** walk — ordered `capitalApplyModuleIds()` from `ecosystemCatalog.ts` (confirmed/reported only; skip dead/unverified)
-- [ ] `src/ui/WalkPackPoster.tsx` — generic checklist grid; reuse `route-walk.css` chip layout from `RouteWalkPoster.tsx`
-- [ ] Refactor `RouteWalkPoster.tsx` to render from `WalkPackV1.walk.steps` when passed; default = `ROUTE_WALK_STEPS`
+- [x] `src/ui/WalkPackPoster.tsx` — generic checklist grid; reuse `route-walk.css` chip layout from `RouteWalkPoster.tsx`
+- [x] Refactor `RouteWalkPoster.tsx` to render from `WalkPackV1.walk.steps` when passed; default = `ROUTE_WALK_STEPS`
 - [ ] Optional walk poster on shelf row / atlas card — collapsed Details, not a map node (keep `tidyDeskLayout.ts` ROUTE_WALK_ID filter as retired-map guard)
 - [ ] Wire `stampCexWalk` to `DeskStrip` — **Coinbase path** button beside empty-desk copy (`deskFeeTally.ts` “Coinbase path” / `DeskStampButton` pattern)
 - [ ] Wire **Find path** strip affordance → shelf focus or capital-walk picker (today text-only in `deskFeeTallyHelpers.ts` L160; API `stampCexWalk` unused in `DeskAppShell.tsx`)
@@ -825,27 +825,27 @@ _Explorer: [f2e4ca49](f2e4ca49-fc45-437b-a35b-29a4ccf3a190)_
 - [ ] Walk export via existing `downloadJson()` in `deskPersist.ts` — filename `pulse-walk-*.json`
 - [ ] Walk import file input (accept `.json`) — validate pack → `applyDeskModules` + `mergeCorridorEdges` (`useDeskCanvasStripHandlers.ts`); never call clear-sign / Connect
 - [ ] Pack import: strip private fields — desk `address` · `derivationPath` · lab mnemonics from `DeskPersistStrip` if user embeds desk by mistake
-- [ ] Envelope type guard: reject raw `DeskPersistV1` passed as walk without `walk` object (`validatePersist` stays desk-only)
-- [ ] Bump path: `WalkPackV1` `v: 1` + `importWalkVersionNotice()` parallel to `importDeskVersionNotice()` in `deskPersist.ts`
-- [ ] Chain gate on pack: `provenance.chainId` must match `EXPECT_DESK_CHAIN_ID` (369) — same spirit as `importChainIdRejectReason()`
-- [ ] Attach optional **data pack**: embed `DeskBagSnapshot` shape from `portfolioBagCache.ts` (v1 holdings + `source` + `at`)
+- [x] Envelope type guard: reject raw `DeskPersistV1` passed as walk without `walk` object (`validatePersist` stays desk-only)
+- [x] Bump path: `WalkPackV1` `v: 1` + `importWalkVersionNotice()` parallel to `importDeskVersionNotice()` in `deskPersist.ts`
+- [x] Chain gate on pack: `provenance.chainId` must match `EXPECT_DESK_CHAIN_ID` (369) — same spirit as `importChainIdRejectReason()`
+- [x] Attach optional **data pack**: embed `DeskBagSnapshot` shape from `portfolioBagCache.ts` (v1 holdings + `source` + `at`)
 - [ ] Attach optional **corridor** blob — reuse `corridorExportPayload()` from `fees/corridorStorage.ts` (FEE_SCHEMA_VERSION)
-- [ ] Provenance block on every export: `generatedAt` · `generator` (`pulse-sandbox` version) · `chainId` · `sources[]` · content `sha256`
-- [ ] `src/lib/packHash.ts` — stable JSON stringify + SHA-256; show hash on poster summary + import confirm
+- [x] Provenance block on every export: `generatedAt` · `generator` (`pulse-sandbox` version) · `chainId` · `sources[]` · content `sha256`
+- [x] `src/lib/packHash.ts` — stable JSON stringify + SHA-256; show hash on poster summary + import confirm
 - [ ] Desk export menu item **Export walk + data** — toggles bag snapshot + corridor when Fee Map / Portfolio nodes on map
 - [ ] Import UX: show pass/warn/fail **audit badge** before Apply when `audit` block present (D3)
-- [ ] `src/lib/walkPackAudit.ts` — spot-check N rows: bag totals vs live `buildDegradedBagSnapshot` / watch RPC (`PortfolioBagPanel.tsx` path)
+- [x] `src/lib/walkPackAudit.ts` — spot-check N rows: bag totals vs live `buildDegradedBagSnapshot` / watch RPC (`PortfolioBagPanel.tsx` path)
 - [ ] Audit spot-check: last stamped quote `at` + `amountOutWei` on DEX nodes vs fresh `deskQuoteBus` read (warn if stale > threshold)
 - [ ] Audit spot-check: sample `eth_call` via `rpcCall.ts` for declared contract reads in pack provenance (polite slot)
 - [ ] On audit **fail** — offer “use pack for view only” vs “refresh live pulls”; never treat pack as signing authority (D3 · G2)
 - [ ] On audit **pass** — chart/table modules may bind pack tables without re-fetch (document in walk step `kind: "data"`)
-- [ ] `lab/walks/fixtures/walk-pack-cex-v1.json` — golden file round-trip with built-in CEX steps
-- [ ] `lab/walks/fixtures/walk-pack-malicious-kinds.json` — import must reject unknown `kind` (G2 test case)
-- [ ] `scripts/smoke-walk-pack.mjs` — parse fixtures + hash stable + allowlist rejects bad kinds (parallel `smoke-strip-last-quote.mjs`)
+- [x] `lab/walks/fixtures/walk-pack-cex-v1.json` — golden file round-trip with built-in CEX steps
+- [x] `lab/walks/fixtures/walk-pack-malicious-kinds.json` — import must reject unknown `kind` (G2 test case)
+- [x] `scripts/smoke-walk-pack.mjs` — parse fixtures + hash stable + allowlist rejects bad kinds (parallel `smoke-strip-last-quote.mjs`)
 - [ ] `scripts/walk-audit.mjs` — flag when `deskFeeTally` advertises “Find path” / “Coinbase path” but no strip button wired
 - [ ] Document share flow in `lab/TODO-LIBRARY.md` D4 — file export/import first; desk menu paths match corridor Export/Import (`FeeMapPanel.tsx` + `DeskChromeMenu.tsx`)
 - [ ] Short **share code** phase-2: base64url compress `WalkPackV1` JSON in clipboard paste field (D4 optional; file path ships first)
-- [ ] Walk gallery stub in `lab/walks/` — index featured/kill tags for CEX · exit · capital packs (G6 curation hook)
+- [x] Walk gallery stub in `lab/walks/` — index featured/kill tags for CEX · exit · capital packs (G6 curation hook)
 - [ ] Capital walk Apply respects `capitalApplyModuleIds()` filter — ProveX/Umbra unverified stay atlas-only until catalog status fixed (`lab/walks/2026-11-28-atlas-capital-todos.md`)
 - [ ] Align walk story with off-desk bank steps — poster copy cites `DEFAULT_ONRAMP_FEES` / door law from `onramp.ts` (G3 fiat honesty)
 - [ ] Import walk + desk merge policy: import walk **replaces** corridor modules listed in steps or prompts “Replace map?” (`parseImportFile` alert style)

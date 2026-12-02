@@ -2,8 +2,17 @@
  * On-chain contract face — verified ABI → write/view inventory.
  * Law: don't invent features; pull Blockscout ABI, then build ClearSignPlans for writes.
  */
+import {
+  decodeFunctionResult,
+  encodeFunctionData,
+  getAddress,
+  type Abi,
+  type Address,
+  type Hex,
+} from "viem";
 import { PULSE_BLOCKSCOUT_API } from "../lib/blockscout";
-import { politeFetch } from "../lib/polite";
+import { coalesce, maybeLogPoliteStats, POLITE, politeFetch } from "../lib/polite";
+import { rpcCall } from "../lib/rpcCall";
 
 export type AbiItem = {
   type?: string;
@@ -37,15 +46,81 @@ type EtherscanAbiPayload = {
   result?: string | AbiItem[];
 };
 
-/** Fetch verified ABI via Blockscout Etherscan-compatible API. */
-export async function fetchContractFace(
-  address: string,
-): Promise<ContractFace | ContractFaceErr> {
-  const addr = address.trim();
-  if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) {
-    return { ok: false, error: "bad address" };
+type EtherscanSourcePayload = {
+  status?: string;
+  result?: { ContractName?: string }[] | string;
+};
+
+const RECENT_ABI_KEY = "pulse-abi-face-recent-v1";
+const RECENT_ABI_MAX = 12;
+
+export function readRecentAbiAddresses(): string[] {
+  try {
+    if (typeof localStorage === "undefined") return [];
+    const raw = localStorage.getItem(RECENT_ABI_KEY);
+    if (!raw) return [];
+    const j = JSON.parse(raw) as unknown;
+    if (!Array.isArray(j)) return [];
+    const out: string[] = [];
+    for (const row of j) {
+      if (typeof row !== "string") continue;
+      try {
+        out.push(getAddress(row));
+      } catch {
+        /* skip */
+      }
+    }
+    return out.slice(0, RECENT_ABI_MAX);
+  } catch {
+    return [];
   }
-  const url = `${PULSE_BLOCKSCOUT_API}?module=contract&action=getabi&address=${addr}`;
+}
+
+export function rememberAbiDigAddress(raw: string): void {
+  try {
+    const a = getAddress(raw.trim());
+    if (typeof localStorage === "undefined") return;
+    const prev = readRecentAbiAddresses().filter(
+      (x) => x.toLowerCase() !== a.toLowerCase(),
+    );
+    localStorage.setItem(
+      RECENT_ABI_KEY,
+      JSON.stringify([a, ...prev].slice(0, RECENT_ABI_MAX)),
+    );
+  } catch {
+    /* bad addr */
+  }
+}
+
+function normalizeDigAddress(raw: string): string | null {
+  const s = raw.trim();
+  if (!/^0x[a-fA-F0-9]{40}$/.test(s)) return null;
+  try {
+    return getAddress(s);
+  } catch {
+    return null;
+  }
+}
+
+async function fetchContractName(addr: string): Promise<string | null> {
+  const url = `${PULSE_BLOCKSCOUT_API}?module=contract&action=getsourcecode&address=${encodeURIComponent(addr)}`;
+  try {
+    const res = await politeFetch(url);
+    if (!res.ok) return null;
+    const payload = (await res.json()) as EtherscanSourcePayload;
+    if (payload.status === "0" || typeof payload.result === "string") return null;
+    const row = payload.result?.[0];
+    const name = row?.ContractName?.trim();
+    return name && name !== "" ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchContractFaceInner(
+  addr: string,
+): Promise<ContractFace | ContractFaceErr> {
+  const url = `${PULSE_BLOCKSCOUT_API}?module=contract&action=getabi&address=${encodeURIComponent(addr)}`;
   let res: Response;
   try {
     res = await politeFetch(url);
@@ -67,10 +142,35 @@ export async function fetchContractFace(
       typeof payload.result === "string"
         ? payload.result
         : payload.message || "unverified / no abi";
-    return { ok: false, error: msg };
+    return {
+      ok: false,
+      error:
+        msg.toLowerCase().includes("verify") ||
+        msg.toLowerCase().includes("abi")
+          ? `${msg} · door — try ProveX npm ABIs or implementation addr`
+          : msg,
+    };
   }
   const abi = (payload.result || []) as AbiItem[];
-  return faceFromAbi(addr, abi, null, true);
+  const contractName = await fetchContractName(addr);
+  return faceFromAbi(addr, abi, contractName, true);
+}
+
+/** Fetch verified ABI via Blockscout Etherscan-compatible API. */
+export async function fetchContractFace(
+  address: string,
+): Promise<ContractFace | ContractFaceErr> {
+  const addr = normalizeDigAddress(address);
+  if (!addr) {
+    return { ok: false, error: "bad address" };
+  }
+  const out = await coalesce(
+    `blockscout:getabi:${addr.toLowerCase()}`,
+    POLITE.blockscoutTtlMs,
+    () => fetchContractFaceInner(addr),
+  );
+  maybeLogPoliteStats("abi");
+  return out;
 }
 
 export function faceFromAbi(
@@ -107,6 +207,65 @@ export function faceFromAbi(
     views,
     abi,
   };
+}
+
+/** eth_call a view/pure fn via desk rpc-proxy (zero-arg only). */
+export async function ethReadView(
+  rpcUrl: string,
+  contract: string,
+  abi: AbiItem[],
+  fn: string,
+  args: readonly unknown[] = [],
+): Promise<{ ok: true; label: string } | { ok: false; error: string }> {
+  const item = abi.find((a) => a.type === "function" && a.name === fn);
+  if (!item) return { ok: false, error: "missing fn in abi" };
+  const mut = item.stateMutability || "nonpayable";
+  if (mut !== "view" && mut !== "pure") {
+    return { ok: false, error: "not a view" };
+  }
+  let addr: Address;
+  try {
+    addr = getAddress(contract);
+  } catch {
+    return { ok: false, error: "bad contract" };
+  }
+  let data: Hex;
+  try {
+    data = encodeFunctionData({
+      abi: [item] as Abi,
+      functionName: fn as never,
+      args: args as never,
+    });
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "encode failed",
+    };
+  }
+  const call = await rpcCall<string>(rpcUrl, "eth_call", [
+    { to: addr, data },
+    "latest",
+  ]);
+  if (!call.ok) return { ok: false, error: call.error };
+  try {
+    const decoded = decodeFunctionResult({
+      abi: [item] as Abi,
+      functionName: fn as never,
+      data: call.result as Hex,
+    });
+    const label =
+      typeof decoded === "bigint"
+        ? decoded.toString()
+        : Array.isArray(decoded)
+          ? decoded.map((x) => String(x)).join(", ")
+          : String(decoded);
+    return { ok: true, label };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "decode failed",
+    };
+  }
 }
 
 /** One-line inventory for digests / backlog notes. */

@@ -8,7 +8,7 @@
 |-------|------|
 | Desk dig | Desk Reach → **ABI face (scan writes)** |
 | Lib | `src/chain/abiFace.ts` (`fetchContractFace`) |
-| CLI | `node scripts/abi-face.mjs 0x…` |
+| CLI | `node scripts/abi-face.mjs 0x…` · exit **1** bad addr · **2** unverified/no abi · **0** ok |
 | MCP | `blockscout_contract_abi` |
 
 Proxies often return only ERC1967 — dig the **implementation** write list.
