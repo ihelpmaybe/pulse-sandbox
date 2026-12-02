@@ -27,6 +27,17 @@ function isEarnLendAtlasRow(item: EcosystemItem): boolean {
   return /liquid|lend|phiat|powercity|phux|phame|vault|borrow|cdp|usdl/.test(blob);
 }
 
+type EarnReach = "live" | "door";
+
+function earnReachBadge(item: EcosystemItem): EarnReach | null {
+  if (!isEarnLendAtlasRow(item)) return null;
+  if (item.wired === "deep") return "live";
+  if (item.inApp === "door" || item.wired === "atlas" || item.wired === "entry") {
+    return "door";
+  }
+  return null;
+}
+
 const GROUPS: Array<EcoGroup | "all"> = [
   "all",
   "fiat",
@@ -54,12 +65,14 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
   const [q, setQ] = useState("");
   const [searchNotes, setSearchNotes] = useState(false);
   const [capitalOnly, setCapitalOnly] = useState(false);
-  const [earnLendOnly] = useState(false);
+  const [earnLendOnly, setEarnLendOnly] = useState(false);
+  const [earnLiveOnly, setEarnLiveOnly] = useState(false);
 
   const rows = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return ECOSYSTEM_CATALOG.filter((e) => {
       if (earnLendOnly && !isEarnLendAtlasRow(e)) return false;
+      if (earnLiveOnly && !(isEarnLendAtlasRow(e) && e.wired === "deep")) return false;
       if (group !== "all" && e.group !== group) return false;
       if (status !== "all" && e.status !== status) return false;
       if (capitalOnly && !(e.capital && e.status === "confirmed")) return false;
@@ -71,7 +84,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
       if (searchNotes && e.feeNote.toLowerCase().includes(qq)) return true;
       return false;
     });
-  }, [group, status, q, searchNotes, capitalOnly]);
+  }, [group, status, q, searchNotes, capitalOnly, earnLendOnly, earnLiveOnly]);
 
   const counts = useMemo(() => {
     const c = { confirmed: 0, reported: 0, unverified: 0, dead: 0, total: 0 };
@@ -86,6 +99,8 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
     setCapitalOnly((on) => {
       const next = !on;
       if (next) {
+        setEarnLendOnly(false);
+        setEarnLiveOnly(false);
         setStatus("confirmed");
         setGroup("all");
       } else if (status === "confirmed") {
@@ -97,10 +112,39 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
 
   const showP2pShortcut = () => {
     setCapitalOnly(false);
+    setEarnLendOnly(false);
+    setEarnLiveOnly(false);
     setStatus("all");
     setGroup("p2p");
     setQ("");
     setSearchNotes(false);
+  };
+
+  const toggleEarnLend = () => {
+    setEarnLendOnly((on) => {
+      const next = !on;
+      if (next) {
+        setEarnLiveOnly(false);
+        setCapitalOnly(false);
+        setGroup("all");
+      }
+      return next;
+    });
+  };
+
+  const toggleEarnLive = () => {
+    setEarnLiveOnly((on) => {
+      const next = !on;
+      if (next) {
+        setEarnLendOnly(false);
+        setCapitalOnly(false);
+        setGroup("all");
+        setStatus("confirmed");
+      } else if (status === "confirmed") {
+        setStatus("all");
+      }
+      return next;
+    });
   };
 
   return (
@@ -166,6 +210,28 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
         >
           Confirmed capital
         </button>
+        <button
+          type="button"
+          className={
+            earnLendOnly ? "eco-atlas-chip active" : "eco-atlas-chip"
+          }
+          aria-pressed={earnLendOnly}
+          title="Earn, lend, vault, CDP — live modules and doors"
+          onClick={toggleEarnLend}
+        >
+          Earn / lend
+        </button>
+        <button
+          type="button"
+          className={
+            earnLiveOnly ? "eco-atlas-chip active" : "eco-atlas-chip"
+          }
+          aria-pressed={earnLiveOnly}
+          title="Shelf modules wired deep (on-chain face)"
+          onClick={toggleEarnLive}
+        >
+          Earn · live
+        </button>
         <label className="eco-atlas-notes-toggle" title="Also match fee notes">
           <input
             type="checkbox"
@@ -177,6 +243,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
       </div>
       <div className="eco-atlas-grid">
         {rows.map((item) => {
+          const reach = earnReachBadge(item);
           const dropId = item.moduleId ?? `eco-${item.id}`;
           const onMap =
             onMapIds.has(dropId) ||
@@ -199,8 +266,22 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
             >
               <header>
                 <strong>{item.label}</strong>
-                <span className={`eco-status-pill eco-status-${item.status}`}>
-                  {item.status}
+                <span className="eco-atlas-pills">
+                  {reach ? (
+                    <span
+                      className={`eco-reach-pill eco-reach-${reach}`}
+                      title={
+                        reach === "live"
+                          ? "Wired deep — shelf module with on-chain face"
+                          : "Door / atlas — site fallback, not live module"
+                      }
+                    >
+                      {reach}
+                    </span>
+                  ) : null}
+                  <span className={`eco-status-pill eco-status-${item.status}`}>
+                    {item.status}
+                  </span>
                 </span>
               </header>
               <p className="eco-atlas-fee">{item.feeNote}</p>

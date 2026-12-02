@@ -32,7 +32,7 @@ export function PowercityNode({ data }: NodeProps<PowercityFlowNode>) {
       </div>
       <div className="meta">trove · SP · liquidate · desk clear-sign</div>
       <PowercityCdpPanel />
-      <div className="hint">{data.law || POWERCITY_MODULE.notes}</div>
+      <div className="hint law">{data.law || POWERCITY_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );
@@ -47,7 +47,7 @@ export function makePowercityNode(
     position,
     data: {
       label: POWERCITY_MODULE.label,
-      law: POWERCITY_MODULE.notes,
+      law: POWERCITY_MODULE.law,
     },
     deletable: true,
   };

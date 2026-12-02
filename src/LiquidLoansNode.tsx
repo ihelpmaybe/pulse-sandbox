@@ -18,7 +18,7 @@ export function LiquidLoansNode({ data }: NodeProps<LiquidLoansFlowNode>) {
       </div>
       <div className="meta">PLS vault · USDL · clear-sign</div>
       <LiquidLoansPanel />
-      <div className="hint">{data.law || LIQUID_LOANS_MODULE.notes}</div>
+      <div className="hint law">{data.law || LIQUID_LOANS_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );
@@ -33,7 +33,7 @@ export function makeLiquidLoansNode(
     position,
     data: {
       label: LIQUID_LOANS_MODULE.label,
-      law: LIQUID_LOANS_MODULE.notes,
+      law: LIQUID_LOANS_MODULE.law,
     },
     deletable: true,
   };
