@@ -344,21 +344,21 @@ _Explorer: [4505e1fd](4505e1fd-5e4e-4d51-b88b-cc8475e8aadd)_
 - [x] `RouteWalkPoster` grid readable at min card width (`src/styles/route-walk.css` · ui-real-estate)
 - [x] `ROUTE_WALK_STEPS` chip kinds match corridor reality (withdraw before ETH RPC) (`src/modules/route-walk.ts`)
 - [x] `stampCexWalk` arm cue on `network-ethereum` after Coinbase path (`src/desk/useDeskCanvas.ts`)
-- [ ] Receive QR story linked from Coinbase law line (`src/ui/ReceiveQrFace.tsx` · `src/OnrampNode.tsx`)
+- [x] Receive QR story linked from Coinbase law line (`src/ui/ReceiveQrFace.tsx` · `src/OnrampNode.tsx`)
 - [x] Kraken module id `entry-kraken` consistent — drop stale `onramp-kraken` in tidy layout (`src/desk/tidyDeskLayout.ts` vs `src/modules/kraken.ts`)
 - [x] Kraken gets `DoorPackOnlyHint` like Coinbase (WAVE #192 · `src/KrakenNode.tsx`)
 - [x] Kraken ticker via `/kraken-ticker` planning-only; does not fake fee stamp (`src/ui/KrakenFeePanel.tsx` · `vite-rpc-proxy.ts`)
 - [x] `CEX_EVM_ENTRY_IDS` wires Kraken → ETH → bridge same as Coinbase (`src/modules/entries.ts` · `corridorEdges.ts`)
 - [x] PLS native Kraken withdraw unverified — pack documents ETH-only path (`lab/entries/KRAKEN-BREAK.md` Still real)
 - [x] Coast `corridor: pulse-native` skips bridge-in on round-trip score (`src/desk/roundTripHops.ts` · `userRoundTrip.ts`)
-- [ ] `CoastFeePanel` shows kill_if without inventing CST quote (WAVE #198 · `src/ui/CoastFeePanel.tsx`)
-- [ ] `scoreCoastRoundTrip` vs Coinbase default visible on empty desk Suggest (`src/desk/userRoundTrip.ts`)
+- [x] `CoastFeePanel` shows kill_if without inventing CST quote (WAVE #198 · `src/ui/CoastFeePanel.tsx`)
+- [x] `scoreCoastRoundTrip` vs Coinbase default visible on empty desk Suggest (`src/desk/userRoundTrip.ts`)
 - [x] Mixed Coast + Coinbase strip says drop extras (`src/desk/deskFeeTally.ts`)
 - [x] `onramp.ts` fee hop note mentions OmniBridge after withdraw (`src/modules/onramp.ts`)
 - [x] `RubicQuotePanel` onramp spread stamp does not overwrite bridge legs (`src/ui/RubicQuotePanel.tsx`)
 - [x] `ecosystemCatalogDeep` Coinbase/Kraken/Coast/ProveX `moduleId` matches registry shelf ids (`ecosystemCatalogDeep.ts` · `registryShelfBuy.ts`)
-- [ ] `ecosystemCatalogEntry.ts` capital doors statuses align `entries.ts` fee notes (`spreadBps` / `withdrawalUsd`)
-- [ ] `ecoById` smoke passes for bridge-buy module ids (`scripts/smoke-hedron-catalog.mts`)
+- [x] `ecosystemCatalogEntry.ts` capital doors statuses align `entries.ts` fee notes (`spreadBps` / `withdrawalUsd`)
+- [x] `ecoById` smoke passes for bridge-buy module ids (`scripts/smoke-entry-catalog.mts` · `smoke-hedron-catalog.mts`)
 - [x] `ModuleShelf` live vs door legend matches reality grades on ProveX/Omni (`src/ModuleShelf.tsx`)
 - [x] Capital Suggest apply filters dead/reported entries only (`lab/TODO-LIBRARY.md` B4 · `capitalApplyModuleIds`)
 - [x] Path-type corridor arrows for ProveX/Coinbase/Coast never flip to live from chain read (README #15 · `corridorEdgeLabels.ts`)
@@ -449,27 +449,27 @@ _Explorer: [5dd4ead6](5dd4ead6-d031-417c-b50d-7b8be4524442)_
 - [x] Bag grid uses `repeat(auto-fill…)` in `flow-nodes.2.css` — no tall single column on wide desk (`ui-real-estate`)
 - [ ] `WalletWatchPanel.tsx` (~438 LOC): extract one more slice before `walk-audit` god-file warn at 500
 - [ ] **hours-014** manual walk: Load bag then Watch Refresh — compare PLS + core ERC-20 amounts
-- [ ] Watch **hide zero** persists via `walletWatchHideZero.ts` session + node `hideZeroBalances`
-- [ ] `pricesOnRefreshOnly`: poll tick updates balances/scan; USD stays stale until manual Refresh (verify hint strings)
-- [ ] `document.hidden` / tab pause: USD enrich paused; status `USD · paused` (`WalletWatchPanel` refresh)
-- [ ] Status strip: distinguish `rpc down`, `scan blip`, `empty bag` (`statusRef` branches)
-- [ ] `WalletWatchTxs`: tokentx links use `explorerTxUrl`; dust rows tagged `dust` + poison copy
-- [ ] Tokentx page-2 “more” only when `scout.tokenTransferHasMore`
-- [ ] CSV export: `scripts/smoke-wallet-watch-csv.mjs` + `downloadWalletWatchCsv` include `sourceChip` column
-- [ ] `ensurePortfolioOnDesk` spawns `pulse-portfolio` + animated edge `e-watch-portfolio` without duplicate nodes
-- [ ] Attached venue picker writes `portfolioVenueId` + syncs `PortfolioNode.data.venueId`
-- [ ] **Close hours-012**: extend `DESK_KNOWN_SPENDERS` in `walletApprovals.ts` with bridge mediator + HEX stake/router spenders (HOURS promise)
-- [ ] Revoke scan tokens: `SCAN_TOKENS` from `PULSE_COINS` (excl. PLS native) — confirm HEX/WPLS/bridge tokens in matrix
-- [ ] Empty scan copy: Pulse “PulseX or 9mm for core tokens” vs testnet `testnetRevokeWatch` message
-- [ ] `amountFace`: `unlimited` when `>= 2**255`; exact amounts truncated with title full `allowanceLabel`
-- [ ] Batch revoke: `prepareBatchRevokePlan` → `ClearSignTxSummary` shows each `Revoke SYM → SpenderLabel` step
-- [ ] **hours-019**: clear-sign preview names spender + unlimited vs exact (audit `ClearSignTxSummary` lines for approve(0))
+- [x] Watch **hide zero** persists via `walletWatchHideZero.ts` session + node `hideZeroBalances`
+- [x] `pricesOnRefreshOnly`: poll tick updates balances/scan; USD stays stale until manual Refresh (verify hint strings)
+- [x] `document.hidden` / tab pause: USD enrich paused; status `USD · paused` (`WalletWatchPanel` refresh)
+- [x] Status strip: distinguish `rpc down`, `scan blip`, `empty bag` (`statusRef` branches)
+- [x] `WalletWatchTxs`: tokentx links use `explorerTxUrl`; dust rows tagged `dust` + poison copy
+- [x] Tokentx page-2 “more” only when `scout.tokenTransferHasMore`
+- [x] CSV export: `scripts/smoke-wallet-watch-csv.mjs` + `downloadWalletWatchCsv` include `sourceChip` column
+- [x] `ensurePortfolioOnDesk` spawns `pulse-portfolio` + animated edge `e-watch-portfolio` without duplicate nodes
+- [x] Attached venue picker writes `portfolioVenueId` + syncs `PortfolioNode.data.venueId`
+- [x] **Close hours-012**: extend `DESK_KNOWN_SPENDERS` in `walletApprovals.ts` with bridge mediator + HEX stake/router spenders (HOURS promise)
+- [x] Revoke scan tokens: `SCAN_TOKENS` from `PULSE_COINS` (excl. PLS native) — confirm HEX/WPLS/bridge tokens in matrix
+- [x] Empty scan copy: Pulse “PulseX or 9mm for core tokens” vs testnet `testnetRevokeWatch` message
+- [x] `amountFace`: `unlimited` when `>= 2**255`; exact amounts truncated with title full `allowanceLabel`
+- [x] Batch revoke: `prepareBatchRevokePlan` → `ClearSignTxSummary` shows each `Revoke SYM → SpenderLabel` step
+- [x] **hours-019**: clear-sign preview names spender + unlimited vs exact (audit `ClearSignTxSummary` lines for approve(0))
 - [ ] Post-broadcast: re-scan allowances or drop revoked rows from grid
-- [ ] Shelf `RevokeNode` override field vs Watch fold: same `RevokePanel` behavior (`RevokeNode.tsx` `overrideAddress`)
-- [ ] External `revoke.cash` / `pulserevoke` links stay secondary (“full history”) — primary path is desk scan + sign (`modules/revoke.ts`)
-- [ ] Testnet: `testnetRevokeWatch` supplies deployed test router + tokens; mainnet unchanged
-- [ ] `ww-allow-grid` in `watch.2.css`: multi-column on wide panel, compact card face
-- [ ] `CoinsNode`: live bal from `fetchCoinBalance` matches Watch row for selected core coin + desk address
+- [x] Shelf `RevokeNode` override field vs Watch fold: same `RevokePanel` behavior (`RevokeNode.tsx` `overrideAddress`)
+- [x] External `revoke.cash` / `pulserevoke` links stay secondary (“full history”) — primary path is desk scan + sign (`modules/revoke.ts`)
+- [x] Testnet: `testnetRevokeWatch` supplies deployed test router + tokens; mainnet unchanged
+- [x] `ww-allow-grid` in `watch.2.css`: multi-column on wide panel, compact card face
+- [x] `CoinsNode`: live bal from `fetchCoinBalance` matches Watch row for selected core coin + desk address
 - [ ] **hours-081 area**: Coins list hidden or empty when desk not Pulse (`registryShelf` / desk chain gate) — verify or wire
 - [ ] `TxHistoryNode`: resolve override → Trezor from → desk signer (`resolveWatchAddress`); refresh polite `allowNow` 8s
 - [ ] Tx history notes: `getTxDeskNote` / `setTxDeskNote` local only; explorer link per row
@@ -547,24 +547,24 @@ _Explorer: [2b80ed99](2b80ed99-4e88-4308-a815-c1d8aabcaf69)_
 - [ ] Confirm `ensureStarterDesk` / Reset copy matches behavior (network-only reset vs Starter adds PulseX + Trezor)
 - [ ] One-time `dropCannedExtraTrades` — verify saved desks with Piteas+9mm prune once (`PRUNE_EXTRA_TRADES_KEY`)
 - [ ] `importDeskVersionNotice` — missing `v` warns; decide if `alert` spam should be menu toast only
-- [ ] `importChainIdRejectReason` — ETH desk imports; confirm message cites Pulse **369**
-- [ ] Import/load: `TOPBAR_FEE_TYPES` strips legacy `fee-map` / `route-opt` nodes — export UX note if user had them on map
-- [ ] Autosave snapshot: confirm `buildSnapshot` runs `normalizePersistedNodes` so `compareProviders` never lands in `localStorage`
+- [x] `importChainIdRejectReason` — ETH desk imports; confirm message cites Pulse **369**
+- [x] Import/load: `TOPBAR_FEE_TYPES` strips legacy `fee-map` / `route-opt` nodes — export UX note if user had them on map
+- [x] Autosave snapshot: confirm `buildSnapshot` runs `normalizePersistedNodes` so `compareProviders` never lands in `localStorage`
 - [ ] `tidyDesk` — `setEdges` inside `setNodes` updater; check stale `edges` when rapid Tidy + add (`useDeskCanvas.ts` ~296)
 - [ ] After Tidy, `scheduleFitNewNodes` 40ms timeout — verify fitView when corridor taller than viewport
-- [ ] `tidyDeskNodes` drops `tx-history` + `route-walk` — History still reachable via `DeskChromeMenu` / `TxHistoryBar`
+- [x] `tidyDeskNodes` drops `tx-history` + `route-walk` — History still reachable via `DeskChromeMenu` / `TxHistoryBar`
 - [ ] `LANE_ORDER` lane 5 still lists retired `rpc-pulsechain` — align with `migrateLegacyRpc` (`tidyDeskLayout.ts`)
 - [ ] `laneFor`: `node.type === "entry"` vs shelf `entry-door` type — spot orphan lane-5 drops
 - [ ] New entry modules (`entries.ts`) — add to `ENTRY_IDS` / `LANE_ORDER[0]` or accept lane-5 pile
 - [ ] `stackGap` for tall cards (trade 520, atlas 360) — regression when new DEX/LP faces ship
 - [ ] Monte Carlo god-file watch: `tidyDeskLayout.ts` in `scripts/montecarlo-footguns.mts` — keep under warn LOC
-- [ ] `tidyAndWireDesk` + `mergeCorridorEdges` — corridor ids preserved; user `data.hand` on corridor rules kept (`corridorEdges.ts` ~315)
-- [ ] Tidy must not delete `money-*` edges (ids outside `CORRIDOR_EDGE_RULES`)
-- [ ] Unit tests for `latestMoneyMove` (dust skip, direction in/out, empty symbol) — `src/desk/moneyArrow.ts`, none today
-- [ ] Unit tests for `missingSignerProtocolEdges` — `SIGNER_PREF` pick + skip when no address
+- [x] `tidyAndWireDesk` + `mergeCorridorEdges` — corridor ids preserved; user `data.hand` on corridor rules kept (`corridorEdges.ts` ~315)
+- [x] Tidy must not delete `money-*` edges (ids outside `CORRIDOR_EDGE_RULES`)
+- [x] Unit tests for `latestMoneyMove` (dust skip, direction in/out, empty symbol) — `src/desk/moneyArrow.ts`, none today
+- [x] Unit tests for `missingSignerProtocolEdges` — `SIGNER_PREF` pick + skip when no address
 - [ ] `onConnect` — hand-drawn edges lack `data.hand`; only `onReconnect` sets `hand: true` (`useDeskCanvas.ts` ~135 vs ~142)
 - [ ] Mark manual new connections `hand: true` so Blockscout does not overwrite user arrows
-- [ ] `useMoneyArrows` — dedupe `edgeFlow` helper; use `edgeFlowSymbol` from `moneyArrow.ts`
+- [x] `useMoneyArrows` — dedupe `edgeFlow` helper; use `edgeFlowSymbol` from `moneyArrow.ts`
 - [ ] Auto money edge `data: { money: true }` — label in UI? (`useCorridorFlowEdges` only shows `flow` string)
 - [ ] Persist/export: strip或 retain `money` flag + `flow` on edges (import round-trip)
 - [ ] `nodeMoneyAddress` — extend `CONTRACT_BY_ID` beyond PulseX/9mm/HEX/bridge (e.g. `trade-piteas`, doors with router)
@@ -577,7 +577,7 @@ _Explorer: [2b80ed99](2b80ed99-4e88-4308-a815-c1d8aabcaf69)_
 - [ ] `shelfOpen` default `true` — not persisted; optional `sessionStorage` for wide desk (`with-shelf` layout)
 - [ ] `DeskChromeMenu` Tidy vs shelf Modules toggle — discoverability walk (novice lane U0)
 - [ ] `DeskStrip` + `saveFlash` — autosave feedback when money edges mutate graph
-- [ ] `ModuleShelf.tsx` (~339 LOC) — extract tree body to `ui/shelfTree.tsx` before 360 (`WAVE-600.md` #8)
+- [x] `ModuleShelf.tsx` (~339 LOC) — extract tree body to `ui/shelfTree.tsx` before 360 (`WAVE-600.md` #8)
 - [ ] Shelf search: `buildShelfTree` filter only — BACKLOG full-text stays killed; document substring behavior
 - [ ] j/k nav requires open group+sub — expand shortcut or hint when subtree closed
 - [ ] `deskFocusModuleId` scroll — only when on-map filter interactions; verify #64 with shelf closed
@@ -585,7 +585,7 @@ _Explorer: [2b80ed99](2b80ed99-4e88-4308-a815-c1d8aabcaf69)_
 - [ ] `onMapCount` chip — locked network double-count rule matches user expectation
 - [ ] `deskNodeTypes` — drift check: every `ModuleDef.make` `type` has entry in `src/desk/nodeTypes.ts`
 - [ ] New node component — register in `nodeTypes` + `withFacingHandles` handles (`desk/withFacingHandles.tsx`)
-- [ ] `useCorridorFlowEdges` — money `flow` label vs `corridorEdgeBpsLabel`; no duplicate `e.label`
+- [x] `useCorridorFlowEdges` — money `flow` label vs `corridorEdgeBpsLabel`; no duplicate `e.label`
 - [ ] Zoom &lt; 0.55 hides edge labels — money token symbol invisible until zoom in; accept or floor
 - [ ] Multi-select &gt;1 hides labels (`selectedNodeCount`) — money flow hidden during lasso; document
 - [ ] `App.tsx` wire-only — any new desk chrome state stays in `useDeskCanvas` + `DeskAppShell`, not App
@@ -634,7 +634,7 @@ _Explorer: [29da1ac1](29da1ac1-c338-460f-863a-50a400cdeba9)_
 - [ ] `watch-hsi` atlas row has no `moduleId`; shelf uses `eco-watch-hsi` — atlas **Add door** vs shelf drop parity
 - [ ] `ECOSYSTEM_CATALOG_SHELF` earn tools use `moduleId: eco-*` pattern — verify all 17 `eco-*` ids exist in `MODULE_REGISTRY_EXTRAS`
 - [ ] `ecosystem-atlas-self` should not appear in capital or default filters — meta row noise
-- [ ] Atlas **P2P · ProveX/Peer** shortcut — confirm group `p2p` includes all ProveX rails + Peer catalog rows
+- [x] Atlas **P2P · ProveX/Peer** shortcut — confirm group `p2p` includes all ProveX rails + Peer catalog rows
 - [ ] Document capital vs atlas-only DEX (9inch, PHUX, …) — `wired: atlas` without shelf pin (`ecosystemCatalogAtlas.ts`)
 - [ ] Desk Reach probes: map new entry doors (Gibs, Peer, PulseLN, Umbra) in `DESK_REACH_PROBE_TO_MODULE` if HTTP probe exists — `reality.ts` gap
 - [ ] `filterSafeApplyIds` mentioned in lab — implement or rename to `capitalApplyModuleIds` only

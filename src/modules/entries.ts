@@ -360,3 +360,12 @@ function assertUniqueEntryHopIds(defs: readonly EntryDef[]): void {
 }
 
 assertUniqueEntryHopIds(ENTRY_DOORS);
+
+/** Atlas/capital catalog status — keep `ecosystemCatalogEntry` in sync (smoke-entry-catalog). */
+export function entryEcoStatus(
+  def: EntryDef,
+): "confirmed" | "reported" | "unverified" {
+  if (def.moduleId === ENTRY_PULSEGATE.moduleId) return "unverified";
+  if (def.claimGrade === "verified") return "confirmed";
+  return "reported";
+}

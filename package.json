@@ -23,6 +23,7 @@
     "smoke:spine": "tsx scripts/smoke-desk-spine.mts",
     "smoke:rpc-pack": "tsx scripts/smoke-rpc-faces.mts && tsx scripts/smoke-rpc-allow-hosts.mts && tsx scripts/rpc-url-policy.test.mts && tsx scripts/smoke-polite-budget.mts",
     "smoke:hedron": "tsx scripts/smoke-hedron-catalog.mts",
+    "smoke:entry": "tsx scripts/smoke-entry-catalog.mts",
     "smoke:maximus": "tsx scripts/smoke-maximus-catalog.mts",
     "smoke:earn": "tsx scripts/smoke-earn-catalog.mts",
     "hexchart:refresh": "tsx scripts/refresh-hexchart-snapshots.mts",

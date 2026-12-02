@@ -32,6 +32,7 @@ import {
   prepareHedronMintNative,
 } from "../src/chain/hedron.ts";
 import { prepareHsimHexStakeStart } from "../src/chain/actions/hedronHsimPlans.ts";
+import { runEntryCatalogSmoke } from "./smoke-entry-catalog.mts";
 import {
   prepareIcosaHdrnStakeAddCapital,
   prepareIcosaHdrnStakeEnd,
@@ -235,6 +236,7 @@ async function mainLive(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  fail += runEntryCatalogSmoke();
   mainCatalog();
   mainEncode();
   await mainLive();
