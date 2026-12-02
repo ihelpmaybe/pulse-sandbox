@@ -295,7 +295,7 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] `earn-actuator` door: no clear-sign on shelf; stays door until ABI slice owned
 - [x] `plstart-app-liquidliberty-io` + `plstart-app-2phux-io`: catalog status/unverified label — not live module cosplay
 - [x] `registryShelf`: PHUX/PHAME shelf subgroup — earn vs trade/perp honest (PHUX grouped dex in backlog)
-- [ ] `smoke-anvil-clearsign.mts`: add cases for LL add/draw/repay/close, Phiat deposit/borrow, PC trove open, `dex.phux.join`, `perp.phame.increase`
+- [x] `smoke-anvil-clearsign.mts`: add cases for LL add/draw/repay/close, Phiat deposit/borrow, PC trove open, `dex.phux.join`, `perp.phame.increase`
 - [x] `sovereignBacklog.ts`: earn rows stay **live**; vault doors stay **door** — quarterly verify against shelf
 - [x] `lab/PREFERRED-DESK-APIS.md` Liquid Loans row: update **skip in UI** — panel + hints are live; MCP optional
 - [x] `lab/PHIAT.md` + `lab/LIQUID-LOANS.md`: document desk read hooks + MCP as supplement
@@ -303,7 +303,7 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] Earn cards: collateral/receipt token on clear-sign matches `prepare*` labels (Powercity PLSX vs pHEX, LL PLS vs USDL)
 - [x] LL Stability + Redeem folds: SP deposit/withdraw/claim + redeem hint failures surface on face, not console-only
 - [x] Powercity `liquidate` / `liquidateBatch` fold: borrower address on sign; permissionless copy matches TM address
-- [ ] Phiat `PhiatCollateralFold`: enable/disable collateral is its own `lend.phiat.collateral` sign, not buried as generic Preview
+- [x] Phiat `PhiatCollateralFold`: enable/disable collateral is its own `lend.phiat.collateral` sign, not buried as generic Preview
 - [ ] Eco atlas filter **Earn / lend**: live modules + vault doors visible; dead plstart rows stay **dead/unverified**
 - [x] `fixer-queue.json` hours-057–078: walk audit each sitting against current `LiquidLoansPanel` / `PhiatPanel` / `PowercityCdpPanel` / `PhuxVaultFold` / `PhamePerpFold` (2026-12-01 · 22× done in queue)
 - [ ] `TODO-LIBRARY.md` B8: tick Liquid Loans full clear-sign set, Phiat signs-only, Powercity earn/flex separate when hours pass
@@ -317,37 +317,37 @@ _Explorer: [4505e1fd](4505e1fd-5e4e-4d51-b88b-cc8475e8aadd)_
 
 ## Swarm 06 · Bridge & buy doors
 
-- [ ] `BridgeOnChainFeePanel` · WAVE-600 #180 · `getFee` uses Fee Map planning token not always `0x0` (`src/ui/BridgeOnChainFeePanel.tsx` · `src/chain/omnibridgeFees.ts`)
-- [ ] Direction flip on `pulse-bridge` clears stale `lastOnChainFee` (WAVE #183 · `src/ui/BridgeFeePanel.tsx`)
-- [ ] Inbound/outbound direction pills labeled on bridge face (WAVE #181–182 · `src/BridgeNode.tsx`)
-- [ ] `formatFeePct` / wei→% matches on-chain read on Fee Map pull (WAVE #208 · `src/fees/fromDesk.ts`)
-- [ ] HTTP `bridge-probe` alone must not promote shelf live (WAVE #72 · `src/modules/reality.ts` · `src/BridgeNode.tsx`)
+- [x] `BridgeOnChainFeePanel` · WAVE-600 #180 · `getFee` uses Fee Map planning token not always `0x0` (`src/ui/BridgeOnChainFeePanel.tsx` · `src/chain/omnibridgeFees.ts`)
+- [x] Direction flip on `pulse-bridge` clears stale `lastOnChainFee` (WAVE #183 · `src/ui/BridgeFeePanel.tsx`)
+- [x] Inbound/outbound direction pills labeled on bridge face (WAVE #181–182 · `src/BridgeNode.tsx`)
+- [x] `formatFeePct` / wei→% matches on-chain read on Fee Map pull (WAVE #208 · `src/fees/fromDesk.ts`)
+- [x] HTTP `bridge-probe` alone must not promote shelf live (WAVE #72 · `src/modules/reality.ts` · `src/BridgeNode.tsx`)
 - [ ] `smoke-live-apis.mjs` row `bridge-getFee` stays green on polite RPC (`lab/WAVE-600.md` #251)
 - [ ] `probe-omnibridge-fee.mts` documents default vs USDC vs HEX token slots (`scripts/probe-omnibridge-fee.mts`)
-- [ ] Omni claim corridor: `fetching-sigs` phase honest when helper down (`src/ui/useOmniClaimCorridor.ts` · `scripts/walk-audit.mjs` omni-getSignatures)
-- [ ] `OmniBridgeClearSignPanel` gates ETH→Pulse when desk `chainId !== 1` (walk-audit `evm-omni-eth-arm-cue-missing`)
+- [x] Omni claim corridor: `fetching-sigs` phase honest when helper down (`src/ui/useOmniClaimCorridor.ts` · `scripts/walk-audit.mjs` omni-getSignatures)
+- [x] `OmniBridgeClearSignPanel` gates ETH→Pulse when desk `chainId !== 1` (walk-audit `evm-omni-eth-arm-cue-missing`)
 - [ ] `OmniBridgeClaimClearSignSection` names bridged asset (eUSDC) on claim preview (`src/ui/OmniBridgeClaimClearSignSection.tsx`)
 - [ ] Official bridge gas legs in `bridgePacks.ts` match `lab/fees/bridges.md` claim grades (`src/fees/bridgePacks.ts`)
-- [ ] `BridgeFeePanel` reset per direction does not drop sibling pack (`src/ui/BridgeFeePanel.tsx`)
+- [x] `BridgeFeePanel` reset per direction does not drop sibling pack (`src/ui/BridgeFeePanel.tsx`)
 - [ ] `eth-to-pulse` face hint says buy ETH on CEX not PLS (value-walk #5 · `src/BridgeNode.tsx`)
 - [ ] Zip `serve-desk.ps1` serves any bridge-related vite routes desk uses (`scripts/walk-audit.mjs` zip-missing scan)
-- [ ] ProveX shelf `live` only after `protocolFee()` eth_call ok (WAVE #73 · `src/ui/ProveXOnChainFeePanel.tsx`)
+- [x] ProveX shelf `live` only after `protocolFee()` eth_call ok (WAVE #73 · `src/ui/ProveXOnChainFeePanel.tsx`)
 - [ ] `ProveXNode` Recheck respects quote wait gate (WAVE #184 · `src/ProveXNode.tsx` · `useQuoteGate`)
 - [ ] Active rail required before Fee Map strip scores ProveX path (`src/desk/deskFeeTallyHelpers.ts` `provexNeedsRailPick`)
-- [ ] All rails in `provexRails.ts` exposed in `ProveXRailsPanel` with one active chip (README #110 · `src/ui/ProveXRailsPanel.tsx`)
-- [ ] Fee face shows `ProveX · {rail}` on tally strip (deskFeeTallyHelpers #18–19)
-- [ ] `PROVEX_PRECLICK` checklist visible on card face (`src/ProveXNode.tsx`)
-- [ ] `entry-peer` door face states ≠ ProveX (`lab/walks/2026-11-28-provex-p2p-todos.md` · `src/modules/entries.ts`)
+- [x] All rails in `provexRails.ts` exposed in `ProveXRailsPanel` with one active chip (README #110 · `src/ui/ProveXRailsPanel.tsx`)
+- [x] Fee face shows `ProveX · {rail}` on tally strip (deskFeeTallyHelpers #18–19)
+- [x] `PROVEX_PRECLICK` checklist visible on card face (`src/ProveXNode.tsx`)
+- [x] `entry-peer` door face states ≠ ProveX (`lab/walks/2026-11-28-provex-p2p-todos.md` · `src/modules/entries.ts`)
 - [ ] Remove or fix bogus edge `e-onramp-provex` (Coinbase→ProveX) (`src/fees/corridorEdges.ts`)
 - [ ] `smoke-live-apis.mjs` `provex-protocolFee` soft row stays green (WAVE #252)
-- [ ] Coinbase door: no fake quote · `DoorPackOnlyHint` + pack-only (`src/OnrampNode.tsx` · WAVE #204)
-- [ ] `RouteWalkPoster` grid readable at min card width (`src/styles/route-walk.css` · ui-real-estate)
-- [ ] `ROUTE_WALK_STEPS` chip kinds match corridor reality (withdraw before ETH RPC) (`src/modules/route-walk.ts`)
-- [ ] `stampCexWalk` arm cue on `network-ethereum` after Coinbase path (`src/desk/useDeskCanvas.ts`)
+- [x] Coinbase door: no fake quote · `DoorPackOnlyHint` + pack-only (`src/OnrampNode.tsx` · WAVE #204)
+- [x] `RouteWalkPoster` grid readable at min card width (`src/styles/route-walk.css` · ui-real-estate)
+- [x] `ROUTE_WALK_STEPS` chip kinds match corridor reality (withdraw before ETH RPC) (`src/modules/route-walk.ts`)
+- [x] `stampCexWalk` arm cue on `network-ethereum` after Coinbase path (`src/desk/useDeskCanvas.ts`)
 - [ ] Receive QR story linked from Coinbase law line (`src/ui/ReceiveQrFace.tsx` · `src/OnrampNode.tsx`)
 - [ ] Kraken module id `entry-kraken` consistent — drop stale `onramp-kraken` in tidy layout (`src/desk/tidyDeskLayout.ts` vs `src/modules/kraken.ts`)
-- [ ] Kraken gets `DoorPackOnlyHint` like Coinbase (WAVE #192 · `src/KrakenNode.tsx`)
-- [ ] Kraken ticker via `/kraken-ticker` planning-only; does not fake fee stamp (`src/ui/KrakenFeePanel.tsx` · `vite-rpc-proxy.ts`)
+- [x] Kraken gets `DoorPackOnlyHint` like Coinbase (WAVE #192 · `src/KrakenNode.tsx`)
+- [x] Kraken ticker via `/kraken-ticker` planning-only; does not fake fee stamp (`src/ui/KrakenFeePanel.tsx` · `vite-rpc-proxy.ts`)
 - [ ] `CEX_EVM_ENTRY_IDS` wires Kraken → ETH → bridge same as Coinbase (`src/modules/entries.ts` · `corridorEdges.ts`)
 - [ ] PLS native Kraken withdraw unverified — pack documents ETH-only path (`lab/entries/KRAKEN-BREAK.md` Still real)
 - [ ] Coast `corridor: pulse-native` skips bridge-in on round-trip score (`src/desk/roundTripHops.ts` · `userRoundTrip.ts`)

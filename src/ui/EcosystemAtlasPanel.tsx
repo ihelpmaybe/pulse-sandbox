@@ -12,6 +12,21 @@ type Props = {
   onMapIds: Set<string>;
 };
 
+function isEarnLendAtlasRow(item: EcosystemItem): boolean {
+  if (item.id.startsWith("earn-") || item.id.startsWith("lend-")) return true;
+  if (item.id === "dex-phux" || item.id === "perp-phame") return true;
+  if (
+    item.moduleId?.startsWith("lend-") ||
+    item.moduleId === "phux-vault" ||
+    item.moduleId === "perp-phame"
+  ) {
+    return true;
+  }
+  if (!item.id.startsWith("plstart-")) return false;
+  const blob = `${item.label} ${item.feeNote}`.toLowerCase();
+  return /liquid|lend|phiat|powercity|phux|phame|vault|borrow|cdp|usdl/.test(blob);
+}
+
 const GROUPS: Array<EcoGroup | "all"> = [
   "all",
   "fiat",
@@ -39,10 +54,12 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
   const [q, setQ] = useState("");
   const [searchNotes, setSearchNotes] = useState(false);
   const [capitalOnly, setCapitalOnly] = useState(false);
+  const [earnLendOnly] = useState(false);
 
   const rows = useMemo(() => {
     const qq = q.trim().toLowerCase();
     return ECOSYSTEM_CATALOG.filter((e) => {
+      if (earnLendOnly && !isEarnLendAtlasRow(e)) return false;
       if (group !== "all" && e.group !== group) return false;
       if (status !== "all" && e.status !== status) return false;
       if (capitalOnly && !(e.capital && e.status === "confirmed")) return false;

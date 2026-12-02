@@ -15,6 +15,7 @@ import { useClearSignFlow } from "../lab/clearSignFlow";
 import { useDesk } from "../desk/DeskContext";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { PhuxVaultRawPaste } from "./PhuxVaultRawPaste";
+import { TxRiskStrip } from "./TxRiskStrip";
 import { usePhuxVaultGuided } from "./usePhuxVaultGuided";
 
 type Op = "swap" | "join" | "exit";
@@ -183,6 +184,16 @@ export function PhuxVaultFold() {
             lines={flow.preview}
             addressSource={flow.addressSource}
             footer={flow.hint}
+          />
+          <TxRiskStrip
+            tokenAddress={
+              assetIn.toLowerCase() === PHUX_ETH_SENTINEL.toLowerCase()
+                ? null
+                : assetIn || null
+            }
+            amountHuman={amount || null}
+            fromAddress={address}
+            trustedAddresses={[PHUX_VAULT, PHUX_ROUTE_FINDER]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button

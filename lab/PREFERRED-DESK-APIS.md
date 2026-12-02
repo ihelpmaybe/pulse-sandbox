@@ -21,6 +21,10 @@ Live = desk already calls it (module or smoke). Door = origin probe only. Local 
 | 9mm metadata | `data.9mm.pro` | smoke only | HTTP |
 | Coinbase | — | **skip** — no public quote API without key | `lab/fees/coinbase.md` |
 | Liquid Loans | desk RPC + MCP `liquid_loans_*` | **live** vault face / hints / clear-sign · MCP optional | `lab/LIQUID-LOANS.md` |
+| Phiat | desk RPC `getUserAccountData` + MCP `phiat_dashboard` | **live** `PhiatPanel` position strip + clear-sign · MCP optional | `lab/PHIAT.md` |
+| Powercity | desk RPC TroveManager + SP contracts | **live** `PowercityCdpPanel` trove / SP face + clear-sign | `lab/ABI-FIRST.md` |
+| PHUX | on-chain Vault `0x7F51…473c` + routeFinder | **live** `PhuxVaultFold` dig + guided join/exit · swap `userData` paste | `chain/phux.ts` |
+| PHAME | desk RPC PositionRouter storage reads | **live** `PhamePerpFold` position face + clear-sign · path/prices paste | `chain/phame.ts` |
 | Mintra NFT | `app.mintra.ai` | **door** — no public bag API filed | `modules/nft.ts` |
 
 Smoke output: `lab/smoke-last.json` from `scripts/smoke-live-apis.mjs`.
