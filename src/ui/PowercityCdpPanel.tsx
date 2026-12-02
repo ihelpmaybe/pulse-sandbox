@@ -93,7 +93,7 @@ export function PowercityCdpPanel() {
           className={product === "flex" ? "selected" : ""}
           onClick={() => setProduct("flex")}
         >
-          FLEX · HEX→HEXDC
+          FLEX · pHEX→HEXDC
         </button>
       </div>
       <div className="hint law">

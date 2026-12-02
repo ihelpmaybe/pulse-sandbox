@@ -1,5 +1,5 @@
 /**
- * POWERCITY EARN (PLSX→PXDC) + FLEX (HEX→HEXDC) — verified BorrowerOperations (Liquity fork).
+ * POWERCITY EARN (PLSX→PXDC) + FLEX (pHEX→HEXDC) — verified BorrowerOperations (Liquity fork).
  * Addresses: docs.powercity.io technical resources · Blockscout verified 2026-11-28.
  */
 import {
@@ -38,7 +38,7 @@ export const PC_FLEX = {
   stable: "0x1FE0319440A672526916C232EAEe4808254Bdb00",
   stableSymbol: "HEXDC",
   collateral: HEX_TOKEN,
-  collateralSymbol: "HEX",
+  collateralSymbol: "pHEX",
   door: "https://flex.powercity.io",
 } as const satisfies Record<string, string | Address>;
 
