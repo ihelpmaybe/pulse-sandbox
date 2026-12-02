@@ -1,56 +1,77 @@
 {
-  "when": "2026-12-01T13:41:29.125Z",
+  "when": "2026-12-02T03:27:31.740Z",
   "seed": 5262419,
-  "iters": 200,
+  "iters": 80,
   "labOnly": true,
   "mainnet": false,
   "buckets": [
     {
       "name": "wrap.failClosed",
-      "iters": 200,
-      "pass": 200,
+      "iters": 80,
+      "pass": 80,
       "fail": 0,
       "samples": []
     },
     {
       "name": "parseAmount.failClosed",
-      "iters": 200,
-      "pass": 200,
+      "iters": 80,
+      "pass": 80,
       "fail": 0,
       "samples": []
     },
     {
       "name": "pulsex.directHub",
-      "iters": 200,
-      "pass": 200,
+      "iters": 80,
+      "pass": 80,
       "fail": 0,
       "samples": []
     },
     {
       "name": "pulsex.exactIn.encodeOrReject",
-      "iters": 200,
-      "pass": 200,
+      "iters": 80,
+      "pass": 80,
       "fail": 0,
       "samples": []
     },
     {
       "name": "hex.stakeStart.encodeOrReject",
-      "iters": 800,
-      "pass": 800,
+      "iters": 320,
+      "pass": 320,
       "fail": 0,
       "samples": []
     },
     {
       "name": "anvilSim.gateRejectsForeign",
-      "iters": 200,
-      "pass": 200,
+      "iters": 80,
+      "pass": 80,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "lend.liquidloans.repay.encodeOrReject",
+      "iters": 80,
+      "pass": 80,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "lend.powercity.open.encodeOrReject",
+      "iters": 80,
+      "pass": 80,
+      "fail": 0,
+      "samples": []
+    },
+    {
+      "name": "dex.phux.exit.encodeOrReject",
+      "iters": 80,
+      "pass": 80,
       "fail": 0,
       "samples": []
     },
     {
       "name": "signer.confirmCopy",
-      "iters": 200,
-      "pass": 200,
+      "iters": 80,
+      "pass": 80,
       "fail": 0,
       "samples": []
     }
@@ -94,7 +115,7 @@
       },
       {
         "path": "src/desk/tidyDeskLayout.ts",
-        "lines": 246,
+        "lines": 286,
         "over": false
       }
     ],
