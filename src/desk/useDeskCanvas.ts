@@ -137,7 +137,9 @@ export function useDeskCanvas(): DeskCanvasApi {
       if (!connection.source || !connection.target) return;
       /* hours-108 — same card is not an arrow */
       if (connection.source === connection.target) return;
-      setEdges((eds) => addEdge({ ...connection, animated: true }, eds));
+      setEdges((eds) =>
+        addEdge({ ...connection, animated: true, data: { hand: true } }, eds),
+      );
     },
     [setEdges],
   );
