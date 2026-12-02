@@ -286,6 +286,109 @@ if (hexShelfOrder.some((i) => i < 0) || hexShelfOrder.some((v, i, a) => i > 0 &&
   );
 }
 
+/* Shelf earn stack — LiquidLoans / Phiat / Powercity / PHUX / PHAME (files + corridor + shelf) */
+const earnStack = [
+  ["src/LiquidLoansNode.tsx", "liquidloans-node"],
+  ["src/ui/LiquidLoansPanel.tsx", "liquidloans-panel"],
+  ["src/modules/liquidLoans.ts", "liquidloans-module"],
+  ["src/PhiatNode.tsx", "phiat-node"],
+  ["src/ui/PhiatPanel.tsx", "phiat-panel"],
+  ["src/modules/phiat.ts", "phiat-module"],
+  ["src/PowercityNode.tsx", "powercity-node"],
+  ["src/ui/PowercityCdpPanel.tsx", "powercity-panel"],
+  ["src/modules/powercity.ts", "powercity-module"],
+  ["src/PhuxNode.tsx", "phux-node"],
+  ["src/ui/PhuxVaultFold.tsx", "phux-fold"],
+  ["src/modules/phux.ts", "phux-module"],
+  ["src/PhameNode.tsx", "phame-node"],
+  ["src/ui/PhamePerpFold.tsx", "phame-fold"],
+  ["src/modules/phame.ts", "phame-module"],
+];
+for (const [rel, id] of earnStack) {
+  if (!existsSync(join(root, rel))) {
+    find(
+      `earn-stack-missing-${id}`,
+      "P1",
+      `Earn stack missing ${rel}`,
+      "Desk walk needs LL → Phiat → Powercity → PHUX → PHAME wired",
+      "Restore module / node / panel file",
+    );
+  }
+}
+const corridorEarn = read("src/fees/corridorEdges.ts");
+const earnCorridorConsts = [
+  "CORRIDOR_LIQUIDLOANS_ID",
+  "CORRIDOR_PHIAT_ID",
+  "CORRIDOR_POWERCITY_ID",
+  "CORRIDOR_PHUX_ID",
+  "CORRIDOR_PHAME_ID",
+];
+const missingEarnConsts = earnCorridorConsts.filter((c) => !corridorEarn.includes(c));
+if (missingEarnConsts.length) {
+  find(
+    "earn-corridor-ids",
+    "P2",
+    "Shelf earn corridor module ids incomplete",
+    `Missing ${missingEarnConsts.join(", ")} in corridorEdges.ts`,
+    "Export CORRIDOR_* from module ids + SHELF_EARN_CORRIDOR_MODULES",
+  );
+}
+const earnSlugs = ["liquidloans", "phiat", "powercity", "phux", "phame"];
+const earnCorridorGenOk =
+  corridorEarn.includes("shelfEarnCorridorRules") &&
+  corridorEarn.includes("...shelfEarnCorridorRules()") &&
+  corridorEarn.includes("e-coins-${slug}") &&
+  corridorEarn.includes("e-watch-${slug}") &&
+  corridorEarn.includes("e-${slug}-feemap");
+const missingEarnSlugs = earnSlugs.filter((slug) => !corridorEarn.includes(`slug: "${slug}"`));
+if (!earnCorridorGenOk || missingEarnSlugs.length) {
+  find(
+    "earn-corridor-fee-edge",
+    "P2",
+    "Shelf earn corridor fee edges incomplete",
+    missingEarnSlugs.length
+      ? `SHELF_EARN_CORRIDOR_MODULES missing slugs: ${missingEarnSlugs.join(", ")}`
+      : "shelfEarnCorridorRules not wired into CORRIDOR_EDGE_RULES",
+    "Keep SHELF_EARN_CORRIDOR_MODULES slugs + shelfEarnCorridorRules spread",
+  );
+}
+const registryEarn = read("src/modules/registryShelf.ts");
+const earnShelfMakers = [
+  ["makeLiquidLoansNode", "LIQUID_LOANS_MODULE"],
+  ["makePhiatNode", "PHIAT_MODULE"],
+  ["makePowercityNode", "POWERCITY_MODULE"],
+  ["makePhuxNode", "PHUX_MODULE"],
+  ["makePhameNode", "PHAME_MODULE"],
+];
+for (const [maker, modRef] of earnShelfMakers) {
+  if (!registryEarn.includes(maker) || !registryEarn.includes(`${modRef}.id`)) {
+    find(
+      `earn-shelf-wire-${modRef.toLowerCase()}`,
+      "P2",
+      `registryShelf missing ${maker} for ${modRef}`,
+      "Shelf promote must construct earn / perp desk nodes",
+      `Wire ${maker} in registryShelf for ${modRef}.id`,
+    );
+  }
+}
+const earnLendShelfOrder = [
+  registryEarn.indexOf("LIQUID_LOANS_MODULE.id"),
+  registryEarn.indexOf("PHIAT_MODULE.id"),
+  registryEarn.indexOf("POWERCITY_MODULE.id"),
+];
+if (
+  earnLendShelfOrder.some((i) => i < 0) ||
+  earnLendShelfOrder.some((v, i, a) => i > 0 && v < a[i - 1])
+) {
+  find(
+    "earn-lend-shelf-order",
+    "P2",
+    "Earn shelf lend cluster out of order",
+    "Want Liquid Loans → Phiat → POWERCITY adjacent in registryShelf",
+    "Sort registryShelf earn/lend subgroup",
+  );
+}
+
 // Lab≠costume leftovers
 const srcRoot = join(root, "src");
 function walkTs(dir, out = []) {
