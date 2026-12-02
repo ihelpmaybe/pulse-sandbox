@@ -25,12 +25,14 @@ export function PulseNetBg() {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.min(120, Math.max(64, Math.round((w * h) / 9000)));
+      const n = Math.min(180, Math.max(48, Math.round((w * h) / 4600)));
       dots.length = 0;
       for (let i = 0; i < n; i++) {
+        const angle = Math.random() * 2 * Math.PI;
+        const radius = Math.sqrt(Math.random());
         dots.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
+          x: w * (0.5 + 0.49 * radius * Math.cos(angle)),
+          y: h * (0.51 + 0.37 * radius * Math.sin(angle)),
           vx: (Math.random() - 0.5) * 0.28,
           vy: (Math.random() - 0.5) * 0.28,
         });
@@ -48,7 +50,7 @@ export function PulseNetBg() {
         if (d.x < 0 || d.x > w) d.vx *= -1;
         if (d.y < 0 || d.y > h) d.vy *= -1;
       }
-      const reach = 150;
+      const reach = Math.min(176, w * 0.24);
       for (let i = 0; i < dots.length; i++) {
         for (let j = i + 1; j < dots.length; j++) {
           const a = dots[i];
@@ -58,7 +60,8 @@ export function PulseNetBg() {
           const dist = Math.hypot(dx, dy);
           if (dist > reach) continue;
           const t = 1 - dist / reach;
-          ctx.strokeStyle = `rgba(170, 100, 255, ${0.28 * t})`;
+          const hue = 188 + (110 * (a.x + b.x)) / (2 * w);
+          ctx.strokeStyle = `hsla(${hue}, 90%, 67%, ${0.58 * t * t})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
@@ -67,7 +70,7 @@ export function PulseNetBg() {
         }
       }
       for (const d of dots) {
-        ctx.fillStyle = "rgba(80, 220, 255, 0.7)";
+        ctx.fillStyle = `hsla(${188 + 110 * d.x / w}, 95%, 74%, 0.85)`;
         ctx.beginPath();
         ctx.arc(d.x, d.y, 1.8, 0, Math.PI * 2);
         ctx.fill();

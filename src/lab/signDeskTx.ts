@@ -49,7 +49,7 @@ export function deskBroadcastHint(args: {
 }
 
 function logBroadcastPath(
-  path: "lab" | "injected" | "trezor",
+  path: NonNullable<DeskAddressSource>,
   args: { from: Address; chainId: number },
 ): void {
   try {

@@ -18,6 +18,8 @@ import {
 } from "../modules/tapePairs";
 import { TapeChart, type TapeDraw } from "./TapeChart";
 
+const EMPTY_BARS: TapeBar[] = [];
+
 const COIN_COLOR: Record<string, string> = {
   pls: "#8b7cff",
   hex: "#c084fc",
@@ -42,7 +44,6 @@ export type TapeSort = "board" | "gainers" | "losers" | "volume";
 
 type Cell = {
   priceUsd: number | null;
-  priceNative: number | null;
   change24: number | null;
   volume24: number | null;
   liquidityUsd: number | null;
@@ -65,14 +66,15 @@ function tokenAmt(n: number): string {
 }
 
 function scaleBars(bars: TapeBar[], pls: TapeBar[], unit: TapeQuoteUnit, isPls: boolean): TapeBar[] {
-  if (unit !== "pls" || isPls || pls.length < 2 || bars.length < 2) return bars;
-  const scale = [...pls].sort((a, b) => a.t - b.t);
-  return bars.map((bar) => {
-    let i = 0;
-    while (i + 1 < scale.length && scale[i + 1].t <= bar.t) i += 1;
-    const px = scale[i].c;
-    if (!(px > 0)) return bar;
-    return { t: bar.t, o: bar.o / px, h: bar.h / px, l: bar.l / px, c: bar.c / px };
+  if (unit === "usd") return bars;
+  if (isPls) return bars.map(({ t }) => ({ t, o: 1, h: 1, l: 1, c: 1 }));
+  const reference = new Map(pls.map((bar) => [bar.t, bar]));
+  return bars.flatMap((bar) => {
+    const px = reference.get(bar.t);
+    if (!px || !(px.o > 0 && px.c > 0)) return [];
+    const o = bar.o / px.o;
+    const c = bar.c / px.c;
+    return [{ t: bar.t, o, h: Math.max(o, c), l: Math.min(o, c), c }];
   });
 }
 
@@ -83,7 +85,7 @@ export function TapeBoard({
   onOpen,
   expand = true,
   quote = "usd",
-  burnedPlsx = null,
+  deadPlsx = null,
   filter = "",
   sort = "board",
 }: {
@@ -94,73 +96,66 @@ export function TapeBoard({
   /** Desk tile opens a bigger chart. The homepage does not. */
   expand?: boolean;
   quote?: TapeQuoteUnit;
-  burnedPlsx?: number | null;
+  deadPlsx?: number | null;
   filter?: string;
   sort?: TapeSort;
 }) {
-  const [cells, setCells] = useState<Record<string, Cell>>(() => {
-    const charts = peekTapeCharts(frame);
-    const spots = peekTapeSpots();
-    if (!charts && !spots) return {};
-    const next: Record<string, Cell> = {};
+  const [spots, setSpots] = useState(() => peekTapeSpots() ?? {});
+  const candles = draw === "candle" && quote === "usd";
+  const [loaded, setLoaded] = useState(() => ({ frame, candles, data: peekTapeCharts(frame, candles) }));
+  useEffect(() => {
+    let active = true;
+    void loadTapeSpots(TAPE_PAIRS).then((fresh) => {
+      if (active) setSpots((previous) => ({ ...previous, ...fresh }));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    let timer: number;
+    const refresh = async () => {
+      let delay = 600_000;
+      try {
+        const data = await loadTapeCharts(TAPE_PAIRS, frame, candles);
+        if (!active) return;
+        if (Object.values(data).some((bars) => bars.length >= 2)) {
+          setLoaded({ frame, candles, data });
+        } else {
+          delay = 60_000;
+        }
+      } catch {
+        delay = 60_000;
+      }
+      if (active) timer = window.setTimeout(() => void refresh(), delay);
+    };
+    void refresh();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [frame, candles]);
+
+  const charts = loaded.frame === frame && loaded.candles === candles ? loaded.data : peekTapeCharts(frame, candles);
+  const cells = useMemo(() => {
+    const result: Record<string, Cell> = {};
     for (const coin of TAPE_PAIRS) {
+      const spot = spots[coin.id];
       const bars = charts?.[coin.id] ?? [];
-      const spot = spots?.[coin.id];
-      if (!bars.length && !spot) continue;
-      next[coin.id] = {
+      if (!spot && !bars.length) continue;
+      result[coin.id] = {
         priceUsd: spot?.priceUsd ?? null,
-        priceNative: spot?.priceNative ?? null,
         change24: spot?.change24 ?? null,
         volume24: spot?.volume24 ?? null,
         liquidityUsd: spot?.liquidityUsd ?? null,
         bars,
       };
     }
-    return next;
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    const merge = (patch: (prev: Cell | undefined, coinId: string) => Cell) => {
-      if (cancelled) return;
-      setCells((prev) => {
-        const next = { ...prev };
-        for (const coin of TAPE_PAIRS) next[coin.id] = patch(prev[coin.id], coin.id);
-        return next;
-      });
-    };
-    void loadTapeSpots(TAPE_PAIRS)
-      .then((spots) => {
-        merge((prev, id) => ({
-          priceUsd: spots[id]?.priceUsd ?? prev?.priceUsd ?? null,
-          priceNative: spots[id]?.priceNative ?? prev?.priceNative ?? null,
-          change24: spots[id]?.change24 ?? prev?.change24 ?? null,
-          volume24: spots[id]?.volume24 ?? prev?.volume24 ?? null,
-          liquidityUsd: spots[id]?.liquidityUsd ?? prev?.liquidityUsd ?? null,
-          bars: prev?.bars ?? [],
-        }));
-      })
-      .catch(() => {});
-    void loadTapeCharts(TAPE_PAIRS, frame)
-      .then((charts) => {
-        merge((prev, id) => ({
-          priceUsd: prev?.priceUsd ?? null,
-          priceNative: prev?.priceNative ?? null,
-          change24: prev?.change24 ?? null,
-          volume24: prev?.volume24 ?? null,
-          liquidityUsd: prev?.liquidityUsd ?? null,
-          bars: charts[id]?.length ? charts[id] : prev?.bars ?? [],
-        }));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [frame]);
+    return result;
+  }, [charts, spots]);
 
   const open = TAPE_PAIRS.find((c) => c.id === openId) ?? null;
   const openCell = open ? cells[open.id] : undefined;
-  const plsBars = cells.pls?.bars ?? [];
+  const plsBars = cells.pls?.bars ?? EMPTY_BARS;
   const plsUsd = cells.pls?.priceUsd ?? null;
   const q = filter.trim().toLowerCase();
 
@@ -181,37 +176,33 @@ export function TapeBoard({
       const range = rangeChangePct(bars);
       return {
         coin,
-        range: range ?? cell?.change24 ?? 0,
-        vol: cell?.volume24 ?? 0,
+        range,
+        vol: cell?.volume24 ?? -Infinity,
       };
     });
     if (sort === "volume") scored.sort((a, b) => b.vol - a.vol);
-    else if (sort === "gainers") scored.sort((a, b) => b.range - a.range);
-    else scored.sort((a, b) => a.range - b.range);
-    const rest = scored.map((s) => s.coin);
-    if (!q) {
-      const pls = rest.find((c) => c.id === "pls");
-      if (pls) return [pls, ...rest.filter((c) => c.id !== "pls")];
-    }
-    return rest;
+    else if (sort === "gainers") scored.sort((a, b) => (b.range ?? -Infinity) - (a.range ?? -Infinity));
+    else scored.sort((a, b) => (a.range ?? Infinity) - (b.range ?? Infinity));
+    return scored.map(({ coin }) => coin);
   }, [cells, plsBars, q, quote, sort]);
 
   return (
     <div className="tape-board nodrag nowheel">
+      {ordered.length === 0 && <p role="status">No coins match “{filter.trim()}”.</p>}
       <div className="tape-grid">
         {ordered.map((coin) => (
           <TapeTile
             key={coin.id}
             coin={coin}
             cell={cells[coin.id]}
-            draw={draw}
+            draw={quote === "pls" ? "line" : draw}
             frame={frame}
             open={coin.id === openId}
             expand={expand}
             quote={quote}
             plsUsd={plsUsd}
             bars={scaleBars(cells[coin.id]?.bars ?? [], plsBars, quote, coin.id === "pls")}
-            burnedPlsx={coin.id === "plsx" ? burnedPlsx : null}
+            deadPlsx={coin.id === "plsx" ? deadPlsx : null}
             featured={coin.id === "pls" && !q && sort === "board"}
             onOpen={() => onOpen(coin.id)}
           />
@@ -226,7 +217,7 @@ export function TapeBoard({
             <span className={deltaClass(openCell.change24)}>
               {displayPrice(open, openCell, quote, plsUsd)}
               {openCell.change24 != null
-                ? `  ${openCell.change24 > 0 ? "+" : ""}${openCell.change24.toFixed(1)}%`
+                ? `  ${openCell.change24 > 0 ? "+" : ""}${openCell.change24.toFixed(1)}% (24h USD)`
                 : ""}
             </span>
             <a
@@ -239,7 +230,7 @@ export function TapeBoard({
           </div>
           <TapeChart
             bars={scaleBars(openCell.bars, plsBars, quote, open.id === "pls")}
-            draw={draw}
+            draw={quote === "pls" ? "line" : draw}
             height={220}
             markAtl={frame === "atl"}
           />
@@ -264,9 +255,6 @@ function displayPrice(
     if (cell?.priceUsd != null && plsUsd != null && plsUsd > 0) {
       return formatTapeQuote(cell.priceUsd / plsUsd, "pls");
     }
-    if (cell?.priceNative != null && coin.wplsQuoted) {
-      return formatTapeQuote(cell.priceNative, "pls");
-    }
     return "—";
   }
   return cell?.priceUsd != null ? formatTapeQuote(cell.priceUsd, "usd") : "—";
@@ -289,7 +277,7 @@ function TapeTile({
   quote,
   plsUsd,
   bars,
-  burnedPlsx,
+  deadPlsx,
   featured,
   onOpen,
 }: {
@@ -302,31 +290,30 @@ function TapeTile({
   quote: TapeQuoteUnit;
   plsUsd: number | null;
   bars: TapeBar[];
-  burnedPlsx: number | null;
+  deadPlsx: number | null;
   featured: boolean;
   onOpen: () => void;
 }) {
   const range = rangeChangePct(bars);
-  const ch = range ?? cell?.change24;
+  const ch = range;
   const low = seriesLow(bars);
-  const burnedUsd =
-    burnedPlsx != null && cell?.priceUsd != null ? burnedPlsx * cell.priceUsd : null;
-  const lowUnit: TapeQuoteUnit =
-    quote === "pls" && coin.id !== "pls" && plsUsd != null && plsUsd > 0 ? "pls" : "usd";
-  const lowPrice =
-    low == null
-      ? null
-      : lowUnit === "pls" && plsUsd != null && plsUsd > 0
-        ? low.price / plsUsd
-        : low.price;
+  const coverageDays = frame === "atl" && bars.length > 0
+    ? 1 + Math.floor((bars[bars.length - 1].t - bars[0].t) / 86_400)
+    : null;
+  const deadUsd =
+    deadPlsx != null && cell?.priceUsd != null ? deadPlsx * cell.priceUsd : null;
   return (
     <div
       className={`tape-tile${open ? " open" : ""}${featured ? " featured" : ""}${!cell ? " tape-tile-pending" : ""}`}
       onClick={expand ? onOpen : undefined}
-      role="button"
-      tabIndex={0}
+      role={expand ? "button" : undefined}
+      tabIndex={expand ? 0 : undefined}
       onKeyDown={(e) => {
-        if (e.key === "Enter") onOpen();
+        if (!expand || e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
       }}
     >
       <div className="tape-tile-top">
@@ -341,8 +328,10 @@ function TapeTile({
           <div className="tape-px">{displayPrice(coin, cell, quote, plsUsd)}</div>
           <span className={deltaClass(ch ?? null)}>
             {ch == null ? "" : `${ch > 0 ? "+" : ""}${ch.toFixed(1)}%`}
-            {range != null && frame !== "hour" ? (
-              <span className="tape-range-tag"> {frame === "atl" ? "atl" : "range"}</span>
+            {coverageDays != null ? (
+              <span className="tape-range-tag" title={`${bars.length} daily samples in the loaded window`}> ≈{coverageDays.toLocaleString()} days</span>
+            ) : range != null ? (
+              <span className="tape-range-tag"> range</span>
             ) : null}
           </span>
         </div>
@@ -350,6 +339,7 @@ function TapeTile({
       <div className="tape-actions">
         <a
           className="tape-pill"
+          aria-label={`Buy ${coin.symbol}`}
           href={BUY_HREF[coin.id] ?? "https://app.pulsex.com"}
           target="_blank"
           rel="noreferrer"
@@ -359,6 +349,7 @@ function TapeTile({
         </a>
         <a
           className="tape-pill"
+          aria-label={`Trade ${coin.symbol} on DexScreener`}
           href={dexScreenerPairUrl(coin.pair)}
           target="_blank"
           rel="noreferrer"
@@ -366,12 +357,12 @@ function TapeTile({
         >
           Trade
         </a>
-        {burnedUsd != null && burnedPlsx != null ? (
+        {deadPlsx != null ? (
           <span className="tape-burn" title="PLSX at the dead address">
-            Dead {money(burnedUsd)} · {tokenAmt(burnedPlsx)}
+            Dead {tokenAmt(deadPlsx)} PLSX{deadUsd != null ? ` · ≈${money(deadUsd)}` : ""}
           </span>
-        ) : frame === "atl" && lowPrice != null ? (
-          <span className="tape-fine">Low {formatTapeQuote(lowPrice, lowUnit)}</span>
+        ) : frame === "atl" && low != null ? (
+          <span className="tape-fine">{quote === "pls" ? "Sampled low" : "Low"} {formatTapeQuote(low.price, quote)}</span>
         ) : (
           <span className="tape-fine">
             {cell?.volume24 != null ? `Vol ${money(cell.volume24)}` : ""}
@@ -379,7 +370,7 @@ function TapeTile({
           </span>
         )}
       </div>
-      <TapeChart bars={bars} draw={draw} color={COIN_COLOR[coin.id]} markAtl={frame === "atl"} />
+      <TapeChart bars={bars} height={featured ? 380 : 72} draw={quote === "pls" ? "line" : draw} color={COIN_COLOR[coin.id]} markAtl={frame === "atl"} />
     </div>
   );
 }

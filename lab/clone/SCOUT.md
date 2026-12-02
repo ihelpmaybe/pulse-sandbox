@@ -23,3 +23,7 @@ Official: `https://pulsechain.com/`
 ## Stop
 Pump says **stop clone** / **stop scout** → do not re-arm.  
 Kill file: `lab/STOP_CLONE_WAKES` (create to pause both clone wakes).
+
+## Wake from the repository root
+
+Run `powershell -File scripts/wake-clone-scout.ps1`. After eight minutes the script prints one scout prompt for the runner. Pass `-Seconds 0` to inspect the prompt immediately. The script checks the stop file before and after waiting.

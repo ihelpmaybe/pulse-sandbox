@@ -44,7 +44,7 @@ export function PulseHome() {
   const [sort, setSort] = useState<TapeSort>("board");
   const [filter, setFilter] = useState("");
   const [block, setBlock] = useState("");
-  const [burnedPlsx, setBurnedPlsx] = useState<number | null>(null);
+  const [deadPlsx, setDeadPlsx] = useState<number | null>(null);
   const [copied, setCopied] = useState("");
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function PulseHome() {
         const live = await loadPulseHomeChain();
         if (stop) return;
         setBlock(live.block);
-        setBurnedPlsx(live.burnedPlsx);
+        setDeadPlsx(live.deadPlsx);
       } catch {
         /* strip stays quiet */
       }
@@ -143,8 +143,8 @@ export function PulseHome() {
           <div className="ph-stage-title">
             <PulseMark size={22} />
             <div>
-              PulseChain.com
-              <span>Day {dayCount().toLocaleString()} · Unofficial board</span>
+              Unofficial markets board
+              <span>Day {dayCount().toLocaleString()} · PulseChain</span>
             </div>
           </div>
           <div className="ph-tools">
@@ -161,8 +161,8 @@ export function PulseHome() {
               ))}
             </div>
             <div className="tape-controls" aria-label="Chart style">
-              <button type="button" className={draw === "line" ? "on" : ""} onClick={() => setDraw("line")}>Line</button>
-              <button type="button" className={draw === "candle" ? "on" : ""} onClick={() => setDraw("candle")}>Candles</button>
+              <button type="button" className={quote === "pls" || draw === "line" ? "on" : ""} onClick={() => setDraw("line")}>Line</button>
+              <button type="button" disabled={quote === "pls"} title={quote === "pls" ? "PLS ratios use synchronized samples" : undefined} className={quote === "usd" && draw === "candle" ? "on" : ""} onClick={() => setDraw("candle")}>Candles</button>
             </div>
             <div className="tape-controls" aria-label="Quote">
               <button type="button" className={quote === "usd" ? "on" : ""} onClick={() => setQuote("usd")}>$</button>
@@ -190,7 +190,7 @@ export function PulseHome() {
           onOpen={() => {}}
           expand={false}
           quote={quote}
-          burnedPlsx={burnedPlsx}
+          deadPlsx={deadPlsx}
           filter={filter}
           sort={sort}
         />
@@ -211,7 +211,7 @@ export function PulseHome() {
             <ol>
               <li>Install a wallet.</li>
               <li>Add PulseChain as a custom network, or press the button.</li>
-              <li>Buy a little PLS for gas, then open the desk.</li>
+              <li>Open the desk to explore markets and balances.</li>
             </ol>
             <dl>
               <div><dt>Name</dt><dd>PulseChain</dd></div>
@@ -226,16 +226,16 @@ export function PulseHome() {
           </article>
           <article className="ph-card">
             <h3>Buy PLS</h3>
-            <p>PLS is required for every send, swap, and contract call.</p>
+            <p>PulseChain uses PLS for transaction fees. You can explore the board and desk without a balance.</p>
             <p>Bank apps go through ProveX. Card and bank also go through 0xCoast and Rampnow.</p>
             <p>
               Already on another chain? Ethereum uses the official bridge. Base, BSC, and Arbitrum use Liberty or Gibs.
             </p>
-            <a className="ph-go" href="https://provex.com" rel="noreferrer" target="_blank">Buy PLS today</a>
+            <a className="ph-go" href="https://provex.com" rel="noreferrer" target="_blank">Visit ProveX</a>
           </article>
           <article className="ph-card">
-            <h3>Trade on PulseX</h3>
-            <p>Each chart’s Trade button opens that pair on DexScreener. PulseX is the deepest book on Pulse.</p>
+            <h3>Trade from the desk</h3>
+            <p>Each chart’s Trade link opens its pair on DexScreener. Open the desk to compare swap quotes.</p>
             <p>The desk quotes PulseX, Piteas, and 9mm and shows the transaction before you sign.</p>
             <a className="ph-go ghost" href="./">Open the desk</a>
           </article>
@@ -251,8 +251,7 @@ export function PulseHome() {
               <a href="https://go.hex.com" rel="noreferrer" target="_blank">HEX mine</a>
             </p>
             <p>
-              Their site hides coins behind a carousel and only draws lines. This board shows every liquid pair,
-              range percent for the window you picked, candles, search, and the real pair link.
+              These links open external apps. The desk stays available for checking balances and reviewing a transaction before signing.
             </p>
           </article>
         </div>
@@ -298,8 +297,10 @@ export function PulseHome() {
       </section>
 
       <p className="ph-foot">
-        Unofficial board. Prices from DexScreener and the PulseX subgraph. Range % is the chart window, not a posted APY.
-        Dead PLSX is the dead-address balance — not the official “burned” marketing total. Keys: L/C line/candles · $/P quote · 1 7 3 4 6 Y A ranges.
+        Unofficial board. Spot prices come from DexScreener. Charts use PulseX subgraph samples or GeckoTerminal OHLC.
+        Range % measures the change from the first loaded open to the last loaded close in the selected window. It is not annualized (APY).
+        ATL shows the low in the loaded history, up to 1,000 daily bars. Each tile shows the span of those bars.
+        Dead PLSX is the PLSX balance at the dead address. Keys: L/C line/candles · $/P quote · 1 7 3 4 6 Y A ranges.
         Not pulsechain.com. Not financial advice.
       </p>
     </main>
