@@ -430,7 +430,15 @@ export function preparePhuxVaultJoinGuided(args: {
     valueWei: args.valueWei,
   });
   if ("error" in plan) return plan;
-  return { ...plan, id: "dex.phux.join", title: "PHUX Vault · join" };
+  const face =
+    plan.steps.find((s) => s.label.toLowerCase().includes("join"))?.label ??
+    plan.steps[plan.steps.length - 1]?.label ??
+    "join";
+  return {
+    ...plan,
+    id: "dex.phux.join",
+    title: `PHUX Vault · ${face}`,
+  };
 }
 
 /** Guided swap — poolId from routeFinder, userData from pinned scan swap when available. */

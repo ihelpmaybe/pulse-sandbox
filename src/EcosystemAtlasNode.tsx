@@ -64,7 +64,26 @@ export function EcosystemAtlasNode({
           );
           return;
         }
-        if (ids.has(item.moduleId)) return;
+        if (ids.has(item.moduleId)) {
+          const existing = nodes.find((n) => n.id === item.moduleId);
+          if (existing) {
+            setNodes((nds) =>
+              nds.map((n) =>
+                n.id === existing.id
+                  ? { ...n, selected: true }
+                  : { ...n, selected: false },
+              ),
+            );
+            window.requestAnimationFrame(() => {
+              void fitView({
+                nodes: [existing],
+                padding: 0.35,
+                duration: 280,
+              });
+            });
+          }
+          return;
+        }
         void import("./modules/registry").then(({ MODULE_REGISTRY }) => {
           const mod = MODULE_REGISTRY.find((m) => m.id === item.moduleId);
           if (!mod) return;
@@ -87,7 +106,7 @@ export function EcosystemAtlasNode({
                 },
               ];
             }
-            return [...nds, node];
+            return [...nds, { ...node, selected: true }];
           });
           window.requestAnimationFrame(() => {
             void fitView({ padding: 0.2, duration: 200 });

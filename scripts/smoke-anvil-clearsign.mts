@@ -15,11 +15,15 @@ import {
 import { fetchHexStakeSummary } from "../src/chain/hexStakes.ts";
 import { DEFAULT_RPC_URL } from "../src/modules/rpc-endpoints.ts";
 import {
+  prepareLlAddColl,
+  prepareLlCloseVault,
   prepareLlOpenVault,
   prepareLlRedeemUsdl,
+  prepareLlRepayUsdl,
   prepareLlSpClaimPlsGain,
   prepareLlSpDeposit,
   prepareLlSpWithdraw,
+  prepareLlWithdrawUsdl,
 } from "../src/chain/liquidLoans.ts";
 import { prepareOmniRelayErc20 } from "../src/chain/omnibridgeTx.ts";
 import {
@@ -30,14 +34,22 @@ import { prepareMaximusTeamClaim } from "../src/chain/maximus.ts";
 import { prepareIcosaStakeEnd } from "../src/chain/icosa.ts";
 import {
   PHUX_EXAMPLE_POOL_ID,
+  phuxPinnedJoinSample,
   phuxPinnedSwapSample,
+  preparePhuxVaultJoinGuided,
   preparePhuxVaultSwapGuided,
 } from "../src/chain/phux.ts";
 import {
   prepareHexGoodAccountingOwnPlan,
   prepareHexGoodAccountingPlan,
 } from "../src/chain/actions/hexGoodAccounting.ts";
-import { preparePhiatWithdrawPls } from "../src/chain/phiat.ts";
+import {
+  preparePhiatBorrowPls,
+  preparePhiatDepositPls,
+  preparePhiatWithdrawPls,
+} from "../src/chain/phiat.ts";
+import { preparePhameIncreasePosition } from "../src/chain/phame.ts";
+import { preparePcOpenTrove } from "../src/chain/powercityCdp.ts";
 import { preparePcLiquidate } from "../src/chain/powercityLiquidate.ts";
 import { preparePcSpDeposit } from "../src/chain/powercitySp.ts";
 import type { ClearSignPlan } from "../src/lab/clearSignFlow.ts";
@@ -68,6 +80,12 @@ function assertPlan(name: string, result: ClearSignPlan | { error: string }): Cl
     }
   }
   return result;
+}
+
+function assertReject(name: string, result: ClearSignPlan | { error: string }): void {
+  if (!("error" in result)) {
+    throw new Error(`${name}: expected reject, got ${result.steps.length} step(s)`);
+  }
 }
 
 function assertPreparedTx(
@@ -138,6 +156,28 @@ function buildCases(): Case[] {
           borrowUsdl: "1000",
         }),
       ),
+    },
+    {
+      name: "lend.liquidloans.addColl",
+      plan: assertPlan("ll-add-coll", prepareLlAddColl({ collPls: "1000" })),
+    },
+    {
+      name: "lend.liquidloans.draw",
+      plan: assertPlan(
+        "ll-draw",
+        prepareLlWithdrawUsdl({ amountUsdl: "100" }),
+      ),
+    },
+    {
+      name: "lend.liquidloans.repay",
+      plan: assertPlan(
+        "ll-repay",
+        prepareLlRepayUsdl({ amountUsdl: "50" }),
+      ),
+    },
+    {
+      name: "lend.liquidloans.close",
+      plan: assertPlan("ll-close", prepareLlCloseVault()),
     },
     {
       name: "bridge.omni.burn",
@@ -221,6 +261,36 @@ function buildCases(): Case[] {
         ),
       };
     })(),
+    (() => {
+      const sample = phuxPinnedJoinSample();
+      if ("error" in sample) throw new Error(`phux join sample: ${sample.error}`);
+      return {
+        name: "dex.phux.join",
+        plan: assertPlan(
+          "phux-guided-join",
+          preparePhuxVaultJoinGuided({
+            poolId: sample.poolId,
+            sender: ANVIL_ACCOUNT_0,
+            recipient: ANVIL_ACCOUNT_0,
+            assets: sample.assets,
+            maxAmountsIn: sample.maxAmountsIn,
+            userData: sample.userData,
+            fromInternalBalance: sample.fromInternalBalance,
+          }),
+        ),
+      };
+    })(),
+    {
+      name: "lend.powercity.earn.open",
+      plan: assertPlan(
+        "pc-earn-open",
+        preparePcOpenTrove({
+          product: "earn",
+          collHuman: "100000",
+          borrowStable: "2000",
+        }),
+      ),
+    },
     {
       name: "lend.powercity.earn.sp.deposit",
       plan: assertPlan(
@@ -268,6 +338,20 @@ function buildCases(): Case[] {
       ),
     },
     {
+      name: "lend.phiat.depositPls",
+      plan: assertPlan(
+        "phiat-deposit-pls",
+        preparePhiatDepositPls({
+          amountPls: "1",
+          onBehalfOf: ANVIL_ACCOUNT_0,
+        }),
+      ),
+    },
+    {
+      name: "lend.phiat.borrowPls",
+      plan: assertPlan("phiat-borrow-pls", preparePhiatBorrowPls({ amountPls: "1" })),
+    },
+    {
       name: "lend.phiat.withdrawPls",
       plan: assertPlan(
         "phiat-withdraw-pls",
@@ -277,9 +361,83 @@ function buildCases(): Case[] {
         }),
       ),
     },
+    {
+      name: "perp.phame.increase",
+      plan: assertPlan(
+        "phame-increase",
+        preparePhameIncreasePosition({
+          path: wpls.address,
+          indexToken: hex.address,
+          amountIn: "1000000000000000000",
+          minOut: "0",
+          sizeDelta: "1000000000000000000000",
+          isLong: "true",
+          acceptablePrice: "1000000000000000000000",
+          executionFee: "100000000000000000",
+        }),
+      ),
+    },
   ];
 
   return cases;
+}
+
+/** One bad fixture per prepare* family — must return `{ error }`, not calldata. */
+function runEncodeOrRejectChecks(): string[] {
+  const labels: string[] = [];
+
+  assertReject("ll-add-coll", prepareLlAddColl({ collPls: "-1" }));
+  labels.push("lend.liquidloans.addColl.encodeOrReject");
+
+  assertReject("ll-draw", prepareLlWithdrawUsdl({ amountUsdl: "" }));
+  labels.push("lend.liquidloans.draw.encodeOrReject");
+
+  assertReject("ll-repay", prepareLlRepayUsdl({ amountUsdl: "abc" }));
+  labels.push("lend.liquidloans.repay.encodeOrReject");
+
+  assertReject("phiat-deposit", preparePhiatDepositPls({ amountPls: "0", onBehalfOf: ANVIL_ACCOUNT_0 }));
+  labels.push("lend.phiat.depositPls.encodeOrReject");
+
+  assertReject("phiat-borrow", preparePhiatBorrowPls({ amountPls: "" }));
+  labels.push("lend.phiat.borrowPls.encodeOrReject");
+
+  assertReject(
+    "pc-open",
+    preparePcOpenTrove({ product: "earn", collHuman: "", borrowStable: "1" }),
+  );
+  labels.push("lend.powercity.earn.open.encodeOrReject");
+
+  assertReject(
+    "phux-join",
+    preparePhuxVaultJoinGuided({
+      poolId: "0x" + "00".repeat(31) + "01" as `0x${string}`,
+      sender: ANVIL_ACCOUNT_0,
+      recipient: ANVIL_ACCOUNT_0,
+      assets: [],
+      maxAmountsIn: [],
+      userData: "0x",
+    }),
+  );
+  labels.push("dex.phux.join.encodeOrReject");
+
+  const hexCoin = PULSE_COINS.find((c) => c.id === "hex");
+  if (!hexCoin) throw new Error("missing hex coin for reject fixture");
+  assertReject(
+    "phame-increase",
+    preparePhameIncreasePosition({
+      path: "",
+      indexToken: hexCoin.address,
+      amountIn: "1",
+      minOut: "0",
+      sizeDelta: "1",
+      isLong: "true",
+      acceptablePrice: "1",
+      executionFee: "1",
+    }),
+  );
+  labels.push("perp.phame.increase.encodeOrReject");
+
+  return labels;
 }
 
 function buildReadCases(): ReadCase[] {
@@ -342,6 +500,9 @@ async function simReadOnAnvil(read: ReadCase): Promise<void> {
 
 async function main(): Promise<void> {
   const wantBroadcast = process.argv.includes("--broadcast");
+  for (const label of runEncodeOrRejectChecks()) {
+    console.log(`ok reject · ${label}`);
+  }
   const cases = buildCases();
   const readCases = buildReadCases();
 

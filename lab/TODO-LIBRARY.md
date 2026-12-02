@@ -190,15 +190,22 @@ Same 16 plus six that were implied. Lanes under each stay coarse until the long 
 - [ ] Grid plan (plan-only)
 
 ### B7 · HEX stack
-- [ ] Stake start / end / list per stakeId
-- [ ] Share rate + day from contract
-- [ ] Payout estimate labeled estimate
-- [ ] Hedron HSI / mint / stake separate
-- [ ] Icosa stakes
-- [ ] Maximus pools
-- [ ] HSI Watch link or deep later
+Shipped map (desk files — keep list for gaps only):
+- Stake start/end/list · `HexStakePanel` + `chain/hexStakeTx.ts` + `chain/hexStakes.ts`
+- Share rate + day · `useHexDeskData` / `hexGlobal`
+- Payout estimate labeled · stakeEnd clear-sign copy
+- Hedron · `HedronPanel` + `hex-hedron` · Icosa · `IcosaFold` · Maximus · `MaximusFold` + `smoke:maximus`
+- Chart · `HexChartPanel` + `hexChartFeed` · tape cite Dex vs hexchart on `HexFrontPanel`
+- HSI Watch · eco shelf + Hedron checklist
+- [x] Stake start / end / list per stakeId
+- [x] Share rate + day from contract
+- [x] Payout estimate labeled estimate
+- [x] Hedron HSI / mint / stake separate
+- [x] Icosa stakes
+- [x] Maximus pools
+- [x] HSI Watch link or deep later
 - [ ] Actuator + HEX-adjacent doors → live when ABIs owned
-- [ ] HEX price = same source as tape
+- [x] HEX price = same source as tape (Dex tape + hexchart cited side-by-side)
 
 ### B8 · Earn / CDP / lend
 - [ ] Liquid Loans full clear-sign set
