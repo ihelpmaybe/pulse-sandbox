@@ -46,6 +46,31 @@ export function latestMoneyMove(
   return { selfSent: hit.direction === "out", symbol };
 }
 
+/** Blockscout row pickers per protocol card — hours-001 earn stack */
+export function moneyArrowFetchHints(protocolId: string): {
+  forceSymbol?: string;
+  preferSymbols?: readonly string[];
+} {
+  switch (protocolId) {
+    case "pulse-hex":
+      return { forceSymbol: "HEX" };
+    case "lend-liquidloans":
+      return { preferSymbols: ["WPLS", "PLS", "WETH"] };
+    case "lend-powercity":
+      return { preferSymbols: ["PLSX", "WPLS", "PLS"] };
+    case "hex-hedron":
+      return { preferSymbols: ["HEX", "HDRN"] };
+    case "hex-icosa":
+      return { preferSymbols: ["ICSA", "HDRN"] };
+    case "stake-maximus":
+      return { preferSymbols: ["TEAM"] };
+    case "phux-vault":
+      return { preferSymbols: ["USDC", "eUSDC", "WPLS"] };
+    default:
+      return {};
+  }
+}
+
 export function edgeHandMoved(data: unknown): boolean {
   return (
     typeof data === "object" &&

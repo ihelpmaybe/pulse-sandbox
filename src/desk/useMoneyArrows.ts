@@ -9,14 +9,14 @@ import type { Edge, Node } from "@xyflow/react";
 import type { Dispatch, SetStateAction } from "react";
 import { fetchBlockscoutTokenTransfers } from "../lib/blockscout";
 import {
-  latestMoneyMove,
+  edgeFlowSymbol,
   edgeHandMoved,
+  latestMoneyMove,
   missingSignerProtocolEdges,
+  moneyArrowFetchHints,
 } from "./moneyArrow";
 import {
   isDexRouterId,
-  isHexStakeId,
-  isLiquidLoansId,
   isPathStoryModuleId,
   isProtocolContractId,
   isSignerCardId,
@@ -129,10 +129,7 @@ export function useMoneyArrows(
         query,
         other,
         preferIn: isDexRouterId(protocolId),
-        forceSymbol: isHexStakeId(protocolId) ? "HEX" : undefined,
-        preferSymbols: isLiquidLoansId(protocolId)
-          ? ["WPLS", "PLS", "WETH"]
-          : undefined,
+        ...moneyArrowFetchHints(protocolId),
       });
     }
     return list;
@@ -181,7 +178,7 @@ export function useMoneyArrows(
         const next = eds.map((edge) => {
           const plan = plans.get(edge.id);
           if (!plan || edgeHandMoved(edge.data)) return edge;
-          const flow = edgeFlow(edge.data);
+          const flow = edgeFlowSymbol(edge.data);
           if (
             edge.source === plan.source &&
             edge.target === plan.target &&
@@ -209,10 +206,4 @@ export function useMoneyArrows(
       cancel = true;
     };
   }, [jobKey, setEdges]);
-}
-
-function edgeFlow(data: unknown): string | null {
-  if (typeof data !== "object" || data === null) return null;
-  const flow = (data as { flow?: unknown }).flow;
-  return typeof flow === "string" ? flow : null;
 }

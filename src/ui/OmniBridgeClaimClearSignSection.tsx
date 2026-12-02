@@ -285,7 +285,9 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
                   : undefined
               }
             >
-              {flow.phase === "signing" ? "Signing…" : "⑤ Confirm on Ethereum"}
+              {flow.phase === "signing"
+                ? flow.signingFace ?? "Signing…"
+                : "⑤ Confirm on Ethereum"}
             </button>
             <button type="button" onClick={flow.cancel}>
               Cancel

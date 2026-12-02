@@ -209,7 +209,9 @@ export function VouchStakeFold() {
               }
               onClick={() => void activeFlow.confirm()}
             >
-              {activeFlow.phase === "signing" ? "Signing…" : "Confirm"}
+              {activeFlow.phase === "signing"
+                ? activeFlow.signingFace ?? "Signing…"
+                : "Confirm"}
             </button>
             <button type="button" onClick={activeFlow.cancel}>
               Cancel
