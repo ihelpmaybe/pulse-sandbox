@@ -184,6 +184,13 @@
   border-color: #6a7a9a;
 }
 
+.react-flow__node-liquid-loans,
+.react-flow__node-phiat,
+.react-flow__node-powercity {
+  min-width: 300px;
+  max-width: 520px;
+}
+
 /* Physical Trezor tile — shell owns the edge, not a flat card frame */
 .react-flow__node-trezor-wallet {
   border: none;
