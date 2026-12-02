@@ -12,11 +12,13 @@ export function LiquidLoansRedeemFold() {
   const { rpcUrl } = useDesk();
   const [usdl, setUsdl] = useState("1000");
   const [hintLine, setHintLine] = useState<string | null>(null);
+  const [readErr, setReadErr] = useState<string | null>(null);
   const [arming, setArming] = useState(false);
 
   const arm = useCallback(async () => {
     flow.setError("");
     setHintLine(null);
+    setReadErr(null);
     setArming(true);
 
     const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
@@ -29,10 +31,13 @@ export function LiquidLoansRedeemFold() {
           `firstRedemptionHint ${hres.hint.slice(0, 8)}… (SortedVaults.getLast)`,
         );
       } else {
-        setHintLine(`first hint 0x0 · ${hres.error}`);
+        setReadErr(
+          `Redemption hint · ${hres.error} · arming with first hint 0x0`,
+        );
       }
-    } catch {
-      setHintLine("first hint 0x0 · RPC failed");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setReadErr(`Redemption hint · RPC failed · ${msg} · arming with 0x0`);
     }
 
     const plan = prepareLlRedeemUsdl({
@@ -54,6 +59,7 @@ export function LiquidLoansRedeemFold() {
         VaultManager {LL_CONTRACTS.vaultManager.slice(0, 8)}… · burns USDL ·
         receives PLS · partial hints 0x0 (desk default)
       </div>
+      {readErr ? <div className="hint warn">{readErr}</div> : null}
       {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
       <label className="hint">
         USDL to redeem
@@ -75,7 +81,9 @@ export function LiquidLoansRedeemFold() {
               disabled={!flow.canBroadcast || flow.phase === "signing"}
               onClick={() => void flow.confirm()}
             >
-              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+              {flow.phase === "signing"
+                ? flow.signingFace ?? "Signing…"
+                : "Confirm"}
             </button>
             <button type="button" onClick={flow.cancel}>
               Cancel
