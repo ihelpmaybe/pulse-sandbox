@@ -349,7 +349,7 @@ export const SOVEREIGN_BACKLOG: SovereignCap[] = [
     status: "live",
     toolGap: "",
     note:
-      "BorrowerOps + SP 0x271F…7e07 + TM liquidate · HEX→HEXDC · ≠ Liquid Loans",
+      "BorrowerOps + SP 0x271F…7e07 + TM liquidate · pHEX→HEXDC · ≠ Liquid Loans",
   },
 
   /* —— doors (not chain kits yet) —— */

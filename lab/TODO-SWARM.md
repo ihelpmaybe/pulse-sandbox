@@ -254,7 +254,7 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `HexNode` default position vs `tidyDeskLayout` — HEX + chart visible above fold on restore
 - [x] `clearSignFlow` — Hedron/Icosa/Maximus multi-step plans show step progress (HDRN approve + stake)
 - [x] `chain/hexStakeTx.ts` — `HEX_STAKE_WRITE_ABI` single export consumed by action kit + panel (no drift)
-- [ ] Document `pulse-sandbox/lab/TODO-LIBRARY.md` B7 items ↔ shipped files (stake/chart/hedron split)
+- [x] Document `pulse-sandbox/lab/TODO-LIBRARY.md` B7 items ↔ shipped files (stake/chart/hedron split)
 
 _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 
@@ -274,34 +274,34 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] Walk hours-060: detect full repay (amount ≥ trove debt) → clear-sign labeled **full**
 - [x] Walk hours-062: trove collateral + debt + live ICR on `LiquidLoansPanel` via `readEntireDebtColl` + price feed
 - [x] Walk hours-063: single liquidation price line (collateral ref + debt cited); RPC fail → explicit failed read
-- [ ] `lab/PROTOCOL-READS.md` #74: upgrade from **skip UI** to desk RPC reads (hints exist; face still empty)
+- [x] `lab/PROTOCOL-READS.md` #74: upgrade from **skip UI** to desk RPC reads (hints exist; face still empty)
 - [x] Walk hours-065: Phiat desk address position strip (supplied/borrowed/health) before Preview — eth_call, not MCP-only
 - [x] Walk hours-066: any Phiat action without `preparePhiat*` → labeled **door** chrome, not Preview/Confirm
 - [x] `PhiatPanel`: oracle-incident warning stays visible; no fake APY/health when read fails
 - [x] Walk hours-076: Powercity EARN vs FLEX trove balances as two rows (zero allowed); never one summed number
 - [x] Walk hours-077–078: SP deposit/withdraw clear-signs name product + token + amount; withdraw UI ≠ deposit reuse
 - [x] `PowercityNode`: site links to `doorEarn` / `doorFlex` like PHUX/PHAME title-row anchors
-- [ ] Walk hours-073: guided PHUX join clear-sign lists pool name + USDC/WPLS amounts (`usePhuxVaultGuided`)
-- [ ] Walk hours-074: PHUX exit raw/guided has own plan id/title; join calldata not reused for exit
-- [ ] Close sovereign gap `dex.phux` **toolGap: swap userData** — guided one-click swap or honest paste-only banner
-- [ ] `PhuxVaultFold`: `PHUX_SWAP_USERDATA_GAP` copy on face when op=swap (no silent dead Preview)
-- [ ] Walk hours-075: PHAME open positions on face before increase/decrease (router/storage reads or “none”)
-- [ ] `PhamePerpFold`: paste path/prices from phame.io — no invented market catalog
-- [ ] `ecosystemCatalogShelf` + atlas: add **Liquid Loans**, **Phiat**, **POWERCITY**, **PHAME** rows (`wired: live`, `moduleId` shelf ids)
-- [ ] Atlas Add on live earn nodes promotes shelf card, not duplicate eco-door only
-- [ ] Vault doors `earn-vault369`, `earn-incprinter`, `earn-impls`: `inApp: door` · `status: reported` — confirm feeNote/status honest
-- [ ] `earn-vouch` door vs Network node LST (`stake.vouch` live): atlas copy says LST lives on desk, door is fallback
-- [ ] `earn-actuator` door: no clear-sign on shelf; stays door until ABI slice owned
+- [x] Walk hours-073: guided PHUX join clear-sign lists pool name + USDC/WPLS amounts (`usePhuxVaultGuided`)
+- [x] Walk hours-074: PHUX exit raw/guided has own plan id/title; join calldata not reused for exit
+- [x] Close sovereign gap `dex.phux` **toolGap: swap userData** — guided one-click swap or honest paste-only banner
+- [x] `PhuxVaultFold`: `PHUX_SWAP_USERDATA_GAP` copy on face when op=swap (no silent dead Preview)
+- [x] Walk hours-075: PHAME open positions on face before increase/decrease (router/storage reads or “none”)
+- [x] `PhamePerpFold`: paste path/prices from phame.io — no invented market catalog
+- [x] `ecosystemCatalogShelf` + atlas: add **Liquid Loans**, **Phiat**, **POWERCITY**, **PHAME** rows (`wired: live`, `moduleId` shelf ids)
+- [x] Atlas Add on live earn nodes promotes shelf card, not duplicate eco-door only
+- [x] Vault doors `earn-vault369`, `earn-incprinter`, `earn-impls`: `inApp: door` · `status: reported` — confirm feeNote/status honest
+- [x] `earn-vouch` door vs Network node LST (`stake.vouch` live): atlas copy says LST lives on desk, door is fallback
+- [x] `earn-actuator` door: no clear-sign on shelf; stays door until ABI slice owned
 - [ ] `plstart-app-liquidliberty-io` + `plstart-app-2phux-io`: catalog status/unverified label — not live module cosplay
 - [ ] `registryShelf`: PHUX/PHAME shelf subgroup — earn vs trade/perp honest (PHUX grouped dex in backlog)
 - [ ] `smoke-anvil-clearsign.mts`: add cases for LL add/draw/repay/close, Phiat deposit/borrow, PC trove open, `dex.phux.join`, `perp.phame.increase`
 - [ ] `sovereignBacklog.ts`: earn rows stay **live**; vault doors stay **door** — quarterly verify against shelf
-- [ ] `lab/PREFERRED-DESK-APIS.md` Liquid Loans row: update **skip in UI** — panel + hints are live; MCP optional
-- [ ] `lab/PHIAT.md` + `lab/LIQUID-LOANS.md`: document desk read hooks + MCP as supplement
-- [ ] `lab/ABI-FIRST.md`: contract pin audit for LL / Phiat pool / PHUX vault / PHAME router / Powercity EARN+FLEX
-- [ ] Earn cards: collateral/receipt token on clear-sign matches `prepare*` labels (Powercity PLSX vs pHEX, LL PLS vs USDL)
-- [ ] LL Stability + Redeem folds: SP deposit/withdraw/claim + redeem hint failures surface on face, not console-only
-- [ ] Powercity `liquidate` / `liquidateBatch` fold: borrower address on sign; permissionless copy matches TM address
+- [x] `lab/PREFERRED-DESK-APIS.md` Liquid Loans row: update **skip in UI** — panel + hints are live; MCP optional
+- [x] `lab/PHIAT.md` + `lab/LIQUID-LOANS.md`: document desk read hooks + MCP as supplement
+- [x] `lab/ABI-FIRST.md`: contract pin audit for LL / Phiat pool / PHUX vault / PHAME router / Powercity EARN+FLEX
+- [x] Earn cards: collateral/receipt token on clear-sign matches `prepare*` labels (Powercity PLSX vs pHEX, LL PLS vs USDL)
+- [x] LL Stability + Redeem folds: SP deposit/withdraw/claim + redeem hint failures surface on face, not console-only
+- [x] Powercity `liquidate` / `liquidateBatch` fold: borrower address on sign; permissionless copy matches TM address
 - [ ] Phiat `PhiatCollateralFold`: enable/disable collateral is its own `lend.phiat.collateral` sign, not buried as generic Preview
 - [ ] Eco atlas filter **Earn / lend**: live modules + vault doors visible; dead plstart rows stay **dead/unverified**
 - [ ] `fixer-queue.json` hours-057–078: walk audit each sitting against current `LiquidLoansPanel` / `PhiatPanel` / `PowercityCdpPanel` / `PhuxVaultFold` / `PhamePerpFold`
