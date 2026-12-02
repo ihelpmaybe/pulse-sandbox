@@ -1,7 +1,8 @@
 ﻿# Pulse Sandbox — local static server for the portable web pack (normie zip).
 # Serves this folder on localhost and opens the browser. No Node.
 # Also forwards allowlisted POST /rpc-proxy (same idea as vite-rpc-proxy)
-# and GET /tape-dex + /tape-gecko + /hexchart-api (same idea as the Vite dev proxy).
+# and GET probes (/bridge-probe official·liberty·provex·coast·kraken, …)
+# plus /tape-dex + /tape-gecko + /hexchart-api (same idea as the Vite dev proxy).
 # Hidden via Open-Pulse-Sandbox.vbs. Stops on Quit, tab close (bye+grace), or idle.
 #
 # Test-RpcUrlAllowed parity with src/lib/rpcUrlPolicy.ts:
@@ -168,6 +169,16 @@ function Get-PortfolioProbeOrigin([string]$venue) {
     "lume" { "https://lume.website/"; break }
     "stats" { "https://www.pulsechainstats.com/"; break }
     default { "http://127.0.0.1:3131/" }
+  }
+}
+
+function Get-BridgeProbeOrigin([string]$venue) {
+  switch ($venue) {
+    "liberty" { "https://libertyswap.finance/"; break }
+    "provex" { "https://provex.com/"; break }
+    "coast" { "https://app.0xcoast.com/"; break }
+    "kraken" { "https://www.kraken.com/"; break }
+    default { "https://bridge.pulsechain.com/" }
   }
 }
 
@@ -654,6 +665,14 @@ while ($listener.IsListening -and -not $script:ShouldStop) {
       $venue = Get-QueryParam $req.Url "venue"
       if ([string]::IsNullOrWhiteSpace($venue)) { $venue = "ours" }
       Invoke-LocalGet (Get-PortfolioProbeOrigin $venue) $res
+      continue
+    }
+
+    if ($path -eq "/bridge-probe" -and $req.HttpMethod -eq "GET") {
+      Touch-Beat
+      $venue = Get-QueryParam $req.Url "venue"
+      if ([string]::IsNullOrWhiteSpace($venue)) { $venue = "official" }
+      Invoke-LocalGet (Get-BridgeProbeOrigin $venue) $res
       continue
     }
 
