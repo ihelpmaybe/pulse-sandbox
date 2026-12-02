@@ -21,7 +21,7 @@ Run `npm run tape:pack` to build the portable markets board and its SHA-256 file
 
 Phone receive: the top bar keeps a short address. The full address and QR are on the Trezor Wallet card.
 
-The same dev server serves the unofficial [markets board](http://127.0.0.1:5179/tape.html). Select **Desk** in its header to return to the canvas. Board development is tracked in the [clone backlog](./lab/clone/BACKLOG.md).
+The same dev server serves **Pulse Tape**, the unofficial [markets board](http://127.0.0.1:5179/tape.html). Select **Desk** in its header to return to the canvas. The separate PulseChain.com match/beat track is under [lab/clone](./lab/clone/STATUS.md) — not another name for Pulse Tape.
 
 | Command | What |
 | --- | --- |

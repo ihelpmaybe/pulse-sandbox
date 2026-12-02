@@ -6,7 +6,9 @@
 
 ## Target
 Local: `http://127.0.0.1:5179/tape.html`  
-Official: `https://pulsechain.com/`
+Official: `https://pulsechain.com/`  
+**Primary agent queue:** `lab/starters/clone/` (mint from `SITE-BACKLOG.md`). `queue.json` is optional machine helper.  
+**Naming:** this is the PulseChain.com clone track — not “Pulse Tape” (that’s the markets board).
 
 ## Each tick
 1. Smoke both (browser or fetch). Vite must be up — start `npm run dev` in `pulse-sandbox` if down.
