@@ -5,7 +5,7 @@
 import type { TapeSide } from "../modules/tapePairs";
 import { politeFetch } from "./polite";
 
-export type TapeBar = { t: number; o: number; h: number; l: number; c: number };
+export type TapeBar = { t: number; o: number; h: number; l: number; c: number; ohlc?: true };
 
 export type TapeQuote = {
   priceUsd: number | null;
@@ -51,6 +51,7 @@ export function priceForSide(pair: DexPair, side: TapeSide): number | null {
 }
 
 export function formatTapePrice(n: number): string {
+  if (n > 0 && n < 0.0001) return `$ ${n.toPrecision(4)}`;
   if (n >= 1000) return `$ ${n.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
   if (n >= 1) return `$ ${n.toFixed(2)}`;
   if (n >= 0.01) return `$ ${n.toFixed(4)}`;
@@ -61,7 +62,7 @@ export function formatTapePrice(n: number): string {
 
 /** Change across the loaded chart window (first open → last close). */
 export function rangeChangePct(bars: TapeBar[]): number | null {
-  if (bars.length < 2) return null;
+  if (bars.length < 2 || !(bars[bars.length - 1].t > bars[0].t)) return null;
   const open = bars[0].o;
   const close = bars[bars.length - 1].c;
   if (!(open > 0) || !Number.isFinite(open) || !(close > 0) || !Number.isFinite(close)) return null;
@@ -69,9 +70,7 @@ export function rangeChangePct(bars: TapeBar[]): number | null {
   const lo = Math.min(...bars.map((b) => b.l));
   const span = hi - lo;
   /* Flat / stub OHLC (e.g. PRVX atl stuck at 0.0) — hide until real range */
-  if (!(span > 0) || span / open < 0.0005) {
-    if (Math.abs(close - open) / open < 0.0005) return null;
-  }
+  if (!Number.isFinite(span) || span / open < 0.0005) return null;
   return ((close - open) / open) * 100;
 }
 
@@ -146,7 +145,7 @@ function parseOhlcv(body: unknown): TapeBar[] {
       continue;
     }
     if (l <= 0 || l > Math.min(o, c) || h < Math.max(o, c)) continue;
-    bars.push({ t, o, h, l, c });
+    bars.push({ t, o, h, l, c, ohlc: true });
   }
   bars.sort((a, b) => a.t - b.t);
   return bars;
@@ -184,19 +183,26 @@ const SPOT_KEY = "tape-spots:v1";
 
 type SpotCacheRow = {
   at: number;
-  spots: Record<string, Omit<TapeQuote, "bars">>;
+  spots: Record<string, Omit<TapeQuote, "bars"> & { observedAt?: number }>;
 };
 
 /** Last-known spots for first paint — no empty tile strip while Dex loads. */
-export function peekTapeSpots(): Record<string, Omit<TapeQuote, "bars">> | null {
+export function peekTapeSpots(): SpotCacheRow["spots"] | null {
   try {
     if (typeof sessionStorage === "undefined") return null;
     const raw = sessionStorage.getItem(SPOT_KEY);
     if (!raw) return null;
     const row = JSON.parse(raw) as SpotCacheRow;
     if (!row?.spots || typeof row.spots !== "object") return null;
-    if (Date.now() - (row.at ?? 0) > 86_400_000) return null;
-    return row.spots;
+    const now = Date.now();
+    const valid: SpotCacheRow["spots"] = {};
+    for (const [id, spot] of Object.entries(row.spots)) {
+      const observedAt = spot?.observedAt ?? row.at;
+      if (!Number.isFinite(observedAt) || observedAt > now || now - observedAt > 86_400_000) continue;
+      if (spot?.priceUsd == null || !Number.isFinite(spot.priceUsd) || spot.priceUsd <= 0) continue;
+      valid[id] = { ...spot, observedAt };
+    }
+    return Object.keys(valid).length ? valid : null;
   } catch {
     return null;
   }
@@ -205,9 +211,14 @@ export function peekTapeSpots(): Record<string, Omit<TapeQuote, "bars">> | null 
 function rememberTapeSpots(spots: Record<string, Omit<TapeQuote, "bars">>): void {
   try {
     if (typeof sessionStorage === "undefined") return;
+    const at = Date.now();
+    const merged = peekTapeSpots() ?? {};
+    for (const [id, spot] of Object.entries(spots)) {
+      if (spot.priceUsd != null && spot.priceUsd > 0) merged[id] = { ...spot, observedAt: at };
+    }
     sessionStorage.setItem(
       SPOT_KEY,
-      JSON.stringify({ at: Date.now(), spots } satisfies SpotCacheRow),
+      JSON.stringify({ at, spots: merged } satisfies SpotCacheRow),
     );
   } catch {
     /* private mode / quota */
@@ -248,7 +259,10 @@ async function fetchTapeSpots(
   const out: Record<string, Omit<TapeQuote, "bars">> = {};
   for (const coin of coins) {
     const row = byPair.get(coin.pair.toLowerCase());
-    if (row) out[coin.id] = spotFromDex(row, coin.side);
+    if (row) {
+      const spot = spotFromDex(row, coin.side);
+      if (spot.priceUsd != null && spot.priceUsd > 0) out[coin.id] = spot;
+    }
   }
   if (Object.keys(out).length) rememberTapeSpots(out);
   return out;
@@ -330,19 +344,19 @@ function quoteInUsd(
   points: { t: number; c: number }[],
   pls: { t: number; c: number }[],
 ): { t: number; c: number }[] {
-  if (points.length === 0 || pls.length < 2) return points;
+  if (points.length === 0 || pls.length < 2) return [];
   const scale = [...pls].sort((a, b) => a.t - b.t);
   let i = 0;
   return [...points]
     .sort((a, b) => a.t - b.t)
-    .map((p) => {
+    .flatMap((p) => {
       while (i + 1 < scale.length && scale[i + 1].t <= p.t) i += 1;
-      const px = scale[i].t <= p.t ? scale[i].c : scale[0].c;
-      return { t: p.t, c: p.c * px };
+      if (scale[i].t > p.t || p.t - scale[i].t > 3600) return [];
+      return [{ t: p.t, c: p.c * scale[i].c }];
     });
 }
 
-const chartKey = (frame: TapeFrame, candles: boolean) => `v6:${frame}:${candles ? "ohlc" : "line"}`;
+const chartKey = (frame: TapeFrame, candles: boolean) => `v7:${frame}:${candles ? "ohlc" : "line"}`;
 
 export function peekTapeCharts(frame: TapeFrame, candles = false): Record<string, TapeBar[]> | null {
   const hit = chartMem.get(chartKey(frame, candles));
@@ -377,7 +391,7 @@ async function geckoOhlcv(
   pair: string,
   path: "hour" | "day",
   limit: number,
-  token: TapeSide = "base",
+  token: string = "base",
 ): Promise<TapeBar[]> {
   const url =
     `/tape-gecko/api/v2/networks/pulsechain/pools/${pair}` +
@@ -435,8 +449,8 @@ async function preferGeckoOhlc(
   for (const coin of ordered) {
     const dex = dexCache.get(coin.pair.toLowerCase());
     const spot = dex ? priceForSide(dex, coin.side) : spots?.[coin.id]?.priceUsd ?? null;
-    const bars = await matchedOhlcv(coin.pair, path, limit, coin.side, spot);
-    if (bars.length >= 2) {
+    const bars = await geckoOhlcv(coin.pair, path, limit, coin.token);
+    if (barsMatch(bars, spot)) {
       out[coin.id] = bars;
       misses = 0;
     } else {
@@ -452,6 +466,14 @@ function trimToFrame(out: Record<string, TapeBar[]>, frame: TapeFrame) {
   const step = hourly ? 3600 : 86400;
   const cutoff = (Math.floor(Date.now() / (1000 * step)) - limit + 1) * step;
   for (const id of Object.keys(out)) out[id] = out[id].filter((bar) => bar.t >= cutoff);
+}
+
+export async function loadFeaturedBars(coin: ChartCoin, frame: TapeFrame) {
+  const { hourly, limit } = chartSpec(frame);
+  const bars = await geckoOhlcv(coin.pair, hourly ? "hour" : "day", limit, coin.token);
+  const data = { [coin.id]: bars };
+  trimToFrame(data, frame);
+  return data[coin.id];
 }
 
 async function fetchTapeCharts(
@@ -484,9 +506,9 @@ async function fetchTapeCharts(
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ query: `query { ${hours} }` }),
-  });
-  if (!res.ok) throw new Error(`chart ${res.status}`);
-  const body = (await res.json()) as { data?: Record<string, unknown> };
+  }).catch(() => null);
+  if (!res?.ok && !hourly) throw new Error(`chart ${res?.status ?? "unavailable"}`);
+  const body = res?.ok ? (await res.json()) as { data?: Record<string, unknown> } : {};
   const data = body.data ?? {};
   const raw: Record<string, { t: number; c: number }[]> = {};
   for (const coin of coins) {
@@ -514,8 +536,8 @@ async function fetchTapeCharts(
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ query: `query { ${days} }` }),
-      });
-      if (dayRes.ok) {
+      }).catch(() => null);
+      if (dayRes?.ok) {
         const dayBody = (await dayRes.json()) as { data?: Record<string, unknown> };
         for (const coin of still) {
           const series = dayPoints(dayBody.data?.[`${coin.id}D`]);

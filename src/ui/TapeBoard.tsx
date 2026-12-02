@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   formatTapeQuote,
+  loadFeaturedBars,
   loadTapeCharts,
   loadTapeSpots,
   peekTapeCharts,
@@ -19,6 +20,7 @@ import {
 import { TapeChart, type TapeDraw } from "./TapeChart";
 
 const EMPTY_BARS: TapeBar[] = [];
+const CandleCanvas = lazy(async () => ({ default: (await import("./HexChartCanvas")).HexChartCanvas }));
 
 const COIN_COLOR: Record<string, string> = {
   pls: "#8b7cff",
@@ -53,9 +55,10 @@ type Cell = {
 
 function money(n: number | null): string {
   if (n == null) return "—";
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}k`;
-  return `$${n.toFixed(0)}`;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD", notation: n >= 1000 ? "compact" : "standard",
+    maximumFractionDigits: n < 1 ? 2 : 1,
+  }).format(n);
 }
 
 function tokenAmt(n: number): string {
@@ -101,6 +104,13 @@ export function TapeBoard({
   sort?: TapeSort;
 }) {
   const [spots, setSpots] = useState(() => peekTapeSpots() ?? {});
+  const [watch, setWatch] = useState<string[]>(() => {
+    try {
+      const ids: unknown = JSON.parse(localStorage.getItem("tape-watch") ?? "[]");
+      return TAPE_PAIRS.filter((coin) => Array.isArray(ids) && ids.includes(coin.id)).map((coin) => coin.id);
+    } catch { return []; }
+  });
+  const [watchOnly, setWatchOnly] = useState(false);
   const candles = draw === "candle" && quote === "usd";
   const [loaded, setLoaded] = useState(() => ({ frame, candles, data: peekTapeCharts(frame, candles) }));
   useEffect(() => {
@@ -113,12 +123,27 @@ export function TapeBoard({
   useEffect(() => {
     let active = true;
     let timer: number;
+    let boardReady = false;
+    const prefetch = async () => {
+      if (!active || boardReady || peekTapeCharts(frame, candles)?.pls?.length) return;
+      const pls = TAPE_PAIRS.find((coin) => coin.id === "pls");
+      if (!pls) return;
+      const bars = await loadFeaturedBars(pls, frame);
+      if (active && !boardReady && bars.length >= 2) {
+        setLoaded((prev) => ({
+          frame, candles,
+          data: { ...(prev.frame === frame && prev.candles === candles ? prev.data : {}), pls: bars },
+        }));
+      }
+    };
+    const idle = window.requestIdleCallback?.(() => void prefetch(), { timeout: 1200 });
     const refresh = async () => {
       let delay = 600_000;
       try {
         const data = await loadTapeCharts(TAPE_PAIRS, frame, candles);
         if (!active) return;
         if (Object.values(data).some((bars) => bars.length >= 2)) {
+          boardReady = !!data.pls?.length;
           setLoaded({ frame, candles, data });
         } else {
           delay = 60_000;
@@ -132,6 +157,7 @@ export function TapeBoard({
     return () => {
       active = false;
       window.clearTimeout(timer);
+      if (idle != null) window.cancelIdleCallback(idle);
     };
   }, [frame, candles]);
 
@@ -161,6 +187,7 @@ export function TapeBoard({
 
   const ordered = useMemo(() => {
     let list = [...TAPE_PAIRS];
+    if (watchOnly) list = list.filter((coin) => watch.includes(coin.id));
     if (q) {
       list = list.filter(
         (c) =>
@@ -184,11 +211,11 @@ export function TapeBoard({
     else if (sort === "gainers") scored.sort((a, b) => (b.range ?? -Infinity) - (a.range ?? -Infinity));
     else scored.sort((a, b) => (a.range ?? Infinity) - (b.range ?? Infinity));
     return scored.map(({ coin }) => coin);
-  }, [cells, plsBars, q, quote, sort]);
+  }, [cells, plsBars, q, quote, sort, watch, watchOnly]);
 
   return (
     <div className="tape-board nodrag nowheel">
-      {ordered.length === 0 && <p role="status">No coins match “{filter.trim()}”.</p>}
+      {ordered.length === 0 && <p role="status">{q ? `No coins match “${filter.trim()}”.` : "Select coins in Watchlist to show them here."}</p>}
       <div className="tape-grid">
         {ordered.map((coin) => (
           <TapeTile
@@ -208,6 +235,17 @@ export function TapeBoard({
           />
         ))}
       </div>
+      {!expand && <details className="tape-watch">
+        <summary>Watchlist ({watch.length})</summary>
+        <label><input type="checkbox" checked={watchOnly} onChange={(e) => setWatchOnly(e.target.checked)} /> Show watched coins only</label>
+        <div>{TAPE_PAIRS.map((coin) => <label key={coin.id}>
+          <input type="checkbox" checked={watch.includes(coin.id)} onChange={(e) => {
+            const next = e.target.checked ? [...watch, coin.id] : watch.filter((id) => id !== coin.id);
+            setWatch(next);
+            try { localStorage.setItem("tape-watch", JSON.stringify(next)); } catch { /* session only */ }
+          }} /> {coin.symbol}
+        </label>)}</div>
+      </details>}
       {expand && open && openCell ? (
         <div className="tape-open">
           <div className="tape-open-head">
@@ -325,9 +363,11 @@ function TapeTile({
           </span>
         </div>
         <div className="tape-quote">
-          <div className="tape-px">{displayPrice(coin, cell, quote, plsUsd)}</div>
+          <div className="tape-px">{cell ? displayPrice(coin, cell, quote, plsUsd) : <span className="tape-price-placeholder" aria-label="Waiting for price" role="img" />}</div>
           <span className={deltaClass(ch ?? null)}>
-            {ch == null ? "" : `${ch > 0 ? "+" : ""}${ch.toFixed(1)}%`}
+            {ch == null ? "" : ch !== 0 && Math.abs(ch) < 0.05
+              ? `${ch > 0 ? "+" : "−"}<0.1%`
+              : `${ch > 0 ? "+" : ""}${ch.toFixed(1)}%`}
             {coverageDays != null ? (
               <span className="tape-range-tag" title={`${bars.length} daily samples in the loaded window`}> ≈{coverageDays.toLocaleString()} days</span>
             ) : range != null ? (
@@ -357,20 +397,33 @@ function TapeTile({
         >
           Trade
         </a>
+        {!expand && <a className="tape-pill" href={`./?tape=${encodeURIComponent(coin.id)}`} aria-label={`Open ${coin.symbol} on the desk`}>Desk</a>}
         {deadPlsx != null ? (
           <span className="tape-burn" title="PLSX at the dead address">
             Dead {tokenAmt(deadPlsx)} PLSX{deadUsd != null ? ` · ≈${money(deadUsd)}` : ""}
           </span>
         ) : frame === "atl" && low != null ? (
-          <span className="tape-fine">{quote === "pls" ? "Sampled low" : "Low"} {formatTapeQuote(low.price, quote)}</span>
-        ) : (
-          <span className="tape-fine">
-            {cell?.volume24 != null ? `Vol ${money(cell.volume24)}` : ""}
-            {cell?.liquidityUsd != null ? ` · Liq ${money(cell.liquidityUsd)}` : ""}
+          <span className="tape-fine" title={`Loaded series low · ${new Date(low.t * 1000).toISOString().slice(0, 10)} UTC`}>
+            {bars.every((bar) => bar.ohlc) ? "Low" : "Sampled low"} {formatTapeQuote(low.price, quote)}
           </span>
-        )}
+        ) : null}
+        {featured || (deadPlsx == null && !(frame === "atl" && low)) ? (
+          <span className="tape-fine">
+            {[
+              cell?.volume24 != null && `24h vol ${money(cell.volume24)}`,
+              cell?.liquidityUsd != null && `Liq ${money(cell.liquidityUsd)}`,
+            ].filter(Boolean).join(" · ")}
+          </span>
+        ) : null}
       </div>
-      <TapeChart bars={bars} height={featured ? 380 : 72} draw={quote === "pls" ? "line" : draw} color={COIN_COLOR[coin.id]} markAtl={frame === "atl"} />
+      {featured && !expand && draw === "candle" && quote === "usd" && bars.length >= 2 &&
+        new URLSearchParams(location.search).get("chart") === "tv" ? (
+        <Suspense fallback={<div className="tape-chart" />}>
+          <CandleCanvas bars={bars} label={`${coin.symbol} USD candlestick chart`} height={220} />
+        </Suspense>
+      ) : (
+        <TapeChart bars={bars} height={featured ? 380 : 72} draw={quote === "pls" ? "line" : draw} color={COIN_COLOR[coin.id]} markAtl={frame === "atl"} inspectQuote={featured ? quote : undefined} />
+      )}
     </div>
   );
 }

@@ -383,16 +383,17 @@
 .tape-tile-pending {
   opacity: 0.72;
 }
-.tape-tile-pending .tape-px::after {
-  content: "";
+.tape-price-placeholder {
   display: inline-block;
   width: 3.2em;
   height: 0.7em;
-  margin-left: 0.2em;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.08);
   vertical-align: middle;
   animation: tape-pulse 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape-price-placeholder { animation: none; }
 }
 @keyframes tape-pulse {
   0%,
@@ -444,7 +445,7 @@
 }
 
 .tape-up { color: #3dd68c; }
-.tape-down { color: #f07178; }
+.tape-down { color: #ff5d73; }
 .tape-flat { color: #9aa6bd; }
 
 .tape-chart {

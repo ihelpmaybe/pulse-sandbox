@@ -17,9 +17,11 @@ Open [http://127.0.0.1:5179/](http://127.0.0.1:5179/).
 
 Windows zip: [START-HERE.md](./START-HERE.md), then [INSTALL.md](./INSTALL.md).
 
+Run `npm run tape:pack` to build the portable markets board and its SHA-256 file in `release/`. Extract the zip and start `Open-Markets.cmd` on Windows.
+
 Phone receive: the top bar keeps a short address. The full address and QR are on the Trezor Wallet card.
 
-Markets page: [http://127.0.0.1:5179/tape.html](http://127.0.0.1:5179/tape.html). Longer clone notes: [lab/clone/BACKLOG.md](./lab/clone/BACKLOG.md).
+The same dev server serves the unofficial [markets board](http://127.0.0.1:5179/tape.html). Select **Desk** in its header to return to the canvas. Board development is tracked in the [clone backlog](./lab/clone/BACKLOG.md).
 
 | Command | What |
 | --- | --- |

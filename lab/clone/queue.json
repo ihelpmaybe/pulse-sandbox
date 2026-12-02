@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T07:16:21.988Z",
+  "updated": "2026-12-02T08:15:43.138Z",
   "tickNote": "smoke tape vs official · Vite up · ATL Low≈spot · sort/nav 0×0 @390 · PRVX ATL flat · +3 new · mobile-390 left done",
   "items": [
     {
@@ -277,6 +277,324 @@
       "status": "done",
       "doneAt": "2026-12-02T07:16:21.988Z",
       "note": "FIXER.md documents repository-root command, 360-second default, output and stop-file checks. PowerShell parsed the script; typecheck passed."
+    },
+    {
+      "id": "B06",
+      "sev": "P1",
+      "title": "ATL dashed low + Low $ label accurate vs DexScreener",
+      "status": "done",
+      "doneAt": "2026-12-02T07:32:25.072Z",
+      "note": "Board requests OHLC by token address. Verified 183 WPLS daily bars, USD low 0.00000431942 and close 0.00000449441 against Dex spot 0.000004496. Sampled lows labeled separately. Typecheck passed."
+    },
+    {
+      "id": "C01",
+      "sev": "P1",
+      "title": "390px: hero + board usable without control theater",
+      "status": "done",
+      "doneAt": "2026-12-02T07:34:38.382Z",
+      "note": "Fixed horizontal overflow. At 390 × 844 the full featured tile ends at y=736 and the page width is 390. Screenshot in lab/clone/phone-390.png. Typecheck passed."
+    },
+    {
+      "id": "C02",
+      "sev": "P1",
+      "title": "390px: sort rail not 0×0",
+      "status": "done",
+      "doneAt": "2026-12-02T07:35:45.774Z",
+      "note": "At 390px the Gainers target measured 86.5 × 44px. Edge hit-tested its center, clicked it and verified the active sort changed. Typecheck passed."
+    },
+    {
+      "id": "C03",
+      "sev": "P1",
+      "title": "390px: Desk / Stats reachable (overflow or keep Desk)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:36:34.794Z",
+      "note": "Both phone nav targets have 44px hit areas. Stats scrolls below the sticky header and the Desk target resolves on localhost. Typecheck passed."
+    },
+    {
+      "id": "D01",
+      "sev": "P1",
+      "title": "Spots before charts; no “—” flash if cache warm",
+      "status": "done",
+      "doneAt": "2026-12-02T07:38:14.001Z",
+      "note": "Partial spot updates preserve other warm quotes with individual expiry. With market feeds blocked, an Edge hard reload rendered the seeded USD quote. Typecheck passed."
+    },
+    {
+      "id": "G02",
+      "sev": "P1",
+      "title": "Non-core pairs (PRVX etc.) not stuck 0.0% atl",
+      "status": "done",
+      "doneAt": "2026-12-02T07:39:14.684Z",
+      "note": "Suppressed percentages for duplicate-time and effectively flat samples. Genuine small moves no longer round to signed zero. Browser fixtures and typecheck passed."
+    },
+    {
+      "id": "A02",
+      "sev": "P2",
+      "title": "Typewriter lines: timing, erase, copy beat vs official",
+      "status": "done",
+      "doneAt": "2026-12-02T07:40:18.565Z",
+      "note": "Reserved space for the longest rotating line, grouped the caret with the text and kept per-character updates out of screen-reader announcements. Typecheck passed."
+    },
+    {
+      "id": "A04",
+      "sev": "P2",
+      "title": "Brand mark glow / size / drop-shadow parity",
+      "status": "done",
+      "doneAt": "2026-12-02T07:40:56.538Z",
+      "note": "Applied cyan and violet shadows to the existing responsive Pulse mark, with a softer nav treatment. Typecheck passed."
+    },
+    {
+      "id": "A05",
+      "sev": "P2",
+      "title": "Sticky nav: Day/Block live strip + Get Started without crowding",
+      "status": "done",
+      "doneAt": "2026-12-02T07:42:00.818Z",
+      "note": "Sticky nav keeps live Day/Block visible at 1100 and 1440. Edge verified non-overlapping brand, links, live strip and CTA with an eight-digit block. Typecheck passed."
+    },
+    {
+      "id": "B10",
+      "sev": "P2",
+      "title": "Volume / liq formatting + featured fine print",
+      "status": "done",
+      "doneAt": "2026-12-02T07:42:37.222Z",
+      "note": "Featured volume and liquidity remain visible alongside the ATL low and use compact USD formatting. Typecheck passed."
+    },
+    {
+      "id": "B11",
+      "sev": "P2",
+      "title": "Hover / focus: which coin is active without card bloat",
+      "status": "done",
+      "doneAt": "2026-12-02T07:42:43.719Z",
+      "note": "Keyboard focus on Buy or Trade highlights the active coin, with a separate hover treatment that preserves tile geometry. Typecheck passed."
+    },
+    {
+      "id": "C05",
+      "sev": "P2",
+      "title": "Featured chart height ladder: desktop / tablet / phone",
+      "status": "done",
+      "doneAt": "2026-12-02T07:42:50.115Z",
+      "note": "Featured chart now has a tablet step between the 380px desktop and 220/168px phone heights. Typecheck passed."
+    },
+    {
+      "id": "C06",
+      "sev": "P2",
+      "title": "Touch targets ≥ 44px on pills",
+      "status": "done",
+      "doneAt": "2026-12-02T07:43:48.088Z",
+      "note": "Phone range and sort targets are at least 44px, with wrapping allowed on smaller screens. Typecheck passed."
+    },
+    {
+      "id": "D04",
+      "sev": "P2",
+      "title": "Skeleton tiles while loading",
+      "status": "done",
+      "doneAt": "2026-12-02T07:43:54.676Z",
+      "note": "Cold tiles show a labeled, line-sized price placeholder, reserve the chart area and respect reduced motion. Typecheck passed."
+    },
+    {
+      "id": "E03",
+      "sev": "P2",
+      "title": "Hotkey legend (l/c/$/p/1/7/…)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:44:01.099Z",
+      "note": "Added a discoverable shortcut legend mapping each range key to its window and kept modified browser shortcuts out of the handler. Typecheck passed."
+    },
+    {
+      "id": "E04",
+      "sev": "P2",
+      "title": "START-HERE / README: how to open tape.html",
+      "status": "done",
+      "doneAt": "2026-12-02T07:44:46.637Z",
+      "note": "Both startup guides link directly to tape.html using the same dev server as the desk. Typecheck passed."
+    },
+    {
+      "id": "E05",
+      "sev": "P2",
+      "title": "Contracts copy buttons work",
+      "status": "done",
+      "doneAt": "2026-12-02T07:44:53.041Z",
+      "note": "Contract buttons copy the displayed address and show success or a manual-copy fallback on clipboard denial. Typecheck passed."
+    },
+    {
+      "id": "F04",
+      "sev": "P2",
+      "title": "Community tools grid fills width (auto-fill)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:44:59.469Z",
+      "note": "Community cards fill equal-width tracks and can shrink below 240px without overflowing narrow containers. Typecheck passed."
+    },
+    {
+      "id": "G04",
+      "sev": "P2",
+      "title": "Hour frames from subgraph + gecko fallback",
+      "status": "done",
+      "doneAt": "2026-12-02T07:45:27.027Z",
+      "note": "Hourly frames fall back to Gecko when the subgraph is offline, retain available results if daily fallback fails and require a contemporaneous USD reference for WPLS conversions. Typecheck passed."
+    },
+    {
+      "id": "H02",
+      "sev": "P2",
+      "title": "Tile typography scale (sym / px / delta)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:46:34.989Z",
+      "note": "Tightened ticker and price leading and set tabular figures for window returns. Typecheck passed."
+    },
+    {
+      "id": "H03",
+      "sev": "P2",
+      "title": "Up/down colors consistent (#3dd68c / #ff5d73)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:46:41.549Z",
+      "note": "Candle bodies, wicks and return labels share the requested green and red. Typecheck passed."
+    },
+    {
+      "id": "H04",
+      "sev": "P2",
+      "title": "Reduced-motion: stop mesh / typewriter",
+      "status": "done",
+      "doneAt": "2026-12-02T07:46:49.980Z",
+      "note": "Reduced motion renders a static mesh, complete typewriter line and steady caret. Preference changes apply while the page is open. Typecheck passed."
+    },
+    {
+      "id": "I03",
+      "sev": "P2",
+      "title": "Queue schema validated (id sev status)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:47:52.651Z",
+      "note": "Hygiene validates queue IDs, uniqueness, severity and status. Removed an accidental duplicate backlog header embedded in B03. Typecheck passed."
+    },
+    {
+      "id": "I04",
+      "sev": "P2",
+      "title": "Scout never edits tsx/css (prompt + review)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:47:59.236Z",
+      "note": "The scout wake and review instructions restrict scout edits to the queue and preserve concurrent fixer changes. Typecheck passed."
+    },
+    {
+      "id": "F03",
+      "sev": "P2",
+      "title": "Deep-link tile → desk module (optional query)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:48:44.093Z",
+      "note": "Tile Desk links add or reuse the Tape module after desk hydration, focus it and select the requested known coin. Documented the query in START-HERE. Typecheck passed."
+    },
+    {
+      "id": "D05",
+      "sev": "P2",
+      "title": "Prefetch PLS chart on idle",
+      "status": "done",
+      "doneAt": "2026-12-02T07:49:10.638Z",
+      "note": "An idle read warms the featured token-address OHLC and can paint PLS while the board batch is pending. Warm frames skip it and frame changes cancel stale paints. Typecheck passed."
+    },
+    {
+      "id": "H01",
+      "sev": "P2",
+      "title": "Stage radial glow / border radius vs official card",
+      "status": "done",
+      "doneAt": "2026-12-02T07:58:07.527Z",
+      "note": "Compared the official 9px desktop container with the board at 1440px. Reduced the desktop stage radius to 10px and softened the glow. stage-comparison.png shows official left and local right. Typecheck passed."
+    },
+    {
+      "id": "G05",
+      "sev": "P2",
+      "title": "Compare featured PLS low to DexScreener UI number",
+      "status": "blocked",
+      "note": "Gecko WPLS USD low 0.00000431942188 across 183 daily bars. DexScreener public pair data exposes spot; its interactive chart returned security verification. A same-window low and delta remain unverified."
+    },
+    {
+      "id": "A06",
+      "sev": "P3",
+      "title": "Optional language select stub (honest: EN only) or hide",
+      "status": "done",
+      "doneAt": "2026-12-02T07:59:37.076Z",
+      "note": "Verified tape.html declares English and PulseHome renders no language picker or unavailable locales. Existing implementation met acceptance. Typecheck passed."
+    },
+    {
+      "id": "B12",
+      "sev": "P3",
+      "title": "Sparkline tooltips (time + price) on featured",
+      "status": "done",
+      "doneAt": "2026-12-02T08:00:15.711Z",
+      "note": "Featured lines expose timestamped raw closes on pointer movement and arrow keys. Featured candle bodies include UTC close tooltips. Typecheck passed."
+    },
+    {
+      "id": "D06",
+      "sev": "P3",
+      "title": "Bundle split: tape entry vs desk App",
+      "status": "done",
+      "doneAt": "2026-12-02T08:01:27.252Z",
+      "note": "Vite production build verified separate tape and desk entries. Tape entry 4.87 kB gzip plus shared dependencies; desk main 487.47 kB gzip is excluded. Chain strip loaded asynchronously. Typecheck passed."
+    },
+    {
+      "id": "G06",
+      "sev": "P3",
+      "title": "Optional TradingView lite embed behind flag",
+      "status": "done",
+      "doneAt": "2026-12-02T08:02:19.095Z",
+      "note": "Opt-in chart=tv reuses the lazy-loaded TradingView Lightweight Charts canvas for featured USD candles. SVG remains the default. Typecheck passed."
+    },
+    {
+      "id": "H05",
+      "sev": "P3",
+      "title": "Dark OLED pure black vs #070707 stage",
+      "status": "done",
+      "doneAt": "2026-12-02T08:02:46.798Z",
+      "note": "Added a persistent pure-black stage preference, with the existing stage as the default. Typecheck passed."
+    },
+    {
+      "id": "I05",
+      "sev": "P3",
+      "title": "Screenshot golden folder for 1440 / 390",
+      "status": "done",
+      "doneAt": "2026-12-02T08:03:57.372Z",
+      "note": "Captured 390 × 844 and 1440 × 900 PNGs and documented how to repeat the layout comparison. Both page widths matched their viewport. Typecheck passed."
+    },
+    {
+      "id": "J01",
+      "sev": "P3",
+      "title": "Full coin universe from DexScreener PulseChain trending",
+      "status": "blocked",
+      "note": "Added on-demand public API search capped at 20 PulseChain pairs and a link to the complete live rankings. The documented API does not expose chain-wide trending pair ranks. Native live ranking import remains open. Typecheck passed."
+    },
+    {
+      "id": "J02",
+      "sev": "P3",
+      "title": "Watchlist localStorage",
+      "status": "done",
+      "doneAt": "2026-12-02T08:06:10.436Z",
+      "note": "Added local watchlist membership and a watched-only view that composes with search and sorting. Invalid storage falls back to an empty list. Typecheck passed."
+    },
+    {
+      "id": "J03",
+      "sev": "P3",
+      "title": "Shareable URL state (`?frame=atl&draw=candle&q=hex`)",
+      "status": "done",
+      "doneAt": "2026-12-02T08:06:42.906Z",
+      "note": "The board address tracks validated range, draw, quote, sort and filter; unrelated parameters and fragments are preserved. Typecheck passed."
+    },
+    {
+      "id": "J05",
+      "sev": "P3",
+      "title": "Mirror get-started sections 1:1 with better UX",
+      "status": "done",
+      "doneAt": "2026-12-02T08:08:16.929Z",
+      "note": "Checked the official onboarding sections. Added expandable wallet and funding instructions and a direct PulseX action beside Desk. Coverage table in get-started.md. Typecheck passed."
+    },
+    {
+      "id": "J04",
+      "sev": "P3",
+      "title": "Lighthouse pass on tape.html",
+      "status": "done",
+      "doneAt": "2026-12-02T08:12:42.108Z",
+      "note": "Production Lighthouse 13.6.0 mobile repeat run scored 100 performance and 100 accessibility. Recorded cold-run measurements and fixes in lighthouse.md. Typecheck passed."
+    },
+    {
+      "id": "J06",
+      "sev": "P3",
+      "title": "Publish static tape zip beside desk release",
+      "status": "done",
+      "doneAt": "2026-12-02T08:15:43.138Z",
+      "note": "npm run tape:pack rebuilt production assets and wrote the release ZIP plus matching SHA-256. Verified board and desk entries, launcher, server parsing and RPC allowlist in the archive. Typecheck passed."
     }
   ]
 }

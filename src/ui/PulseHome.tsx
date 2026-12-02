@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { addPulseChain, loadPulseHomeChain } from "../lib/pulseHomeChain";
 import type { TapeFrame, TapeQuoteUnit } from "../lib/tapeFeed";
 import { PULSE_COINS } from "../modules/coins";
 import { PulseMark } from "./PulseMark";
+import { TapePairSearch } from "./TapePairSearch";
 import { PulseNetBg } from "./PulseNetBg";
 import { PulseType } from "./PulseType";
 import { TapeBoard, type TapeSort } from "./TapeBoard";
@@ -38,19 +38,37 @@ function dayCount() {
 }
 
 export function PulseHome() {
-  const [draw, setDraw] = useState<TapeDraw>("line");
-  const [frame, setFrame] = useState<TapeFrame>("day");
-  const [quote, setQuote] = useState<TapeQuoteUnit>("usd");
-  const [sort, setSort] = useState<TapeSort>("board");
-  const [filter, setFilter] = useState("");
+  const [initial] = useState(() => new URLSearchParams(window.location.search));
+  const [draw, setDraw] = useState<TapeDraw>(initial.get("draw") === "candle" ? "candle" : "line");
+  const [frame, setFrame] = useState<TapeFrame>(FRAMES.find((f) => f.id === initial.get("frame"))?.id ?? "day");
+  const [quote, setQuote] = useState<TapeQuoteUnit>(initial.get("quote") === "pls" ? "pls" : "usd");
+  const [sort, setSort] = useState<TapeSort>(() =>
+    (["board", "gainers", "losers", "volume"] as const).find((s) => s === initial.get("sort")) ?? "board");
+  const [filter, setFilter] = useState(initial.get("q") ?? "");
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    for (const [key, value, fallback] of [
+      ["frame", frame, "day"], ["draw", draw, "line"], ["quote", quote, "usd"],
+      ["sort", sort, "board"], ["q", filter, ""],
+    ]) {
+      if (value === fallback) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
+    if (url.href !== window.location.href) history.replaceState(history.state, "", url);
+  }, [frame, draw, quote, sort, filter]);
   const [block, setBlock] = useState("");
   const [deadPlsx, setDeadPlsx] = useState<number | null>(null);
   const [copied, setCopied] = useState("");
+  const [copyError, setCopyError] = useState("");
+  const [oled, setOled] = useState(() => {
+    try { return localStorage.getItem("tape-oled") === "1"; } catch { return false; }
+  });
 
   useEffect(() => {
     let stop = false;
     const tick = async () => {
       try {
+        const { loadPulseHomeChain } = await import("../lib/pulseHomeChain");
         const live = await loadPulseHomeChain();
         if (stop) return;
         setBlock(live.block);
@@ -70,7 +88,7 @@ export function PulseHome() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.ctrlKey || e.metaKey || e.altKey || tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === "l" || e.key === "L") setDraw("line");
       if (e.key === "c" || e.key === "C") setDraw("candle");
       if (e.key === "$") setQuote("usd");
@@ -94,17 +112,19 @@ export function PulseHome() {
   }, []);
 
   const copyAddr = async (addr: string) => {
+    setCopyError("");
     try {
       await navigator.clipboard.writeText(addr);
       setCopied(addr);
       window.setTimeout(() => setCopied((c) => (c === addr ? "" : c)), 1600);
     } catch {
-      /* ignore */
+      setCopied("");
+      setCopyError(addr);
     }
   };
 
   return (
-    <main className="tape-page" id="top">
+    <main className={`tape-page${oled ? " tape-oled" : ""}`} id="top">
       <header className="ph-nav">
         <a className="ph-brand" href="#top">
           <PulseMark size={34} />
@@ -196,6 +216,7 @@ export function PulseHome() {
         />
       </section>
 
+      <TapePairSearch />
       <section id="start" className="ph-block">
         <h2>Get started</h2>
         <div className="ph-grid">
@@ -208,6 +229,7 @@ export function PulseHome() {
               <a href="https://brave.com/wallet" rel="noreferrer" target="_blank">Brave Wallet</a>{" "}
               talk to PulseChain.
             </p>
+            <details><summary>Manual network setup</summary>
             <ol>
               <li>Install a wallet.</li>
               <li>Add PulseChain as a custom network, or press the button.</li>
@@ -220,24 +242,26 @@ export function PulseHome() {
               <div><dt>Symbol</dt><dd>PLS</dd></div>
               <div><dt>Explorer</dt><dd>https://scan.pulsechain.com</dd></div>
             </dl>
-            <button type="button" className="ph-go" onClick={() => void addPulseChain()}>
+            </details>
+            <button type="button" className="ph-go" onClick={() => void import("../lib/pulseHomeChain").then(({ addPulseChain }) => addPulseChain())}>
               Add PulseChain
             </button>
           </article>
           <article className="ph-card">
             <h3>Buy PLS</h3>
             <p>PulseChain uses PLS for transaction fees. You can explore the board and desk without a balance.</p>
-            <p>Bank apps go through ProveX. Card and bank also go through 0xCoast and Rampnow.</p>
-            <p>
-              Already on another chain? Ethereum uses the official bridge. Base, BSC, and Arbitrum use Liberty or Gibs.
-            </p>
+            <details><summary>Bank and bridge options</summary>
+              <p>For card or bank funding, visit <a href="https://app.0xcoast.com" rel="noreferrer" target="_blank">0xCoast</a> or <a href="https://rampnow.io" rel="noreferrer" target="_blank">Rampnow</a>.</p>
+              <p>From Ethereum, open the <a href="https://bridge.pulsechain.com" rel="noreferrer" target="_blank">PulseChain bridge</a>. For other networks, check routes on <a href="https://libertyswap.finance" rel="noreferrer" target="_blank">LibertySwap</a> or <a href="https://gibs.finance/" rel="noreferrer" target="_blank">Gibs</a>.</p>
+            </details>
             <a className="ph-go" href="https://provex.com" rel="noreferrer" target="_blank">Visit ProveX</a>
           </article>
           <article className="ph-card">
-            <h3>Trade from the desk</h3>
+            <h3>Trade on PulseX</h3>
             <p>Each chart’s Trade link opens its pair on DexScreener. Open the desk to compare swap quotes.</p>
             <p>The desk quotes PulseX, Piteas, and 9mm and shows the transaction before you sign.</p>
             <a className="ph-go ghost" href="./">Open the desk</a>
+            <a href="https://app.pulsex.com" rel="noreferrer" target="_blank">Visit PulseX ↗</a>
           </article>
           <article className="ph-card">
             <h3>Bridge · Swap · Mine</h3>
@@ -287,9 +311,10 @@ export function PulseHome() {
                 <a href={`https://scan.pulsechain.com/address/${coin.address}`} rel="noreferrer" target="_blank">
                   <code>{coin.address}</code>
                 </a>
-                <button type="button" className="ph-copy" onClick={() => void copyAddr(coin.address)}>
+                <button type="button" className="ph-copy" aria-label={`Copy ${coin.symbol} contract address`} onClick={() => void copyAddr(coin.address)}>
                   {copied === coin.address ? "Copied" : "Copy"}
                 </button>
+                {copyError === coin.address && <span role="status">Select the address to copy it manually.</span>}
               </li>
             );
           })}
@@ -300,9 +325,22 @@ export function PulseHome() {
         Unofficial board. Spot prices come from DexScreener. Charts use PulseX subgraph samples or GeckoTerminal OHLC.
         Range % measures the change from the first loaded open to the last loaded close in the selected window. It is not annualized (APY).
         ATL shows the low in the loaded history, up to 1,000 daily bars. Each tile shows the span of those bars.
-        Dead PLSX is the PLSX balance at the dead address. Keys: L/C line/candles · $/P quote · 1 7 3 4 6 Y A ranges.
+        Dead PLSX is the PLSX balance at the dead address.
         Not pulsechain.com. Not financial advice.
       </p>
+      <details className="ph-foot ph-shortcuts">
+        <summary>Keyboard shortcuts</summary>
+        <p>L for line, C for candles. $ for USD, P for PLS.</p>
+        <p>1 for one day, 7 for one week, 3 for 30 days, 4 for three months,
+          6 for six months, Y for one year, A for ATL.</p>
+      </details>
+      <div className="ph-foot">
+        <label><input type="checkbox" checked={oled} onChange={(event) => {
+          const checked = event.target.checked;
+          setOled(checked);
+          try { localStorage.setItem("tape-oled", checked ? "1" : "0"); } catch { /* session only */ }
+        }} /> Pure black market background</label>
+      </div>
     </main>
   );
 }

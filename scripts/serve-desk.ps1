@@ -9,6 +9,7 @@
 #   block metadata (169.254.*) · no userinfo · https for public · http only LAN/local
 #   catalog hosts from rpc-allow-hosts.json (emit-rpc-allow-hosts.mts / desk-pack)
 
+param([switch]$Tape)
 $ErrorActionPreference = "Stop"
 $root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 # Do not keep the pack folder as cwd — that locks the folder for delete on Windows.
@@ -599,7 +600,8 @@ try {
   Set-Content -LiteralPath (Join-Path $root "sandbox-serve-url.txt") -Value $prefix
 } catch { }
 
-Start-Process $prefix
+$startUrl = if ($Tape) { $prefix + "tape.html" } else { $prefix }
+Start-Process $startUrl
 
 while ($listener.IsListening -and -not $script:ShouldStop) {
   $ar = $null

@@ -14,6 +14,7 @@ Official: `https://pulsechain.com/`
 3. Dedupe against open queue (`id` or same title → bump `seen` only).
 4. Append **new** P0–P2 items only. Empty open ≠ done — rotate surfaces and keep finding.
 5. Update `tickNote` + `updated`. Short chat: n new · n open · top gap.
+6. Review the diff for the scout tick. Only queue changes belong to the scout. Leave concurrent fixer changes in place and report any unexpected scout edits.
 
 ## Severity
 - **P0** — broken / lying / invisible primary CTA / wrong money number

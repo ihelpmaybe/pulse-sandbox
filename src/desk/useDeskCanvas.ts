@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -49,6 +50,8 @@ import { useCorridorFlowEdges } from "./useCorridorFlowEdges";
 import { useMoneyArrows } from "./useMoneyArrows";
 import { useDeskCanvasPersistEffects } from "./useDeskCanvasPersistEffects";
 import { useDeskCanvasStripHandlers } from "./useDeskCanvasStripHandlers";
+import { TAPE_PAIRS } from "../modules/tapePairs";
+import { makeTapeNode } from "../TapeNode";
 
 export type DeskCanvasApi = {
   nodes: Node[];
@@ -386,6 +389,21 @@ export function useDeskCanvas(): DeskCanvasApi {
     addressSource,
     chainId,
   });
+
+  const openedTapeLink = useRef(false);
+  useEffect(() => {
+    if (!rf || openedTapeLink.current) return;
+    openedTapeLink.current = true;
+    const id = new URLSearchParams(window.location.search).get("tape");
+    if (!TAPE_PAIRS.some((coin) => coin.id === id)) return;
+    const tape = makeTapeNode(placeNearView());
+    setNodes((current) => {
+      const existing = current.some((node) => node.id === tape.id);
+      return (existing ? current : [...current, tape]).map((node) =>
+        node.id === tape.id ? { ...node, data: { ...node.data, openId: id } } : node);
+    });
+    scheduleFitNewNodes(() => rfRef.current, [tape.id]);
+  }, [rf, placeNearView, setNodes]);
 
   const {
     onStripAddModules,

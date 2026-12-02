@@ -11,6 +11,17 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const srcDir = path.join(root, "src");
 const indexHtml = path.join(root, "index.html");
 
+const queue = JSON.parse(fs.readFileSync(path.join(root, "lab/clone/queue.json"), "utf8"));
+const cloneIds = new Set();
+for (const ticket of queue.items) {
+  if (typeof ticket.id !== "string" || !ticket.id.trim() || cloneIds.has(ticket.id)
+    || !["P0", "P1", "P2", "P3"].includes(ticket.sev)
+    || !["open", "done", "blocked", "wontfix"].includes(ticket.status)) {
+    throw new Error(`Invalid clone queue ticket: ${JSON.stringify(ticket)}`);
+  }
+  cloneIds.add(ticket.id);
+}
+
 const SRC_MAX_LINES = 500;
 
 /**

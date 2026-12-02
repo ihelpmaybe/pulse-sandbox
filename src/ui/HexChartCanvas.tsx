@@ -21,6 +21,7 @@ type Props = {
   bars: HexChartBar[];
   logScale?: boolean;
   height?: number;
+  label?: string;
 };
 
 function toCandle(bars: HexChartBar[]): CandlestickData<Time>[] {
@@ -33,7 +34,7 @@ function toCandle(bars: HexChartBar[]): CandlestickData<Time>[] {
   }));
 }
 
-export function HexChartCanvas({ bars, logScale = true, height = 320 }: Props) {
+export function HexChartCanvas({ bars, logScale = true, height = 320, label = "HEX candlestick chart" }: Props) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -126,7 +127,7 @@ export function HexChartCanvas({ bars, logScale = true, height = 320 }: Props) {
       className="hex-chart-canvas nodrag nowheel"
       style={{ height, width: "100%" }}
       role="img"
-      aria-label="HEX candlestick chart"
+      aria-label={label}
     />
   );
 }
