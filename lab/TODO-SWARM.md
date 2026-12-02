@@ -234,11 +234,11 @@ _Explorer: [f80c7a9c](f80c7a9c-e6d4-4707-a07c-9f4c764f1f45)_
 - [x] `MaximusFold` — show error when `digMaximusTeamFace` fails (not silent `writeHint` skip)
 - [x] `MaximusFold` — on-chain TEAM/pool position read fold (stake ids) before blind `endStake` inputs
 - [x] `maximus.ts` chain — smoke encode all pool ops in `smoke-hedron` or dedicated `smoke:maximus`
-- [ ] `hexChartFeed.ts` — document / script to refresh `public/hexchart/HEX-*-1D.json` from CoinTrader UDF
+- [x] `hexChartFeed.ts` — document / script to refresh `public/hexchart/HEX-*-1D.json` from CoinTrader UDF
 - [x] `hexChartFeed.ts` — non-`1D` resolutions: clearer error when live fails (no snapshot fallback today)
 - [x] `HexChartPanel` — stale snapshot badge + last bar date in meta strip
 - [x] `HexChartCanvas` — resize observer / re-fit when HEX node width changes (`tidyDeskLayout` 520px)
-- [ ] Tape / markets — align HEX USD label with `fetchHexChartTicker` or cite DexScreener vs hexchart divergence
+- [x] Tape / markets — align HEX USD label with `fetchHexChartTicker` or cite DexScreener vs hexchart divergence
 - [x] `HexChartPanel` — lazy-load Lightweight Charts when chart collapsed (`defaultOpen` false paths)
 - [x] Verify `vite preview` + `scripts/serve-desk.ps1` both proxy `/hexchart-api` (parity with `vite.config.ts`)
 - [x] `smoke-wallet-matrix.mjs` — assert hexchart proxy + snapshot `GET ./hexchart/HEX-USD-1D.json`
@@ -268,19 +268,19 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] `nodeMoneyAddress.ts`: map `phux-vault` → `PHUX_VAULT` `0x7F51…473c`
 - [x] `nodeMoneyAddress.ts`: map `perp-phame` → `PHAME_POSITION_ROUTER` `0x8B5c…7a2D`
 - [ ] Walk hours-001: Trezor + each earn card auto-edge; Blockscout tokentx sets `flow` symbol; hand-dragged edges untouched
-- [ ] Walk hours-064: Liquid Loans arrow follows collateral token (PLS/WPLS), not USDL-only rows
-- [ ] Walk hours-057: open preview shows resulting ICR/ratio on card face, not only on clear-sign summary
-- [ ] Walk hours-058–061: audit each LL op has distinct `lend.liquidloans.*` title/label (add/draw/repay/close ≠ open)
-- [ ] Walk hours-060: detect full repay (amount ≥ trove debt) → clear-sign labeled **full**
-- [ ] Walk hours-062: trove collateral + debt + live ICR on `LiquidLoansPanel` via `readEntireDebtColl` + price feed
-- [ ] Walk hours-063: single liquidation price line (collateral ref + debt cited); RPC fail → explicit failed read
+- [x] Walk hours-064: Liquid Loans arrow follows collateral token (PLS/WPLS), not USDL-only rows
+- [x] Walk hours-057: open preview shows resulting ICR/ratio on card face, not only on clear-sign summary
+- [x] Walk hours-058–061: audit each LL op has distinct `lend.liquidloans.*` title/label (add/draw/repay/close ≠ open)
+- [x] Walk hours-060: detect full repay (amount ≥ trove debt) → clear-sign labeled **full**
+- [x] Walk hours-062: trove collateral + debt + live ICR on `LiquidLoansPanel` via `readEntireDebtColl` + price feed
+- [x] Walk hours-063: single liquidation price line (collateral ref + debt cited); RPC fail → explicit failed read
 - [ ] `lab/PROTOCOL-READS.md` #74: upgrade from **skip UI** to desk RPC reads (hints exist; face still empty)
-- [ ] Walk hours-065: Phiat desk address position strip (supplied/borrowed/health) before Preview — eth_call, not MCP-only
-- [ ] Walk hours-066: any Phiat action without `preparePhiat*` → labeled **door** chrome, not Preview/Confirm
-- [ ] `PhiatPanel`: oracle-incident warning stays visible; no fake APY/health when read fails
-- [ ] Walk hours-076: Powercity EARN vs FLEX trove balances as two rows (zero allowed); never one summed number
-- [ ] Walk hours-077–078: SP deposit/withdraw clear-signs name product + token + amount; withdraw UI ≠ deposit reuse
-- [ ] `PowercityNode`: site links to `doorEarn` / `doorFlex` like PHUX/PHAME title-row anchors
+- [x] Walk hours-065: Phiat desk address position strip (supplied/borrowed/health) before Preview — eth_call, not MCP-only
+- [x] Walk hours-066: any Phiat action without `preparePhiat*` → labeled **door** chrome, not Preview/Confirm
+- [x] `PhiatPanel`: oracle-incident warning stays visible; no fake APY/health when read fails
+- [x] Walk hours-076: Powercity EARN vs FLEX trove balances as two rows (zero allowed); never one summed number
+- [x] Walk hours-077–078: SP deposit/withdraw clear-signs name product + token + amount; withdraw UI ≠ deposit reuse
+- [x] `PowercityNode`: site links to `doorEarn` / `doorFlex` like PHUX/PHAME title-row anchors
 - [ ] Walk hours-073: guided PHUX join clear-sign lists pool name + USDC/WPLS amounts (`usePhuxVaultGuided`)
 - [ ] Walk hours-074: PHUX exit raw/guided has own plan id/title; join calldata not reused for exit
 - [ ] Close sovereign gap `dex.phux` **toolGap: swap userData** — guided one-click swap or honest paste-only banner

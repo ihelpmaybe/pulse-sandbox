@@ -46,6 +46,11 @@ export function isHexStakeId(id: string): boolean {
   return id === "pulse-hex";
 }
 
+/** Liquid Loans vault — money arrow cites PLS/WPLS coll, not USDL debt. */
+export function isLiquidLoansId(id: string): boolean {
+  return id === "lend-liquidloans";
+}
+
 /**
  * Path doors — no single contract. Never money-flip these edges.
  * ProveX, Coinbase, Coast, and other story corridors.

@@ -16,6 +16,7 @@ import {
 import {
   isDexRouterId,
   isHexStakeId,
+  isLiquidLoansId,
   isPathStoryModuleId,
   isProtocolContractId,
   isSignerCardId,
@@ -97,6 +98,7 @@ export function useMoneyArrows(
       other: string;
       preferIn: boolean;
       forceSymbol?: string;
+      preferSymbols?: readonly string[];
     }[] = [];
     for (const edge of edges) {
       if (edgeHandMoved(edge.data)) continue;
@@ -128,6 +130,9 @@ export function useMoneyArrows(
         other,
         preferIn: isDexRouterId(protocolId),
         forceSymbol: isHexStakeId(protocolId) ? "HEX" : undefined,
+        preferSymbols: isLiquidLoansId(protocolId)
+          ? ["WPLS", "PLS", "WETH"]
+          : undefined,
       });
     }
     return list;
@@ -160,6 +165,7 @@ export function useMoneyArrows(
         const move = latestMoneyMove(rows.rows, job.other, {
           preferIn: job.preferIn,
           forceSymbol: job.forceSymbol,
+          preferSymbols: job.preferSymbols,
         });
         if (!move) continue;
         const sender = move.selfSent ? job.query : job.other;
