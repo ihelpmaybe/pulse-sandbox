@@ -51,6 +51,11 @@ export const MODULE_REALITY: Record<string, RealityGrade> = {
   "trade-9mm": "live",
   "trade-grid": "local",
   "pulse-hex": "live",
+  "lend-liquidloans": "live",
+  "lend-phiat": "live",
+  "lend-powercity": "live",
+  "phux-vault": "live",
+  "perp-phame": "live",
   "pulse-nft": "door",
 
   "trezor-suite": "local",

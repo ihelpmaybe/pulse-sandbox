@@ -716,6 +716,34 @@
   gap: 6px;
 }
 
+.eco-atlas-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px;
+  max-width: 52%;
+}
+
+.eco-reach-pill {
+  flex-shrink: 0;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+
+.eco-reach-live {
+  border-color: #3d5a6b;
+  color: #9dc4e8;
+}
+
+.eco-reach-door {
+  border-color: #5a4a3d;
+  color: #ceba9d;
+}
+
 .eco-atlas-card header strong {
   font-size: 12px;
   line-height: 1.25;

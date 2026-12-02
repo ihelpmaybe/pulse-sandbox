@@ -22,7 +22,7 @@ export function PhameNode({ data }: NodeProps<PhameFlowNode>) {
       </div>
       <div className="meta">PositionRouter · perp clear-sign</div>
       <PhamePerpFold />
-      <div className="hint">{data.law || PHAME_MODULE.notes}</div>
+      <div className="hint law">{data.law || PHAME_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );
@@ -33,7 +33,7 @@ export function makePhameNode(position = { x: 1080, y: 520 }): PhameFlowNode {
     id: PHAME_MODULE.id,
     type: "phame",
     position,
-    data: { label: PHAME_MODULE.label, law: PHAME_MODULE.notes },
+    data: { label: PHAME_MODULE.label, law: PHAME_MODULE.law },
     deletable: true,
   };
 }

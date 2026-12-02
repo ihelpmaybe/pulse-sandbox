@@ -22,7 +22,7 @@ export function PhuxNode({ data }: NodeProps<PhuxFlowNode>) {
       </div>
       <div className="meta">Balancer vault · swap/join/exit</div>
       <PhuxVaultFold />
-      <div className="hint">{data.law || PHUX_MODULE.notes}</div>
+      <div className="hint law">{data.law || PHUX_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );
@@ -33,7 +33,7 @@ export function makePhuxNode(position = { x: 880, y: 520 }): PhuxFlowNode {
     id: PHUX_MODULE.id,
     type: "phux",
     position,
-    data: { label: PHUX_MODULE.label, law: PHUX_MODULE.notes },
+    data: { label: PHUX_MODULE.label, law: PHUX_MODULE.law },
     deletable: true,
   };
 }

@@ -14,7 +14,7 @@ export function PhiatNode({ data }: NodeProps<PhiatFlowNode>) {
       </div>
       <div className="meta">supply / borrow · clear-sign</div>
       <PhiatPanel />
-      <div className="hint">{data.law || PHIAT_MODULE.notes}</div>
+      <div className="hint law">{data.law || PHIAT_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );
@@ -25,7 +25,7 @@ export function makePhiatNode(position = { x: 900, y: 680 }): PhiatFlowNode {
     id: PHIAT_MODULE.id,
     type: "phiat",
     position,
-    data: { label: PHIAT_MODULE.label, law: PHIAT_MODULE.notes },
+    data: { label: PHIAT_MODULE.label, law: PHIAT_MODULE.law },
     deletable: true,
   };
 }
