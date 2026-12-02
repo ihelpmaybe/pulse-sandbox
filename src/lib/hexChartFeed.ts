@@ -183,6 +183,7 @@ export async function fetchHexChartHistory(
       if (resolution !== "1D") {
         throw new Error(
           `${detail} · no shipped snapshot for ${resolution} (only 1D falls back)`,
+          { cause: err },
         );
       }
       throw err instanceof Error ? err : new Error(detail);

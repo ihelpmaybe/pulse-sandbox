@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-01T05:16:44.481Z",
-  "tickNote": "smoke tape vs official \u00b7 Vite up \u00b7 ATL Low\u2248spot \u00b7 sort/nav 0\u00d70 @390 \u00b7 PRVX ATL flat \u00b7 +3 new \u00b7 mobile-390 left done",
+  "updated": "2026-12-02T07:16:21.988Z",
+  "tickNote": "smoke tape vs official · Vite up · ATL Low≈spot · sort/nav 0×0 @390 · PRVX ATL flat · +3 new · mobile-390 left done",
   "items": [
     {
       "id": "mobile-390-layout",
       "sev": "P1",
       "title": "Mobile 390px: hero + toolbar + featured chart readable without scroll theater",
       "why": "Official stays usable on phone; our controls wrap/hide unevenly",
-      "hint": "pulse-home.css @720/@390 \u2014 compact tools row, featured chart height, nav",
+      "hint": "pulse-home.css @720/@390 — compact tools row, featured chart height, nav",
       "status": "done",
       "doneAt": "2026-12-01T05:16:00.000Z",
       "seen": 2,
@@ -19,7 +19,7 @@
       "sev": "P1",
       "title": "Toolbar density: ranges + quote + draw + sort fill width without double-row clutter",
       "why": "Official is one tight control strip; ours stacks and wastes height",
-      "hint": "ph-tools / tape-controls \u2014 single dense row on wide, collapse sort on mid",
+      "hint": "ph-tools / tape-controls — single dense row on wide, collapse sort on mid",
       "status": "done",
       "seen": 2,
       "created": "2026-12-01T05:10:00.000Z",
@@ -29,7 +29,7 @@
     {
       "id": "first-paint-speed",
       "sev": "P1",
-      "title": "First paint: spots then charts; no empty \u2014 tiles while Dex/Gecko load",
+      "title": "First paint: spots then charts; no empty — tiles while Dex/Gecko load",
       "why": "Board flashes blank prices on hard reload",
       "hint": "TapeBoard peek/sessionStorage + skeleton or last-known spot",
       "status": "done",
@@ -67,7 +67,7 @@
       "sev": "P2",
       "title": "Candle wick/body clarity on featured + tile charts",
       "why": "Beat official lines-only with readable candles",
-      "hint": "TapeChart candle branch \u2014 already started; verify after gecko OHLC",
+      "hint": "TapeChart candle branch — already started; verify after gecko OHLC",
       "status": "done",
       "seen": 2,
       "created": "2026-12-01T05:10:00.000Z",
@@ -78,8 +78,8 @@
       "id": "mobile-sort-rail",
       "sev": "P1",
       "title": "Mobile 390: Board/Gainers/Losers/Vol sort rail reachable (not zero-box)",
-      "why": "At ~390px sort buttons stay in DOM but 0\u00d70 \u2014 cannot change board mode on phone",
-      "hint": "tape-controls @390 \u2014 keep sort in a second compact row or overflow menu, not width:0 collapse",
+      "why": "At ~390px sort buttons stay in DOM but 0×0 — cannot change board mode on phone",
+      "hint": "tape-controls @390 — keep sort in a second compact row or overflow menu, not width:0 collapse",
       "status": "done",
       "seen": 1,
       "created": "2026-12-01T05:16:44.481Z",
@@ -90,8 +90,8 @@
       "id": "mobile-nav-desk",
       "sev": "P1",
       "title": "Mobile 390: Desk (and Stats) nav links visible or in overflow menu",
-      "why": "ph-links measure width 0 on phone \u2014 Desk differentiator vs official is unreachable from nav",
-      "hint": "ph-nav / ph-links @390 \u2014 hamburger or keep Desk beside Get Started",
+      "why": "ph-links measure width 0 on phone — Desk differentiator vs official is unreachable from nav",
+      "hint": "ph-nav / ph-links @390 — hamburger or keep Desk beside Get Started",
       "status": "done",
       "seen": 1,
       "created": "2026-12-01T05:16:44.481Z",
@@ -102,13 +102,181 @@
       "id": "atl-flat-alt-pairs",
       "sev": "P1",
       "title": "Non-core ATL % not stuck at 0.0 (e.g. PRVX) after OHLC load",
-      "why": "PRVX shows -0.0% atl while peers move \u2014 empty/broken series reads as fake flat",
+      "why": "PRVX shows -0.0% atl while peers move — empty/broken series reads as fake flat",
       "hint": "tapeFeed OHLC per pair; hide atl % until series has real high/low span",
       "status": "done",
       "seen": 1,
       "created": "2026-12-01T05:16:44.481Z",
       "lastSeen": "2026-12-01T05:16:44.481Z",
       "note": "2026-12-01: rangeChangePct null when OHLC span is stub-flat"
+    },
+    {
+      "id": "B01",
+      "sev": "P0",
+      "title": "Every liquid official coin + extras; order matches product intent",
+      "status": "done",
+      "doneAt": "2026-12-02T06:34:09.593Z",
+      "note": "Rendered featured PLS and eight peer tiles in board order. Typecheck passed."
+    },
+    {
+      "id": "B09",
+      "sev": "P0",
+      "title": "Dead PLSX = dead-address balance; never “1.8T burned” marketing lie",
+      "status": "done",
+      "doneAt": "2026-12-02T06:43:17.605Z",
+      "note": "Dead-address PLSX balance renders even without a dollar spot. Typecheck, lint and rendered smoke passed."
+    },
+    {
+      "id": "E01",
+      "sev": "P0",
+      "title": "Unofficial board disclaimer in foot + stage",
+      "status": "done",
+      "doneAt": "2026-12-02T06:44:31.010Z",
+      "note": "Stage title and footer identify the board as unofficial. Render smoke and npm run check passed."
+    },
+    {
+      "id": "A01",
+      "sev": "P1",
+      "title": "Hero mesh density + depth matches official vibe without stealing assets",
+      "status": "done",
+      "doneAt": "2026-12-02T06:47:36.632Z",
+      "note": "Denser cyan-to-violet mesh fades at stage. Both sites captured at 1440 ? 900; npm run check passed."
+    },
+    {
+      "id": "A03",
+      "sev": "P1",
+      "title": "Get Started CTA always dark-on-white (no inherit white-on-white)",
+      "status": "done",
+      "doneAt": "2026-12-02T06:48:49.763Z",
+      "note": "Both Get Started links computed to #111 on #fff in Edge. Existing styles passed; typecheck green."
+    },
+    {
+      "id": "B02",
+      "sev": "P1",
+      "title": "Range frames: 1D 7D 30d 3m 6m 1y ATL — correct window math",
+      "status": "done",
+      "doneAt": "2026-12-02T06:50:17.870Z",
+      "note": "Range returns use the selected frame only. Browser fixtures verified 30d +20%, ATL +50% and no previous-frame or 24h return while loading. npm run check passed."
+    },
+    {
+      "id": "B03",
+      "sev": "P1",
+      "title": "`$` / `PLS` quote: always USD÷PLS (never priceNative for stables)",
+      "status": "done",
+      "doneAt": "2026-12-02T06:51:33.656Z",
+      "note": "USD/PLS conversion verified for USDC and WETH, including missing PLS USD spot. Synchronized historical ratios use a line and sampled low. npm run check passed."
+    },
+    {
+      "id": "B04",
+      "sev": "P1",
+      "title": "Line charts smooth + fill; featured height beats carousel",
+      "status": "done",
+      "doneAt": "2026-12-02T06:52:52.594Z",
+      "note": "At 1440?900 the featured SVG is 380px tall, peer 112px. Verified curved path and gradient fill with 90 bars. npm run check passed."
+    },
+    {
+      "id": "B05",
+      "sev": "P1",
+      "title": "Candles: real OHLC (Gecko) not close-only fakes",
+      "status": "done",
+      "doneAt": "2026-12-02T06:54:49.353Z",
+      "note": "Candle mode reads validated Gecko OHLC, using a separate cache from line samples. Feed-to-SVG fixture verified wicks, bodies and ATL marker. npm run check passed."
+    },
+    {
+      "id": "B07",
+      "sev": "P1",
+      "title": "Sort: Board / Gainers / Losers / Vol; filter box",
+      "status": "done",
+      "doneAt": "2026-12-02T06:56:03.123Z",
+      "note": "Ranked modes include PLS at its actual rank. Verified all four orderings, normalized filtering and repository checks."
+    },
+    {
+      "id": "B08",
+      "sev": "P1",
+      "title": "Buy + Trade (DexScreener pair) on every tile",
+      "status": "done",
+      "doneAt": "2026-12-02T06:57:25.099Z",
+      "note": "18 tile links rendered; all Buy sites returned 200. DexScreener API resolved 8 unique pools across 9 tiles; site blocked automated GETs with 403. Keyboard handler ignores child links. npm run check passed."
+    },
+    {
+      "id": "C04",
+      "sev": "P1",
+      "title": "Mid width (~720–1100): tools collapse sanely",
+      "status": "done",
+      "doneAt": "2026-12-02T06:58:34.514Z",
+      "note": "At 720, 721, 768, 900, 1024 and 1100px all five control groups are reachable in one or two rows. npm run check passed."
+    },
+    {
+      "id": "D02",
+      "sev": "P1",
+      "title": "Chart cache keyed + TTL; invalidate on OHLC upgrade",
+      "status": "done",
+      "doneAt": "2026-12-02T07:00:28.988Z",
+      "note": "Validated keyed OHLC/line cache input. A headless browser retried a stub 503 without a frame change and rendered the recovered +100% range. npm run check passed."
+    },
+    {
+      "id": "D03",
+      "sev": "P1",
+      "title": "Gecko 429 strategy: sequential, stop, long cache",
+      "status": "done",
+      "doneAt": "2026-12-02T07:02:01.605Z",
+      "note": "Serialized Gecko reads across frames, honored Retry-After and cached successful OHLC. Three overlapping/sequential frame requests made one request during 429; line history survived. npm run check passed."
+    },
+    {
+      "id": "E02",
+      "sev": "P1",
+      "title": "Range ≠ APY; foot explains window %",
+      "status": "done",
+      "doneAt": "2026-12-02T07:09:04.424Z",
+      "note": "Footer explains first loaded open to last close, APY distinction and chart data sources. Render and npm run check passed."
+    },
+    {
+      "id": "F01",
+      "sev": "P1",
+      "title": "Hero/nav → desk `./` without breaking Vite base",
+      "status": "done",
+      "doneAt": "2026-12-02T07:10:23.777Z",
+      "note": "Followed the actual Desk nav link from /labdesk/tape.html to /labdesk/ and verified React Flow mounted. Relative link already met acceptance; typecheck passed."
+    },
+    {
+      "id": "F02",
+      "sev": "P1",
+      "title": "Get-started cards: wallet / buy / trade / desk honest",
+      "status": "done",
+      "doneAt": "2026-12-02T07:11:38.517Z",
+      "note": "Cards name external destinations and explain that reading needs no PLS balance. Wallet, Buy, Trade and Desk actions verified in render. npm run check passed."
+    },
+    {
+      "id": "G01",
+      "sev": "P1",
+      "title": "ATL window ≈ chain life (not truncated silently)",
+      "status": "done",
+      "doneAt": "2026-12-02T07:12:54.844Z",
+      "note": "ATL shows each series' elapsed days even when the range is flat. Footer discloses 1,000-bar cap. Verified 1,000-day and 3-day fixtures; npm run check passed."
+    },
+    {
+      "id": "G03",
+      "sev": "P1",
+      "title": "Side base/quote auto-flip when close mismatch",
+      "status": "done",
+      "doneAt": "2026-12-02T07:14:22.548Z",
+      "note": "Board and single-pair loads share scale validation. Tested opposite-side selection and rejection when neither close matched the USD spot. npm run check passed."
+    },
+    {
+      "id": "I01",
+      "sev": "P1",
+      "title": "Scout wake `wake-clone-scout.ps1` documented",
+      "status": "done",
+      "doneAt": "2026-12-02T07:15:43.148Z",
+      "note": "Documented scout command, timing, output and stop behavior in both files. Script parsed; this host's execution policy blocked direct invocation. Typecheck passed."
+    },
+    {
+      "id": "I02",
+      "sev": "P1",
+      "title": "Fixer wake `wake-clone-fixer.ps1` documented",
+      "status": "done",
+      "doneAt": "2026-12-02T07:16:21.988Z",
+      "note": "FIXER.md documents repository-root command, 360-second default, output and stop-file checks. PowerShell parsed the script; typecheck passed."
     }
   ]
 }

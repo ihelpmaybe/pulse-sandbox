@@ -12,7 +12,7 @@ export function clearSignFooter(
   addressSource: string | null | undefined,
 ): string {
   if (addressSource === "lab") {
-    return "Practice wallet · no real money · on Pulse: preview only — switch Network to local Anvil to send";
+    return "Practice wallet · preview only on Pulse · broadcast only on local test chain (Anvil)";
   }
   if (addressSource === "injected") {
     return "Confirm in browser wallet (extension / device popup)";

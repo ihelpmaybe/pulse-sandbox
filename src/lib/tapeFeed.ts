@@ -30,7 +30,10 @@ type DexPair = {
 
 const dexCache = new Map<string, DexPair>();
 const dexFlight = new Map<string, Promise<DexPair>>();
-const barCache = new Map<string, TapeBar[]>();
+const barCache = new Map<string, { at: number; bars: TapeBar[] }>();
+let geckoQueue = Promise.resolve();
+let geckoNextRead = 0;
+let geckoCooldown = 0;
 const barFlight = new Map<string, Promise<TapeBar[]>>();
 
 function num(v: unknown): number | null {
@@ -59,9 +62,9 @@ export function formatTapePrice(n: number): string {
 /** Change across the loaded chart window (first open → last close). */
 export function rangeChangePct(bars: TapeBar[]): number | null {
   if (bars.length < 2) return null;
-  const open = bars[0].o || bars[0].c;
+  const open = bars[0].o;
   const close = bars[bars.length - 1].c;
-  if (!(open > 0) || !Number.isFinite(close)) return null;
+  if (!(open > 0) || !Number.isFinite(open) || !(close > 0) || !Number.isFinite(close)) return null;
   const hi = Math.max(...bars.map((b) => b.h));
   const lo = Math.min(...bars.map((b) => b.l));
   const span = hi - lo;
@@ -142,42 +145,18 @@ function parseOhlcv(body: unknown): TapeBar[] {
     if (![t, o, h, l, c].every((n) => typeof n === "number" && Number.isFinite(n))) {
       continue;
     }
+    if (l <= 0 || l > Math.min(o, c) || h < Math.max(o, c)) continue;
     bars.push({ t, o, h, l, c });
   }
   bars.sort((a, b) => a.t - b.t);
   return bars;
 }
 
-async function ohlcv(pair: string, frame: TapeFrame, token: TapeSide): Promise<TapeBar[]> {
-  const key = `${pair.toLowerCase()}|${frame}|${token}`;
-  const hit = barCache.get(key);
-  if (hit) return hit;
-  const pending = barFlight.get(key);
-  if (pending) return pending;
-  const spec = chartSpec(frame);
-  const path = spec.hourly ? "hour" : "day";
-  const limit = spec.limit;
-  const url =
-    `/tape-gecko/api/v2/networks/pulsechain/pools/${pair}` +
-    `/ohlcv/${path}?aggregate=1&limit=${limit}&currency=usd&token=${token}`;
-  const job = (async () => {
-    const res = await politeFetch(url, {
-      headers: { accept: "application/json" },
-    });
-    if (res.status === 429) throw new Error("chart busy");
-    if (!res.ok) throw new Error(`chart ${res.status}`);
-    const bars = parseOhlcv(await res.json());
-    barCache.set(key, bars);
-    return bars;
-  })().finally(() => barFlight.delete(key));
-  barFlight.set(key, job);
-  return job;
-}
-
 /** Pick the OHLC side whose last close matches the USD price we show. */
 function barsMatch(bars: TapeBar[], price: number | null): boolean {
   const last = bars[bars.length - 1]?.c;
-  if (last == null || price == null || price <= 0) return bars.length > 0;
+  if (bars.length < 2 || last == null) return false;
+  if (price == null || price <= 0) return true;
   const ratio = last / price;
   return ratio > 0.4 && ratio < 2.5;
 }
@@ -291,13 +270,8 @@ export async function loadTapeQuote(
     bars: [],
   };
   try {
-    let bars = await ohlcv(pair, frame, side);
-    if (!barsMatch(bars, priceUsd)) {
-      const flip: TapeSide = side === "base" ? "quote" : "base";
-      const other = await ohlcv(pair, frame, flip);
-      if (barsMatch(other, priceUsd)) bars = other;
-    }
-    quote.bars = bars;
+    const { hourly, limit } = chartSpec(frame);
+    quote.bars = await matchedOhlcv(pair, hourly ? "hour" : "day", limit, side, priceUsd);
   } catch (err) {
     quote.error = err instanceof Error ? err.message : "chart failed";
   }
@@ -321,6 +295,7 @@ function closesToBars(rows: { t: number; c: number }[]): TapeBar[] {
 }
 
 type ChartCoin = {
+  side: TapeSide;
   id: string;
   token: string;
   pair: string;
@@ -335,7 +310,7 @@ const chartFlight = new Map<string, Promise<Record<string, TapeBar[]>>>();
 
 function dayPoints(rows: unknown): { t: number; c: number }[] {
   return (rows as { date: number; priceUSD: string }[] | undefined)?.map((row) => ({
-    t: row.date,
+    t: Number(row.date),
     c: Number(row.priceUSD),
   })) ?? [];
 }
@@ -346,7 +321,7 @@ function hourPoints(rows: unknown, tokenIs0: boolean): { t: number; c: number }[
     const r0 = Number(row.reserve0);
     const r1 = Number(row.reserve1);
     if (!(r0 > 0) || !(r1 > 0)) continue;
-    points.push({ t: row.hourStartUnix, c: tokenIs0 ? r1 / r0 : r0 / r1 });
+    points.push({ t: Number(row.hourStartUnix), c: tokenIs0 ? r1 / r0 : r0 / r1 });
   }
   return points;
 }
@@ -367,29 +342,32 @@ function quoteInUsd(
     });
 }
 
-const chartKey = (frame: TapeFrame) => `v3-ohlc:${frame}`;
+const chartKey = (frame: TapeFrame, candles: boolean) => `v6:${frame}:${candles ? "ohlc" : "line"}`;
 
-export function peekTapeCharts(frame: TapeFrame): Record<string, TapeBar[]> | null {
-  const hit = chartMem.get(chartKey(frame));
+export function peekTapeCharts(frame: TapeFrame, candles = false): Record<string, TapeBar[]> | null {
+  const hit = chartMem.get(chartKey(frame, candles));
   if (hit && Date.now() - hit.at < CHART_MS) return hit.data;
   try {
     if (typeof sessionStorage === "undefined") return null;
-    const raw = sessionStorage.getItem(`tape-charts:${chartKey(frame)}`);
+    const raw = sessionStorage.getItem(`tape-charts:${chartKey(frame, candles)}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { at: number; data: Record<string, TapeBar[]> };
-    if (!parsed?.data || Date.now() - parsed.at > CHART_MS) return null;
-    chartMem.set(chartKey(frame), parsed);
+    if (!parsed?.data || !Number.isFinite(parsed.at) || parsed.at > Date.now() || Date.now() - parsed.at >= CHART_MS) return null;
+    if (!Object.values(parsed.data).every((bars) => Array.isArray(bars) && bars.every(
+      (bar) => bar && [bar.t, bar.o, bar.h, bar.l, bar.c].every(Number.isFinite),
+    ))) return null;
+    chartMem.set(chartKey(frame, candles), parsed);
     return parsed.data;
   } catch {
     return null;
   }
 }
 
-function storeCharts(frame: TapeFrame, data: Record<string, TapeBar[]>) {
+function storeCharts(frame: TapeFrame, candles: boolean, data: Record<string, TapeBar[]>) {
   const row = { at: Date.now(), data };
-  chartMem.set(chartKey(frame), row);
+  chartMem.set(chartKey(frame, candles), row);
   try {
-    sessionStorage.setItem(`tape-charts:${chartKey(frame)}`, JSON.stringify(row));
+    sessionStorage.setItem(`tape-charts:${chartKey(frame, candles)}`, JSON.stringify(row));
   } catch {
     /* ignore quota */
   }
@@ -404,11 +382,43 @@ async function geckoOhlcv(
   const url =
     `/tape-gecko/api/v2/networks/pulsechain/pools/${pair}` +
     `/ohlcv/${path}?aggregate=1&limit=${limit}&currency=usd&token=${token}`;
-  const res = await politeFetch(url, {
-    headers: { accept: "application/json" },
-  });
-  if (!res.ok) return [];
-  return parseOhlcv(await res.json());
+  const cached = barCache.get(url);
+  const ttl = path === "hour" ? 600_000 : 3_600_000;
+  if (cached && Date.now() - cached.at < ttl) return cached.bars;
+  const pending = barFlight.get(url);
+  if (pending) return pending;
+  const job = geckoQueue.then(async () => {
+    if (Date.now() < geckoCooldown) return cached?.bars ?? [];
+    const wait = geckoNextRead - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      const res = await politeFetch(url, { headers: { accept: "application/json" }, max429Retries: 0 });
+      if (res.status === 429) {
+        const retry = res.headers.get("retry-after");
+        const delay = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : Date.parse(retry ?? "") - Date.now();
+        geckoCooldown = Date.now() + Math.max(60_000, Number.isFinite(delay) ? delay : 0);
+      }
+      if (!res.ok) return cached?.bars ?? [];
+      const bars = parseOhlcv(await res.json());
+      if (bars.length >= 2) barCache.set(url, { at: Date.now(), bars });
+      return bars;
+    } catch {
+      return cached?.bars ?? [];
+    } finally {
+      geckoNextRead = Date.now() + 280;
+    }
+  }).finally(() => barFlight.delete(url));
+  geckoQueue = job.then(() => {}, () => {});
+  barFlight.set(url, job);
+  return job;
+}
+
+async function matchedOhlcv(pair: string, path: "hour" | "day", limit: number, side: TapeSide, spot: number | null) {
+  const bars = await geckoOhlcv(pair, path, limit, side);
+  if (barsMatch(bars, spot)) return bars;
+  if (!(spot != null && spot > 0) || Date.now() < geckoCooldown) return [];
+  const other = await geckoOhlcv(pair, path, limit, side === "base" ? "quote" : "base");
+  return barsMatch(other, spot) ? other : [];
 }
 
 /** Real H/L from Gecko — subgraph day series only has closes. */
@@ -420,14 +430,12 @@ async function preferGeckoOhlc(
 ): Promise<void> {
   // PLS first (featured), then the rest — sequential to dodge 429.
   const ordered = [...coins].sort((a, b) => Number(b.id === "pls") - Number(a.id === "pls"));
+  const spots = spotFlight ? await spotFlight.catch(() => null) : peekTapeSpots();
   let misses = 0;
   for (const coin of ordered) {
-    const side: TapeSide = coin.tokenIs0 ? "base" : "quote";
-    let bars = await geckoOhlcv(coin.pair, path, limit, side);
-    if (bars.length < 2) {
-      const flip: TapeSide = side === "base" ? "quote" : "base";
-      bars = await geckoOhlcv(coin.pair, path, limit, flip);
-    }
+    const dex = dexCache.get(coin.pair.toLowerCase());
+    const spot = dex ? priceForSide(dex, coin.side) : spots?.[coin.id]?.priceUsd ?? null;
+    const bars = await matchedOhlcv(coin.pair, path, limit, coin.side, spot);
     if (bars.length >= 2) {
       out[coin.id] = bars;
       misses = 0;
@@ -435,15 +443,30 @@ async function preferGeckoOhlc(
       misses += 1;
       if (misses >= 2) break;
     }
-    await new Promise((r) => setTimeout(r, 280));
   }
+}
+
+function trimToFrame(out: Record<string, TapeBar[]>, frame: TapeFrame) {
+  if (frame === "atl") return;
+  const { hourly, limit } = chartSpec(frame);
+  const step = hourly ? 3600 : 86400;
+  const cutoff = (Math.floor(Date.now() / (1000 * step)) - limit + 1) * step;
+  for (const id of Object.keys(out)) out[id] = out[id].filter((bar) => bar.t >= cutoff);
 }
 
 async function fetchTapeCharts(
   coins: readonly ChartCoin[],
   frame: TapeFrame,
+  candles = false,
 ): Promise<Record<string, TapeBar[]>> {
   const { hourly, limit } = chartSpec(frame);
+  if (candles) {
+    const out: Record<string, TapeBar[]> = {};
+    await preferGeckoOhlc(coins, hourly ? "hour" : "day", limit, out);
+    trimToFrame(out, frame);
+    if (Object.values(out).some((bars) => bars.length >= 2)) storeCharts(frame, true, out);
+    return out;
+  }
   const hours = hourly
     ? coins
         .map((c) => {
@@ -505,7 +528,8 @@ async function fetchTapeCharts(
     // Skip 30d gecko hammer — subgraph is enough for the short line chart.
     await preferGeckoOhlc(coins, "day", Math.min(limit, 1000), out);
   }
-  if ((out.pls?.length ?? 0) >= 2) storeCharts(frame, out);
+  trimToFrame(out, frame);
+  if ((out.pls?.length ?? 0) >= 2) storeCharts(frame, false, out);
   return out;
 }
 
@@ -513,12 +537,13 @@ async function fetchTapeCharts(
 export async function loadTapeCharts(
   coins: readonly ChartCoin[],
   frame: TapeFrame,
+  candles = false,
 ): Promise<Record<string, TapeBar[]>> {
-  const cached = peekTapeCharts(frame);
+  const cached = peekTapeCharts(frame, candles);
   if (cached) return cached;
-  const pending = chartFlight.get(chartKey(frame));
+  const pending = chartFlight.get(chartKey(frame, candles));
   if (pending) return pending;
-  const job = fetchTapeCharts(coins, frame).finally(() => chartFlight.delete(chartKey(frame)));
-  chartFlight.set(chartKey(frame), job);
+  const job = fetchTapeCharts(coins, frame, candles).finally(() => chartFlight.delete(chartKey(frame, candles)));
+  chartFlight.set(chartKey(frame, candles), job);
   return job;
 }

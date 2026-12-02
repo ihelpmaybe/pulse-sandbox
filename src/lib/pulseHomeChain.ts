@@ -16,7 +16,7 @@ function hexToBig(v: string | undefined): bigint | null {
 export type PulseHomeChain = {
   block: string;
   gasPls: string;
-  burnedPlsx: number | null;
+  deadPlsx: number | null;
 };
 
 /**
@@ -27,7 +27,7 @@ export async function loadPulseHomeChain(
   rpcUrl: string = DEFAULT_RPC_URL,
 ): Promise<PulseHomeChain> {
   const url = (rpcUrl && rpcUrl.trim()) || DEFAULT_RPC_URL;
-  const [height, gas, burned] = await Promise.all([
+  const [height, gas, balanceResult] = await Promise.all([
     rpcCall<string>(url, "eth_blockNumber"),
     rpcCall<string>(url, "eth_gasPrice"),
     rpcCall<string>(url, "eth_call", [
@@ -40,14 +40,14 @@ export async function loadPulseHomeChain(
   ]);
   const blockN = height.ok ? hexToBig(height.result) : null;
   const gasWei = gas.ok ? hexToBig(gas.result) : null;
-  const dead = burned.ok ? hexToBig(burned.result) : null;
+  const dead = balanceResult.ok ? hexToBig(balanceResult.result) : null;
   const txCost =
     gasWei != null ? Number((gasWei * 21_000n) / 10n ** 12n) / 1e6 : null;
   return {
     block: blockN != null ? blockN.toLocaleString() : "",
     gasPls:
       txCost != null && Number.isFinite(txCost) ? txCost.toPrecision(2) : "",
-    burnedPlsx: dead != null ? Number(dead) / 1e18 : null,
+    deadPlsx: dead != null ? Number(dead) / 1e18 : null,
   };
 }
 

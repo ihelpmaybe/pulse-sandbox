@@ -236,7 +236,7 @@ export function sizeCategoriesFor(
   const out = new Map<string, SizeCategory>();
   if (!coins.length) return out;
 
-  let ordered = [...coins];
+  const ordered = [...coins];
   if (metric === "market_cap") {
     ordered.sort((a, b) => (b.changePct ?? 0) - (a.changePct ?? 0));
   } else {

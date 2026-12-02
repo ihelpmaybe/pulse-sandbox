@@ -19,3 +19,7 @@
 ## Stop
 Pump says **stop clone** / **stop fixer** → do not re-arm.  
 Kill file: `lab/STOP_CLONE_WAKES`.
+
+## Wake from the repository root
+
+Run `powershell -File scripts/wake-clone-fixer.ps1`. After six minutes it prints one fixer prompt for the runner. Pass `-Seconds 0` to inspect the prompt immediately. The script checks the stop file before and after waiting.
