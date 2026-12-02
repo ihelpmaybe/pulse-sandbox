@@ -16,7 +16,8 @@ export type GasLiveSnapshot =
     }
   | { ok: false; error: string };
 
-function formatGasPriceBeat(wei: bigint): string {
+/** Pulse beat / gwei-scale label — shared with fee faces. */
+export function formatGasPriceBeat(wei: bigint): string {
   const gwei = Number(wei) / 1e9;
   if (!Number.isFinite(gwei)) return "—";
   if (gwei >= 1000) return `${gwei.toLocaleString(undefined, { maximumFractionDigits: 0 })} beat`;
