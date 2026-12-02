@@ -11,8 +11,10 @@ import {
   preparePcRepayStable,
   preparePcWithdrawStable,
 } from "../chain/powercityCdp";
+import { fetchPcTroveFace } from "../chain/powercityCdpHints";
 import { fetchPcSpFaceBalances, type PcSpBalanceRow } from "../chain/powercitySp";
 import { useDesk } from "../desk/DeskContext";
+import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { PowercityLiquidateFold } from "./PowercityLiquidateFold";
@@ -29,8 +31,33 @@ export function PowercityCdpPanel() {
   const [op, setOp] = useState<Op>("open");
   const [coll, setColl] = useState("100000");
   const [stable, setStable] = useState("2000");
+  const [troveFace, setTroveFace] = useState<string | null>(null);
+  const [troveErr, setTroveErr] = useState<string | null>(null);
 
   const pc = product === "earn" ? PC_EARN : PC_FLEX;
+
+  useEffect(() => {
+    if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
+      setTroveFace(null);
+      setTroveErr(null);
+      return;
+    }
+    const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
+    let cancel = false;
+    void fetchPcTroveFace(rpc, address as Address, product).then((r) => {
+      if (cancel) return;
+      if ("error" in r) {
+        setTroveFace(null);
+        setTroveErr(r.error);
+        return;
+      }
+      setTroveErr(null);
+      setTroveFace(r.line);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, rpcUrl, product]);
 
   useEffect(() => {
     if (!address) {
@@ -100,6 +127,15 @@ export function PowercityCdpPanel() {
         BorrowerOps {pc.borrowerOperations.slice(0, 10)}… · hints = 0 · ≠ USDL
         Liquid Loans
       </div>
+      {troveFace ? (
+        <div className="hint addr-live">{troveFace}</div>
+      ) : troveErr ? (
+        <div className="hint warn">Trove · {troveErr}</div>
+      ) : address ? (
+        <div className="hint">Trove · reading {pc.label} ICR…</div>
+      ) : (
+        <div className="hint">Trove · connect to read coll / debt / ICR</div>
+      )}
       {spErr ? (
         <div className="hint warn">SP balances · {spErr}</div>
       ) : spRows.length === 2 ? (
