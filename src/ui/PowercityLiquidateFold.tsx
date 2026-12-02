@@ -39,7 +39,8 @@ export function PowercityLiquidateFold({ product }: Props) {
     <details className="powercity-liquidate nodrag">
       <summary>TroveManager · liquidate</summary>
       <div className="hint law">
-        TM {pc.troveManager.slice(0, 8)}… · permissionless when ICR &lt; MCR
+        TroveManager {pc.troveManager} · permissionless liquidate when ICR
+        &lt; MCR
       </div>
       <label className="hint">
         Op
@@ -66,6 +67,9 @@ export function PowercityLiquidateFold({ product }: Props) {
       <button type="button" onClick={arm}>
         Preview liquidate
       </button>
+      {op === "one" && borrower.trim() && flow.preview ? (
+        <div className="hint addr-live">Borrower on sign · {borrower.trim()}</div>
+      ) : null}
       {flow.preview ? (
         <>
           <ClearSignTxSummary
@@ -79,7 +83,9 @@ export function PowercityLiquidateFold({ product }: Props) {
               disabled={!flow.canBroadcast || flow.phase === "signing"}
               onClick={() => void flow.confirm()}
             >
-              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+              {flow.phase === "signing"
+                ? flow.signingFace ?? "Signing…"
+                : "Confirm"}
             </button>
             <button type="button" onClick={flow.cancel}>
               Cancel

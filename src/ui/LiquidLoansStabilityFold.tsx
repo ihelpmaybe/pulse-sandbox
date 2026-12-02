@@ -21,11 +21,13 @@ export function LiquidLoansStabilityFold() {
   const [op, setOp] = useState<SpOp>("deposit");
   const [usdl, setUsdl] = useState("1000");
   const [hintLine, setHintLine] = useState<string | null>(null);
+  const [readErr, setReadErr] = useState<string | null>(null);
   const [arming, setArming] = useState(false);
 
   const arm = useCallback(async () => {
     flow.setError("");
     setHintLine(null);
+    setReadErr(null);
 
     if (op === "claimPls") {
       if (!/^0x[a-fA-F0-9]{40}$/.test(address ?? "")) {
@@ -46,10 +48,11 @@ export function LiquidLoansStabilityFold() {
             `PLS gain → vault · NICR ${hres.hints.nicr.toString().slice(0, 8)}…`,
           );
         } else {
-          setHintLine(`hints 0x0 · ${hres.error}`);
+          setReadErr(`SP claim hints · ${hres.error} · arming with 0x0 hints`);
         }
-      } catch {
-        setHintLine("hints 0x0 · RPC failed");
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        setReadErr(`SP claim hints · RPC failed · ${msg} · arming with 0x0 hints`);
       }
       const plan = prepareLlSpClaimPlsGain({ upperHint, lowerHint });
       setArming(false);
@@ -75,6 +78,7 @@ export function LiquidLoansStabilityFold() {
         SP {LL_CONTRACTS.stabilityPool.slice(0, 8)}… · deposit USDL · earn on
         liquidations
       </div>
+      {readErr ? <div className="hint warn">{readErr}</div> : null}
       {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
       <div className="nine-mm-lp-grid">
         <label className="hint">
@@ -108,7 +112,9 @@ export function LiquidLoansStabilityFold() {
               disabled={!flow.canBroadcast || flow.phase === "signing"}
               onClick={() => void flow.confirm()}
             >
-              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+              {flow.phase === "signing"
+                ? flow.signingFace ?? "Signing…"
+                : "Confirm"}
             </button>
             <button type="button" onClick={flow.cancel}>
               Cancel

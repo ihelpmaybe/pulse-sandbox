@@ -45,10 +45,10 @@ export function preparePcLiquidate(args: {
   });
   return {
     id: `lend.powercity.${args.product}.liquidate`,
-    title: `POWERCITY ${pc.label} · liquidate trove`,
+    title: `POWERCITY ${pc.label} · liquidate ${borrower}`,
     steps: [
       {
-        label: `liquidate ${borrower.slice(0, 10)}…`,
+        label: `liquidate borrower ${borrower}`,
         to: pc.troveManager,
         data: data as Hex,
         value: 0n,

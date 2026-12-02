@@ -11,6 +11,10 @@
 
 Ops: deposit PLS (gateway) / ERC-20 · withdraw · borrow · repay (variable).
 
+**Desk reads (live):** `fetchPhiatAccount` (`src/chain/phiat.ts`) → position strip on `PhiatPanel` — coll / debt / health via desk RPC + `coalesce` · read failures on card face (`hint warn`), not console-only.
+
+**MCP:** `phiat_dashboard` is optional supplement — not required for desk clear-sign.
+
 **Risk:** oracle incident ~2026-08 — desk clearsigns; does not vouch solvency.
 
 Deep-link: https://dapp.phiat.io · MCP RO: `phiat_dashboard`
