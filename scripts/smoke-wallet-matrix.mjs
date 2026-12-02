@@ -147,6 +147,7 @@ for (const route of [
   "/changenow-quote",
   "/rubic-quote",
   "/portfolio-bag",
+  "/portfolio-probe",
   "/hexchart-api",
 ]) {
   if (fileHas(serveDesk, route)) {
@@ -154,6 +155,17 @@ for (const route of [
   } else {
     fail(`zip-proxy-${route.slice(1)}`, `serve-desk missing ${route}`);
   }
+}
+
+if (
+  fileHas("src/ui/PortfolioBagPanel.tsx", "oursUp") &&
+  fileHas("src/ui/PortfolioBagPanel.tsx", "buildDegradedBagSnapshot") &&
+  fileHas("vite-rpc-proxy.ts", '"/portfolio-bag"') &&
+  fileHas("vite-rpc-proxy.ts", '"/portfolio-probe"')
+) {
+  ok("portfolio-bag-paths", "oursUp full bag vs degraded fallback wired");
+} else {
+  fail("portfolio-bag-paths", "PortfolioBagPanel missing oursUp/degraded path");
 }
 
 if (
