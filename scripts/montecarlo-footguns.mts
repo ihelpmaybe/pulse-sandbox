@@ -34,6 +34,13 @@ import {
   confirmBroadcastLabel,
 } from "../src/wallet/confirmCopy.ts";
 import { deskCanBroadcast } from "../src/lab/signDeskTx.ts";
+import { prepareLlRepayUsdl } from "../src/chain/liquidLoans.ts";
+import {
+  preparePcOpenTrove,
+  type PowercityCdpProduct,
+} from "../src/chain/powercityCdp.ts";
+import { preparePhuxVaultExitRaw } from "../src/chain/phux.ts";
+import { PHUX_PINNED_JOIN } from "../src/chain/phuxDecoders.ts";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(root, "lab", "montecarlo-last.json");
@@ -144,6 +151,27 @@ function runFootguns(iters: number, seed: number): Bucket[] {
     fail: 0,
     samples: [],
   };
+  const llRepay: Bucket = {
+    name: "lend.liquidloans.repay.encodeOrReject",
+    iters: 0,
+    pass: 0,
+    fail: 0,
+    samples: [],
+  };
+  const pcOpen: Bucket = {
+    name: "lend.powercity.open.encodeOrReject",
+    iters: 0,
+    pass: 0,
+    fail: 0,
+    samples: [],
+  };
+  const phuxExit: Bucket = {
+    name: "dex.phux.exit.encodeOrReject",
+    iters: 0,
+    pass: 0,
+    fail: 0,
+    samples: [],
+  };
 
   /* Junk that must not encode as a spendable amount. "0" parses as 0n — wrap rejects separately. */
   const badAmounts = ["", " ", "-1", "abc", "1.2.3", "1e18", "NaN", "0x1", "."];
@@ -155,6 +183,9 @@ function runFootguns(iters: number, seed: number): Bucket[] {
   const prvx = PULSE_COINS.find((c) => c.id === "prvx")!;
   const wpls = PULSE_COINS.find((c) => c.id === "wpls")!;
   const dai = PULSE_COINS.find((c) => c.id === "dai")!;
+
+  const pcProducts = ["earn", "flex"] as const satisfies readonly PowercityCdpProduct[];
+  const phuxExitAssets = PHUX_PINNED_JOIN.assets.join(",");
 
   for (let i = 0; i < iters; i++) {
     if (rng() < 0.55) {
@@ -381,6 +412,90 @@ function runFootguns(iters: number, seed: number): Bucket[] {
         from.toLowerCase() === ANVIL_ACCOUNT_0.toLowerCase();
       record(gate, allowed === expect, `gate ${rpc} ${from.slice(0, 10)}`);
     }
+
+    {
+      const full = rng() < 0.4;
+      if (rng() < 0.5) {
+        const a = pick(rng, [...badAmounts, ...zeroish]);
+        const r = prepareLlRepayUsdl({ amountUsdl: a, full });
+        record(llRepay, "error" in r, `repay reject full=${full} "${a}"`);
+      } else {
+        const a = pick(rng, goodAmounts);
+        const r = prepareLlRepayUsdl({ amountUsdl: a, full });
+        const ok =
+          !("error" in r) &&
+          r.steps[0]!.data.length >= 10 &&
+          (!full || r.steps[0]!.label.includes("full repay"));
+        record(llRepay, ok, `repay encode full=${full} "${a}"`);
+      }
+    }
+
+    {
+      const product = pick(rng, pcProducts);
+      if (rng() < 0.55) {
+        const badColl = pick(rng, [...badAmounts, ...zeroish]);
+        const r = preparePcOpenTrove({
+          product,
+          collHuman: badColl,
+          borrowStable: "100",
+        });
+        record(pcOpen, "error" in r, `open bad coll ${product} "${badColl}"`);
+      } else if (rng() < 0.5) {
+        const badDebt = pick(rng, [...badAmounts, ...zeroish]);
+        const r = preparePcOpenTrove({
+          product,
+          collHuman: "1000",
+          borrowStable: badDebt,
+        });
+        record(pcOpen, "error" in r, `open bad debt ${product} "${badDebt}"`);
+      } else {
+        const r = preparePcOpenTrove({
+          product,
+          collHuman: "1000",
+          borrowStable: "500",
+        });
+        const ok =
+          !("error" in r) &&
+          r.steps.length === 2 &&
+          r.steps[1]!.data.length >= 10;
+        record(pcOpen, ok, `open encode ${product}`);
+      }
+    }
+
+    {
+      if (rng() < 0.45) {
+        const r = preparePhuxVaultExitRaw({
+          poolId: PHUX_PINNED_JOIN.poolId,
+          sender: ANVIL_ACCOUNT_0,
+          recipient: ANVIL_ACCOUNT_0,
+          assets: "",
+          minAmountsOut: "",
+          userData: "0x",
+        });
+        record(phuxExit, "error" in r, "exit empty assets");
+      } else if (rng() < 0.4) {
+        const r = preparePhuxVaultExitRaw({
+          poolId: "not-pool",
+          sender: ANVIL_ACCOUNT_0,
+          recipient: ANVIL_ACCOUNT_0,
+          assets: phuxExitAssets,
+          minAmountsOut: "0,0",
+          userData: "0x",
+        });
+        record(phuxExit, "error" in r, "exit bad poolId");
+      } else {
+        const r = preparePhuxVaultExitRaw({
+          poolId: PHUX_PINNED_JOIN.poolId,
+          sender: ANVIL_ACCOUNT_0,
+          recipient: ANVIL_ACCOUNT_0,
+          assets: phuxExitAssets,
+          minAmountsOut: "0,0",
+          userData: "0x",
+        });
+        const ok = !("error" in r) && r.steps[0]!.data.length >= 10;
+        record(phuxExit, ok, "exit encode");
+      }
+    }
   }
 
   const signerCopy: Bucket = {
@@ -424,7 +539,18 @@ function runFootguns(iters: number, seed: number): Bucket[] {
     record(signerCopy, ok, why || `${src}`);
   }
 
-  return [wrap, amount, pathB, swap, hex, gate, signerCopy];
+  return [
+    wrap,
+    amount,
+    pathB,
+    swap,
+    hex,
+    gate,
+    llRepay,
+    pcOpen,
+    phuxExit,
+    signerCopy,
+  ];
 }
 
 async function main(): Promise<void> {
