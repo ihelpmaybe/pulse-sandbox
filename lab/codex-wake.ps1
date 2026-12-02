@@ -36,7 +36,7 @@ function Show-Toast([string]$Title, [string]$Body) {
 }
 
 if (-not $NoToast) {
-  Show-Toast "Codex quota likely reset" "A seat — Pulse Sandbox desk/found starters (not PulseChain.com clone). B seat is the other household Codex login on this PC CLI."
+  Show-Toast "Codex quota likely reset" "Desk seat only — gap/desk/found/swarm. Clone + HEX sites = other AI. Do not cross."
 }
 
 if ($ToastOnly) { exit 0 }
