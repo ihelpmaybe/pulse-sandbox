@@ -52,6 +52,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/hexchart-api/, ""),
       },
+      "/worker-api": {
+        target: "http://127.0.0.1:8766",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/worker-api/, ""),
+      },
     },
   },
   /* preview must match server proxies — zip / vite preview parity with serve-desk */
@@ -74,6 +79,11 @@ export default defineConfig({
         target: "https://charts.cointrader.pro",
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/hexchart-api/, ""),
+      },
+      "/worker-api": {
+        target: "http://127.0.0.1:8766",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/worker-api/, ""),
       },
     },
   },

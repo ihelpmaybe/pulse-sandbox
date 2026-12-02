@@ -15,6 +15,8 @@ npm run dev
 
 Open **http://127.0.0.1:5179/**
 
+**Optional research worker (AI tables):** not required. `cd worker && python serve_health.py` → health on port **8766**. Desk stays up if it is off ([lab/CONNECT-MY-AI.md](./lab/CONNECT-MY-AI.md)).
+
 **Windows zip:** unzip → double-click `Open-Pulse-Sandbox.cmd`. Details in [INSTALL.md](./INSTALL.md).
 
 Private repo — accept the GitHub invite first. See [LICENSE](./LICENSE) (proprietary; no copying).

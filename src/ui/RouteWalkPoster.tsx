@@ -1,40 +1,28 @@
 /** Compact average-walk face — lives inside Coinbase door, not a map module. */
-import {
-  ROUTE_WALK_STEPS,
-  type RouteWalkKind,
-} from "../modules/route-walk";
-
-const KIND_CLASS: Record<RouteWalkKind, string> = {
-  door: "route-walk-step--door",
-  wallet: "route-walk-step--wallet",
-  bridge: "route-walk-step--bridge",
-  dex: "route-walk-step--dex",
-  play: "route-walk-step--play",
-};
+import { ROUTE_WALK_STEPS, type RouteWalkStep } from "../modules/route-walk";
+import type { WalkPackV1 } from "../modules/walkPack";
+import { WalkPackPoster } from "./WalkPackPoster";
 
 type Props = {
   /** Collapsed by default inside the door card. */
   defaultOpen?: boolean;
+  /** Optional pack — defaults to built-in CEX steps. */
+  pack?: WalkPackV1;
+  steps?: readonly RouteWalkStep[];
 };
 
-export function RouteWalkPoster({ defaultOpen = false }: Props) {
+export function RouteWalkPoster({
+  defaultOpen = false,
+  pack,
+  steps = pack?.walk.steps ?? ROUTE_WALK_STEPS,
+}: Props) {
   return (
-    <details className="route-walk-in-card nodrag nopan" open={defaultOpen || undefined}>
-      <summary title="Bank → Coinbase → ETH → Omni → Pulse → out">
-        Average walk · {ROUTE_WALK_STEPS.length} steps
-      </summary>
-      <ol className="route-walk-grid" aria-label="CEX average walk">
-        {ROUTE_WALK_STEPS.map((step, i) => (
-          <li
-            key={step.id}
-            className={`route-walk-chip ${KIND_CLASS[step.kind]}`}
-          >
-            <span className="route-walk-num">{i + 1}</span>
-            <span className="route-walk-label">{step.label}</span>
-            <span className="route-walk-detail">{step.detail}</span>
-          </li>
-        ))}
-      </ol>
-    </details>
+    <WalkPackPoster
+      steps={steps}
+      title={pack?.walk.title ?? "Average walk"}
+      summary={`Average walk · ${steps.length} steps`}
+      packHash={pack?.provenance.sha256}
+      defaultOpen={defaultOpen}
+    />
   );
 }
