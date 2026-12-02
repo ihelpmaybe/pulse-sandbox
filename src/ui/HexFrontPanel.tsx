@@ -4,6 +4,10 @@
 import { useEffect, useState } from "react";
 import type { HexStakeRow } from "../chain/hexStakes";
 import { openDexScreenerToken } from "../lib/dexscreener";
+import {
+  fetchHexChartTicker,
+  formatHexChartPrice,
+} from "../lib/hexChartFeed";
 import { formatTapePrice, loadTapeSpot } from "../lib/tapeFeed";
 import { HEX_COIN } from "../modules/hex";
 import { TAPE_PAIRS } from "../modules/tapePairs";
@@ -27,6 +31,9 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
   /** hours-033 — same DexScreener tape as markets page */
   const [tapePrice, setTapePrice] = useState<number | null>(null);
   const [tapeErr, setTapeErr] = useState<string | null>(null);
+  /** hexchart / CoinTrader CMC — may diverge from Dex tape; cite both */
+  const [chartPrice, setChartPrice] = useState<number | null>(null);
+  const [chartSrc, setChartSrc] = useState<string | null>(null);
 
   useEffect(() => {
     if (globalsAt == null) return;
@@ -47,6 +54,17 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
         if (cancelled) return;
         setTapePrice(null);
         setTapeErr(e instanceof Error ? e.message : "tape price down");
+      });
+    void fetchHexChartTicker("USD")
+      .then((tick) => {
+        if (cancelled) return;
+        setChartPrice(tick.price);
+        setChartSrc(tick.datasource);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setChartPrice(null);
+        setChartSrc(null);
       });
     return () => {
       cancelled = true;
@@ -114,9 +132,23 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
       ) : (
         <div className="hint">loading protocol…</div>
       )}
-      {tapePrice != null ? (
-        <div className="hint addr-live" title="Same DexScreener tape as markets">
-          HEX tape {formatTapePrice(tapePrice)}
+      {tapePrice != null || chartPrice != null ? (
+        <div
+          className="hint addr-live"
+          title="Dex tape = liquid pair · hexchart = CoinTrader/CMC (can diverge)"
+        >
+          {tapePrice != null ? (
+            <span>HEX tape {formatTapePrice(tapePrice)} · Dex</span>
+          ) : tapeErr ? (
+            <span className="warn">tape down</span>
+          ) : null}
+          {tapePrice != null && chartPrice != null ? " · " : null}
+          {chartPrice != null ? (
+            <span>
+              chart {formatHexChartPrice(chartPrice, "USD")}
+              {chartSrc ? ` · ${chartSrc}` : ""}
+            </span>
+          ) : null}
         </div>
       ) : tapeErr ? (
         <div className="hint hex-err warn">HEX tape down · {tapeErr}</div>
