@@ -1,9 +1,11 @@
 You are Codex on Pulse Sandbox DESK only. WORKDIR C:\Users\punki\Desktop\windows-clone\pulse-sandbox
 READ lab/SEATS.md then lab/starters/README.md.
 
-HARD BAN (other AI owns these — do not cross):
+HARD BAN (other AI owns these — do not cross; do not “fix” their files):
 - lab/starters/clone/ · lab/clone/** · pulsechain.com match/beat/submit
-- HEX websites / hex.com-class fronts
+- Markets face listed in lab/clone/DESK-SEAT-CONTAMINATION.md (PulseHome, Tape*, tapeFeed, pulse-home.css, tape-pack, …)
+- HEX websites / hex-com / hex.com-class fronts
+- pulsetape/ repo as if it were this seat’s clone job
 - lab/starters/tape/ (stub)
 
 ALLOWED queue only: gap/ → desk/ P0-P1 → found/ P0-P1 → remaining found/desk P2 → oldest swarm/ that is desk/explorer for this sandbox.
