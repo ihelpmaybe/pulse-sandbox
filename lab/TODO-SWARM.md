@@ -440,12 +440,12 @@ _Explorer: [5dd4ead6](5dd4ead6-d031-417c-b50d-7b8be4524442)_
 - [x] **hours-083**: assert `formatUsd(snap.pricedUsd)` ≈ sum of priced row `usd` in `PortfolioBagPanel` (deep + degraded)
 - [x] **hours-085**: default bag grid hides unpriced/dust; “Show N unpriced” only path for junk (`showDust` / `faceRows`)
 - [x] **hours-082**: bag cards show `unpriced` not `$0`; Watch `WalletWatchBalances` shows `—` not zero USD when quote missing
-- [ ] **bag-ours-3131** novice item: plain face copy for scanner down (`PortfolioNode` status + `PortfolioBagPanel` optional scanner hint)
-- [ ] `portfolio-probe` + `portfolio-bag` routes in zip `serve-desk.ps1` stay aligned with `vite-rpc-proxy.ts` (`walk-audit.mjs` critical list)
-- [ ] Bag refresh: `oursUp` → `/portfolio-bag`; else `buildDegradedBagSnapshot` — smoke both paths in `smoke-wallet-matrix.mjs`
+- [x] **bag-ours-3131** novice item: plain face copy for scanner down (`PortfolioNode` status + `PortfolioBagPanel` optional scanner hint)
+- [x] `portfolio-probe` + `portfolio-bag` routes in zip `serve-desk.ps1` stay aligned with `vite-rpc-proxy.ts` (`walk-audit.mjs` critical list)
+- [x] Bag refresh: `oursUp` → `/portfolio-bag`; else `buildDegradedBagSnapshot` — smoke both paths in `smoke-wallet-matrix.mjs`
 - [x] `readBagSnapshot` / `writeBagSnapshot` keyed per address; switching desk address does not show stale other-wallet cache
 - [x] Non–Pulse home: `armPulseForBag` + warn on `PortfolioBagPanel` when `!isPulseHome`
-- [ ] `PortfolioHexStakes` loads for same `address` as bag; stake face does not block bag grid
+- [x] `PortfolioHexStakes` loads for same `address` as bag; stake face does not block bag grid
 - [x] Bag grid uses `repeat(auto-fill…)` in `flow-nodes.2.css` — no tall single column on wide desk (`ui-real-estate`)
 - [ ] `WalletWatchPanel.tsx` (~438 LOC): extract one more slice before `walk-audit` god-file warn at 500
 - [ ] **hours-014** manual walk: Load bag then Watch Refresh — compare PLS + core ERC-20 amounts
@@ -471,12 +471,12 @@ _Explorer: [5dd4ead6](5dd4ead6-d031-417c-b50d-7b8be4524442)_
 - [x] `ww-allow-grid` in `watch.2.css`: multi-column on wide panel, compact card face
 - [x] `CoinsNode`: live bal from `fetchCoinBalance` matches Watch row for selected core coin + desk address
 - [ ] **hours-081 area**: Coins list hidden or empty when desk not Pulse (`registryShelf` / desk chain gate) — verify or wire
-- [ ] `TxHistoryNode`: resolve override → Trezor from → desk signer (`resolveWatchAddress`); refresh polite `allowNow` 8s
-- [ ] Tx history notes: `getTxDeskNote` / `setTxDeskNote` local only; explorer link per row
+- [x] `TxHistoryNode`: resolve override → Trezor from → desk signer (`resolveWatchAddress`); refresh polite `allowNow` 8s
+- [x] Tx history notes: `getTxDeskNote` / `setTxDeskNote` local only; explorer link per row
 - [ ] Dedupe story: Watch embeds recent txs/xfers; Tx History card adds desk notes — cross-link or scope copy
 - [ ] Multi-address watch (B9): second `wallet-watch` node with different override — equal handles, no shared global state bleed
-- [ ] Allowances fold hidden when `!isWatchAddr(watchAddr)`; invalid override shows checksum warn only
-- [ ] `WalletActionsPanel` fold (send/approve) refresh triggers `refresh(true)` on done — does not clear override
+- [x] Allowances fold hidden when `!isWatchAddr(watchAddr)`; invalid override shows checksum warn only
+- [x] `WalletActionsPanel` fold (send/approve) refresh triggers `refresh(true)` on done — does not clear override
 - [ ] Registry shelf blurbs: portfolio · wallet-watch · revoke · tx-history · coins match shipped behavior (`registryShelf.ts` notes)
 - [ ] Append swarm section to `lab/TODO-SWARM.md` §08 (parent map B9) without touching vault `tts/out` todos
 
@@ -489,9 +489,9 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 - [ ] `FeeMapPanel.tsx` (403 ln) — peel planning/pull block before walk-audit godfile band (`scripts/walk-audit.mjs`)
 - [ ] `RouteOptPanel.tsx` (395 ln) — peel rank/pull session slice per `lab/HYGIENE.md` (target &lt;350)
 - [ ] `livePull.ts` (327 ln) — split note builders when next touched (`lab/WAVE-600.md` #10)
-- [ ] `FeeMapLegRow.tsx` — gas legs: optional `flatWei`/`flatUsd` inputs (note-only → `computeLegs` “gas missing flatWei / flatUsd”)
-- [ ] `FeeMapPanel.tsx` — Gas hint: one-line PLS + USD + `source` on face after `applyGasHintToCorridor` (`lab/WAVE-600.md` #162)
-- [ ] `gasHintApply.ts` — skip patching gas legs that already have `flatUsd` (`lab/WAVE-600.md` #161)
+- [x] `FeeMapLegRow.tsx` — gas legs: optional `flatWei`/`flatUsd` inputs (note-only → `computeLegs` “gas missing flatWei / flatUsd”)
+- [x] `FeeMapPanel.tsx` — Gas hint: one-line PLS + USD + `source` on face after `applyGasHintToCorridor` (`lab/WAVE-600.md` #162)
+- [x] `gasHintApply.ts` — skip patching gas legs that already have `flatUsd` (`lab/WAVE-600.md` #161)
 - [ ] `feeFace.ts` — gas face shows wei/USD when present, not only `+gas`
 - [x] `livePull.ts` — 9mm: persist `data.lastQuote` on stamp so Route Opt B / Fee Map pull aren’t pack-only (`lab/fees/LIVE-PULL.md` blocker)
 - [x] `livePull.ts` — Rubic human `amountIn`: wei stamp path or honest pull banner on Fee Map face
@@ -542,7 +542,7 @@ _Explorer: [2b80ed99](2b80ed99-4e88-4308-a815-c1d8aabcaf69)_
 
 - [ ] Split `src/desk/deskPersist.ts` (~409 LOC) — import/export vs `stripPersistLastQuote` / `normalizePersistedNodes` (`lab/WAVE-600.md` #12)
 - [ ] Add desk persist round-trip smoke (export → `validatePersist` → load) — only `scripts/smoke-strip-last-quote.mjs` today (`lab/WAVE-600.md` #268)
-- [ ] Document `v: 1` bump path in `validatePersist` when edge/node schema changes (`deskPersist.ts` header comment)
+- [x] Document `v: 1` bump path in `validatePersist` when edge/node schema changes (`deskPersist.ts` header comment)
 - [ ] Audit `takeBlankStart` + `BLANK_START_KEY` — first-visit wipe vs novice empty-desk notes (`walks/2026-11-28-crypto-user-stuck-todos.md`)
 - [ ] Confirm `ensureStarterDesk` / Reset copy matches behavior (network-only reset vs Starter adds PulseX + Trezor)
 - [ ] One-time `dropCannedExtraTrades` — verify saved desks with Piteas+9mm prune once (`PRUNE_EXTRA_TRADES_KEY`)
