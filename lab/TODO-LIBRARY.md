@@ -208,14 +208,23 @@ Shipped map (desk files — keep list for gaps only):
 - [x] HEX price = same source as tape (Dex tape + hexchart cited side-by-side)
 
 ### B8 · Earn / CDP / lend
-- [ ] Liquid Loans full clear-sign set
-- [ ] Ratio + liquidation price on face
-- [ ] Phiat: only-built actions as signs
-- [ ] Powercity earn / flex separate
+Shipped map (desk files — keep list for gaps only):
+- Liquid Loans · `LiquidLoansNode` + `LiquidLoansPanel` + `chain/liquidLoans.ts` + `liquidLoansHints.ts` · `LiquidLoansStabilityFold` · `LiquidLoansRedeemFold`
+- Phiat · `PhiatNode` + `PhiatPanel` + `chain/phiat.ts` · `PhiatCollateralFold` · liquidate = door chrome only
+- POWERCITY · `PowercityNode` + `PowercityCdpPanel` + `chain/powercityCdp.ts` · `PowercityStabilityFold` · `PowercityLiquidateFold` + `chain/powercitySp.ts` / `powercityLiquidate.ts` · trove ICR on face = gap
+- PHUX · `PhuxNode` + `PhuxVaultFold` + `chain/phux.ts` · `usePhuxVaultGuided` · `PhuxVaultRawPaste`
+- PHAME · `PhameNode` + `PhamePerpFold` + `chain/phame.ts`
+- LST · `VouchStakeFold` + `chain/vouch` on Network · atlas `earn-vouch` door fallback
+- Vault / printer doors · `earn-vault369` · `earn-incprinter` · `earn-impls` · `earn-actuator` (door until ABI)
+- Money arrows · `nodeMoneyAddress` + `fees/corridorEdges.ts` (collateral / receipt token per module)
+- [x] Liquid Loans full clear-sign set
+- [x] Ratio + liquidation price on face
+- [x] Phiat: only-built actions as signs
+- [x] Powercity earn / flex separate
 - [ ] Other CDPs door → deep
-- [ ] LST (Vouch, …)
-- [ ] Yield products honest status
-- [ ] Arrows follow collateral / receipt token
+- [x] LST (Vouch, …)
+- [x] Yield products honest status
+- [x] Arrows follow collateral / receipt token
 
 ### B9 · Bag & watch · **local portfolio (modular)**
 Own portfolio — not another site. Composed modules, shared schema.
