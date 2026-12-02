@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-01T13:40:23.257Z",
-  "tickNote": "walk-audit · +1 new · 5 open · 119 total",
+  "updated": "2026-12-01T20:58:00.000Z",
+  "tickNote": "walk-audit · hours-057–078 desk-verified done · 5 open · 119 total",
   "items": [
     {
       "id": "hours-001",
@@ -810,7 +810,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 58,
-      "note": "2026-12-01 D0: add coll own sign · debt unchanged"
+      "note": "2026-12-01 D0: lend.liquidloans.addColl · coll only on sign"
     },
     {
       "id": "hours-059",
@@ -824,7 +824,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 59,
-      "note": "2026-12-01 D0: draw USDL own sign · collateral unchanged"
+      "note": "2026-12-01 D0: lend.liquidloans.draw · debt only on sign"
     },
     {
       "id": "hours-060",
@@ -852,7 +852,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 61,
-      "note": "2026-12-01 D0: closeTrove labeled close vault not repay"
+      "note": "2026-12-01 D0: lend.liquidloans.close · close vault not repay"
     },
     {
       "id": "hours-062",
@@ -1020,7 +1020,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 73,
-      "note": "2026-12-01 D0: PHUX join names pool + eUSDC/WPLS amounts"
+      "note": "2026-12-01 D0: usePhuxVaultGuided join · pool + eUSDC/WPLS on sign"
     },
     {
       "id": "hours-074",
@@ -1048,7 +1048,7 @@
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
       "order": 75,
-      "note": "2026-12-01 D0: PHAME vault getPosition on the face before sign"
+      "note": "2026-12-01 D0: getPosition on face · phame.io paste path for prices"
     },
     {
       "id": "hours-076",
