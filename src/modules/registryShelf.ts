@@ -340,7 +340,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     locked: false,
     canSign: true,
     group: "trade",
-    subgroup: "dex",
+    subgroup: "perp",
     notes: PHAME_MODULE.notes,
     make: (p) => makePhameNode(p),
   },

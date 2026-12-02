@@ -539,11 +539,13 @@ export const ECOSYSTEM_CATALOG_PLSTART: EcosystemItem[] = [
     label: "Liquid Liberty Vault",
     group: "tool",
     url: "https://app.liquidliberty.io/",
-    feeNote: "On-chain face from the public directory. Fees not checked.",
+    feeNote:
+      "PulseStart directory · unverified · ≠ shelf lend-liquidloans (liquidloans.io)",
     status: "unverified",
     inApp: "link",
     wired: "atlas",
-    killIf: "Unreviewed directory row. Do not treat the fee as known.",
+    killIf:
+      "Directory link only — not the live Liquid Loans desk module. Do not treat the fee as known.",
   },
   {
     id: "plstart-pindexv2-vercel-app",
@@ -1001,11 +1003,13 @@ export const ECOSYSTEM_CATALOG_PLSTART: EcosystemItem[] = [
     label: "$2PHUX Farms",
     group: "dex",
     url: "https://app.2phux.io/",
-    feeNote: "DEX face from the public directory. Fees not checked.",
+    feeNote:
+      "PulseStart directory · unverified · farm site · ≠ shelf phux-vault (Balancer PHUX)",
     status: "unverified",
     inApp: "link",
     wired: "atlas",
-    killIf: "Unreviewed directory row. Do not treat the fee as known.",
+    killIf:
+      "Directory link only — not the live PHUX Vault desk module. Do not treat the fee as known.",
   },
   {
     id: "plstart-trufarms-io",

@@ -267,7 +267,7 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] `nodeMoneyAddress.ts`: map `lend-powercity` → active EARN/FLEX `borrowerOperations` (side-aware later)
 - [x] `nodeMoneyAddress.ts`: map `phux-vault` → `PHUX_VAULT` `0x7F51…473c`
 - [x] `nodeMoneyAddress.ts`: map `perp-phame` → `PHAME_POSITION_ROUTER` `0x8B5c…7a2D`
-- [ ] Walk hours-001: Trezor + each earn card auto-edge; Blockscout tokentx sets `flow` symbol; hand-dragged edges untouched
+- [x] Walk hours-001: Trezor + each earn card auto-edge; Blockscout tokentx sets `flow` symbol; hand-dragged edges untouched
 - [x] Walk hours-064: Liquid Loans arrow follows collateral token (PLS/WPLS), not USDL-only rows
 - [x] Walk hours-057: open preview shows resulting ICR/ratio on card face, not only on clear-sign summary
 - [x] Walk hours-058–061: audit each LL op has distinct `lend.liquidloans.*` title/label (add/draw/repay/close ≠ open)
@@ -292,10 +292,10 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] Vault doors `earn-vault369`, `earn-incprinter`, `earn-impls`: `inApp: door` · `status: reported` — confirm feeNote/status honest
 - [x] `earn-vouch` door vs Network node LST (`stake.vouch` live): atlas copy says LST lives on desk, door is fallback
 - [x] `earn-actuator` door: no clear-sign on shelf; stays door until ABI slice owned
-- [ ] `plstart-app-liquidliberty-io` + `plstart-app-2phux-io`: catalog status/unverified label — not live module cosplay
-- [ ] `registryShelf`: PHUX/PHAME shelf subgroup — earn vs trade/perp honest (PHUX grouped dex in backlog)
+- [x] `plstart-app-liquidliberty-io` + `plstart-app-2phux-io`: catalog status/unverified label — not live module cosplay
+- [x] `registryShelf`: PHUX/PHAME shelf subgroup — earn vs trade/perp honest (PHUX grouped dex in backlog)
 - [ ] `smoke-anvil-clearsign.mts`: add cases for LL add/draw/repay/close, Phiat deposit/borrow, PC trove open, `dex.phux.join`, `perp.phame.increase`
-- [ ] `sovereignBacklog.ts`: earn rows stay **live**; vault doors stay **door** — quarterly verify against shelf
+- [x] `sovereignBacklog.ts`: earn rows stay **live**; vault doors stay **door** — quarterly verify against shelf
 - [x] `lab/PREFERRED-DESK-APIS.md` Liquid Loans row: update **skip in UI** — panel + hints are live; MCP optional
 - [x] `lab/PHIAT.md` + `lab/LIQUID-LOANS.md`: document desk read hooks + MCP as supplement
 - [x] `lab/ABI-FIRST.md`: contract pin audit for LL / Phiat pool / PHUX vault / PHAME router / Powercity EARN+FLEX
@@ -304,7 +304,7 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] Powercity `liquidate` / `liquidateBatch` fold: borrower address on sign; permissionless copy matches TM address
 - [ ] Phiat `PhiatCollateralFold`: enable/disable collateral is its own `lend.phiat.collateral` sign, not buried as generic Preview
 - [ ] Eco atlas filter **Earn / lend**: live modules + vault doors visible; dead plstart rows stay **dead/unverified**
-- [ ] `fixer-queue.json` hours-057–078: walk audit each sitting against current `LiquidLoansPanel` / `PhiatPanel` / `PowercityCdpPanel` / `PhuxVaultFold` / `PhamePerpFold`
+- [x] `fixer-queue.json` hours-057–078: walk audit each sitting against current `LiquidLoansPanel` / `PhiatPanel` / `PowercityCdpPanel` / `PhuxVaultFold` / `PhamePerpFold` (2026-12-01 · 22× done in queue)
 - [ ] `TODO-LIBRARY.md` B8: tick Liquid Loans full clear-sign set, Phiat signs-only, Powercity earn/flex separate when hours pass
 - [ ] Desk persist/export: earn `lastQuote`/armed plan ids round-trip for LL/Phiat/PC/PHUX/PHAME nodes (`localStorage` bag law)
 - [ ] Reach/badge: earn live modules show **live** in atlas status chip; vault doors show **door** not **live**

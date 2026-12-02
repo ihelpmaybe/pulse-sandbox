@@ -354,6 +354,46 @@ export const SOVEREIGN_BACKLOG: SovereignCap[] = [
 
   /* —— doors (not chain kits yet) —— */
   {
+    id: "door.earn.actuator",
+    label: "Actuator site",
+    group: "earn",
+    status: "door",
+    toolGap: "no ABI owned — stay door",
+    note: "eco-earn-actuator · shelf product door · status reported",
+  },
+  {
+    id: "door.earn.vouch",
+    label: "Vouch app (fallback)",
+    group: "earn",
+    status: "door",
+    toolGap: "LST clear-sign lives on Network node (stake.vouch live)",
+    note: "eco-earn-vouch · earn-vouch atlas row · not a second live module",
+  },
+  {
+    id: "door.earn.vault369",
+    label: "Vault369 site",
+    group: "earn",
+    status: "door",
+    toolGap: "CDP contracts unowned — stay door",
+    note: "eco-earn-vault369 · inApp door · status reported",
+  },
+  {
+    id: "door.earn.incprinter",
+    label: "INC Printer site",
+    group: "earn",
+    status: "door",
+    toolGap: "CDP contracts unowned — stay door",
+    note: "eco-earn-incprinter · inApp door · status reported",
+  },
+  {
+    id: "door.earn.impls",
+    label: "IMPLS site",
+    group: "earn",
+    status: "door",
+    toolGap: "yield contracts unowned — stay door",
+    note: "eco-earn-impls · inApp door · status reported",
+  },
+  {
     id: "door.coinbase",
     label: "Coinbase checkout",
     group: "fiat",
