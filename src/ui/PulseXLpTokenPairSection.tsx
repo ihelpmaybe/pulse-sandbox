@@ -94,7 +94,9 @@ export function PulseXLpTokenPairActions({
             }
             onClick={() => void addPairFlow.confirm()}
           >
-            {addPairFlow.phase === "signing" ? "Signing…" : "Confirm"}
+            {addPairFlow.phase === "signing"
+              ? addPairFlow.signingFace ?? "Signing…"
+              : "Confirm"}
           </button>
           <button type="button" onClick={addPairFlow.cancel}>
             Cancel

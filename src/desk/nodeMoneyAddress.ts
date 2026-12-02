@@ -66,6 +66,19 @@ export function isPathStoryModuleId(id: string): boolean {
   );
 }
 
+/** Earn / hex stack shelf cards — hours-001 auto money-edge set */
+export const EARN_PROTOCOL_IDS = [
+  "lend-liquidloans",
+  "lend-phiat",
+  "lend-powercity",
+  "phux-vault",
+  "perp-phame",
+  "pulse-hex",
+  "hex-hedron",
+  "hex-icosa",
+  "stake-maximus",
+] as const;
+
 const CONTRACT_BY_ID: Record<string, string> = {
   "trade-pulsex": PULSEX_V2_ROUTER,
   "trade-9mm": NINE_MM_V2_ROUTER,
@@ -81,6 +94,10 @@ const CONTRACT_BY_ID: Record<string, string> = {
   "perp-phame": PHAME_POSITION_ROUTER,
   "lend-powercity": PC_EARN.borrowerOperations,
 };
+
+export function earnProtocolHasContract(id: string): boolean {
+  return id in CONTRACT_BY_ID;
+}
 
 function pick(value: unknown): string | null {
   if (typeof value !== "string") return null;
