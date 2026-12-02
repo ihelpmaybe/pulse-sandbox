@@ -18,6 +18,7 @@ import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { PowercityLiquidateFold } from "./PowercityLiquidateFold";
+import { TxRiskStrip } from "./TxRiskStrip";
 import { PowercityStabilityFold } from "./PowercityStabilityFold";
 
 type Op = "open" | "add" | "draw" | "repay" | "close";
@@ -182,6 +183,22 @@ export function PowercityCdpPanel() {
             lines={flow.preview}
             addressSource={flow.addressSource}
             footer={flow.hint}
+          />
+          <TxRiskStrip
+            tokenAddress={
+              op === "draw" || op === "repay" || op === "close"
+                ? pc.stable
+                : pc.collateral
+            }
+            amountHuman={
+              op === "open" || op === "add"
+                ? coll
+                : op === "draw" || op === "repay"
+                  ? stable
+                  : null
+            }
+            fromAddress={address}
+            trustedAddresses={[pc.borrowerOperations]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button

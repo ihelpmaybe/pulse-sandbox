@@ -231,7 +231,7 @@ export function OmniBridgeClearSignPanel({
               onClick={() => void flow.confirm()}
             >
               {flow.phase === "signing"
-                ? "Signing…"
+                ? flow.signingFace ?? "Signing…"
                 : direction === "eth-to-pulse"
                   ? "Confirm ETH→Pulse"
                   : "Confirm Pulse→ETH burn"}

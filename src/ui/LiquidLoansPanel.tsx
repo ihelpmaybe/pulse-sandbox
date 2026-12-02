@@ -19,6 +19,7 @@ import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { LiquidLoansRedeemFold } from "./LiquidLoansRedeemFold";
 import { LiquidLoansStabilityFold } from "./LiquidLoansStabilityFold";
+import { TxRiskStrip } from "./TxRiskStrip";
 
 type Op = "open" | "add" | "draw" | "repay" | "close";
 
@@ -278,6 +279,20 @@ export function LiquidLoansPanel() {
             lines={flow.preview}
             addressSource={flow.addressSource}
             footer={flow.hint}
+          />
+          <TxRiskStrip
+            tokenAddress={
+              op === "draw" || op === "repay" ? LL_CONTRACTS.usdlToken : null
+            }
+            amountHuman={
+              op === "open" || op === "add"
+                ? collPls
+                : op === "draw" || op === "repay"
+                  ? usdl
+                  : null
+            }
+            fromAddress={address}
+            trustedAddresses={[LL_CONTRACTS.borrowerOperations]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button

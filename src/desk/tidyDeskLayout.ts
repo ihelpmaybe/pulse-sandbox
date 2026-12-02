@@ -83,6 +83,11 @@ const LANE_ORDER: Record<number, string[]> = {
     "pulse-tape",
     "pulse-bubbles",
     "pulse-hex",
+    "lend-liquidloans",
+    "lend-phiat",
+    "lend-powercity",
+    "phux-vault",
+    "perp-phame",
     "pulse-portfolio",
     "ecosystem-atlas",
     "ecosystem-stats",
@@ -98,6 +103,34 @@ const WALLET_HOP_IDS = new Set<string>([
   WALLET_SEND_ID,
   TREZOR_TO_ID,
 ]);
+
+/** Tall/wide earn faces — match pulse-hex chart + stake pitch. */
+const WIDE_CARD_PITCH = 520;
+
+const WIDE_CARD_IDS = new Set([
+  "pulse-hex",
+  "lend-liquidloans",
+  "lend-phiat",
+  "lend-powercity",
+  "phux-vault",
+  "perp-phame",
+]);
+
+function isWideDeskCard(node: Node): boolean {
+  if (WIDE_CARD_IDS.has(node.id)) return true;
+  return (
+    node.type === "hex" ||
+    node.type === "liquid-loans" ||
+    node.type === "phiat" ||
+    node.type === "powercity" ||
+    node.type === "phux" ||
+    node.type === "phame"
+  );
+}
+
+function deskCardWidth(node: Node): number | undefined {
+  return isWideDeskCard(node) ? WIDE_CARD_PITCH : undefined;
+}
 
 function laneFor(node: Node): Lane | "wallet-hop" {
   if (
@@ -142,7 +175,7 @@ function stackGap(node: Node): number {
   if (node.type === "trezor-wallet" || node.id === "trezor-wallet")
     return 480;
   if (node.type === "coins" || node.id === "pulse-coins") return 220;
-  if (node.type === "hex" || node.id === "pulse-hex") return 520;
+  if (isWideDeskCard(node)) return WIDE_CARD_PITCH;
   if (node.type === "portfolio" || node.id === "pulse-portfolio") return 320;
   if (node.type === "bridge" || node.id === "pulse-bridge") return 340;
   if (node.type === "network-eth" || node.id === ETH_NETWORK_ID) return 320;
@@ -237,9 +270,16 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
 
   return live.map((n) => {
     const raw = pos.get(n.id);
-    if (!raw) return n;
-    const p = clampDeskPos(raw);
-    if (n.position.x === p.x && n.position.y === p.y) return n;
-    return { ...n, position: p };
+    const w = deskCardWidth(n);
+    const nextPos = raw ? clampDeskPos(raw) : n.position;
+    const posSame =
+      nextPos.x === n.position.x && nextPos.y === n.position.y;
+    const widthSame = w === undefined || n.style?.width === w;
+    if (posSame && widthSame) return n;
+    return {
+      ...n,
+      position: posSame ? n.position : nextPos,
+      ...(w !== undefined ? { style: { ...n.style, width: w } } : {}),
+    };
   });
 }

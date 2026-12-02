@@ -4,6 +4,7 @@ import { formatEther, type Address } from "viem";
 import {
   fetchPhiatAccount,
   PHIAT_LENDING_POOL,
+  PHIAT_WETH_GATEWAY,
   preparePhiatBorrowErc20,
   preparePhiatBorrowPls,
   preparePhiatDepositErc20,
@@ -18,6 +19,7 @@ import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { PhiatCollateralFold } from "./PhiatCollateralFold";
+import { TxRiskStrip } from "./TxRiskStrip";
 
 type Op = "deposit" | "withdraw" | "borrow" | "repay";
 
@@ -197,6 +199,12 @@ export function PhiatPanel() {
             lines={flow.preview}
             addressSource={flow.addressSource}
             footer={flow.hint}
+          />
+          <TxRiskStrip
+            tokenAddress={token?.id === "pls" ? null : (token?.address ?? null)}
+            amountHuman={amount || null}
+            fromAddress={address}
+            trustedAddresses={[PHIAT_LENDING_POOL, PHIAT_WETH_GATEWAY]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button
