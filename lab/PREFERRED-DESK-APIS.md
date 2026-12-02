@@ -20,7 +20,7 @@ Live = desk already calls it (module or smoke). Door = origin probe only. Local 
 | HEX stakes | HEX token `stakeCount` / `stakeLists` | `chain/hexStakes.ts` | via rpc-proxy |
 | 9mm metadata | `data.9mm.pro` | smoke only | HTTP |
 | Coinbase | — | **skip** — no public quote API without key | `lab/fees/coinbase.md` |
-| Liquid Loans | MCP `liquid_loans_*` | **skip** in UI | `lab/LIQUID-LOANS.md` |
+| Liquid Loans | desk RPC + MCP `liquid_loans_*` | **live** vault face / hints / clear-sign · MCP optional | `lab/LIQUID-LOANS.md` |
 | Mintra NFT | `app.mintra.ai` | **door** — no public bag API filed | `modules/nft.ts` |
 
 Smoke output: `lab/smoke-last.json` from `scripts/smoke-live-apis.mjs`.

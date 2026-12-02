@@ -78,7 +78,7 @@ export function PhuxVaultFold() {
     [],
   );
 
-  const { oneClickGuidedJoin } = usePhuxVaultGuided(
+  const { oneClickGuidedJoin, oneClickGuidedSwap } = usePhuxVaultGuided(
     rpcUrl,
     address,
     flow,
@@ -87,12 +87,21 @@ export function PhuxVaultFold() {
 
   return (
     <details className="phux-vault-fold nodrag" open>
-      <summary>PHUX Vault (guided join)</summary>
+      <summary>PHUX Vault (guided join / swap)</summary>
       <div className="hint law">
         {PHUX_VAULT.slice(0, 10)}…473c · verified Vault · routeFinder{" "}
         {PHUX_ROUTE_FINDER.slice(0, 8)}…
       </div>
-      <div className="hint fine law">{PHUX_SWAP_USERDATA_GAP}</div>
+      {op === "swap" ? (
+        <div className="hint fine law warn" title="toolGap swap userData">
+          {PHUX_SWAP_USERDATA_GAP}
+        </div>
+      ) : (
+        <div className="hint fine law">
+          Guided join stamps pool name + USDC/WPLS amounts on clear-sign · exit
+          uses dex.phux.exitRaw (not a join)
+        </div>
+      )}
       <div
         className="title-row"
         style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}
@@ -112,6 +121,22 @@ export function PhuxVaultFold() {
           onClick={() => void oneClickGuidedJoin("wpls")}
         >
           Join · WPLS pool 0
+        </button>
+        <button
+          type="button"
+          className="nodrag"
+          disabled={guidedBusy}
+          onClick={() => void oneClickGuidedSwap("usdc")}
+        >
+          Swap · USDC pool 0
+        </button>
+        <button
+          type="button"
+          className="nodrag"
+          disabled={guidedBusy}
+          onClick={() => void oneClickGuidedSwap("wpls")}
+        >
+          Swap · WPLS pool 0
         </button>
       </div>
       {guidedLine ? <div className="hint fine">{guidedLine}</div> : null}
@@ -165,7 +190,9 @@ export function PhuxVaultFold() {
               disabled={!flow.canBroadcast || flow.phase === "signing"}
               onClick={() => void flow.confirm()}
             >
-              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+              {flow.phase === "signing"
+                ? flow.signingFace ?? "Signing…"
+                : "Confirm"}
             </button>
             <button type="button" onClick={flow.cancel}>
               Cancel
