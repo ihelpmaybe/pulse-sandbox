@@ -21,6 +21,7 @@ export type ShelfSubgroup =
   | "dex"
   | "agg"
   | "lp"
+  | "perp"
   | "device"
   | "move"
   | "soft"
@@ -63,7 +64,7 @@ export const SHELF_SUBGROUP_ORDER: Record<ShelfGroup, ShelfSubgroup[]> = {
   network: ["chain", "rpc"],
   buy: ["fiat", "cex", "swap"],
   bridge: ["bridge"],
-  trade: ["dex", "agg", "lp"],
+  trade: ["dex", "agg", "lp", "perp"],
   wallet: ["device", "move", "soft", "other", "watch"],
   earn: ["stake", "lend", "lst", "yield"],
   plan: ["bag", "safety", "hextools", "names", "scan", "fees", "reference"],
@@ -79,6 +80,7 @@ export const SHELF_SUBGROUP_LABELS: Record<ShelfSubgroup, string> = {
   dex: "DEX swaps",
   agg: "Aggregators",
   lp: "LP / pools",
+  perp: "Perps",
   device: "Trezor path",
   move: "Send / receive",
   soft: "Soft wallets",
