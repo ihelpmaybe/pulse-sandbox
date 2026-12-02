@@ -11,8 +11,26 @@ export function PowercityNode({ data }: NodeProps<PowercityFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || POWERCITY_MODULE.label}</div>
+        <a
+          className="nodrag"
+          href={POWERCITY_MODULE.doorEarn}
+          target="_blank"
+          rel="noreferrer"
+          title="Open EARN site"
+        >
+          EARN
+        </a>
+        <a
+          className="nodrag"
+          href={POWERCITY_MODULE.doorFlex}
+          target="_blank"
+          rel="noreferrer"
+          title="Open FLEX site"
+        >
+          FLEX
+        </a>
       </div>
-      <div className="meta">EARN · FLEX · trove · SP · liquidate</div>
+      <div className="meta">trove · SP · liquidate · desk clear-sign</div>
       <PowercityCdpPanel />
       <div className="hint">{data.law || POWERCITY_MODULE.notes}</div>
       <Handle type="source" position={Position.Right} id="out" />

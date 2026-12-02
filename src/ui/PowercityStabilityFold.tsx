@@ -62,7 +62,11 @@ export function PowercityStabilityFold({ product }: Props) {
         </label>
       ) : null}
       <button type="button" onClick={arm}>
-        Preview SP
+        {op === "deposit"
+          ? `Preview deposit ${pc.stableSymbol}`
+          : op === "withdraw"
+            ? `Preview withdraw ${pc.stableSymbol}`
+            : "Preview claim coll gain"}
       </button>
       {flow.preview ? (
         <>
@@ -77,7 +81,9 @@ export function PowercityStabilityFold({ product }: Props) {
               disabled={!flow.canBroadcast || flow.phase === "signing"}
               onClick={() => void flow.confirm()}
             >
-              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+              {flow.phase === "signing"
+                ? flow.signingFace ?? "Signing…"
+                : "Confirm"}
             </button>
             <button type="button" onClick={flow.cancel}>
               Cancel

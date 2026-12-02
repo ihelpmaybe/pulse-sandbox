@@ -235,6 +235,14 @@ export function LiquidLoansPanel() {
         <div className="hint law">Add coll · own sign · USDL debt does not change</div>
       ) : op === "draw" ? (
         <div className="hint law">Draw debt · own sign · PLS collateral does not change</div>
+      ) : op === "repay" ? (
+        <div className="hint law">
+          Repay · own sign · amount ≥ vault debt stamps clear-sign as full
+        </div>
+      ) : op === "close" ? (
+        <div className="hint law">
+          Close · closeTrove · not a repay (pays remaining debt in one call)
+        </div>
       ) : null}
       {op === "open" || op === "add" ? (
         <label className="hint">
@@ -277,7 +285,9 @@ export function LiquidLoansPanel() {
               disabled={!flow.canBroadcast || flow.phase === "signing"}
               onClick={() => void flow.confirm()}
             >
-              {flow.phase === "signing" ? "Signing…" : "Confirm"}
+              {flow.phase === "signing"
+                ? flow.signingFace ?? "Signing…"
+                : "Confirm"}
             </button>
             <button type="button" onClick={flow.cancel}>
               Cancel

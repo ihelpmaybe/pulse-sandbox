@@ -21,6 +21,8 @@ export function latestMoneyMove(
     preferIn?: boolean;
     /** hours-013 — HEX stake label stays HEX */
     forceSymbol?: string;
+    /** hours-064 — LL prefers PLS/WPLS over USDL debt rows */
+    preferSymbols?: readonly string[];
   },
 ): MoneyMove | null {
   const want = other.toLowerCase();
@@ -28,10 +30,17 @@ export function latestMoneyMove(
     (row) => row.counterparty.toLowerCase() === want && !row.dustSuspect,
   );
   if (matches.length === 0) return null;
+  const preferred = opts?.preferSymbols?.map((s) => s.toUpperCase());
+  const preferHit =
+    preferred && preferred.length
+      ? matches.find((row) => preferred.includes(row.symbol.trim().toUpperCase()))
+      : undefined;
   const hit =
+    preferHit ??
     (opts?.preferIn
       ? matches.find((row) => row.direction === "in")
-      : undefined) ?? matches[0]!;
+      : undefined) ??
+    matches[0]!;
   const symbol = (opts?.forceSymbol ?? hit.symbol).trim();
   if (!symbol) return null;
   return { selfSent: hit.direction === "out", symbol };
