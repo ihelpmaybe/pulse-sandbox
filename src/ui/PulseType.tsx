@@ -2,17 +2,26 @@ import { useEffect, useState } from "react";
 
 const LINES = [
   "Take control of your finances and your future.",
-  "Cheaper blocks. Faster settlement. Fees that burn.",
-  "Every liquid coin on one board — lines or candles.",
+  "Explore PulseChain markets in one place.",
+  "Follow a pair from its chart to the desk.",
 ] as const;
 
 /** Rotating line under the hero, same beat as pulsechain.com’s type strip. */
 export function PulseType() {
+  const [reduceMotion, setReduceMotion] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [i, setI] = useState(0);
   const [shown, setShown] = useState("");
   const [erase, setErase] = useState(false);
 
   useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduceMotion(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion) return;
     const full = LINES[i];
     if (!erase && shown.length < full.length) {
       const t = window.setTimeout(() => setShown(full.slice(0, shown.length + 1)), 28);
@@ -30,12 +39,13 @@ export function PulseType() {
       setErase(false);
       setI((n) => (n + 1) % LINES.length);
     }
-  }, [erase, i, shown]);
+  }, [erase, i, shown, reduceMotion]);
 
   return (
-    <p className="ph-type" aria-live="polite">
-      {shown}
-      <span className="ph-caret">|</span>
+    <p className="ph-type">
+      <span className="ph-sr-only">{LINES[i]}</span>
+      <span className="ph-type-space" aria-hidden="true">{LINES[0]}|</span>
+      <span aria-hidden="true">{reduceMotion ? LINES[i] : shown}<span className="ph-caret">|</span></span>
     </p>
   );
 }

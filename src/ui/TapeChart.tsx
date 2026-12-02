@@ -1,5 +1,5 @@
-import { useId } from "react";
-import type { TapeBar } from "../lib/tapeFeed";
+import { useId, useState } from "react";
+import { formatTapeQuote, type TapeBar, type TapeQuoteUnit } from "../lib/tapeFeed";
 
 export type TapeDraw = "line" | "candle";
 
@@ -26,6 +26,7 @@ export function TapeChart({
   height = 72,
   color,
   markAtl = false,
+  inspectQuote,
 }: {
   bars: TapeBar[];
   draw: TapeDraw;
@@ -33,8 +34,10 @@ export function TapeChart({
   color?: string;
   /** Draw a dashed line at the series low (ATL / range floor). */
   markAtl?: boolean;
+  inspectQuote?: TapeQuoteUnit;
 }) {
   const gradId = useId().replace(/:/g, "");
+  const [index, setIndex] = useState<number | null>(null);
   const w = 1000;
   const h = height;
   const maxCandles = height >= 280 ? 72 : height >= 160 ? 48 : 36;
@@ -76,7 +79,26 @@ export function TapeChart({
     }
     const last = pts[pts.length - 1];
     return (
-      <div className="tape-chart-wrap">
+      <div className="tape-chart-wrap"
+        role={inspectQuote ? "group" : undefined}
+        tabIndex={inspectQuote ? 0 : undefined}
+        aria-label={inspectQuote ? "Featured chart. Use arrow keys to inspect closes." : undefined}
+        onPointerMove={inspectQuote ? (event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setIndex(Math.max(0, Math.min(shown.length - 1, Math.round((event.clientX - box.left) / box.width * (shown.length - 1)))));
+        } : undefined}
+        onPointerLeave={() => setIndex(null)}
+        onFocus={() => setIndex(shown.length - 1)}
+        onBlur={() => setIndex(null)}
+        onKeyDown={(event) => {
+          if (!inspectQuote || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          setIndex(Math.max(0, Math.min(shown.length - 1, (index ?? shown.length - 1) + (event.key === "ArrowRight" ? 1 : -1))));
+        }}
+      >
+        {inspectQuote && index != null && shown[index] && (
+          <output className="tape-inspect">{new Date(shown[index].t * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC · {formatTapeQuote(shown[index].c, inspectQuote)}</output>
+        )}
         <svg className="tape-chart" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
@@ -129,7 +151,7 @@ export function TapeChart({
       ) : null}
       {shown.map((b, i) => {
         const green = b.c >= b.o;
-        const ink = green ? "#3dd68c" : "#f07178";
+        const ink = green ? "#3dd68c" : "#ff5d73";
         const bw = Math.max(
           featured ? 3.2 : 2.2,
           Math.min(featured ? 18 : 12, cw * (featured ? 0.58 : 0.48)),
@@ -142,6 +164,7 @@ export function TapeChart({
         const wick = featured ? 1.6 : 1.1;
         return (
           <g key={b.t}>
+            {inspectQuote && <title>{new Date(b.t * 1000).toISOString()} · Close {formatTapeQuote(b.c, inspectQuote)}</title>}
             <line
               x1={mid}
               x2={mid}

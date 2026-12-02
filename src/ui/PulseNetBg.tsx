@@ -13,6 +13,7 @@ export function PulseNetBg() {
     if (!ctx) return;
     let dead = false;
     let raf = 0;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const dots: Dot[] = [];
 
     const fit = () => {
@@ -75,17 +76,23 @@ export function PulseNetBg() {
         ctx.arc(d.x, d.y, 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
-      raf = window.requestAnimationFrame(tick);
+      if (!motion.matches) raf = window.requestAnimationFrame(tick);
     };
 
-    fit();
-    const ro = new ResizeObserver(fit);
+    const redraw = () => {
+      window.cancelAnimationFrame(raf);
+      fit();
+      tick();
+    };
+    redraw();
+    motion.addEventListener("change", redraw);
+    const ro = new ResizeObserver(redraw);
     if (canvas.parentElement) ro.observe(canvas.parentElement);
-    raf = window.requestAnimationFrame(tick);
     return () => {
       dead = true;
       window.cancelAnimationFrame(raf);
       ro.disconnect();
+      motion.removeEventListener("change", redraw);
     };
   }, []);
 

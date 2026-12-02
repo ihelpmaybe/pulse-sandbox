@@ -1,34 +1,33 @@
-# Codex loop — Pulse Sandbox (5h burn)
+# Codex loop — Pulse Sandbox (starter files)
 
-Paste the **Prompt** block into Codex. Working directory = this repo root.
+Working directory = this repo root.
 
-## Paths (absolute)
+## Paths
 
 | Role | Path |
 |------|------|
 | Repo root | `C:\Users\punki\Desktop\windows-clone\pulse-sandbox` |
+| **Primary queue** | `lab\starters\` (each open `.md` is one job) |
+| How it works | `lab\starters\README.md` |
 | Build order | `lab\ROI-PLAN.md` |
-| Library board | `lab\TODO-LIBRARY.md` |
-| Swarm drip | `lab\TODO-SWARM.md` |
-| **Primary 5h queue** | `lab\clone\BACKLOG.md` |
-| Clone queue JSON | `lab\clone\queue.json` (if present — update when shipping) |
-| Desk ship rules | `.cursor\rules\desk-ship.mdc` |
-| Stop clone wakes | create `lab\STOP_CLONE_WAKES` or human says stop clone |
+| Desk ship | `.cursor\rules\desk-ship.mdc` |
+| Stop | create `lab\STOP_CLONE_WAKES` |
+| Re-mint swarm | `scripts\mint-starters.ps1` |
 
 GitHub: `https://github.com/ihelpmaybe/pulse-sandbox` (private).
 
 ## Loop rules
 
-1. `cd` to repo root. Read `lab/ROI-PLAN.md` (desk vs modules — don’t blur).
-2. **Primary lane for this burn:** `lab/clone/BACKLOG.md` — unofficial PulseChain.com board at `tape.html`.
-3. Prefer open **P0**, then oldest **P1**. One ID per slice.
-4. Ship → typecheck/smoke → check the box (or mark `queue.json`) → next ID.
-5. Do **not** invent a second desk, fake burn totals, or mainnet “try a tiny swap.”
-6. Lab HD ≠ Trezor. Dark-first. No white IDE browser babysitting — verify with `npm run typecheck` / smoke / curl.
-7. Stop if you see `lab/STOP_CLONE_WAKES`.
-8. After clone P0/P1 thin: only then touch `TODO-LIBRARY.md` **G** gaps or **D0** clear-sign items from `ROI-PLAN.md`.
-9. Commit locally when a slice is real; push only if remotes already set and human didn’t ban push. Prefer small commits.
-10. Keep looping until the session budget ends (~5 hours). Never idle-exit while open P0/P1 remain in the clone backlog.
+1. Stop if `lab/STOP_CLONE_WAKES` exists.
+2. Pick **one** open starter under `lab/starters/` — prefer `gap/` → `desk/` P0/P1 → `found/` P0/P1 → `tape/` → other P2 → oldest `swarm/`. Skip `_done/` and `README.md`.
+3. Read that file. Ship the smallest real code change. Do not invent a parallel backlog.
+4. `npm run typecheck` green.
+5. Move the starter into `lab/starters/_done/` (same filename).
+6. Immediately pick the next open starter. Never idle while open starters remain.
+7. Lab HD ≠ Trezor. No fake PLSX burns. No Origin. No mainnet “try a tiny swap.”
+8. Commit locally when a slice is real; push only if remotes set and human didn’t ban push.
+
+Legacy tables (`TODO-LIBRARY.md`, `TODO-SWARM.md`, clone BACKLOG) are **sources for minting**, not the live queue. Re-mint: `scripts/mint-foundation-starters.ps1` + `scripts/mint-starters.ps1`. Cursor audits → `gap/` starters.
 
 ## Prompt (copy all)
 
@@ -38,32 +37,26 @@ You are Codex working the private repo Pulse Sandbox on Windows.
 WORKING DIRECTORY (required):
 C:\Users\punki\Desktop\windows-clone\pulse-sandbox
 
-READ FIRST (in order):
-1) lab/ROI-PLAN.md — desk first, modules second
-2) lab/clone/BACKLOG.md — THIS is your main queue for a ~5 hour burn
-3) lab/TODO-LIBRARY.md — only after clone P0/P1 are thin; then G / D0 items
-4) .cursor/rules/desk-ship.mdc — done = typecheck green + wired slice
+READ FIRST:
+1) lab/starters/README.md — open files ARE the queue
+2) lab/ROI-PLAN.md — desk vs modules (don’t blur)
+3) .cursor/rules/desk-ship.mdc — done = typecheck green + wired slice
 
-PRODUCT:
-- Vite/React PulseChain desk + unofficial markets board at tape.html
-- Goal of clone backlog: beat pulsechain.com honesty (hero, ranges, $, candles, liquid coins) without inventing burn totals
-- Live board when dev is up: http://127.0.0.1:5179/tape.html
-
-LOOP (repeat until time runs out):
-1. Pick ONE open ID from lab/clone/BACKLOG.md — prefer P0, then oldest P1
-2. Announce: Taking <ID> — done when <acceptance from table>
-3. Implement the smallest shippable slice in the real source (not essays)
-4. Verify: npm run typecheck (and smoke if relevant). No mainnet nag. No IDE browser.
-5. Check off the ID in BACKLOG.md (and queue.json if used)
-6. Immediately pick the next open ID and continue
+LOOP (until time runs out):
+1. Pick ONE open starter: gap/ → desk/ P0-P1 → found/ P0-P1 → tape/ → other P2 → oldest swarm/
+2. Announce: Taking <id from frontmatter>
+3. Implement the JOB in real source (paths under TOUCH)
+4. npm run typecheck
+5. Move that starter file into lab/starters/_done/
+6. Immediately take the next open starter
 
 HARD BANS:
-- No inventing a parallel app or second wallet stack
-- Never label Lab HD / mnemonic path as Trezor or hardware
-- No fake PLSX “burned supply” marketing numbers
-- No secrets in commits; no Origin (origin.cursor.com)
-- Do not stop after one item — keep looping for the full session
-- Stop only if lab/STOP_CLONE_WAKES exists or human says stop
+- No second app / parallel wallet stack
+- Lab HD ≠ Trezor/hardware
+- No fake PLSX burned-supply marketing numbers
+- No secrets; no Origin (origin.cursor.com)
+- No mainnet nag
+- Stop only if lab/STOP_CLONE_WAKES exists
 
-START NOW with the highest-priority open clone item (likely Domain D first-paint / Domain B ATL / Domain E honesty — read the file and pick).
+START NOW with the highest-priority open starter file.
 ```

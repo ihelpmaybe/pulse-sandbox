@@ -32,6 +32,7 @@
     "smoke:worker-health": "node scripts/smoke-worker-health.mjs",
     "preview": "vite preview",
     "desk:pack": "node scripts/desk-pack.mjs",
+    "tape:pack": "npm run build && node scripts/tape-pack.mjs",
     "desk:allow": "tsx scripts/emit-rpc-allow-hosts.mts dist/rpc-allow-hosts.json"
   },
   "dependencies": {

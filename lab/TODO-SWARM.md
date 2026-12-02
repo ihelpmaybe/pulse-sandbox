@@ -1,5 +1,7 @@
 # Pulse Sandbox — swarm TODO (20 explorers)
 
+> **Agents:** do **not** pick work from this table. Queue = `lab/starters/` (see that README). This file is mint source for `scripts/mint-starters.ps1` → `lab/starters/swarm/`.
+
 **Status:** all 20 explorers consolidated (headers cleaned).
 **Parent:** TODO-LIBRARY.md · LIBRARY-SUBJECTS.md · ROI-PLAN.md
 
