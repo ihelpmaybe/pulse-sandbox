@@ -127,7 +127,7 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
         feeFace={feeFace}
       />
       <div className="hint door-label">
-        after Coinbase: ETH lock here · then PulseX for PLS · door until getFee
+        Buy ETH on a CEX · lock ETH here (not PLS) · then PulseX on Pulse · door until getFee
       </div>
       <div className="hint">{data.law}</div>
       <button type="button" className="nodrag primary" onClick={open}>

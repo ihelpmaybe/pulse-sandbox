@@ -1,8 +1,14 @@
+/**
+ * OmniBridge fee manager probe — default (0x0) vs per-token slots (USDC, HEX).
+ * Mirrors `src/chain/omnibridgeFees.ts` planning tokens.
+ */
 import { encodeFunctionData, decodeFunctionResult, keccak256, toBytes } from "viem";
 
 const addr = "0xba86ca0aeca30247f9e2fd8736879997bcd01dc4";
 const rpc = "https://pulsechain-rpc.publicnode.com";
 const zero = "0x0000000000000000000000000000000000000000" as const;
+const pulseUsdc = "0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07" as const;
+const pulseHex = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39" as const;
 
 async function call(data: `0x${string}`) {
   const r = await fetch(rpc, {
@@ -35,30 +41,40 @@ function labelHash(label: string): `0x${string}` {
   return keccak256(toBytes(label));
 }
 
-for (const label of [
+const feeLabels = [
   "FOREIGN_TO_HOME_FEE",
   "HOME_TO_FOREIGN_FEE",
   "foreignToHomeFee",
   "homeToForeignFee",
-]) {
+] as const;
+
+const tokenSlots: { slot: string; token: `0x${string}` }[] = [
+  { slot: "default", token: zero },
+  { slot: "pulse-usdc", token: pulseUsdc },
+  { slot: "pulse-hex", token: pulseHex },
+];
+
+for (const label of feeLabels) {
   const ft = labelHash(label);
-  const data = encodeFunctionData({
-    abi,
-    functionName: "getFee",
-    args: [ft, zero],
-  });
-  const j = await call(data);
-  let decoded = j.result;
-  if (j.result && j.result !== "0x") {
-    try {
-      decoded = String(
-        decodeFunctionResult({ abi, functionName: "getFee", data: j.result }),
-      );
-    } catch {
-      /* keep hex */
+  for (const { slot, token } of tokenSlots) {
+    const data = encodeFunctionData({
+      abi,
+      functionName: "getFee",
+      args: [ft, token],
+    });
+    const j = await call(data);
+    let decoded = j.result;
+    if (j.result && j.result !== "0x") {
+      try {
+        decoded = String(
+          decodeFunctionResult({ abi, functionName: "getFee", data: j.result }),
+        );
+      } catch {
+        /* keep hex */
+      }
     }
+    console.log(label, slot, j.error?.message ?? decoded);
   }
-  console.log(label, j.error?.message ?? decoded);
 }
 
 const provAbi = [

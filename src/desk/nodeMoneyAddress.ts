@@ -59,7 +59,7 @@ export function isPathStoryModuleId(id: string): boolean {
   return (
     id === "bridge-provex" ||
     id === "onramp-coinbase" ||
-    id === "onramp-kraken" ||
+    id === "entry-kraken" ||
     id === "entry-0xcoast" ||
     id.startsWith("entry-") ||
     id.startsWith("onramp-")

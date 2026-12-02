@@ -26,7 +26,6 @@ export function corridorEdgeBpsLabel(edgeId: string): string | null {
   ) {
     return "path · fee";
   }
-  if (edgeId === "e-onramp-provex") return "path · alt rail";
   if (edgeId.includes("provex") || edgeId.includes("coast") || edgeId.includes("onramp")) {
     return "path";
   }

@@ -217,12 +217,6 @@ export const CORRIDOR_EDGE_RULES: readonly CorridorEdgeRule[] = [
   ...entryPulsexRules(),
   ...entryFeeMapRules(),
   {
-    id: "e-onramp-provex",
-    source: CORRIDOR_ONRAMP_ID,
-    target: CORRIDOR_PROVEX_ID,
-    requires: [CORRIDOR_ONRAMP_ID, CORRIDOR_PROVEX_ID],
-  },
-  {
     id: "e-provex-pulsex",
     source: CORRIDOR_PROVEX_ID,
     target: CORRIDOR_PULSEX_ID,
