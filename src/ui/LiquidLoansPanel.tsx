@@ -200,15 +200,21 @@ export function LiquidLoansPanel() {
         BorrowerOps {LL_CONTRACTS.borrowerOperations.slice(0, 8)}… · USDL min
         draw ~2000 (reserve incl.) · SortedVaults hints on Preview
       </div>
-      {vaultFace ? (
-        <div className="hint addr-live">{vaultFace}</div>
-      ) : vaultErr ? (
-        <div className="hint warn">Collateral ratio · {vaultErr}</div>
-      ) : address ? (
-        <div className="hint">Collateral ratio · reading vault…</div>
-      ) : (
-        <div className="hint">Collateral ratio · connect to read the vault</div>
-      )}
+      <div className="earn-cdp-face-grid">
+        {vaultFace ? (
+          <div className="earn-cdp-face-card live">{vaultFace}</div>
+        ) : vaultErr ? (
+          <div className="earn-cdp-face-card warn">
+            Collateral ratio · {vaultErr}
+          </div>
+        ) : address ? (
+          <div className="earn-cdp-face-card">Collateral ratio · reading vault…</div>
+        ) : (
+          <div className="earn-cdp-face-card">
+            Collateral ratio · connect to read the vault
+          </div>
+        )}
+      </div>
       {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
       <label className="hint">
         Op
