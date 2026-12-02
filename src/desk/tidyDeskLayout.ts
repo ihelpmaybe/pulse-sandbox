@@ -19,7 +19,7 @@ type Lane = 0 | 1 | 2 | 3 | 4 | 5;
 
 const ENTRY_IDS = new Set([
   "onramp-coinbase",
-  "onramp-kraken",
+  "entry-kraken",
   "entry-0xcoast",
   "entry-oldglory",
   "entry-rampnow",
@@ -60,7 +60,7 @@ const LANE_ORDER: Record<number, string[]> = {
     "entry-0xcoast",
     "entry-oldglory",
     "bridge-provex",
-    "onramp-kraken",
+    "entry-kraken",
     "entry-peer",
     "entry-rampnow",
     "entry-rubic",

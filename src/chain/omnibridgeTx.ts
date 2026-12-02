@@ -104,7 +104,7 @@ export function prepareOmniClaimEth(args: {
 
   return {
     id: "bridge.omni.claimEth",
-    title: "OmniBridge claim · Ethereum AMB",
+    title: "OmniBridge claim · Ethereum AMB · bridged asset (eUSDC / eWETH)",
     broadcastChainId: 1,
     steps: [
       {

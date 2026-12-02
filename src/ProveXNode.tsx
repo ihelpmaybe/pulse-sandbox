@@ -21,6 +21,7 @@ import { ProveXFeePanel } from "./ui/ProveXFeePanel";
 import { ProveXEscrowFold } from "./ui/ProveXEscrowFold";
 import { ProveXOnChainFeePanel } from "./ui/ProveXOnChainFeePanel";
 import { ProveXRailsPanel } from "./ui/ProveXRailsPanel";
+import { useQuoteGate } from "./ui/useQuoteGate";
 
 export type { ProveXNodeData } from "./modules/provex";
 
@@ -43,6 +44,7 @@ export function ProveXNode({ data, id }: NodeProps<ProveXFlowNode>) {
   const [grade, setGrade] = useState<RealityGrade>(() =>
     realityForModule(PROVEX_MODULE.id),
   );
+  const quoteWaitSec = useQuoteGate("provex");
 
   useEffect(
     () =>
@@ -87,8 +89,18 @@ export function ProveXNode({ data, id }: NodeProps<ProveXFlowNode>) {
       <div className="title-row">
         <div className="title">{data.label || PROVEX_MODULE.label}</div>
         <FeeFaceBadge face={feeFace} title="ProveX buyer protocol fee" />
-        <button type="button" className="nodrag" onClick={() => void recheck()}>
-          Recheck
+        <button
+          type="button"
+          className="nodrag"
+          disabled={quoteWaitSec > 0}
+          title={
+            quoteWaitSec > 0
+              ? `Recheck · polite wait ${quoteWaitSec}s`
+              : undefined
+          }
+          onClick={() => void recheck()}
+        >
+          {quoteWaitSec > 0 ? `Recheck (${quoteWaitSec}s)` : "Recheck"}
         </button>
       </div>
       <div className="meta">

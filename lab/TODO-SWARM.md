@@ -304,11 +304,11 @@ _Explorer: [7291bbbb](7291bbbb-c4c0-4311-a91b-05fbcfa2385d)_
 - [x] LL Stability + Redeem folds: SP deposit/withdraw/claim + redeem hint failures surface on face, not console-only
 - [x] Powercity `liquidate` / `liquidateBatch` fold: borrower address on sign; permissionless copy matches TM address
 - [x] Phiat `PhiatCollateralFold`: enable/disable collateral is its own `lend.phiat.collateral` sign, not buried as generic Preview
-- [ ] Eco atlas filter **Earn / lend**: live modules + vault doors visible; dead plstart rows stay **dead/unverified**
+- [x] Eco atlas filter **Earn / lend**: live modules + vault doors visible; dead plstart rows stay **dead/unverified**
 - [x] `fixer-queue.json` hours-057–078: walk audit each sitting against current `LiquidLoansPanel` / `PhiatPanel` / `PowercityCdpPanel` / `PhuxVaultFold` / `PhamePerpFold` (2026-12-01 · 22× done in queue)
 - [ ] `TODO-LIBRARY.md` B8: tick Liquid Loans full clear-sign set, Phiat signs-only, Powercity earn/flex separate when hours pass
 - [ ] Desk persist/export: earn `lastQuote`/armed plan ids round-trip for LL/Phiat/PC/PHUX/PHAME nodes (`localStorage` bag law)
-- [ ] Reach/badge: earn live modules show **live** in atlas status chip; vault doors show **door** not **live**
+- [x] Reach/badge: earn live modules show **live** in atlas status chip; vault doors show **door** not **live**
 - [ ] Typecheck green after any earn-face reads — `coalesce` + polite RPC on new trove/position polls
 
 _Explorer: [4505e1fd](4505e1fd-5e4e-4d51-b88b-cc8475e8aadd)_
@@ -322,51 +322,51 @@ _Explorer: [4505e1fd](4505e1fd-5e4e-4d51-b88b-cc8475e8aadd)_
 - [x] Inbound/outbound direction pills labeled on bridge face (WAVE #181–182 · `src/BridgeNode.tsx`)
 - [x] `formatFeePct` / wei→% matches on-chain read on Fee Map pull (WAVE #208 · `src/fees/fromDesk.ts`)
 - [x] HTTP `bridge-probe` alone must not promote shelf live (WAVE #72 · `src/modules/reality.ts` · `src/BridgeNode.tsx`)
-- [ ] `smoke-live-apis.mjs` row `bridge-getFee` stays green on polite RPC (`lab/WAVE-600.md` #251)
-- [ ] `probe-omnibridge-fee.mts` documents default vs USDC vs HEX token slots (`scripts/probe-omnibridge-fee.mts`)
+- [x] `smoke-live-apis.mjs` row `bridge-getFee` stays green on polite RPC (`lab/WAVE-600.md` #251)
+- [x] `probe-omnibridge-fee.mts` documents default vs USDC vs HEX token slots (`scripts/probe-omnibridge-fee.mts`)
 - [x] Omni claim corridor: `fetching-sigs` phase honest when helper down (`src/ui/useOmniClaimCorridor.ts` · `scripts/walk-audit.mjs` omni-getSignatures)
 - [x] `OmniBridgeClearSignPanel` gates ETH→Pulse when desk `chainId !== 1` (walk-audit `evm-omni-eth-arm-cue-missing`)
-- [ ] `OmniBridgeClaimClearSignSection` names bridged asset (eUSDC) on claim preview (`src/ui/OmniBridgeClaimClearSignSection.tsx`)
-- [ ] Official bridge gas legs in `bridgePacks.ts` match `lab/fees/bridges.md` claim grades (`src/fees/bridgePacks.ts`)
+- [x] `OmniBridgeClaimClearSignSection` names bridged asset (eUSDC) on claim preview (`src/ui/OmniBridgeClaimClearSignSection.tsx` · `omnibridgeTx.ts` title)
+- [x] Official bridge gas legs in `bridgePacks.ts` match `lab/fees/bridges.md` claim grades (`src/fees/bridgePacks.ts`)
 - [x] `BridgeFeePanel` reset per direction does not drop sibling pack (`src/ui/BridgeFeePanel.tsx`)
-- [ ] `eth-to-pulse` face hint says buy ETH on CEX not PLS (value-walk #5 · `src/BridgeNode.tsx`)
+- [x] `eth-to-pulse` face hint says buy ETH on CEX not PLS (value-walk #5 · `src/BridgeNode.tsx`)
 - [ ] Zip `serve-desk.ps1` serves any bridge-related vite routes desk uses (`scripts/walk-audit.mjs` zip-missing scan)
 - [x] ProveX shelf `live` only after `protocolFee()` eth_call ok (WAVE #73 · `src/ui/ProveXOnChainFeePanel.tsx`)
-- [ ] `ProveXNode` Recheck respects quote wait gate (WAVE #184 · `src/ProveXNode.tsx` · `useQuoteGate`)
-- [ ] Active rail required before Fee Map strip scores ProveX path (`src/desk/deskFeeTallyHelpers.ts` `provexNeedsRailPick`)
+- [x] `ProveXNode` Recheck respects quote wait gate (WAVE #184 · `src/ProveXNode.tsx` · `useQuoteGate`)
+- [x] Active rail required before Fee Map strip scores ProveX path (`src/desk/deskFeeTallyHelpers.ts` `provexNeedsRailPick` · `fromDesk.ts`)
 - [x] All rails in `provexRails.ts` exposed in `ProveXRailsPanel` with one active chip (README #110 · `src/ui/ProveXRailsPanel.tsx`)
 - [x] Fee face shows `ProveX · {rail}` on tally strip (deskFeeTallyHelpers #18–19)
 - [x] `PROVEX_PRECLICK` checklist visible on card face (`src/ProveXNode.tsx`)
 - [x] `entry-peer` door face states ≠ ProveX (`lab/walks/2026-11-28-provex-p2p-todos.md` · `src/modules/entries.ts`)
-- [ ] Remove or fix bogus edge `e-onramp-provex` (Coinbase→ProveX) (`src/fees/corridorEdges.ts`)
-- [ ] `smoke-live-apis.mjs` `provex-protocolFee` soft row stays green (WAVE #252)
+- [x] Remove or fix bogus edge `e-onramp-provex` (Coinbase→ProveX) (`src/fees/corridorEdges.ts`)
+- [x] `smoke-live-apis.mjs` `provex-protocolFee` soft row stays green (WAVE #252)
 - [x] Coinbase door: no fake quote · `DoorPackOnlyHint` + pack-only (`src/OnrampNode.tsx` · WAVE #204)
 - [x] `RouteWalkPoster` grid readable at min card width (`src/styles/route-walk.css` · ui-real-estate)
 - [x] `ROUTE_WALK_STEPS` chip kinds match corridor reality (withdraw before ETH RPC) (`src/modules/route-walk.ts`)
 - [x] `stampCexWalk` arm cue on `network-ethereum` after Coinbase path (`src/desk/useDeskCanvas.ts`)
 - [ ] Receive QR story linked from Coinbase law line (`src/ui/ReceiveQrFace.tsx` · `src/OnrampNode.tsx`)
-- [ ] Kraken module id `entry-kraken` consistent — drop stale `onramp-kraken` in tidy layout (`src/desk/tidyDeskLayout.ts` vs `src/modules/kraken.ts`)
+- [x] Kraken module id `entry-kraken` consistent — drop stale `onramp-kraken` in tidy layout (`src/desk/tidyDeskLayout.ts` vs `src/modules/kraken.ts`)
 - [x] Kraken gets `DoorPackOnlyHint` like Coinbase (WAVE #192 · `src/KrakenNode.tsx`)
 - [x] Kraken ticker via `/kraken-ticker` planning-only; does not fake fee stamp (`src/ui/KrakenFeePanel.tsx` · `vite-rpc-proxy.ts`)
-- [ ] `CEX_EVM_ENTRY_IDS` wires Kraken → ETH → bridge same as Coinbase (`src/modules/entries.ts` · `corridorEdges.ts`)
-- [ ] PLS native Kraken withdraw unverified — pack documents ETH-only path (`lab/entries/KRAKEN-BREAK.md` Still real)
-- [ ] Coast `corridor: pulse-native` skips bridge-in on round-trip score (`src/desk/roundTripHops.ts` · `userRoundTrip.ts`)
+- [x] `CEX_EVM_ENTRY_IDS` wires Kraken → ETH → bridge same as Coinbase (`src/modules/entries.ts` · `corridorEdges.ts`)
+- [x] PLS native Kraken withdraw unverified — pack documents ETH-only path (`lab/entries/KRAKEN-BREAK.md` Still real)
+- [x] Coast `corridor: pulse-native` skips bridge-in on round-trip score (`src/desk/roundTripHops.ts` · `userRoundTrip.ts`)
 - [ ] `CoastFeePanel` shows kill_if without inventing CST quote (WAVE #198 · `src/ui/CoastFeePanel.tsx`)
 - [ ] `scoreCoastRoundTrip` vs Coinbase default visible on empty desk Suggest (`src/desk/userRoundTrip.ts`)
-- [ ] Mixed Coast + Coinbase strip says drop extras (`src/desk/deskFeeTally.ts`)
-- [ ] `onramp.ts` fee hop note mentions OmniBridge after withdraw (`src/modules/onramp.ts`)
-- [ ] `RubicQuotePanel` onramp spread stamp does not overwrite bridge legs (`src/ui/RubicQuotePanel.tsx`)
-- [ ] `ecosystemCatalogDeep` Coinbase/Kraken/Coast/ProveX `moduleId` matches registry shelf ids (`ecosystemCatalogDeep.ts` · `registryShelfBuy.ts`)
+- [x] Mixed Coast + Coinbase strip says drop extras (`src/desk/deskFeeTally.ts`)
+- [x] `onramp.ts` fee hop note mentions OmniBridge after withdraw (`src/modules/onramp.ts`)
+- [x] `RubicQuotePanel` onramp spread stamp does not overwrite bridge legs (`src/ui/RubicQuotePanel.tsx`)
+- [x] `ecosystemCatalogDeep` Coinbase/Kraken/Coast/ProveX `moduleId` matches registry shelf ids (`ecosystemCatalogDeep.ts` · `registryShelfBuy.ts`)
 - [ ] `ecosystemCatalogEntry.ts` capital doors statuses align `entries.ts` fee notes (`spreadBps` / `withdrawalUsd`)
 - [ ] `ecoById` smoke passes for bridge-buy module ids (`scripts/smoke-hedron-catalog.mts`)
-- [ ] `ModuleShelf` live vs door legend matches reality grades on ProveX/Omni (`src/ModuleShelf.tsx`)
-- [ ] Capital Suggest apply filters dead/reported entries only (`lab/TODO-LIBRARY.md` B4 · `registryShelfExtras.ts`)
-- [ ] Path-type corridor arrows for ProveX/Coinbase/Coast never flip to live from chain read (README #15 · `corridorEdgeLabels.ts`)
-- [ ] Fee Map pull finds Kraken `type: kraken` hops (`src/fees/fromDesk.ts` · KRAKEN-BREAK #2)
-- [ ] Explorer block/tx deep-links usable after bridge stamp (desk address set) (`src/ExplorerNode.tsx` · `explorerAddressUrl`)
-- [ ] `EthNetworkNode` arm switches injected wallet before Omni (`src/EthNetworkNode.tsx` · walk-audit evm-eth-arm)
-- [ ] Old Glory entry stays `reported` / no fake NxtGen quote (`src/modules/entries.ts` ENTRY_OLD_GLORY)
-- [ ] `e-onramp-provex` removed or gated — ProveX is not a child of Coinbase on-ramp (`src/fees/corridorEdges.ts`)
+- [x] `ModuleShelf` live vs door legend matches reality grades on ProveX/Omni (`src/ModuleShelf.tsx`)
+- [x] Capital Suggest apply filters dead/reported entries only (`lab/TODO-LIBRARY.md` B4 · `capitalApplyModuleIds`)
+- [x] Path-type corridor arrows for ProveX/Coinbase/Coast never flip to live from chain read (README #15 · `corridorEdgeLabels.ts`)
+- [x] Fee Map pull finds Kraken `type: kraken` hops (`src/fees/fromDesk.ts` · KRAKEN-BREAK #2)
+- [x] Explorer block/tx deep-links usable after bridge stamp (desk address set) (`src/ExplorerNode.tsx` · `explorerAddressUrl`)
+- [x] `EthNetworkNode` arm switches injected wallet before Omni (`src/EthNetworkNode.tsx` · walk-audit evm-eth-arm)
+- [x] Old Glory entry stays `reported` / no fake NxtGen quote (`src/modules/entries.ts` ENTRY_OLD_GLORY)
+- [x] `e-onramp-provex` removed or gated — ProveX is not a child of Coinbase on-ramp (`src/fees/corridorEdges.ts`)
 
 _Explorer: [8ad91745](8ad91745-0f76-453a-a7a1-ece868943c91)_
 
@@ -380,34 +380,34 @@ _Explorer: [8ad91745](8ad91745-0f76-453a-a7a1-ece868943c91)_
 - [ ] Drain `candle-wick-clarity` — candle body/wick readable on featured + tiles after real OHLC (`TapeChart.tsx`)
 - [ ] Drain `mobile-sort-rail` — Board/Gainers/Losers/Vol reachable; remove `nth-child(4) { display: none }` pattern or overflow menu (`pulse-home.css` @720)
 - [ ] Drain `mobile-nav-desk` — Desk/Bubbles/Stats when `ph-links { display: none }` (@720) via compact menu or keep Desk CTA (`PulseHome.tsx`)
-- [ ] Drain `atl-flat-alt-pairs` — PRVX (and peers) hide `atl` % until OHLC span &gt; 0 (`tapeFeed` · `TapeTile` delta)
+- [x] Drain `atl-flat-alt-pairs` — PRVX (and peers) hide `atl` % until OHLC span &gt; 0 (`tapeFeed` · `TapeTile` delta)
 - [ ] Drain `hero-polish-nits` — mesh/typewriter rhythm vs official (`PulseNetBg` · `PulseType` · `ph-hero`)
 - [ ] BACKLOG B01 — audit `TAPE_PAIRS` (9) vs official liquid set; add missing cores only with DexScreener pool proof (`tapePairs.ts`)
-- [ ] BACKLOG B02 — verify range `%` uses `rangeChangePct` first-open→last-close for every frame (`tapeFeed.chartSpec` · `TapeBoard`)
-- [ ] BACKLOG B03 — PLS quote: stable USD÷PLS always; never wrong `priceNative` on USDC/USDT/DAI (`TapeBoard.displayPrice` · `wplsQuoted` pairs)
+- [x] BACKLOG B02 — verify range `%` uses `rangeChangePct` first-open→last-close for every frame (`tapeFeed.chartSpec` · `TapeBoard`)
+- [x] BACKLOG B03 — PLS quote: stable USD÷PLS always; never wrong `priceNative` on USDC/USDT/DAI (`TapeBoard.displayPrice` · `wplsQuoted` pairs)
 - [ ] BACKLOG B04 — featured PLS chart ≥360px desktop intent (today 380px desktop / 220px @720 / 168px @390 — document ladder)
-- [ ] BACKLOG B05 — candles on ATL/long frames use Gecko OHLC not `closesToBars` subgraph fakes (`fetchTapeCharts` branch)
+- [x] BACKLOG B05 — candles on ATL/long frames use Gecko OHLC not `closesToBars` subgraph fakes (`fetchTapeCharts` branch)
 - [ ] BACKLOG B06 — ATL dashed `markAtl` line aligns with `seriesLow` from upgraded bars (`TapeChart` · frame `atl`)
-- [ ] BACKLOG B07 — sort Gainers/Losers/Vol uses window `%` when bars exist else 24h Dex fallback (`TapeBoard` useMemo)
-- [ ] BACKLOG B08 — every tile Buy + Trade links; `stopPropagation` on pills (`TapeTile` · `BUY_HREF` · `dexScreenerPairUrl`)
-- [ ] BACKLOG B09 — PLSX burn copy stays “Dead {balance}” from `loadPulseHomeChain` dead-address call — no marketing burn totals (`pulseHomeChain.ts`)
-- [ ] BACKLOG B10 — featured PLS fine print: vol/liq on featured tile when not showing Dead (`TapeTile` featured branch)
-- [ ] BACKLOG B11 — active coin without expanding homepage (`expand={false}`); keyboard focus on tiles (`PulseHome` · `TapeBoard`)
+- [x] BACKLOG B07 — sort Gainers/Losers/Vol uses window `%` when bars exist else 24h Dex fallback (`TapeBoard` useMemo)
+- [x] BACKLOG B08 — every tile Buy + Trade links; `stopPropagation` on pills (`TapeTile` · `BUY_HREF` · `dexScreenerPairUrl`)
+- [x] BACKLOG B09 — PLSX burn copy stays “Dead {balance}” from `loadPulseHomeChain` dead-address call — no marketing burn totals (`pulseHomeChain.ts`)
+- [x] BACKLOG B10 — featured PLS fine print: vol/liq on featured tile when not showing Dead (`TapeTile` featured branch)
+- [x] BACKLOG B11 — active coin without expanding homepage (`expand={false}`); keyboard focus on tiles (`PulseHome` · `TapeBoard`)
 - [ ] BACKLOG B12 — optional sparkline tooltip time+price on featured SVG chart (no new lib)
 - [ ] BACKLOG C01/C04 — 390px + 720–1100px screenshot pass: hero, tools scroll strip, board above fold (`pulse-home.css` breakpoints)
 - [ ] BACKLOG C05 — featured height ladder phone/tablet/desktop single source of truth (de-dupe `tape.css` vs `pulse-home.css`)
 - [ ] BACKLOG C06 — sort/range/draw pills ≥44px touch targets audit (@390)
-- [ ] BACKLOG D01 — persist last Dex spot batch to sessionStorage (mirror `peekTapeCharts` for prices)
+- [x] BACKLOG D01 — persist last Dex spot batch to sessionStorage (mirror `peekTapeCharts` for prices)
 - [ ] BACKLOG D02 — chart cache TTL keyed by frame; invalidate when OHLC upgrade path changes (`CHART_MS` · `chartKey`)
 - [ ] BACKLOG D03 — Gecko 429: sequential `preferGeckoOhlc` + backoff; board still shows subgraph closes (`tapeFeed.ts`)
 - [ ] BACKLOG D04 — skeleton/shimmer tiles while `cells` missing spot+chart
 - [ ] BACKLOG D05 — idle prefetch PLS `hour` frame chart after first paint
 - [ ] BACKLOG D06 — Vite bundle split `tapeMain` / `bubblesMain` vs heavy desk `App` entry (`tape.html` · `vite.config`)
-- [ ] BACKLOG E01/E02 — foot disclaimer + “range % ≠ APY” copy visible (`PulseHome` stage foot)
-- [ ] BACKLOG E03 — hotkey legend in UI (l/c/$/p/1/7/3/4/6/y/a) — keys wired, legend missing
-- [ ] BACKLOG E04 — README START-HERE path for `tape.html` @5179
-- [ ] BACKLOG E05 — contract address copy buttons + feedback (`PulseHome` `CONTRACTS` · `copyAddr`)
-- [ ] BACKLOG F01 — nav `./` desk link works with `base: "./"` zip paths
+- [x] BACKLOG E01/E02 — foot disclaimer + “range % ≠ APY” copy visible (`PulseHome` stage foot)
+- [x] BACKLOG E03 — hotkey legend in UI (l/c/$/p/1/7/3/4/6/y/a) — keys wired, legend missing
+- [x] BACKLOG E04 — README START-HERE path for `tape.html` @5179
+- [x] BACKLOG E05 — contract address copy buttons + feedback (`PulseHome` `CONTRACTS` · `copyAddr`)
+- [x] BACKLOG F01 — nav `./` desk link works with `base: "./"` zip paths
 - [ ] BACKLOG F03 — optional `?coin=hex&frame=atl` URL state restore on `tape.html`
 - [ ] BACKLOG G01 — ATL window cap 1000 days; label “≈N days” if subgraph/Gecko truncated
 - [ ] BACKLOG G03 — prove `barsMatch` auto-flip base/quote for DAI quote-side + HEX `chartPair` pool (`tapePairs` hex row)
@@ -422,7 +422,7 @@ _Explorer: [8ad91745](8ad91745-0f76-453a-a7a1-ece868943c91)_
 - [ ] HexChart — keep Apache-2.0 attribution in UI (`public/hexchart/SOURCE.md` · canvas comment)
 - [ ] HexChart — no default TradingView widget; embed only behind flag (BACKLOG G06 · `TODO-LIBRARY` B11)
 - [ ] Serve prod — `scripts/serve-desk.ps1` tape-dex/gecko/hexchart proxies match Vite dev (`serve-desk.ps1`)
-- [ ] `GridBotPanel` — tape pair list stays in sync when `TAPE_PAIRS` changes (`GridBotPanel.tsx` import)
+- [x] `GridBotPanel` — tape pair list stays in sync when `TAPE_PAIRS` changes (`GridBotPanel.tsx` import)
 - [ ] Typecheck gate after markets slice — `npm run typecheck` in `pulse-sandbox` (Fixer rule)
 - [ ] Mark queue item done + update `tickNote` when shipping clone fixes (`lab/clone/queue.json`)
 
@@ -437,16 +437,16 @@ _Explorer: [5dd4ead6](5dd4ead6-d031-417c-b50d-7b8be4524442)_
 - [ ] Add labeled **portfolio override** on `PortfolioNode` / `PortfolioBagPanel` (parity with `WalletWatchControls` override) or document bag = desk-only in face copy
 - [ ] Walk: Watch override + bag desk address — confirm allowances fold uses override owner, not desk (`WalletAllowancesFold` → `RevokePanel owner`)
 - [ ] **hours-086**: verify Watch override persists across `updateNodeData` refresh + `useVisibleInterval` tick; add regression if gap
-- [ ] **hours-083**: assert `formatUsd(snap.pricedUsd)` ≈ sum of priced row `usd` in `PortfolioBagPanel` (deep + degraded)
-- [ ] **hours-085**: default bag grid hides unpriced/dust; “Show N unpriced” only path for junk (`showDust` / `faceRows`)
-- [ ] **hours-082**: bag cards show `unpriced` not `$0`; Watch `WalletWatchBalances` shows `—` not zero USD when quote missing
+- [x] **hours-083**: assert `formatUsd(snap.pricedUsd)` ≈ sum of priced row `usd` in `PortfolioBagPanel` (deep + degraded)
+- [x] **hours-085**: default bag grid hides unpriced/dust; “Show N unpriced” only path for junk (`showDust` / `faceRows`)
+- [x] **hours-082**: bag cards show `unpriced` not `$0`; Watch `WalletWatchBalances` shows `—` not zero USD when quote missing
 - [ ] **bag-ours-3131** novice item: plain face copy for scanner down (`PortfolioNode` status + `PortfolioBagPanel` optional scanner hint)
 - [ ] `portfolio-probe` + `portfolio-bag` routes in zip `serve-desk.ps1` stay aligned with `vite-rpc-proxy.ts` (`walk-audit.mjs` critical list)
 - [ ] Bag refresh: `oursUp` → `/portfolio-bag`; else `buildDegradedBagSnapshot` — smoke both paths in `smoke-wallet-matrix.mjs`
-- [ ] `readBagSnapshot` / `writeBagSnapshot` keyed per address; switching desk address does not show stale other-wallet cache
-- [ ] Non–Pulse home: `armPulseForBag` + warn on `PortfolioBagPanel` when `!isPulseHome`
+- [x] `readBagSnapshot` / `writeBagSnapshot` keyed per address; switching desk address does not show stale other-wallet cache
+- [x] Non–Pulse home: `armPulseForBag` + warn on `PortfolioBagPanel` when `!isPulseHome`
 - [ ] `PortfolioHexStakes` loads for same `address` as bag; stake face does not block bag grid
-- [ ] Bag grid uses `repeat(auto-fill…)` in `flow-nodes.2.css` — no tall single column on wide desk (`ui-real-estate`)
+- [x] Bag grid uses `repeat(auto-fill…)` in `flow-nodes.2.css` — no tall single column on wide desk (`ui-real-estate`)
 - [ ] `WalletWatchPanel.tsx` (~438 LOC): extract one more slice before `walk-audit` god-file warn at 500
 - [ ] **hours-014** manual walk: Load bag then Watch Refresh — compare PLS + core ERC-20 amounts
 - [ ] Watch **hide zero** persists via `walletWatchHideZero.ts` session + node `hideZeroBalances`

@@ -14,7 +14,11 @@ import type { LibertyNodeData } from "../modules/liberty";
 import { coastFeeHopFromData } from "../modules/coast";
 import { krakenFeeHopFromData } from "../modules/kraken";
 import type { OnrampNodeData } from "../modules/onramp";
-import { provexFeeHopFromData, type ProveXNodeData } from "../modules/provex";
+import {
+  provexFeeHopFromData,
+  provexRailById,
+  type ProveXNodeData,
+} from "../modules/provex";
 import type { TradeNodeData } from "../TradeNode";
 import { tradeModuleId } from "../modules/trade";
 import type { FeeHop } from "./types";
@@ -257,6 +261,11 @@ export function pullCorridorHopsFromDesk(
   const bridge = nodes.find(isBridgeDeskNode);
   if (provex) {
     const provexData = provex.data as ProveXNodeData;
+    if (!provexRailById(provexData.activeRailId)) {
+      notes.push(
+        "ProveX on desk — pick a rail chip before Fee Map scores this path.",
+      );
+    } else {
     const provexHop = provexFeeHopFromData(provexData);
     hops.push(cloneHop(provexHop));
     pullMeta.push({
@@ -269,6 +278,7 @@ export function pullCorridorHopsFromDesk(
       notes.push(
         "Bridge node ignored — ProveX P2P leg used instead of token bridge",
       );
+    }
     }
   } else if (bridge) {
     hops.push(cloneHop(bridgeFeeHopFromData(bridge.data as BridgeNodeData)));
