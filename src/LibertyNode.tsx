@@ -78,17 +78,13 @@ export function LibertyNode({ data, id }: NodeProps<LibertyFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || LIBERTY_MODULE.label}</div>
-        <FeeFaceBadge face={feeFace} title="Liberty fee pack" />
+        <FeeFaceBadge face={feeFace && `Plan · ${feeFace}`} title="Current planning fees" />
         <button type="button" className="nodrag" onClick={() => void recheck()}>
           Recheck
         </button>
       </div>
-      <div
-        className="meta"
-        title="Liberty USDC smoke · Base 8453→Pulse 369 · outbound WETH omitted (API 400)"
-      >
-        live quote · USDC paths · inbound → Pulse USDC · outbound USDC only ·
-        WETH hidden
+      <div className="meta">
+        Request a USDC route estimate from Liberty Swap. Complete the bridge on its site.
       </div>
       <div
         className="liberty-leg-chips"
@@ -104,6 +100,7 @@ export function LibertyNode({ data, id }: NodeProps<LibertyFlowNode>) {
                 : "liberty-chip liberty-chip-btn nodrag"
             }
             title={`Set From-chain · ${leg.label}`}
+            aria-pressed={activeSrc === leg.id}
             onClick={() => pickLeg(leg.id)}
           >
             {leg.label}
@@ -120,11 +117,14 @@ export function LibertyNode({ data, id }: NodeProps<LibertyFlowNode>) {
       </div>
       <div className={`status status-${status}`}>{statusLabel}</div>
       <LibertyQuotePanel nodeId={id} data={data} />
-      <LibertyFeePanel nodeId={id} data={data} />
-      <div className="hint">{data.law || LIBERTY_MODULE.law}</div>
       <button type="button" className="nodrag primary" onClick={open}>
         Open Liberty Swap
       </button>
+      <details className="nodrag">
+        <summary>Planning fees</summary>
+        <LibertyFeePanel nodeId={id} data={data} />
+      </details>
+      <div className="hint">{data.law || LIBERTY_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );

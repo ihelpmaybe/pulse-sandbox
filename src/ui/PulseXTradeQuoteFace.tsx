@@ -146,7 +146,7 @@ export function PulseXTradeQuoteFace({
           <div className="quote-out">
             ≈ {formatUnits(quoteIn, tokenIn.decimals)} {tokenIn.symbol} in
             {isNative(tokenIn)
-              ? " · native PLS (max incl. slip)"
+              ? " · quoted PLS before slippage allowance"
               : " · ERC-20 path"}
           </div>
           {feeLegs ? (
@@ -169,7 +169,7 @@ export function PulseXTradeQuoteFace({
 
       {!address ? (
         <div className="hint warn">
-          Connect a wallet in the top bar first (or Practice money) — then preview
+          Set a desk address to preview a quoted swap.
         </div>
       ) : (
         <div className="hint addr-live">
@@ -240,7 +240,7 @@ export function PulseXTradeQuoteFace({
           <button
             type="button"
             className={phase === "signing" ? "primary busy" : "primary"}
-            disabled={phase === "signing" || !quoteFresh}
+            disabled={!isPulseHome || phase === "signing" || !quoteFresh}
             title={!quoteFresh ? "Quote again — this preview is stale" : undefined}
             onClick={() => void onConfirmSign()}
           >
@@ -266,7 +266,7 @@ export function PulseXTradeQuoteFace({
             !isPulseHome
               ? "Pulse mainnet only"
               : !address
-                ? "Connect a browser wallet or Get address on Trezor first"
+                ? "Set a desk address to build the preview"
                 : !quoteFresh
                   ? "Quote again first — amount or coins changed"
                   : undefined
@@ -276,7 +276,7 @@ export function PulseXTradeQuoteFace({
           {phase === "done"
             ? "Build swap again"
             : !address
-              ? "Connect wallet first"
+              ? "Address needed for preview"
               : addressSource === "lab"
                 ? "Preview swap calldata"
                 : phase === "preview"

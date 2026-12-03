@@ -179,6 +179,7 @@ export function NineMmQuotePanel({ nodeId, lastQuote }: NineMmPanelProps) {
   );
 
   const { canBroadcast, runBuildPreview, runConfirmSign } = useNineMmSwapSign({
+    signPreview,
     rpcUrl,
     address,
     addressSource,

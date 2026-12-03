@@ -2,6 +2,7 @@
  * Desk broadcast router: Anvil sim (Test HD) · Trezor Connect · EIP-1193 inject.
  * Lab HD off-Anvil stays preview-only. Injected uses the wallet’s own RPC to send.
  */
+import type { ClearSignTxLine } from "../ui/ClearSignTxSummary";
 import type { Address } from "viem";
 import {
   anvilSimBroadcast,
@@ -68,8 +69,22 @@ export async function signAndBroadcastDesk(args: {
   from: Address;
   addressSource: DeskAddressSource;
   derivationPath?: string | null;
+  reviewed: readonly ClearSignTxLine[] | null;
   tx: UnsignedTx;
 }): Promise<SignBroadcastResult> {
+  const { tx, reviewed } = args;
+  if (!reviewed?.length) {
+    return { ok: false, error: "Open the transaction preview and review the details before signing." };
+  }
+  const matchesReview = reviewed.some(line =>
+    line.chainId === tx.chainId &&
+    line.to.toLowerCase() === (tx.to ?? "").toLowerCase() &&
+    line.valueWei === tx.value &&
+    line.data.toLowerCase() === tx.data.toLowerCase()
+  );
+  if (!matchesReview) {
+    return { ok: false, error: "Transaction changed. Rebuild the preview and review it again." };
+  }
   if (args.addressSource === "lab") {
     if (!canAnvilSimBroadcast(args.rpcUrl, args.from)) {
       return {
@@ -106,6 +121,9 @@ export async function signAndBroadcastDesk(args: {
     };
   }
 
+  if (!args.derivationPath?.trim()) {
+    return { ok: false, error: "Get the Trezor account address again before signing." };
+  }
   logBroadcastPath("trezor", { from: args.from, chainId: args.tx.chainId });
   return signAndBroadcastLegacy({
     rpcUrl: args.rpcUrl,

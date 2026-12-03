@@ -2,6 +2,7 @@
  * Thin fetch client for localhost research worker — never calls arbitrary hosts.
  */
 import { isLanOrLocal } from "./rpcUrlPolicy";
+import { WORKER_CONTRACT_VERSION } from "./workerContract";
 import type {
   WorkerHealth,
   WorkerListCommands,
@@ -47,13 +48,19 @@ async function workerGet<T>(
 export async function fetchWorkerHealth(
   base = DEFAULT_WORKER_BASE,
 ): Promise<WorkerHealth | null> {
-  return workerGet<WorkerHealth>(base, "/health");
+  const health = await workerGet<WorkerHealth>(base, "/health");
+  return health?.ok === true && health.contract === WORKER_CONTRACT_VERSION &&
+    typeof health.version === "string" ? health : null;
 }
 
 export async function fetchWorkerCommands(
   base = DEFAULT_WORKER_BASE,
 ): Promise<WorkerListCommands | null> {
-  return workerGet<WorkerListCommands>(base, "/commands");
+  const catalog = await workerGet<WorkerListCommands>(base, "/commands");
+  return catalog && Array.isArray(catalog.commands) && catalog.commands.every(
+    (command) => (command?.id === "health" || command?.id === "list_tables") &&
+      typeof command.label === "string",
+  ) ? catalog : null;
 }
 
 export async function fetchWorkerTable(

@@ -87,7 +87,7 @@ export function PiteasQuoteSignFace({
         </div>
       ) : (
         <div className="hint warn">
-          Connect a wallet in the top bar first (or Practice money) — then preview
+          Set a desk address to preview a quoted swap.
         </div>
       )}
 
@@ -130,7 +130,7 @@ export function PiteasQuoteSignFace({
         onSwap={onSwap}
       />
       <div className="hint law">
-        sdk.piteas.io · ~10/min ·{" "}
+        Piteas quote service ·{" "}
         {lawBroadcastLine(addressSource, !!canBroadcast) ||
           "methodParameters calldata"}
       </div>

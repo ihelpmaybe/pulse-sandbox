@@ -17,9 +17,10 @@ function attachFace(attach: string): string {
   return "opens companion site · no in-desk sign";
 }
 
-export function HwPeerNode({ data }: Props) {
-  const origin = data.origin || "https://";
-  const attach = data.attach || "deep-link";
+export function HwPeerNode({ data, id }: Props) {
+  const peer = HW_PEERS.find((item) => item.moduleId === id);
+  const origin = peer?.origin ?? data.origin;
+  const attach = peer?.attach ?? data.attach ?? "deep-link";
   return (
     <div className="react-flow__node-default react-flow__node-hw-peer">
       <Handle type="target" position={Position.Left} />
@@ -27,18 +28,17 @@ export function HwPeerNode({ data }: Props) {
         <strong>{data.label}</strong>
         <span className="hint law">{attachFace(attach)}</span>
       </div>
-      <div className="hint law">{data.law}</div>
-      <a
-        className="hint addr-live"
+      {origin && <a
+        className="nodrag addr-live"
         href={origin}
         target="_blank"
         rel="noreferrer"
       >
-        Open companion site
-      </a>
+        Visit {peer?.label ?? data.label}
+      </a>}
+      <div className="hint law">{peer?.law ?? data.law}</div>
       <div className="hint">
-        Door only — does not sign on this card. Sign with Connect wallet (top)
-        or the Trezor Wallet module. Phone buy → Trezor Wallet → Receive / QR.
+        This card opens the companion site. Device pairing and signing happen separately.
       </div>
       {attach === "inject" ? (
         <div className="hint">

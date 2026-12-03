@@ -33,7 +33,7 @@
   appearance: none;
   width: 100%;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 6px 8px;
@@ -43,7 +43,7 @@
 .pulsex-trade .flip {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   width: 32px;

@@ -15,7 +15,7 @@ import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { confirmBroadcastLabel } from "../wallet/confirmCopy";
 import { addressDefenseHints, splitAddrForVerify } from "../lib/addressDefense";
-import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { ClearSignTxSummary, reviewedWalletRecipient } from "./ClearSignTxSummary";
 import { LookalikeAckGate } from "./LookalikeAckGate";
 import { TxRiskStrip } from "./TxRiskStrip";
 
@@ -346,13 +346,7 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
             fromAddress={flow.address}
           />
           <LookalikeAckGate
-            recipient={
-              mode === "send"
-                ? toRaw
-                : mode === "approve"
-                  ? spenderRaw
-                  : null
-            }
+            recipient={reviewedWalletRecipient(flow.preview[0])}
             fromAddress={flow.address}
           >
             {({ blocked }) => (

@@ -14,7 +14,7 @@
 .pulsex-trade .swap-actions button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 7px 8px;
@@ -138,7 +138,7 @@
 .nine-mm-extras-grid button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 5px 6px;

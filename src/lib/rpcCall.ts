@@ -4,6 +4,8 @@ import {
   coalesce,
   maybeLogPoliteStats,
   POLITE,
+  retryAfterMs,
+  sleep,
   waitRpcHostBudget,
   withRpcSlot,
 } from "./polite";
@@ -25,7 +27,7 @@ export async function rpcCall<T = unknown>(
   rpcUrl: string,
   method: string,
   params: unknown[] = [],
-  /** user=true skips host budget + rpc slot (click-driven reads only). */
+  /** Click-driven calls other than eth_call may skip the background queue. */
   opts?: { ttlMs?: number; bypassCache?: boolean; user?: boolean },
 ): Promise<{ ok: true; result: T } | { ok: false; error: string }> {
   const ttl =
@@ -33,10 +35,9 @@ export async function rpcCall<T = unknown>(
       ? 0
       : (opts?.ttlMs ?? POLITE.rpcTtlMs);
   const key = `rpc:${rpcUrl}:${method}:${JSON.stringify(params)}`;
-  const user = opts?.user === true;
+  const user = opts?.user === true && method !== "eth_call";
 
   const run = async () => {
-    if (!user) await waitRpcHostBudget(rpcUrl);
     const exec = async () => {
       try {
         const body = JSON.stringify({
@@ -45,13 +46,21 @@ export async function rpcCall<T = unknown>(
           method,
           params,
         });
-        const post = (url: string) =>
+        const send = (url: string) =>
           fetch(url, {
             method: "POST",
             headers: { "content-type": "application/json" },
             body,
             signal: AbortSignal.timeout(12_000),
           });
+        const post = async (url: string) => {
+          for (let attempt = 0; ; attempt++) {
+            if (!user) await waitRpcHostBudget(rpcUrl);
+            const response = user ? await send(url) : await withRpcSlot(() => send(url));
+            if (method !== "eth_call" || response.status !== 429 || attempt >= 2) return response;
+            await sleep(retryAfterMs(response, attempt));
+          }
+        };
         const proxy = `/rpc-proxy?url=${encodeURIComponent(rpcUrl)}`;
         let r: Response;
         try {
@@ -66,7 +75,11 @@ export async function rpcCall<T = unknown>(
           error?: { message?: string };
         };
         if (j.error) {
-          return { ok: false as const, error: j.error.message || "rpc error" };
+          const message = typeof j.error.message === "string" ? j.error.message : "";
+          return { ok: false as const, error: message.replace(/\s+/g, " ").trim().slice(0, 200) || "RPC returned an error" };
+        }
+        if (!Object.hasOwn(j, "result")) {
+          return { ok: false as const, error: "RPC response omitted the result" };
         }
         return { ok: true as const, result: j.result as T };
       } catch (e) {
@@ -76,8 +89,7 @@ export async function rpcCall<T = unknown>(
         };
       }
     };
-    if (user) return exec();
-    return withRpcSlot(exec);
+    return exec();
   };
 
   if (ttl <= 0) return run();

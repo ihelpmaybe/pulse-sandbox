@@ -1,4 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
+import { EXPORT_NOTICE } from "../lib/exportNotice";
 import type { AddressSource } from "./DeskContext";
 import { MODULE_REGISTRY, lockedDeskNodes } from "../modules/registry";
 import { placeNearDeskAnchor } from "./placeNearFlow";
@@ -336,9 +337,28 @@ export function buildSnapshot(
   return { v: 1, nodes: normalizePersistedNodes(nodes), edges, desk };
 }
 
+/** Node and edge extensions may carry nested credentials from imported desks. */
+function snapshotField(key: string, value: unknown): unknown {
+  const field = key.replace(/[-_\s]/g, "").toLowerCase();
+  if (/^(privatekeys?|secretkeys?|mnemonic(phrase)?|seed(phrase)?|recoveryphrase|apikey|accesstoken|refreshtoken|authorization|password)$/.test(field)) {
+    return undefined;
+  }
+  if (typeof value === "string" && /^https?:\/\//i.test(value)) {
+    try {
+      const url = new URL(value);
+      if (url.username || url.password ||
+          Array.from(url.searchParams.keys()).some(k => /key|token|secret|password|signature/i.test(k)) ||
+          /\/(v[23]|api-key)\/[a-z\d_-]{16,}\/?$/i.test(url.pathname)) {
+        return field === "rpcurl" ? DEFAULT_RPC_URL : undefined;
+      }
+    } catch { /* Preserve ordinary non-URL text. */ }
+  }
+  return value;
+}
+
 export function saveToLocalStorage(snapshot: DeskPersistV1): void {
   try {
-    localStorage.setItem(DESK_STORAGE_KEY, JSON.stringify(snapshot));
+    localStorage.setItem(DESK_STORAGE_KEY, JSON.stringify(snapshot, snapshotField));
   } catch {
     /* quota / private mode */
   }
@@ -369,7 +389,13 @@ export function downloadJson(
   data: unknown,
   filename = "pulse-sandbox-desk.json",
 ): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], {
+  const replacer = isRecord(data) && data.v === 1 && Array.isArray(data.nodes)
+    && Array.isArray(data.edges) ? snapshotField : undefined;
+  const payload = isRecord(data) ? {
+    ...data,
+    exportInfo: { source: "Pulse Sandbox desk", exportedAt: new Date().toISOString(), notice: EXPORT_NOTICE },
+  } : data;
+  const blob = new Blob([JSON.stringify(payload, replacer, 2)], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
@@ -388,7 +414,7 @@ export function downloadJson(
 export async function parseImportFile(file: File): Promise<DeskPersistV1 | null> {
   try {
     const text = await file.text();
-    const raw = JSON.parse(text) as unknown;
+    const raw = JSON.parse(text, snapshotField) as unknown;
     const versionNotice = importDeskVersionNotice(raw);
     if (versionNotice?.includes("cancelled")) {
       if (typeof window !== "undefined" && typeof window.alert === "function") {
@@ -407,7 +433,11 @@ export async function parseImportFile(file: File): Promise<DeskPersistV1 | null>
       }
     }
     const parsed = validatePersist(raw);
-    if (!parsed) return null;
+    if (!parsed || !parsed.nodes.every(n => n && typeof n.id === "string" &&
+      n.position && Number.isFinite(n.position.x) && Number.isFinite(n.position.y) && isRecord(n.data)) ||
+      !parsed.edges.every(e => e && typeof e.source === "string" && typeof e.target === "string")) {
+      throw new Error("Invalid desk snapshot");
+    }
     const chainReject = importChainIdRejectReason(parsed.nodes);
     if (chainReject) {
       if (typeof window !== "undefined" && typeof window.alert === "function") {
@@ -416,13 +446,14 @@ export async function parseImportFile(file: File): Promise<DeskPersistV1 | null>
       return null;
     }
     const revived = normalizePersistedNodes(parsed.nodes);
-    const core = ensureLockedCore(revived, parsed.edges);
+    const core = revived.length ? ensureLockedCore(revived, parsed.edges) : { nodes: [], edges: [] };
     return {
       ...parsed,
       nodes: core.nodes,
       edges: dropEdgesToMissing(core.nodes, core.edges),
     };
   } catch {
+    if (typeof window !== "undefined") window.alert("Import cancelled. Choose a valid desk JSON export with nodes and edges.");
     return null;
   }
 }

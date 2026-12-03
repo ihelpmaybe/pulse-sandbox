@@ -278,7 +278,7 @@ Build every subject **through** these or the universal front end is cosplay:
 4. RPC/indexer physics (packs + polite + cache)  
 5. Pulse-first scope (don’t lie “universal coverage”)  
 6. Curation (statuses, featured walks, dead list)  
-7. Mobile honesty  
+7. Phone usability. Track the phone viewport, browser, input method and signer separately for each walk. Check whether a user can open the shelf, read the full recipient and amount in clear-sign, cancel, and return to the canvas after a wallet handoff. Record which steps were exercised on a physical phone and which used desktop emulation.
 8. Clear-sign assurance debt  
 9. Advice/legal line on AI MDs  
 10. Survival / who builds  

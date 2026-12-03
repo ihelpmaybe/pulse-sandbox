@@ -227,10 +227,10 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
             earnLiveOnly ? "eco-atlas-chip active" : "eco-atlas-chip"
           }
           aria-pressed={earnLiveOnly}
-          title="Shelf modules wired deep (on-chain face)"
+          title="Earn and lend catalog entries with an integrated desk module"
           onClick={toggleEarnLive}
         >
-          Earn · live
+          Earn · integrated
         </button>
         <label className="eco-atlas-notes-toggle" title="Also match fee notes">
           <input
@@ -276,7 +276,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
                           : "Door / atlas — site fallback, not live module"
                       }
                     >
-                      {reach}
+                      {reach === "live" ? "integrated" : "door"}
                     </span>
                   ) : null}
                   <span className={`eco-status-pill eco-status-${item.status}`}>
@@ -284,22 +284,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
                   </span>
                 </span>
               </header>
-              <p className="eco-atlas-fee">{item.feeNote}</p>
-              <details>
-                <summary>Details</summary>
-                <p>
-                  {item.group} · {item.inApp} · wired {item.wired}
-                </p>
-                {item.chainsIn?.length ? (
-                  <p>in: {item.chainsIn.join(", ")}</p>
-                ) : null}
-                {item.url ? (
-                  <p className="truncate" title={item.url}>
-                    {item.url.replace(/^https:\/\//, "")}
-                  </p>
-                ) : null}
-                {item.killIf ? <p className="warn">kill_if: {item.killIf}</p> : null}
-              </details>
+              {item.feeNote && <p className="eco-atlas-fee">Catalog fee note · {item.feeNote}</p>}
               <button
                 type="button"
                 className="eco-atlas-add"
@@ -329,6 +314,21 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds }: Props) {
                           ? "Add module"
                           : "Add door"}
               </button>
+              <details>
+                <summary>Details</summary>
+                <p>
+                  {item.group} · {item.inApp} · wired {item.wired}
+                </p>
+                {item.chainsIn?.length ? (
+                  <p>in: {item.chainsIn.join(", ")}</p>
+                ) : null}
+                {item.url ? (
+                  <p className="truncate" title={item.url}>
+                    {item.url.replace(/^https:\/\//, "")}
+                  </p>
+                ) : null}
+                {item.killIf ? <p className="warn">kill_if: {item.killIf}</p> : null}
+              </details>
             </article>
           );
         })}

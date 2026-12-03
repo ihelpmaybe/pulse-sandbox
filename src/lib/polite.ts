@@ -192,15 +192,15 @@ export async function coalesce<T>(
     return pending;
   }
 
-  const p = (async () => {
-    try {
-      const value = await run();
+  const p = Promise.resolve()
+    .then(run)
+    .then((value) => {
       cacheSet(key, value);
       return value;
-    } finally {
+    })
+    .finally(() => {
       inflight.delete(key);
-    }
-  })();
+    });
   inflight.set(key, p);
   return p;
 }
@@ -225,13 +225,12 @@ async function takeRpcSlot(): Promise<void> {
     return;
   }
   await new Promise<void>((resolve) => rpcWait.push(resolve));
-  rpcSlots += 1;
 }
 
 function releaseRpcSlot(): void {
-  rpcSlots = Math.max(0, rpcSlots - 1);
   const next = rpcWait.shift();
   if (next) next();
+  else rpcSlots -= 1;
 }
 
 /** Cap concurrent RPC proxy posts from this tab. */
@@ -271,7 +270,7 @@ export function sleep(ms: number): Promise<void> {
 
 const DEFAULT_FETCH_RETRIES = 2;
 
-function retryAfterMs(res: Response, attempt: number): number {
+export function retryAfterMs(res: Response, attempt: number): number {
   const raw = res.headers.get("retry-after");
   if (raw) {
     const sec = Number.parseInt(raw, 10);

@@ -7,7 +7,7 @@ function sortValue(value: unknown): unknown {
   if (typeof value === "object" && value !== null) {
     const rec = value as Record<string, unknown>;
     const keys = Object.keys(rec).sort();
-    const out: Record<string, unknown> = {};
+    const out: Record<string, unknown> = Object.create(null);
     for (const k of keys) out[k] = sortValue(rec[k]);
     return out;
   }
@@ -28,4 +28,9 @@ export async function sha256Hex(text: string): Promise<string> {
 
 export async function contentHashSha256(value: unknown): Promise<string> {
   return sha256Hex(stableJsonStringify(value));
+}
+
+export function walkPackDigest(pack: import("../modules/walkPack").WalkPackV1): Promise<string> {
+  const { sha256: _checksum, ...provenance } = pack.provenance;
+  return contentHashSha256({ ...pack, provenance });
 }

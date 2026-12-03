@@ -1,3 +1,5 @@
+import type { RealityGrade } from "./reality";
+import type { EcoStatus } from "./ecosystemCatalogTypes";
 import type { Node } from "@xyflow/react";
 import type { ShelfGroup, ShelfSubgroup } from "./shelf";
 
@@ -50,7 +52,7 @@ export type ModuleKind =
   | "revoke"
   | "blank";
 
-export type ModuleDef = {
+export type ShelfModuleRow = {
   id: string;
   kind: ModuleKind;
   label: string;
@@ -58,8 +60,9 @@ export type ModuleDef = {
   locked: boolean;
   canSign: boolean;
   notes: string;
-  /** Shelf top tree (optional modules only). */
-  group?: ShelfGroup;
+  atlasStatus?: EcoStatus;
+  /** Top-level group for the module, including locked and hidden rows. */
+  group: ShelfGroup;
   /** Nested fold under `group`. */
   subgroup?: ShelfSubgroup;
   /** Other module ids pulled onto the map when this one is added. */
@@ -68,3 +71,4 @@ export type ModuleDef = {
   shelfHide?: boolean;
   make: (position: { x: number; y: number }) => Node;
 };
+export type ModuleDef = ShelfModuleRow & { readonly reality: RealityGrade };

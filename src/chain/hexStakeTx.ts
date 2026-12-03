@@ -59,7 +59,7 @@ export type PreparedHexTx = {
 
 export function parseHexAmount(human: string): bigint | null {
   const t = human.trim();
-  if (!t || !/^\d+(\.\d+)?$/.test(t)) return null;
+  if (!/^\d+(\.\d{1,8}0*)?$/.test(t)) return null;
   try {
     const v = parseUnits(t, 8);
     return v > 0n ? v : null;
@@ -90,7 +90,7 @@ export function prepareStakeStart(
     to: HEX_TOKEN,
     data,
     value: 0n,
-    label: `stakeStart · ${hexFace} HEX · ${stakedDays} days`,
+    label: `stakeStart · ${hexFace} HEX (${hearts} hearts) · ${stakedDays} days`,
   };
 }
 
@@ -105,20 +105,12 @@ export function prepareStakeEnd(
     args: [BigInt(stakeIndex), stakeId],
   });
   const principal = opts?.formattedHex?.trim();
-  const early = opts?.mature === false;
-  /** hours-029/032 — names the stake; payout estimate = principal (interest/penalty not simulated) */
-  const payout = principal
-    ? early
-      ? ` · early end · estimate ≤${principal} HEX principal (penalty not simulated)`
-      : ` · estimate ~${principal} HEX principal (interest not simulated)`
-    : early
-      ? " · early end · penalty applies on-chain"
-      : "";
+  const maturity = opts?.mature == null ? "maturity unknown" : opts.mature ? "mature" : "early end";
   return {
     to: HEX_TOKEN,
     data,
     value: 0n,
-    label: `stakeEnd · #${stakeIndex} id ${stakeId}${payout}`,
+    label: `stakeEnd · #${stakeIndex} id ${stakeId} · ${maturity}${principal ? ` · principal ${principal} HEX` : ""} · payout determined on-chain`,
   };
 }
 

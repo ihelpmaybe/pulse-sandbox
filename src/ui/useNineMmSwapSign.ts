@@ -39,6 +39,7 @@ type Params = {
   pendingAmountIn: bigint | null;
   setError: (e: string | null) => void;
   setPhase: (p: Phase) => void;
+  signPreview: ClearSignTxLine[] | null;
   setSignPreview: (lines: ClearSignTxLine[] | null) => void;
   setPendingSwap: (s: PreparedSwap | null) => void;
   setPendingAmountIn: (n: bigint | null) => void;
@@ -62,6 +63,7 @@ export function useNineMmSwapSign(params: Params) {
     pendingAmountIn,
     setError,
     setPhase,
+    signPreview,
     setSignPreview,
     setPendingSwap,
     setPendingAmountIn,
@@ -151,6 +153,7 @@ export function useNineMmSwapSign(params: Params) {
       }
       if (allow.allowance < amountIn) {
         lines.push({
+          chainId,
           label: `Approve ${tokenIn.symbol} for ${routeLabel}`,
           to: prepared.approveTo,
           valueWei: 0n,
@@ -159,6 +162,7 @@ export function useNineMmSwapSign(params: Params) {
       }
     }
     lines.push({
+      chainId,
       label: `Swap ${tokenIn.symbol} → ${tokenOut.symbol} (${routeLabel})`,
       to: prepared.to,
       valueWei: prepared.value,
@@ -170,6 +174,7 @@ export function useNineMmSwapSign(params: Params) {
     setPendingAmountIn(amountIn);
     setPhase("preview");
   }, [
+    chainId,
     address,
     amountHuman,
     clearPreview,
@@ -216,6 +221,7 @@ export function useNineMmSwapSign(params: Params) {
       }
       if (allow.allowance < amountIn) {
         const appr = await signAndBroadcastDesk({
+          reviewed: signPreview,
           rpcUrl,
           from: address as Address,
           addressSource,
@@ -236,6 +242,7 @@ export function useNineMmSwapSign(params: Params) {
     }
 
     const swap = await signAndBroadcastDesk({
+      reviewed: signPreview,
       rpcUrl,
       from: address as Address,
       addressSource,
@@ -260,6 +267,7 @@ export function useNineMmSwapSign(params: Params) {
     setPendingAmountIn(null);
     setPhase("done");
   }, [
+    signPreview,
     address,
     addressSource,
     canBroadcast,

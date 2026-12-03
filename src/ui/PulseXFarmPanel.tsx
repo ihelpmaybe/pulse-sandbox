@@ -72,6 +72,11 @@ export function PulseXFarmPanel({
         flow.setError("LP token address required for deposit");
         return;
       }
+      const pool = pools?.find(row => row.pid === Number(pid));
+      if (op === "deposit" && pool && pool.lpToken.toLowerCase() !== lpToken.trim().toLowerCase()) {
+        flow.setError(`Pool ${pool.pid} uses LP token ${pool.lpToken}. Select that pool to update the approval.`);
+        return;
+      }
       plan = prepareFarmDeposit({
         pid,
         lpToken: (lpToken.trim() ||
@@ -88,7 +93,7 @@ export function PulseXFarmPanel({
       return;
     }
     flow.arm(plan);
-  }, [amount, flow, lpToken, op, pid]);
+  }, [amount, flow, lpToken, op, pid, pools]);
 
   return (
     <details className="pulsex-farm nodrag" open>

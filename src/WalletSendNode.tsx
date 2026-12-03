@@ -31,7 +31,7 @@ import {
   type WalletSendNodeData,
 } from "./modules/wallet-send";
 import { confirmBroadcastLabel } from "./wallet/confirmCopy";
-import { ClearSignTxSummary } from "./ui/ClearSignTxSummary";
+import { ClearSignTxSummary, reviewedWalletRecipient } from "./ui/ClearSignTxSummary";
 import { LookalikeAckGate } from "./ui/LookalikeAckGate";
 import { TxRiskStrip } from "./ui/TxRiskStrip";
 
@@ -220,7 +220,7 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
             fromAddress={fromAligned ? hopFrom : deskFrom || null}
           />
           <LookalikeAckGate
-            recipient={toBag.address}
+            recipient={reviewedWalletRecipient(flow.preview[0])}
             fromAddress={fromAligned ? hopFrom : deskFrom || null}
           >
             {({ blocked }) => (

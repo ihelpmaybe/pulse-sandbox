@@ -2,6 +2,7 @@ import { useRef, type ChangeEvent, type RefObject } from "react";
 import { InstallPwa } from "./InstallPwa";
 import { LocalServeBeat } from "./LocalServeBeat";
 import { TxHistoryBar } from "./TxHistoryBar";
+import { LenaViewHost } from "./LenaViewHost";
 
 type Props = {
   onSave: () => void;
@@ -121,6 +122,7 @@ export function DeskChromeMenu({
           </div>
 
           <div className="topbar-more-section topbar-more-embed">
+            <LenaViewHost />
             <TxHistoryBar />
           </div>
 

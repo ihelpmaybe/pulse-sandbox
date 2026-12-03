@@ -30,20 +30,20 @@ export const ROUTE_WALK_STEPS: readonly RouteWalkStep[] = [
   {
     id: "bank-in",
     label: "Bank",
-    detail: "debit / ACH",
+    detail: "authorize payment with your bank",
     kind: "door",
   },
   {
     id: "cb-buy",
     label: "Coinbase",
-    detail: "buy ETH",
+    detail: "buy ETH on Coinbase",
     kind: "door",
   },
   {
     id: "withdraw",
-    label: "Your wallet",
-    detail: "withdraw ETH",
-    kind: "wallet",
+    label: "Coinbase withdrawal",
+    detail: "send ETH from Coinbase to your wallet",
+    kind: "door",
   },
   {
     id: "eth-rpc",
@@ -90,13 +90,13 @@ export const ROUTE_WALK_STEPS: readonly RouteWalkStep[] = [
   {
     id: "cb-sell",
     label: "Coinbase",
-    detail: "deposit · sell",
+    detail: "check the deposit on Coinbase, then sell there",
     kind: "door",
   },
   {
     id: "bank-out",
     label: "Bank",
-    detail: "cash out",
+    detail: "request a bank payout on Coinbase",
     kind: "door",
   },
 ] as const;

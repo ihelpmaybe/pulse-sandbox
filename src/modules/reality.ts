@@ -28,11 +28,14 @@ export const MODULE_REALITY: Record<string, RealityGrade> = {
   "tx-history": "live",
   "pulse-explorer": "live",
   "fee-map-main": "live",
-  "route-opt-main": "live",
+  "route-opt-main": "local",
   "trade-pulsex-lp": "live",
   "pulse-coins": "live",
+  "pulse-bubbles": "live",
   "entry-liberty": "live",
   "desk-reach": "live",
+  "ecosystem-atlas": "local",
+  "ecosystem-stats": "live",
 
   // Ours face = local product; remote portfolio peers stay door UX in-node
   "pulse-portfolio": "local",
@@ -51,12 +54,13 @@ export const MODULE_REALITY: Record<string, RealityGrade> = {
   "trade-9mm": "live",
   "trade-grid": "local",
   "pulse-hex": "live",
+  "hex-icosa": "live",
   "lend-liquidloans": "live",
   "lend-phiat": "live",
   "lend-powercity": "live",
   "phux-vault": "live",
   "perp-phame": "live",
-  "pulse-nft": "door",
+  "pulse-nft": "live",
 
   "trezor-suite": "local",
   "trezor-wallet": "local",
@@ -84,7 +88,7 @@ export type ReachProbeRow = {
 };
 
 /** Runtime promote door → live when on-chain fee eth_call succeeds. */
-const ON_CHAIN_LIVE: Partial<Record<string, true>> = {};
+const ON_CHAIN_LIVE = new Set<string>();
 /** HTTP reach overlay — never stores `live`. */
 const REACH_OVERLAY: Partial<Record<string, RealityGrade>> = {};
 /** Live-path pipe rows (RPC publicnode / hosted lite) — for RpcCorner degraded. */
@@ -94,7 +98,7 @@ const realityListeners = new Set<() => void>();
 /** Modules added on shelf without a MODULE_REALITY row (e.g. new entry-* bots). */
 export function inferStaticReality(id: string): RealityGrade {
   if (id.startsWith("entry-") || id.startsWith("onramp-")) return "door";
-  if (id.startsWith("hw-")) return "door";
+  if (id.startsWith("eco-") || id.startsWith("hw-")) return "door";
   if (id.startsWith("trezor-")) return "local";
   return "unknown";
 }
@@ -110,18 +114,18 @@ function staticReality(id: string): RealityGrade {
 
 /** True when grade is live only because getFee / protocolFee eth_call succeeded. */
 export function isOnChainLive(id: string): boolean {
-  return ON_CHAIN_LIVE[id] === true;
+  return ON_CHAIN_LIVE.has(id);
 }
 
 /** Tooltip for shelf badge — includes eth_call reason when promoted. */
 export function realityBadgeTitle(id: string, grade: RealityGrade): string {
   if (isOnChainLive(id) && grade === "live") {
-    return "live — on-chain eth_call (fee read) · HTTP up alone is not live";
+    return "live — verified contract read · HTTP up alone is not live";
   }
   const titles: Record<RealityGrade, string> = {
     live: "live — real desk path (RPC, swap, or wired module)",
     door: "door — origin bookmark / fee pack only; HTTP up ≠ product live",
-    local: "local — needs a process on this PC (Suite, bridge)",
+    local: "local — runs in the desk or through a service on this device",
     down: "down — last probe failed",
     unknown: "ungraded — no shelf claim yet",
   };
@@ -137,8 +141,8 @@ export function subscribeReality(listener: () => void): () => void {
 
 /** pulse-bridge + bridge-provex only — cleared on failed read. */
 export function publishOnChainReality(moduleId: string, live: boolean): void {
-  if (live) ON_CHAIN_LIVE[moduleId] = true;
-  else delete ON_CHAIN_LIVE[moduleId];
+  if (live) ON_CHAIN_LIVE.add(moduleId);
+  else ON_CHAIN_LIVE.delete(moduleId);
   for (const fn of realityListeners) fn();
 }
 
@@ -173,7 +177,7 @@ export function publishDeskReachOverlay(rows: ReachProbeRow[]): void {
     const moduleId = DESK_REACH_PROBE_TO_MODULE[row.id];
     if (!moduleId) continue;
     const base = staticReality(moduleId);
-    if (base === "live" || ON_CHAIN_LIVE[moduleId]) continue;
+    if (ON_CHAIN_LIVE.has(moduleId)) continue;
 
     const localProbe = row.claim === "local" || base === "local";
     if (localProbe) {
@@ -217,12 +221,11 @@ export function reachOverlayActiveCount(): number {
 }
 
 export function realityForModule(id: string): RealityGrade {
-  if (ON_CHAIN_LIVE[id]) return "live";
+  if (ON_CHAIN_LIVE.has(id)) return "live";
   const base = staticReality(id);
-  if (base === "live") return "live";
   const overlay = REACH_OVERLAY[id];
   if (overlay) return overlay;
-  return base;
+  return base === "live" ? "unknown" : base;
 }
 
 /**

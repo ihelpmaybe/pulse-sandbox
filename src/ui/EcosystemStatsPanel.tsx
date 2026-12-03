@@ -20,13 +20,10 @@ export function EcosystemStatsPanel() {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [waitSec, setWaitSec] = useState(0);
-  const [at, setAt] = useState<string | null>(null);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
 
-  const refresh = useCallback(async (force?: boolean) => {
-    if (
-      !force &&
-      !allowNow("ecosystem-stats", POLITE.quoteMinMs)
-    ) {
+  const refresh = useCallback(async () => {
+    if (!allowNow("ecosystem-stats", POLITE.quoteMinMs)) {
       setWaitSec(
         Math.ceil(msUntilAllowed("ecosystem-stats", POLITE.quoteMinMs) / 1000),
       );
@@ -52,14 +49,14 @@ export function EcosystemStatsPanel() {
         (a, b) => (b.q.liquidityUsd || 0) - (a.q.liquidityUsd || 0),
       );
       setRows(next);
-      setAt(new Date().toISOString());
+      setCheckedAt(new Date());
     } finally {
       setBusy(false);
     }
   }, []);
 
   useEffect(() => {
-    void refresh(true);
+    void refresh();
   }, [refresh]);
 
   useEffect(() => {
@@ -68,7 +65,7 @@ export function EcosystemStatsPanel() {
       setWaitSec(ms > 0 ? Math.ceil(ms / 1000) : 0);
     }, 500);
     return () => window.clearInterval(id);
-  }, [at]);
+  }, []);
 
   return (
     <div className="ecosystem-stats nodrag">
@@ -78,12 +75,12 @@ export function EcosystemStatsPanel() {
             ? `Pulse TVL ${formatUsd(tvl)}`
             : tvlErr
               ? `TVL · ${tvlErr}`
-              : "TVL …"}
+              : busy ? "Loading TVL…" : "TVL unavailable"}
         </div>
         <button
           type="button"
           disabled={busy || waitSec > 0}
-          onClick={() => void refresh(true)}
+          onClick={() => void refresh()}
         >
           {busy ? "…" : waitSec > 0 ? `wait ${waitSec}s` : "Refresh"}
         </button>
@@ -100,7 +97,7 @@ export function EcosystemStatsPanel() {
             <span className="hint">
               liq {formatUsd(r.q.liquidityUsd || null)}
               {r.q.change24hPct != null
-                ? ` · ${r.q.change24hPct >= 0 ? "+" : ""}${r.q.change24hPct.toFixed(1)}%`
+                ? ` · 24h ${r.q.change24hPct >= 0 ? "+" : ""}${r.q.change24hPct.toFixed(1)}%`
                 : ""}
             </span>
           </div>
@@ -108,6 +105,7 @@ export function EcosystemStatsPanel() {
       </div>
       <div className="hint law">
         DefiLlama + DexScreener · advisory · not settlement
+        {checkedAt && <time dateTime={checkedAt.toISOString()}> · checked {checkedAt.toLocaleTimeString()}</time>}
       </div>
     </div>
   );

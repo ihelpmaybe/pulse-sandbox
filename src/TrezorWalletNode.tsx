@@ -150,9 +150,9 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
     status === "checking"
       ? "checking…"
       : status === "busy"
-        ? "confirm on device…"
+        ? showOnDevice ? "verify address on device…" : "requesting address from Suite…"
         : status === "link-ready"
-          ? address
+          ? address && addressSource === "trezor"
             ? "linked"
             : "ready"
           : status === "need-init"
@@ -238,9 +238,9 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
                 {addressSource === "lab" ? (
                   <span
                     className="wallet-source-chip lab-chip"
-                    title="Practice / demo HD · never call this Trezor"
+                    title="Practice account derived from the lab wallet"
                   >
-                    Demo
+                    Lab HD
                   </span>
                 ) : addressSource === "injected" ? (
                   <span
@@ -258,7 +258,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
                   </span>
                 ) : null}{" "}
                 {addressSource === "lab" ? (
-                  <span className="hint"> · practice — keys not on device</span>
+                  <span className="hint"> · software wallet </span>
                 ) : null}
                 {short}
                 {derivationPath ? (
@@ -297,7 +297,7 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
             title="Warms Suite Connect if needed · uses selected account index"
             onClick={() => void getAddress()}
           >
-            Get address
+            {status === "busy" ? "Reading address…" : "Get address"}
           </button>
           <label
             className="hint nodrag"

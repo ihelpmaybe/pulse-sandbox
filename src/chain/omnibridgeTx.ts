@@ -3,8 +3,11 @@
  * Addresses from official bridge build / Cryptospecting T2 (2026-10).
  */
 import {
+  decodeFunctionData,
   encodeFunctionData,
   erc20Abi,
+  keccak256,
+  parseAbi,
   parseUnits,
   type Address,
   type Hex,
@@ -65,6 +68,32 @@ const relayAbi = [
 
 export type OmniDirection = "eth-to-pulse" | "pulse-to-eth";
 
+const claimTransferAbi = parseAbi([
+  "function handleNativeTokens(address token, address recipient, uint256 value)",
+  "function handleBridgedTokens(address token, address recipient, uint256 value)",
+]);
+
+/** AMB ArbitraryMessage header followed by the two chain IDs and mediator calldata. */
+function claimTransfer(message: Hex) {
+  const bytes = message.slice(2);
+  const field = (start: number, length: number) => bytes.slice(start * 2, (start + length) * 2);
+  if (field(32, 20) !== OMNI_HOME_TOKEN_MEDIATOR.slice(2).toLowerCase() ||
+      field(52, 20) !== OMNI_FOREIGN_TOKEN_MEDIATOR.slice(2).toLowerCase()) return null;
+  const sourceSize = parseInt(field(76, 1), 16);
+  const destSize = parseInt(field(77, 1), 16);
+  if (!(sourceSize > 0 && destSize > 0 && sourceSize <= 32 && destSize <= 32)) return null;
+  try {
+    if (BigInt("0x" + field(79, sourceSize)) !== 369n ||
+        BigInt("0x" + field(79 + sourceSize, destSize)) !== 1n) return null;
+    const payload: Hex = `0x${bytes.slice(2 * (79 + sourceSize + destSize))}`;
+    const { args, functionName } = decodeFunctionData({ abi: claimTransferAbi, data: payload });
+    const [token, recipient, value] = args;
+    return { token, recipient, value, functionName };
+  } catch {
+    return null;
+  }
+}
+
 function normalizeHexBytes(
   raw: string,
   field: string,
@@ -95,6 +124,7 @@ export function prepareOmniClaimEth(args: {
   if ("error" in msg) return msg;
   const sigs = normalizeHexBytes(args.signatures, "signatures");
   if ("error" in sigs) return sigs;
+  const transfer = claimTransfer(msg.ok.toLowerCase() as Hex);
 
   const data = encodeFunctionData({
     abi: foreignAmbExecuteAbi,
@@ -104,11 +134,14 @@ export function prepareOmniClaimEth(args: {
 
   return {
     id: "bridge.omni.claimEth",
-    title: "OmniBridge claim · Ethereum AMB · bridged asset (eUSDC / eWETH)",
+    title: "OmniBridge claim on Ethereum",
     broadcastChainId: 1,
     steps: [
       {
-        label: "executeSignatures (Foreign AMB)",
+        label: transfer
+          ? `Foreign AMB · ${transfer.functionName} · ${transfer.value} raw token units · token ${transfer.token}`
+          : `Foreign AMB executeSignatures · undecoded message · hash ${keccak256(msg.ok)}`,
+        payTo: transfer?.recipient,
         to: OMNI_FOREIGN_AMB,
         data,
         value: 0n,
@@ -166,17 +199,19 @@ export function prepareOmniRelayErc20(args: {
         ? "bridge.omni.deposit"
         : "bridge.omni.burn",
     title: `OmniBridge ${dirLabel} · ${args.tokenSymbol} ${tokenShort}`,
+    broadcastChainId: args.direction === "eth-to-pulse" ? 1 : 369,
     steps: [
       {
         label: `Approve ${args.tokenSymbol} (${tokenShort}) → mediator`,
         to: args.token,
         data: approveData,
         value: 0n,
-        payTo: args.token,
+        payTo: mediator,
       },
       {
-        label: `relayTokens ${args.amount.trim()} ${args.tokenSymbol} (${tokenShort})`,
+        label: `OmniBridge ${dirLabel} · relayTokens ${args.amount.trim()} ${args.tokenSymbol} · token ${args.token}`,
         to: mediator,
+        payTo: args.receiver,
         data: relayData as Hex,
         value: 0n,
       },

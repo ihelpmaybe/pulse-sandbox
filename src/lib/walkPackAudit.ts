@@ -20,7 +20,7 @@ export function auditWalkPackViewOnly(pack: WalkPackV1): WalkPackAuditResult {
     };
   }
   return {
-    status: "pass",
-    notes: "Walk steps only — no data blob to audit.",
+    status: "warn",
+    notes: "View-only pack. Publisher identity has not been verified.",
   };
 }

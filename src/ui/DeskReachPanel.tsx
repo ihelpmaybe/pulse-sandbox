@@ -26,6 +26,7 @@ type Props = {
 
 export function DeskReachPanel({ tick = 0 }: Props) {
   const [rows, setRows] = useState<ReachRow[]>([]);
+  const [probing, setProbing] = useState(false);
   const [status, setStatus] = useState("idle");
   const [snapWhen, setSnapWhen] = useState<string | null>(null);
   const [realityRev, setRealityRev] = useState(0);
@@ -47,11 +48,12 @@ export function DeskReachPanel({ tick = 0 }: Props) {
       return;
     }
     setStatus("probing…");
+    setProbing(true);
     try {
       const q = force ? "?force=1" : "";
       const r = await fetch(`/desk-reach${q}`, { method: "GET" });
       if (!r.ok) {
-        setStatus(`hard fail · probe HTTP ${r.status}`);
+        setStatus(`Desk Reach service returned HTTP ${r.status}. Upstream RPC and API status is unknown.`);
         setRows([]);
         return;
       }
@@ -95,9 +97,11 @@ export function DeskReachPanel({ tick = 0 }: Props) {
       );
     } catch (e) {
       setStatus(
-        `hard fail · ${e instanceof Error ? e.message : "probe failed"}`,
+        `Desk Reach probe failed · ${e instanceof Error ? e.message : "request failed"}. Upstream status is unknown.`,
       );
       setRows([]);
+    } finally {
+      setProbing(false);
     }
   }, []);
 
@@ -143,6 +147,7 @@ export function DeskReachPanel({ tick = 0 }: Props) {
           type="button"
           title="?force=1 — bypass server cache; still respects client polite cool-down (~20s). See lab/DESK-REACH.md"
           onClick={() => void run(true)}
+          disabled={probing}
         >
           Reprobe
         </button>
@@ -157,12 +162,12 @@ export function DeskReachPanel({ tick = 0 }: Props) {
           </button>
         ) : null}
       </div>
-      <div className="dr-summary">
+      {rows.length > 0 && <div className="dr-summary">
         <span className="dr-pill live">{live.length} live-path</span>
         <span className="dr-pill door">{door.length} door-up</span>
         <span className="dr-pill local">{localUp.length} local-up</span>
         <span className="dr-pill down">{down.length} down</span>
-      </div>
+      </div>}
       <div className="dr-grid">
         {rows.map((r) => {
           const diff = reachGradeDiff(r.id);
@@ -180,7 +185,11 @@ export function DeskReachPanel({ tick = 0 }: Props) {
             >
               <span className="dr-label">{r.label}</span>
               <span className="dr-meta">
-                {r.ok ? `${r.status ?? "ok"} · ${r.ms}ms` : `down · ${r.ms}ms`}
+                {r.ok ? (r.status ?? "ok") : (
+                  r.status === 429 ? "HTTP 429 · rate limited" :
+                  r.status ? `HTTP ${r.status}` : "No HTTP response"
+                )} · {r.ms}ms
+                {!r.ok && r.note ? ` · ${r.note}` : ""}
               </span>
               <span className="dr-claim">{claimFace}</span>
             </div>

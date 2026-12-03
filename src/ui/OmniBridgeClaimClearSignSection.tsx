@@ -267,6 +267,11 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
             addressSource={flow.addressSource}
             footer={flow.hint}
           />
+          <details>
+            <summary>Review claim calldata</summary>
+            <p className="hint">The signed bridge message determines the token, amount, and recipient.</p>
+            <code style={{ overflowWrap: "anywhere" }}>{flow.preview[0]?.data}</code>
+          </details>
           {claimGas ? (
             <div className="hint addr-live">Claim gas · {claimGas}</div>
           ) : claimGasErr ? (
@@ -312,6 +317,8 @@ function EthRpcGate({ onOkChange }: { onOkChange: (ok: boolean) => void }) {
 
   useEffect(() => {
     let cancelled = false;
+    setOk(false);
+    onOkChange(false);
     void pingHttpRpc(rpcUrl, ETH_MAINNET_CHAIN_ID).then((r) => {
       if (cancelled) return;
       const matched = r.ok && r.chainId === ETH_MAINNET_CHAIN_ID;

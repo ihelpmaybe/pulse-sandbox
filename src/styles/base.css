@@ -1,20 +1,4 @@
-/* Desk theme tokens (D0) — modules + Lena should map here, not invent hex. */
-:root {
-  color-scheme: dark;
-  --bg: #0c0e12;
-  --panel: #141820;
-  --surface: #1a2030;
-  --line: #2a3140;
-  --text: #e8ecf4;
-  --muted: #8b93a7;
-  --accent: #6ea8ff;
-  --pulse-gold: #e0b84a;
-  --warn: #c9a227;
-  --danger: #ff5d73;
-  --up: #3dd68c;
-  --down: #ff5d73;
-  --focus: var(--accent);
-}
+@import "./tokens.css";
 
 * {
   box-sizing: border-box;
@@ -32,12 +16,12 @@ body,
 
 /* Corridor map lines — bold on dark grid (default RF grey is invisible). */
 .react-flow__edge-path {
-  stroke: #e0b84a !important;
+  stroke: var(--pulse-gold) !important;
   stroke-width: 3 !important;
 }
 
 .react-flow__connection-line {
-  stroke: #e0b84a !important;
+  stroke: var(--pulse-gold) !important;
   stroke-width: 3 !important;
 }
 
@@ -50,9 +34,9 @@ body,
 }
 
 .react-flow__controls-button {
-  background: #1a2030 !important;
+  background: var(--surface) !important;
   border-bottom: 1px solid var(--line) !important;
-  color: #e8ecf4 !important;
+  color: var(--text) !important;
   width: 28px !important;
   height: 28px !important;
 }
@@ -62,7 +46,7 @@ body,
 }
 
 .react-flow__controls-button svg {
-  fill: #e8ecf4 !important;
+  fill: var(--text) !important;
   max-width: 14px;
   max-height: 14px;
 }
@@ -72,5 +56,5 @@ body,
 }
 
 .react-flow__controls-button:disabled svg {
-  fill: #8b93a7 !important;
+  fill: var(--muted) !important;
 }

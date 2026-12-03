@@ -57,7 +57,7 @@
 .door-fee-details input {
   width: 100%;
   box-sizing: border-box;
-  background: #1a2030;
+  background: var(--surface);
   border: 1px solid var(--line);
   color: var(--text);
   border-radius: 4px;

@@ -36,7 +36,7 @@ export function ProveXNode({ data, id }: NodeProps<ProveXFlowNode>) {
     if (data.lastOnChainFee?.protocolBps != null) {
       return (
         data.lastOnChainFee.protocolPctLabel ||
-        `${(data.lastOnChainFee.protocolBps / 100).toFixed(0)}% live`
+        `${data.lastOnChainFee.protocolBps / 100}%`
       );
     }
     return feeFaceFromLegs(data.feePack?.legs);
@@ -88,11 +88,11 @@ export function ProveXNode({ data, id }: NodeProps<ProveXFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || PROVEX_MODULE.label}</div>
-        <FeeFaceBadge face={feeFace} title="ProveX buyer protocol fee" />
+        <FeeFaceBadge face={feeFace} title={data.lastOnChainFee ? "Last on-chain buyer fee reading" : "Buyer fee from desk fee pack"} />
         <button
           type="button"
           className="nodrag"
-          disabled={quoteWaitSec > 0}
+          disabled={status === "checking" || quoteWaitSec > 0}
           title={
             quoteWaitSec > 0
               ? `Recheck · polite wait ${quoteWaitSec}s`
@@ -104,7 +104,7 @@ export function ProveXNode({ data, id }: NodeProps<ProveXFlowNode>) {
         </button>
       </div>
       <div className="meta">
-        {grade === "live" ? "live · on-chain 2% buyer" : "door · P2P → Pulse USDC"}
+        {grade === "live" ? "On-chain buyer fee reader · P2P via ProveX" : "door · P2P → Pulse USDC"}
         {provexRailById(data.activeRailId)
           ? ` · ${provexRailById(data.activeRailId)!.label}`
           : ""}

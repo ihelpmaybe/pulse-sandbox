@@ -9,6 +9,7 @@ import {
 } from "../chain/pulsexPoolRead";
 import { fetchDexQuote } from "../lib/dexscreener";
 import { fetchNineMmPriceUsd } from "../lib/nineMmPrices";
+import { publishOnChainReality } from "../modules/reality";
 
 type LpMode = "add" | "remove";
 type AddPairKind = "pls" | "token";
@@ -33,7 +34,13 @@ export function usePulseXLpPoolRead(args: {
   const [poolTick, setPoolTick] = useState(0);
   const [, setStaleTick] = useState(0);
 
-  const loadPool = useCallback(async () => {
+  const loadPool = useCallback(async (signal: AbortSignal) => {
+    publishOnChainReality("trade-pulsex-lp", false);
+    setPool(null);
+    setTokenPair(null);
+    setPoolAt(null);
+    setLiqUsd(null);
+    setNineMmUsd(null);
     if (lpMode === "add" && addKind === "token") {
       if (!token || !tokenB || token.id === tokenB.id) {
         setTokenPair(null);
@@ -48,6 +55,7 @@ export function usePulseXLpPoolRead(args: {
         token.address as Address,
         tokenB.address as Address,
       );
+      if (signal.aborted) return;
       if (!r.ok) {
         setTokenPair(null);
         setPool(null);
@@ -55,6 +63,7 @@ export function usePulseXLpPoolRead(args: {
         return;
       }
       setTokenPair(r.pool);
+      publishOnChainReality("trade-pulsex-lp", true);
       setPool(null);
       setPoolAt(Date.now());
       setPoolStatus("on-chain");
@@ -73,6 +82,7 @@ export function usePulseXLpPoolRead(args: {
     setNineMmUsd(null);
     setTokenPair(null);
     const r = await readPulsexV2Pool(rpcUrl, token.address as Address);
+    if (signal.aborted) return;
     if (!r.ok) {
       setPool(null);
       setLiqUsd(null);
@@ -81,6 +91,7 @@ export function usePulseXLpPoolRead(args: {
       return;
     }
     setPool({ ok: true, pool: r.pool });
+    publishOnChainReality("trade-pulsex-lp", true);
     const refreshedAt = Date.now();
     setPoolAt(refreshedAt);
     setPoolStatus("on-chain");
@@ -89,12 +100,15 @@ export function usePulseXLpPoolRead(args: {
       fetchDexQuote(token.address),
       fetchNineMmPriceUsd(token.address),
     ]);
+    if (signal.aborted) return;
     setLiqUsd(dex.liquidityUsd > 0 ? dex.liquidityUsd : null);
     setNineMmUsd(nmm);
   }, [addKind, lpMode, onError, rpcUrl, token, tokenB]);
 
   useEffect(() => {
-    void loadPool();
+    const controller = new AbortController();
+    void loadPool(controller.signal);
+    return () => controller.abort();
   }, [loadPool, poolTick, addKind]);
 
   useEffect(() => {

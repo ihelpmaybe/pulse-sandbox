@@ -57,24 +57,27 @@ export function CoastNode({ data, id }: NodeProps<CoastFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || COAST_MODULE.label}</div>
-        <FeeFaceBadge face={feeFace} title="Coast fee pack" />
+        <FeeFaceBadge face={feeFace && `Manual estimate · ${feeFace}`} title="Editable Coast fee pack" />
         <button type="button" className="nodrag" onClick={() => void recheck()}>
           Recheck
         </button>
       </div>
-      <div className="meta">Pulse-native · US bank Buy · no ETH hop</div>
+      <div className="meta">US bank transfer · PulseChain</div>
       <div className={`status status-${status}`}>{statusLabel}</div>
-      <CoastFeePanel nodeId={id} data={data} />
+      <button type="button" className="nodrag primary" onClick={open}>
+        Open 0xCoast
+      </button>
+      <details className="nodrag">
+        <summary>Manual fee pack</summary>
+        <CoastFeePanel nodeId={id} data={data} />
+      </details>
       <div className="hint door-label">
-        door · opens the site · no invented Pulse quote · fee pack manual
+        External door · check transfer availability and fees on Coast.
       </div>
       <div className="hint warn" title="kill_if until CST pinned">
         kill_if · {COAST_CST_KILL_IF}
       </div>
       <div className="hint">{data.law || COAST_MODULE.law}</div>
-      <button type="button" className="nodrag primary" onClick={open}>
-        Open 0xCoast
-      </button>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );

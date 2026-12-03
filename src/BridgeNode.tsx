@@ -61,7 +61,7 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
         dir === "pulse-to-eth"
           ? data.lastOnChainFee.homeToForeignBps
           : data.lastOnChainFee.foreignToHomeBps;
-      return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}% live`;
+      return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}% · last default fee`;
     }
     const pack = feeFaceFromLegs(data.feePack?.legs);
     /** hours-049 — missing fee is unknown, never a fake 0 */
@@ -106,8 +106,10 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label}</div>
-        <FeeFaceBadge face={feeFace} title="OmniBridge fee (pack or on-chain)" />
-        <button type="button" className="nodrag" onClick={() => void recheck()}>
+        <FeeFaceBadge face={feeFace} title={data.lastOnChainFee
+          ? `Default token fee read ${new Date(data.lastOnChainFee.at).toLocaleString()}`
+          : "OmniBridge planning fee pack"} />
+        <button type="button" className="nodrag" disabled={status === "checking"} onClick={() => void recheck()}>
           Recheck
         </button>
       </div>
@@ -116,23 +118,20 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
           ? "live · getFee eth_call ok"
           : `${venue.role} · HTTP reachable ≠ shelf live`}
       </div>
-      <div className={`status status-${status}`}>
+      <div className={`status status-${status}`} role="status">
         {statusLabel}
         {grade === "live" ? " · shelf live" : " · shelf door"}
       </div>
+      <button type="button" className="nodrag primary" onClick={open}>
+        Open {venue.label}
+      </button>
       <BridgeOnChainFeePanel nodeId={id} data={data} />
       <BridgeFeePanel nodeId={id} data={data} />
       <OmniBridgeClearSignPanel
         direction={data.bridgeDirection ?? "eth-to-pulse"}
         feeFace={feeFace}
       />
-      <div className="hint door-label">
-        Buy ETH on a CEX · lock ETH here (not PLS) · then PulseX on Pulse · door until getFee
-      </div>
       <div className="hint">{data.law}</div>
-      <button type="button" className="nodrag primary" onClick={open}>
-        Open {venue.label}
-      </button>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );

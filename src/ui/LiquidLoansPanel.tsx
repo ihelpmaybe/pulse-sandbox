@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { formatEther, formatUnits, parseEther, parseUnits, type Address } from "viem";
 import {
   LL_CONTRACTS,
+  LL_DEFAULT_MAX_FEE,
   prepareLlAddColl,
   prepareLlCloseVault,
   prepareLlOpenVault,
@@ -36,10 +37,10 @@ export function LiquidLoansPanel() {
   const [vaultDebt, setVaultDebt] = useState<bigint | null>(null);
 
   useEffect(() => {
+    setVaultFace(null);
+    setVaultErr(null);
+    setVaultDebt(null);
     if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
-      setVaultFace(null);
-      setVaultErr(null);
-      setVaultDebt(null);
       return;
     }
     const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
@@ -63,6 +64,8 @@ export function LiquidLoansPanel() {
       setVaultFace(
         `Vault · ${formatEther(r.coll)} PLS coll · ${formatUnits(r.debt, 18)} USDL debt · NICR ${nicr} · liq ~${liqUsdlPerPls} USDL/PLS (MCR 110%)`,
       );
+    }).catch(() => {
+      if (!cancel) setVaultErr("Vault read failed. Check the desk RPC.");
     });
     return () => {
       cancel = true;
@@ -197,8 +200,9 @@ export function LiquidLoansPanel() {
   return (
     <div className="liquid-loans nodrag">
       <div className="hint law">
-        BorrowerOps {LL_CONTRACTS.borrowerOperations.slice(0, 8)}… · USDL min
-        draw ~2000 (reserve incl.) · SortedVaults hints on Preview
+        BorrowerOps {LL_CONTRACTS.borrowerOperations.slice(0, 8)}…
+        {(op === "open" || op === "draw") &&
+          ` · Borrowing fee cap ${formatUnits(LL_DEFAULT_MAX_FEE, 16)}%`}
       </div>
       <div className="earn-cdp-face-grid">
         {vaultFace ? (
@@ -207,11 +211,11 @@ export function LiquidLoansPanel() {
           <div className="earn-cdp-face-card warn">
             Collateral ratio · {vaultErr}
           </div>
-        ) : address ? (
+        ) : /^0x[a-fA-F0-9]{40}$/.test(address ?? "") ? (
           <div className="earn-cdp-face-card">Collateral ratio · reading vault…</div>
         ) : (
           <div className="earn-cdp-face-card">
-            Collateral ratio · connect to read the vault
+            Set a valid desk address to read the vault
           </div>
         )}
       </div>

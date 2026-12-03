@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { Handle, Position, useReactFlow, type Node, type NodeProps } from "@xyflow/react";
-import { feeFaceFromLegs, feeFacePreferLive } from "./fees/feeFace";
+import { feeFaceFromLegs } from "./fees/feeFace";
 import {
   defaultEntryNodeData,
   type EntryDef,
@@ -36,7 +36,7 @@ function lastQuoteOneLiner(lq: OnrampLastQuote): string {
 
 export function EntryDoorNode({ data, id }: Props) {
   const { getNodes } = useReactFlow();
-  const origin = data.origin || "https://";
+  const origin = data.origin || "";
   const duplicateVenueDoor = useMemo(() => {
     return getNodes().some(
       (n) =>
@@ -50,10 +50,14 @@ export function EntryDoorNode({ data, id }: Props) {
   const isTokensExpress = data.venueId === "tokensexpress";
   const isChangeNow = data.venueId === "changenow";
   /* hours-115 — door until a real quote stamps; never wear live badge empty */
-  const isLiveQuote = Boolean(
-    (isRubic || isChangeNow) && data.lastQuote && Number.isFinite(data.lastQuote.at),
-  );
+  const quote = data.lastQuote;
+  const savedQuote = (isRubic || isChangeNow) && quote && Number.isFinite(quote.at) &&
+    (!quote.venueId || quote.venueId === data.venueId) ? quote : null;
+  const isLiveQuote = Boolean(savedQuote);
   const isOldGlory = data.venueId === "oldglory";
+  const openLabel = isOldGlory ? "View NxtGen at Old Glory Bank"
+    : data.venueId === "pulsegate" ? "Read Pulse Gate setup guide"
+    : `Open ${data.venueLabel}`;
   const isDoorPackOnly =
     data.venueId === "rampnow" ||
     data.venueId === "simpleswap" ||
@@ -80,34 +84,40 @@ export function EntryDoorNode({ data, id }: Props) {
               : undefined;
 
   const open = useCallback(() => {
-    window.open(origin, "_blank", "noopener,noreferrer");
+    if (origin) window.open(origin, "_blank", "noopener,noreferrer");
   }, [origin]);
 
   const claimGrade =
     data.feeHop.legs[0]?.note?.match(/claim_grade:\s*(\w+)/)?.[1] ?? null;
-  const feeFace = useMemo(
-    () =>
-      feeFacePreferLive(
-        feeFaceFromLegs(data.feeHop?.legs),
-        data.lastQuote?.percentFee,
-      ),
-    [data.feeHop?.legs, data.lastQuote?.percentFee],
-  );
+  const feeFace = useMemo(() => {
+    const plan = feeFaceFromLegs(data.feeHop?.legs);
+    if (isOldGlory) return "Fees unconfirmed";
+    if (isChangeNow) return "Fee included in provider rate";
+    if (savedQuote && savedQuote.percentFee != null && Number.isFinite(savedQuote.percentFee)) {
+      return `Quoted · ${savedQuote.percentFee}%`;
+    }
+    return plan && `Plan · ${plan}`;
+  }, [data.feeHop?.legs, isOldGlory, isChangeNow, savedQuote]);
 
   return (
     <div className="react-flow__node-trade venue-entry-door">
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || ENTRY_DOOR_MODULE.label}</div>
-        <FeeFaceBadge face={feeFace} title="Door fee pack or live quote %" />
+        <FeeFaceBadge
+          face={feeFace}
+        />
       </div>
+      <button type="button" className="nodrag primary" disabled={!origin} onClick={open}>
+        {origin ? openLabel : "No public URL"}
+      </button>
       <div className="meta">
         {data.venueId === "peer"
-          ? `≠ ProveX · door · Peer · ~3–5% then Liberty/bridge · not ProveX rails`
+          ? "Buy USDC on Peer, then choose a bridge. Fees depend on the payment method."
           : isOldGlory
-            ? `Pulse-native bank · no CEX/ETH hop · ${data.venueLabel}`
+            ? "NxtGen program information · desk has no bank quote"
             : isLiveQuote
-              ? `live quote · ${data.venueLabel}`
+              ? `Saved estimate · ${data.venueLabel}`
               : isRubic || isChangeNow
                 ? `door · ${data.venueLabel} · opens the site · quote to promote`
                 : isPulseSwapBridge
@@ -125,24 +135,27 @@ export function EntryDoorNode({ data, id }: Props) {
           another {data.venueLabel} door on map · pull keeps first only
         </div>
       ) : null}
-      {data.lastQuote ? (
+      {savedQuote ? (
         <div
           className="hint quote-stamp"
-          title={`quoted ${new Date(data.lastQuote.at).toLocaleString()}`}
+          title={`quoted ${new Date(savedQuote.at).toLocaleString()}`}
         >
-          last · {lastQuoteOneLiner(data.lastQuote)}
+          {new Date(savedQuote.at).toLocaleString()} · {lastQuoteOneLiner(savedQuote)}
         </div>
       ) : null}
       <div
         className="hint truncate"
         title={origin}
       >{isTokensExpress ? "blocked from desk · " : ""}
-        {isTokensExpress ? "tokensex.link 403" : `reachable · ${origin.replace(/^https:\/\//, "")}`}
+        {isTokensExpress ? "tokensex.link 403" : origin.replace(/^https:\/\//, "")}
       </div>
       {isRubic ? <RubicQuotePanel nodeId={id} data={data} /> : null}
       {isPulseSwapBridge ? <HyperlaneIgpPanel /> : null}
       {isChangeNow ? <ChangeNowQuotePanel nodeId={id} data={data} /> : null}
-      <OnrampFeePanel nodeId={id} data={data} />
+      <details className="nodrag">
+        <summary>Planning fees</summary>
+        <OnrampFeePanel nodeId={id} data={data} />
+      </details>
       {isDoorPackOnly ? (
         <DoorPackOnlyHint reason={doorPackReason} />
       ) : !isLiveQuote && !isPulseSwapBridge && !isTokensExpress ? (
@@ -151,9 +164,6 @@ export function EntryDoorNode({ data, id }: Props) {
         </div>
       ) : null}
       <div className="hint">{data.law || ENTRY_DOOR_MODULE.law}</div>
-      <button type="button" className="nodrag primary" onClick={open}>
-        Open {data.venueLabel}
-      </button>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );

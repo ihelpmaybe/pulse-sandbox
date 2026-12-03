@@ -683,6 +683,7 @@ export function pulseRpcProxy(): Plugin {
 
           const upstream = await fetch(target, {
             method: "POST",
+            redirect: "error",
             headers: upstreamHeaders({ "content-type": "application/json" }),
             body,
           });

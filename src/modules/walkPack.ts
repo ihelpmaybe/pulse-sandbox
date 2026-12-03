@@ -63,7 +63,7 @@ export type WalkPackV1 = {
 };
 
 function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === "object" && x !== null;
+  return typeof x === "object" && x !== null && !Array.isArray(x);
 }
 
 export function rejectUnknownWalkKinds(
@@ -120,7 +120,7 @@ function parseStep(raw: unknown): RouteWalkStep | null {
   };
   if (typeof raw.moduleId === "string") step.moduleId = raw.moduleId;
   if (isRecord(raw.params)) {
-    const params: Record<string, string | number | boolean> = {};
+    const params: Record<string, string | number | boolean> = Object.create(null);
     for (const [k, v] of Object.entries(raw.params)) {
       if (
         typeof v === "string" ||

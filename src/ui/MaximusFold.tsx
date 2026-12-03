@@ -22,6 +22,8 @@ import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { TxRiskStrip } from "./TxRiskStrip";
+import { coalesce, POLITE } from "../lib/polite";
+import { publishOnChainReality } from "../modules/reality";
 
 type Lane = "team" | "pool";
 type TeamOp = "stake" | "end" | "earlyEnd" | "claim";
@@ -46,7 +48,7 @@ export function MaximusFold() {
 
   useEffect(() => {
     void (async () => {
-      const r = await digMaximusTeamFace();
+      const r = await coalesce("maximus:team-face", POLITE.blockscoutTtlMs, digMaximusTeamFace);
       if ("error" in r) {
         setTeamFaceErr(r.error);
         return;
@@ -57,14 +59,14 @@ export function MaximusFold() {
   }, []);
 
   useEffect(() => {
-    if (!address) {
-      setBalRows([]);
-      setBalErr(null);
-      return;
-    }
+    setBalRows([]);
+    setBalErr(null);
+    publishOnChainReality("stake-maximus", false);
+    if (!address) return;
     let cancel = false;
     void fetchMaximusFaceBalances(rpcUrl, address as Address).then((r) => {
       if (cancel) return;
+      publishOnChainReality("stake-maximus", r.ok);
       if (!r.ok) {
         setBalRows([]);
         setBalErr(r.error);

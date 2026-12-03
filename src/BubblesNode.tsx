@@ -15,7 +15,7 @@ export type BubblesFlowNode = Node<BubblesNodeData, "bubbles">;
 
 const METRICS: { id: BubblesMetric; label: string }[] = [
   { id: "market_cap", label: "Market Cap" },
-  { id: "change_24h", label: "24H" },
+  { id: "change_24h", label: "24h change" },
   { id: "volume", label: "Volume" },
 ];
 
@@ -38,12 +38,13 @@ export function BubblesNode({ id, data }: NodeProps<BubblesFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || BUBBLES_MODULE.label}</div>
-        <div className="bubbles-range nodrag">
+        <div className="bubbles-range nodrag" role="group" aria-label="Size bubbles by">
           {METRICS.map((m) => (
             <button
               key={m.id}
               type="button"
               className={metric === m.id ? "on" : ""}
+              aria-pressed={metric === m.id}
               onClick={() => setMetric(m.id)}
             >
               {m.label}
@@ -52,6 +53,9 @@ export function BubblesNode({ id, data }: NodeProps<BubblesFlowNode>) {
         </div>
       </div>
       <BubblesBoard metric={metric} showControls={false} height={560} max={50} />
+      {metric === "market_cap" && (
+        <div className="hint">Missing market caps fall back to fully diluted valuation, then liquidity, then volume.</div>
+      )}
       <div className="hint">{data.law || BUBBLES_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>

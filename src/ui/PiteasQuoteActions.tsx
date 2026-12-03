@@ -34,7 +34,7 @@ export function PiteasQuoteActions({
     <div className="swap-actions">
       {!isPulseHome ? (
         <div className="hint warn">
-          Needs PulseChain — not quoting Ethereum by accident
+          Piteas quotes are available on PulseChain.
         </div>
       ) : null}
       <button
@@ -49,7 +49,7 @@ export function PiteasQuoteActions({
         onClick={() => void onQuote()}
         title={
           !isPulseHome
-            ? "Needs PulseChain — not quoting Ethereum"
+            ? "Quotes are unavailable on this desk network"
             : quoteWaitSec > 0
               ? `Quote cooldown · ${quoteWaitSec}s`
               : undefined
@@ -67,7 +67,7 @@ export function PiteasQuoteActions({
         <button
           type="button"
           className={phase === "signing" ? "primary busy" : "primary"}
-          disabled={phase === "signing"}
+          disabled={!isPulseHome || phase === "signing"}
           onClick={() => void onConfirmSign()}
         >
           {confirmBroadcastLabel(addressSource, phase === "signing")}
@@ -92,7 +92,7 @@ export function PiteasQuoteActions({
           !isPulseHome
             ? "Pulse mainnet only"
             : !address
-              ? "Connect a browser wallet or Get address on Trezor first"
+              ? "Set a desk address to build the preview"
               : !quoted
                 ? "Get a quote first"
                 : undefined
@@ -102,7 +102,7 @@ export function PiteasQuoteActions({
         {phase === "done"
           ? "Build swap again"
           : !address
-            ? "Connect wallet first"
+            ? "Address needed for preview"
             : addressSource === "lab"
               ? "Preview swap calldata"
               : phase === "preview"

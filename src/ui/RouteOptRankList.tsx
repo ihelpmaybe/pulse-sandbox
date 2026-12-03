@@ -1,14 +1,8 @@
+import { formatUnits } from 'viem';
 import type { CorridorComputeResult } from '../fees/types';
 
 export function formatWei(n: bigint): string {
-  if (n >= 1_000_000_000_000_000n) {
-    const whole = n / 1_000_000_000_000_000_000n;
-    const frac = (n % 1_000_000_000_000_000_000n) / 1_000_000_000_000_000n;
-    return frac > 0n
-      ? `${whole}.${frac.toString().padStart(3, '0').replace(/0+$/, '')}`
-      : whole.toString();
-  }
-  return n.toString();
+  return formatUnits(n, 18);
 }
 
 function HopBreakdownTable({
@@ -40,10 +34,12 @@ function HopBreakdownTable({
 
 export function RouteOptResultCard({
   label,
+  amountIn,
   result,
   isWinner,
 }: {
   label: string;
+  amountIn: bigint;
   result: CorridorComputeResult;
   isWinner: boolean;
 }) {
@@ -59,7 +55,7 @@ export function RouteOptResultCard({
         <tbody>
           <tr>
             <td style={{ opacity: 0.7 }}>amount in</td>
-            <td style={{ textAlign: 'right' }}>—</td>
+            <td style={{ textAlign: 'right' }}>{formatWei(amountIn)}</td>
           </tr>
           <tr>
             <td style={{ opacity: 0.7 }}>amount out ≈</td>
@@ -120,6 +116,7 @@ export function RouteOptRankList({
           <RouteOptResultCard
             key={row.corridorId}
             label={row.label}
+            amountIn={amountIn}
             result={row.result}
             isWinner={winnerId === row.corridorId}
           />

@@ -31,6 +31,7 @@ import { HDRN_TOKEN } from "../chain/hedronReads";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { HsiDeskChecklist } from "./HsiDeskChecklist";
 import { HedronHubStrip } from "./HedronHubStrip";
+import { publishOnChainReality } from "../modules/reality";
 import { TxRiskStrip } from "./TxRiskStrip";
 
 type Op =
@@ -107,9 +108,12 @@ export function HedronPanel() {
 
   useEffect(() => {
     let cancel = false;
+    setHdrnDay(null);
+    publishOnChainReality("hex-hedron", false);
     void fetchHedronCurrentDay(rpcUrl).then((r) => {
       if (cancel) return;
       setHdrnDay(r.ok ? r.day : null);
+      publishOnChainReality("hex-hedron", r.ok);
     });
     return () => {
       cancel = true;
@@ -251,7 +255,9 @@ export function HedronPanel() {
       ) : hsiCount === 0 ? (
         <div className="hint">No HSI on this wallet</div>
       ) : hsiRows.length > 0 ? (
-        <ul className="hex-stake-rows">
+        <details>
+          <summary>Choose HSI ({hsiRows.length})</summary>
+          <ul className="hex-stake-rows">
           {hsiRows.map((row) => (
             <li key={`${row.index}-${row.address}`}>
               <button
@@ -265,7 +271,8 @@ export function HedronPanel() {
               </button>
             </li>
           ))}
-        </ul>
+          </ul>
+        </details>
       ) : address ? (
         <div className="hint">HSI · reading…</div>
       ) : (
@@ -278,6 +285,7 @@ export function HedronPanel() {
             key={row.id}
             type="button"
             className={op === row.id ? "primary" : undefined}
+            aria-pressed={op === row.id}
             onClick={() => setOp(row.id)}
             title={row.id}
           >

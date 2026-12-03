@@ -57,9 +57,9 @@ export function PhamePerpFold() {
 
   useEffect(() => {
     const first = path.split(",")[0]?.trim() ?? "";
+    setPosLine(null);
+    setPosErr(null);
     if (!address || !isAddress(first) || !isAddress(indexToken.trim())) {
-      setPosLine(null);
-      setPosErr(null);
       return;
     }
     let cancel = false;
@@ -158,13 +158,13 @@ export function PhamePerpFold() {
   ]);
 
   return (
-    <details className="phame-perp-fold nodrag">
+    <details open className="phame-perp-fold nodrag">
       <summary>PHAME perp (PositionRouter)</summary>
       <div className="hint law">
-        {PHAME_POSITION_ROUTER.slice(0, 10)}…7a2D · verified
+        PositionRouter · {PHAME_POSITION_ROUTER.slice(0, 10)}…{PHAME_POSITION_ROUTER.slice(-4)}
       </div>
       <div className="hint fine">
-        Paste path + prices from phame.io · W {writeHint}
+        Enter the path, price limit and execution fee from PHAME. {writeHint}
       </div>
       {posErr ? (
         <div className="hint warn">Position · {posErr}</div>
@@ -177,7 +177,7 @@ export function PhamePerpFold() {
           Position · path[0] + index + long/short to read this wallet
         </div>
       )}
-      <div className="cs-fold-grid nodrag">
+      <div className="cs-fold-grid nodrag" onChange={flow.cancel}>
         <label>
           Op
           <select
@@ -241,12 +241,11 @@ export function PhamePerpFold() {
               />
             </label>
             <label>
-              isLong
-              <input
-                value={isLong}
-                onChange={(e) => setIsLong(e.target.value)}
-                placeholder="true/false"
-              />
+              Position side
+              <select value={isLong} onChange={(e) => setIsLong(e.target.value)}>
+                <option value="true">Long</option>
+                <option value="false">Short</option>
+              </select>
             </label>
             <label>
               acceptablePrice
@@ -295,12 +294,11 @@ export function PhamePerpFold() {
               />
             </label>
             <label>
-              withdrawETH
-              <input
-                value={withdrawEth}
-                onChange={(e) => setWithdrawEth(e.target.value)}
-                placeholder="true/false"
-              />
+              Withdraw native PLS
+              <select value={withdrawEth} onChange={(e) => setWithdrawEth(e.target.value)}>
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
             </label>
           </>
         ) : null}

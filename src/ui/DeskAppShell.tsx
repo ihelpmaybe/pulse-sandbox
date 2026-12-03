@@ -1,14 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Background,
   Controls,
   MiniMap,
   ReactFlow,
+  type Viewport,
 } from "@xyflow/react";
 import { DeskStrip } from "../desk/DeskStrip";
 import { deskNodeTypes } from "../desk/nodeTypes";
 import { minimapNodeColor } from "../desk/minimapReality";
 import type { DeskCanvasApi } from "../desk/useDeskCanvas";
+import { DESK_STORAGE_KEY } from "../desk/deskPersist";
 import { ModuleShelf } from "../ModuleShelf";
 import { DeskChromeMenu } from "./DeskChromeMenu";
 import { DeskDonateChip } from "./DeskDonateChip";
@@ -20,7 +22,21 @@ const nodeTypes = deskNodeTypes;
 
 type DeskAppShellProps = DeskCanvasApi;
 
+const viewportKey = "pulse-sandbox-desk-viewport";
+
+function loadViewport(): Viewport | undefined {
+  try {
+    if (!localStorage.getItem(DESK_STORAGE_KEY)) return;
+    const v = JSON.parse(localStorage.getItem(viewportKey) ?? "null");
+    if (v && Number.isFinite(v.x) && Number.isFinite(v.y) &&
+        Number.isFinite(v.zoom) && v.zoom >= 0.12 && v.zoom <= 2) {
+      return { x: v.x, y: v.y, zoom: v.zoom };
+    }
+  } catch { /* Storage unavailable or malformed. */ }
+}
+
 export function DeskAppShell(props: DeskAppShellProps) {
+  const [initialViewport] = useState(loadViewport);
   const {
     nodes,
     onNodesChange,
@@ -125,6 +141,10 @@ export function DeskAppShell(props: DeskAppShellProps) {
               setZoom(inst.getZoom());
             }}
             onMove={(_e, viewport) => setZoom(viewport.zoom)}
+            onMoveEnd={(_event, viewport) => {
+              try { localStorage.setItem(viewportKey, JSON.stringify(viewport)); } catch { /* Private mode. */ }
+            }}
+            defaultViewport={initialViewport}
             nodeTypes={nodeTypes}
             defaultEdgeOptions={{
               type: "smoothstep",
@@ -140,7 +160,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
             }}
             minZoom={0.12}
             maxZoom={2}
-            fitView
+            fitView={!initialViewport}
             deleteKeyCode={["Backspace", "Delete"]}
             onNodesDelete={onNodesDelete}
           >

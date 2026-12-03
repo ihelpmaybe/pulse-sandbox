@@ -90,15 +90,7 @@ export function NineMmSwapFace({
       {quoteOut !== null ? (
         <div className="quote-out">
           ≈ {formatUnits(quoteOut, tokenOut.decimals)} {tokenOut.symbol}
-          {previewRoute === "v3"
-            ? " · signing V3"
-            : previewRoute === "v2"
-              ? " · signing V2"
-              : quoteRoute === "v3"
-                ? " · V3 quote"
-                : quoteRoute === "v2"
-                  ? " · V2 quote"
-                  : null}
+          {quoteRoute ? ` · ${quoteRoute.toUpperCase()} quote` : null}
           {quoteHint ? ` · ${quoteHint}` : null}
           {isNative(tokenIn) ? " · native PLS → WPLS" : null}
         </div>
@@ -108,7 +100,7 @@ export function NineMmSwapFace({
 
       {!address ? (
         <div className="hint warn">
-          Connect a wallet in the top bar first (or Practice money) — then preview
+          Quotes are available without an address. Set a desk address to preview a swap.
         </div>
       ) : (
         <div className="hint addr-live">
@@ -152,7 +144,7 @@ export function NineMmSwapFace({
 
       {!isPulseHome ? (
         <div className="hint warn">
-          Needs PulseChain — not quoting Ethereum by accident
+          9mm quotes are available on PulseChain.
         </div>
       ) : null}
       <div className="swap-actions">
@@ -186,7 +178,7 @@ export function NineMmSwapFace({
           <button
             type="button"
             className={phase === "signing" ? "primary busy" : "primary"}
-            disabled={phase === "signing"}
+            disabled={!isPulseHome || phase === "signing"}
             onClick={() => void onConfirmSign()}
           >
             {confirmBroadcastLabel(addressSource, phase === "signing")}
@@ -210,7 +202,7 @@ export function NineMmSwapFace({
             !isPulseHome
               ? "Pulse mainnet only"
               : !address
-                ? "Connect a browser wallet or Get address on Trezor first"
+                ? "Set a desk address to preview the swap"
                 : undefined
           }
           onClick={() => void onSwap()}
@@ -218,7 +210,7 @@ export function NineMmSwapFace({
           {phase === "done"
             ? "Build swap again"
             : !address
-              ? "Connect wallet first"
+              ? "Address needed for preview"
               : addressSource === "lab"
                 ? "Preview swap calldata"
                 : phase === "preview"
@@ -227,7 +219,7 @@ export function NineMmSwapFace({
         </button>
       </div>
       <div className="hint law">
-        9mm V2+V3 · LP external ·{" "}
+        9mm V2 and V3 swaps ·{" "}
         {lawBroadcastLine(addressSource, !!canBroadcast)}
       </div>
     </>

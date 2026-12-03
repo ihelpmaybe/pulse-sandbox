@@ -16,6 +16,7 @@ import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { TxRiskStrip } from "./TxRiskStrip";
+import { publishOnChainReality } from "../modules/reality";
 
 type TokenLane = "icsa" | "hdrn";
 type StakeOp = "start" | "add" | "end";
@@ -35,14 +36,14 @@ export function IcosaFold() {
   );
 
   useEffect(() => {
-    if (!address) {
-      setStakeLine(null);
-      setStakeErr(null);
-      return;
-    }
+    setStakeLine(null);
+    setStakeErr(null);
+    publishOnChainReality("hex-icosa", false);
+    if (!address) return;
     let cancel = false;
     void fetchIcosaStakeFace(rpcUrl, address as Address, lane).then((r) => {
       if (cancel) return;
+      publishOnChainReality("hex-icosa", r.ok);
       if (!r.ok) {
         setStakeLine(null);
         setStakeErr(r.error);

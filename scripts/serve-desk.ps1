@@ -9,7 +9,7 @@
 #   block metadata (169.254.*) · no userinfo · https for public · http only LAN/local
 #   catalog hosts from rpc-allow-hosts.json (emit-rpc-allow-hosts.mts / desk-pack)
 
-param([switch]$Tape)
+param([switch]$Tape, [switch]$NoBrowser)
 $ErrorActionPreference = "Stop"
 $root = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 # Do not keep the pack folder as cwd — that locks the folder for delete on Windows.
@@ -601,7 +601,7 @@ try {
 } catch { }
 
 $startUrl = if ($Tape) { $prefix + "tape.html" } else { $prefix }
-Start-Process $startUrl
+if (-not $NoBrowser) { Start-Process $startUrl }
 
 while ($listener.IsListening -and -not $script:ShouldStop) {
   $ar = $null

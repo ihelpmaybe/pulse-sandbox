@@ -31,11 +31,17 @@ export function HyperlaneIgpPanel() {
     <div className="hyperlane-igp rubic-quote nodrag nowheel">
       <div className="swap-row">
         <label>
-          USDC (exact out on Pulse)
+          hUSDC to receive on Pulse
           <input
             type="text"
+            inputMode="decimal"
+            disabled={busy}
             value={amountUsdc}
-            onChange={(e) => setAmountUsdc(e.target.value)}
+            onChange={(e) => {
+              setAmountUsdc(e.target.value);
+              setQuote(null);
+              setError(null);
+            }}
           />
         </label>
         <button
@@ -52,7 +58,7 @@ export function HyperlaneIgpPanel() {
             ? "…"
             : quoteWaitSec > 0
               ? `wait ${quoteWaitSec}s`
-              : "IGP quote"}
+              : "Estimate delivery gas"}
         </button>
       </div>
       {error ? <div className="status status-down">{error}</div> : null}

@@ -62,7 +62,7 @@
 }
 
 .rpc-corner-checking {
-  color: #8b93a7;
+  color: var(--muted);
 }
 
 .rpc-corner-detail {
@@ -72,7 +72,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 11px;
-  color: #8b93a7;
+  color: var(--muted);
 }
 
 .rpc-corner-failover {
@@ -92,7 +92,7 @@
 .rpc-corner-select,
 .rpc-corner-custom {
   background: #12141a;
-  color: var(--text, #e8ecf4);
+  color: var(--text, var(--text));
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 3px 6px;
@@ -140,7 +140,7 @@
   font-weight: 650;
   letter-spacing: 0.08em;
   text-transform: lowercase;
-  color: var(--muted, #8b93a7);
+  color: var(--muted, var(--muted));
 }
 
 .topbar-modules-btn {
@@ -283,7 +283,7 @@
 .desk-strip .desk-strip-opt-btn {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   font-size: 10px;
   padding: 2px 7px;

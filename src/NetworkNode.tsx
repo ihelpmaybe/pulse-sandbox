@@ -12,7 +12,7 @@ import {
   deskChainProfile,
   filterDeskChains,
 } from "./modules/desk-chains";
-import { PULSE_TEST_CHAIN_ID } from "./chain/testMarket";
+
 import { PULSECHAIN } from "./modules/pulsechain";
 import { armDeskChain } from "./desk/armDeskChain";
 import { ValidatorDepositFold } from "./ui/ValidatorDepositFold";
@@ -89,12 +89,6 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
     [addressSource, chainId, selected, setDeskChain, setRpcUrl],
   );
 
-  const selectValue =
-    chainChoices.some((c) => c.chainId === chainId) ||
-    DESK_CHAINS.some((c) => c.chainId === chainId)
-      ? chainId
-      : chainId;
-
   return (
     <div className="react-flow__node-network">
       <Handle type="target" position={Position.Left} id="in" />
@@ -112,9 +106,9 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
         ) : null}
       </div>
 
-      <label className="net-rpc nodrag">
+      <div className="net-rpc nodrag">
         <span className="net-rpc-label">
-          Networks · {DESK_CHAINS.length} EVM catalogs
+          Networks · {DESK_CHAINS.length} in catalog
         </span>
         <input
           type="text"
@@ -126,7 +120,7 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
         />
         <select
           className="nodrag nowheel"
-          value={selectValue}
+          value={chainId}
           onChange={(e) => selectChain(Number(e.target.value))}
           aria-label="Desk chain"
         >
@@ -142,7 +136,10 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
             </option>
           ))}
         </select>
-      </label>
+        {chainChoices.length === 0 && (
+          <span className="hint" role="status">No matching networks. The current network stays selected.</span>
+        )}
+      </div>
       <label className="hint nodrag" style={{ display: "flex", gap: 6 }}>
         <input
           type="checkbox"
@@ -155,46 +152,9 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
       <div className="meta">
         chainId <strong>{chainId}</strong> · {profile.currency}
         {!isPulseHome ? (
-          <span className="hint"> · not Pulse home</span>
+          <span className="hint"> · PulseChain modules use chain 369</span>
         ) : null}
       </div>
-      {!isPulseHome ? (
-        <div className="hint warn">
-          {chainId === PULSE_TEST_CHAIN_ID
-            ? "Pulse DEX, lend, and HEX are mainnet. This chain is the test market. The button below leaves it."
-            : "Desk is on another chain — Pulse DEX, lend, and HEX need PulseChain. The button below switches there (the Ethereum card stays for CEX and Omni)."}
-        </div>
-      ) : null}
-      {!isPulseHome ? (
-        <button
-          type="button"
-          className="nodrag primary"
-          onClick={() => {
-            setHomeHint(null);
-            const pulseRpc =
-              deskChainProfile(PULSECHAIN.chainId).defaultRpcUrl || selected;
-            void armDeskChain({
-              chainId: PULSECHAIN.chainId,
-              setDeskChain,
-              setRpcUrl,
-              rpcUrl: pulseRpc,
-              addressSource,
-              label: "PulseChain",
-            }).then((r) => {
-              setHomeHint(
-                r.wallet === "skipped"
-                  ? "Desk · RPC · wallet = PulseChain (369). Pulse quotes run again."
-                  : r.hint,
-              );
-            });
-          }}
-          title="Switch the desk to PulseChain (369). A connected browser wallet switches too."
-        >
-          {chainId === PULSE_TEST_CHAIN_ID
-            ? "Switch to PulseChain"
-            : "Back to PulseChain"}
-        </button>
-      ) : null}
       {homeHint ? <div className="hint warn">{homeHint}</div> : null}
       {isPulseHome ? <ValidatorDepositFold /> : null}
       <Handle type="source" position={Position.Right} id="out" />

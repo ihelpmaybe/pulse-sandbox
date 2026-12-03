@@ -41,7 +41,7 @@ export const SHELF_PRODUCT_DOORS: readonly ShelfProductDoor[] = [
     catalogId: "watch-hsi",
     group: "earn",
     subgroup: "stake",
-    notes: "HSI Watch · Live board · mint hedron.pro",
+    notes: "HSI Watch · external HSI portfolio and auction board",
   },
   {
     catalogId: "earn-icosa",

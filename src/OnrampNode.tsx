@@ -35,17 +35,17 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
         <FeeFaceBadge face={feeFace} title="Fee pack on this door" />
       </div>
       <div className="meta">
-        door · {data.venueLabel} · opens the site · no fake quote · fee pack
-        manual
+        The provider handles identity checks, payment and withdrawal. Once funds
+        reach your wallet, you can review transactions on the desk.
       </div>
       <div className="hint truncate" title={origin}>
-        reachable · {origin.replace(/^https:\/\//, "")}
+        Destination · {origin.replace(/^https:\/\//, "")}
       </div>
       <OnrampFeePanel nodeId={id} data={data} />
       {id === "onramp-coinbase" || data.venueLabel === "Coinbase" ? (
         <RouteWalkPoster />
       ) : null}
-      <DoorPackOnlyHint reason="no public quote API" />
+      <DoorPackOnlyHint reason="desk uses manual fee inputs" />
       <div className="hint">{data.law || ONRAMP_MODULE.law}</div>
       {id === "onramp-coinbase" || data.venueLabel === "Coinbase" ? (
         <div className="hint" title="ReceiveQrFace on Trezor — EIP-681 QR for phone send">

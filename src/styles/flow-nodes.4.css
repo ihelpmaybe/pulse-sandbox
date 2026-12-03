@@ -72,7 +72,7 @@
 .react-flow__node-coins .coin-proto-retry {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--accent);
   border-radius: 4px;
   font-size: 0.72rem;
@@ -135,7 +135,7 @@
   box-sizing: border-box;
   appearance: auto;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 4px 8px;
@@ -156,7 +156,7 @@
   height: 28px;
   box-sizing: border-box;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 0 10px;
@@ -292,7 +292,7 @@
   max-width: 320px;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid #e0b84a;
+  border: 1px solid var(--pulse-gold);
   background: linear-gradient(165deg, #1c1810 0%, #0b0e14 100%);
 }
 
@@ -356,7 +356,7 @@
 .react-flow__node-lite-rpc .lite-rpc-card button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 4px 8px;
@@ -391,7 +391,7 @@
 .react-flow__node-rpc button.nodrag {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 3px 8px;
@@ -515,7 +515,7 @@
 .react-flow__node-explorer .explorer-copy-block {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--accent);
   border-radius: 4px;
   padding: 0 6px;
@@ -611,7 +611,7 @@
   padding: 3px 5px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
 }
 

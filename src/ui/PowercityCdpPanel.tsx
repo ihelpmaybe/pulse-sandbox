@@ -1,9 +1,10 @@
 /** POWERCITY EARN / FLEX — BorrowerOperations clear-sign (≠ Liquid Loans). */
 import { useCallback, useEffect, useState } from "react";
-import type { Address } from "viem";
+import { formatUnits, type Address } from "viem";
 import {
   type PowercityCdpProduct,
   PC_EARN,
+  PC_DEFAULT_MAX_FEE,
   PC_FLEX,
   preparePcAddColl,
   preparePcCloseTrove,
@@ -112,21 +113,30 @@ export function PowercityCdpPanel() {
         <button
           type="button"
           className={product === "earn" ? "selected" : ""}
-          onClick={() => setProduct("earn")}
+          aria-pressed={product === "earn"}
+          onClick={() => {
+            flow.cancel();
+            setProduct("earn");
+          }}
         >
           EARN · PLSX→PXDC
         </button>
         <button
           type="button"
           className={product === "flex" ? "selected" : ""}
-          onClick={() => setProduct("flex")}
+          aria-pressed={product === "flex"}
+          onClick={() => {
+            flow.cancel();
+            setProduct("flex");
+          }}
         >
           FLEX · pHEX→HEXDC
         </button>
       </div>
       <div className="hint law">
-        BorrowerOps {pc.borrowerOperations.slice(0, 10)}… · hints = 0 · ≠ USDL
-        Liquid Loans
+        BorrowerOps {pc.borrowerOperations.slice(0, 10)}…
+        {(op === "open" || op === "draw") &&
+          ` · Borrowing fee cap ${formatUnits(PC_DEFAULT_MAX_FEE, 16)}%`}
       </div>
       <div className="earn-cdp-face-grid">
         {troveFace ? (
@@ -159,8 +169,11 @@ export function PowercityCdpPanel() {
         )}
       </div>
       <label className="hint">
-        Op
-        <select value={op} onChange={(e) => setOp(e.target.value as Op)}>
+        Operation
+        <select value={op} onChange={(e) => {
+          flow.cancel();
+          setOp(e.target.value as Op);
+        }}>
           <option value="open">Open trove</option>
           <option value="add">Add collateral</option>
           <option value="draw">Draw stable</option>
@@ -171,17 +184,23 @@ export function PowercityCdpPanel() {
       {op === "open" || op === "add" ? (
         <label className="hint">
           {pc.collateralSymbol} collateral
-          <input value={coll} onChange={(e) => setColl(e.target.value)} />
+          <input value={coll} onChange={(e) => {
+            flow.cancel();
+            setColl(e.target.value);
+          }} />
         </label>
       ) : null}
       {op === "open" || op === "draw" || op === "repay" ? (
         <label className="hint">
           {pc.stableSymbol}
-          <input value={stable} onChange={(e) => setStable(e.target.value)} />
+          <input value={stable} onChange={(e) => {
+            flow.cancel();
+            setStable(e.target.value);
+          }} />
         </label>
       ) : null}
       <button type="button" onClick={arm}>
-        Preview
+        Preview {op}
       </button>
       {flow.preview ? (
         <>
@@ -223,8 +242,8 @@ export function PowercityCdpPanel() {
         </>
       ) : null}
       {flow.error ? <div className="hint law">{flow.error}</div> : null}
-      <PowercityStabilityFold product={product} />
-      <PowercityLiquidateFold product={product} />
+      <PowercityStabilityFold key={`stability-${product}`} product={product} />
+      <PowercityLiquidateFold key={`liquidate-${product}`} product={product} />
       <a
         className="hint nodrag"
         href={pc.door}

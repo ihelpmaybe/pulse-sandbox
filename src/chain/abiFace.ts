@@ -137,7 +137,7 @@ async function fetchContractFaceInner(
   } catch {
     return { ok: false, error: "abi json parse" };
   }
-  if (payload.status === "0" || typeof payload.result === "string") {
+  if (payload.status === "0") {
     const msg =
       typeof payload.result === "string"
         ? payload.result
@@ -151,7 +151,17 @@ async function fetchContractFaceInner(
           : msg,
     };
   }
-  const abi = (payload.result || []) as AbiItem[];
+  let abi: unknown = payload.result;
+  if (typeof abi === "string") {
+    try {
+      abi = JSON.parse(abi);
+    } catch {
+      return { ok: false, error: "Explorer returned an unreadable ABI" };
+    }
+  }
+  if (!Array.isArray(abi) || !abi.every(item => item && typeof item.type === "string")) {
+    return { ok: false, error: "Explorer returned an invalid ABI" };
+  }
   const contractName = await fetchContractName(addr);
   return faceFromAbi(addr, abi, contractName, true);
 }
@@ -217,7 +227,9 @@ export async function ethReadView(
   fn: string,
   args: readonly unknown[] = [],
 ): Promise<{ ok: true; label: string } | { ok: false; error: string }> {
-  const item = abi.find((a) => a.type === "function" && a.name === fn);
+  const item = abi.find((a) => a.type === "function" && a.name === fn &&
+    (a.stateMutability === "view" || a.stateMutability === "pure") &&
+    (a.inputs?.length ?? 0) === args.length);
   if (!item) return { ok: false, error: "missing fn in abi" };
   const mut = item.stateMutability || "nonpayable";
   if (mut !== "view" && mut !== "pure") {

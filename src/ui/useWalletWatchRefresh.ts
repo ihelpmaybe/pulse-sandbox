@@ -12,8 +12,8 @@ import {
   type BlockscoutTokenTransferRow,
   type BlockscoutTxRow,
 } from "../lib/blockscout";
-import { fetchCoinBalance, formatUnits } from "../lib/tokenBalances";
-import { allowNow, mapLimit, POLITE } from "../lib/polite";
+import { fetchCoinBalances, formatUnits } from "../lib/tokenBalances";
+import { allowNow, POLITE } from "../lib/polite";
 import { useVisibleInterval } from "../lib/useVisiblePoll";
 import {
   enrichTokenUsdQuotes,
@@ -92,11 +92,9 @@ export function useWalletWatchRefresh(
       setXferMoreDone(false);
     }
     if (manual || !hasDataRef.current) setStatus("reading…");
-    const balRows = await mapLimit(
-      WATCH_COINS,
-      POLITE.balanceConcurrency,
-      async (coin) => {
-        const r = await fetchCoinBalance(rpcUrl, coin, watchAddr);
+    const balances = await fetchCoinBalances(rpcUrl, WATCH_COINS, watchAddr);
+    const balRows = balances.map(
+      ({ coin, r }) => {
         const raw = r.ok ? r.raw : 0n;
         return {
           id: coin.id,

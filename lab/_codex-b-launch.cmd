@@ -1,0 +1,3 @@
+@echo off
+cd /d "C:\Users\user\Desktop\windows-clone\pulse-sandbox"
+"C:\Users\user\AppData\Local\Microsoft\WinGet\Packages\OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe\codex-x86_64-pc-windows-msvc.exe" exec -C "C:\Users\user\Desktop\windows-clone\pulse-sandbox" --approve-for-me --skip-git-repo-check --json -o "C:\Users\user\Desktop\windows-clone\pulse-sandbox\lab\_codex-b-last-message.txt" - < "C:\Users\user\Desktop\windows-clone\pulse-sandbox\lab\_codex-prompt.txt" > "C:\Users\user\Desktop\windows-clone\pulse-sandbox\lab\codex-exec-b.jsonl" 2> "C:\Users\user\Desktop\windows-clone\pulse-sandbox\lab\_codex-b.err.log"

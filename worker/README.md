@@ -2,20 +2,12 @@
 
 Desk runs **without** this folder. Python worker serves read-only tables for OpenBB / MCP later.
 
-## Quick start
+## Install and run on Windows
 
-```bash
-cd worker
-python serve_health.py
+From the repository root, run this in PowerShell with uv installed.
+
+```powershell
+uv run --project worker pulse-worker
 ```
 
-Health: `http://127.0.0.1:8766/health`  
-Commands: `http://127.0.0.1:8766/commands`
-
-Types: `src/lib/workerContract.ts` · client: `src/lib/workerClient.ts`
-
-Optional install (pinned when OpenBB pack lands):
-
-```bash
-uv pip install -e .
-```
+uv selects Python 3.11 or newer and installs the package into its project environment on first use. Keep the terminal open while using the worker. In the local Desk module shelf, open **Local research worker** and select **Check health**. An online worker shows its version. Ctrl+C stops the worker.
