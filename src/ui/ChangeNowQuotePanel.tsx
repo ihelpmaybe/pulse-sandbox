@@ -133,6 +133,7 @@ export function ChangeNowQuotePanel({ nodeId, data }: Props) {
           Route
           <select
             value={presetId}
+            disabled={busy}
             onChange={(e) => onPreset(e.target.value as ChangeNowPresetId)}
           >
             {CHANGENOW_PRESETS.map((p) => (
@@ -146,13 +147,19 @@ export function ChangeNowQuotePanel({ nodeId, data }: Props) {
           Amount
           <input
             type="text"
+            inputMode="decimal"
+            disabled={busy}
             value={amountHuman}
-            onChange={(e) => setAmountHuman(e.target.value)}
+            onChange={(e) => {
+              setAmountHuman(e.target.value);
+              setQuote(null);
+              setError(null);
+            }}
           />
         </label>
         <button
           type="button"
-          disabled={busy || quoteWaitSec > 0 || outOfBand != null}
+          disabled={busy || quoteWaitSec > 0 || outOfBand != null || !(Number(amountHuman) > 0 && Number.isFinite(Number(amountHuman)))}
           onClick={() => void run()}
           title={
             outOfBand

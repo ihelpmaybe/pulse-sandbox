@@ -21,35 +21,29 @@ export function TxRiskStrip({
   fromAddress,
   trustedAddresses,
 }: Props) {
-  const [hints, setHints] = useState<TxRiskHint[]>(() =>
-    syncTxRiskHints({
-      tokenAddress,
-      recipient,
-      amountHuman,
-      fromAddress,
-      trustedAddresses,
-    }),
-  );
+  const [liquidity, setLiquidity] = useState<{
+    token: string;
+    hints: TxRiskHint[];
+  } | null>(null);
+  const token = tokenAddress?.trim().toLowerCase() ?? "";
+  const hints = syncTxRiskHints({
+    tokenAddress, recipient, amountHuman, fromAddress, trustedAddresses,
+  });
+  if (liquidity?.token === token) hints.push(...liquidity.hints);
 
   useEffect(() => {
-    const sync = syncTxRiskHints({
-      tokenAddress,
-      recipient,
-      amountHuman,
-      fromAddress,
-      trustedAddresses,
-    });
-    setHints(sync);
+    setLiquidity(null);
+    if (!token) return;
     let cancelled = false;
     void (async () => {
-      const more = await asyncTxRiskHints({ tokenAddress });
+      const more = await asyncTxRiskHints({ tokenAddress: token });
       if (cancelled) return;
-      setHints([...sync, ...more]);
+      setLiquidity({ token, hints: more });
     })();
     return () => {
       cancelled = true;
     };
-  }, [tokenAddress, recipient, amountHuman, fromAddress, trustedAddresses]);
+  }, [token]);
 
   if (!hints.length) return null;
 

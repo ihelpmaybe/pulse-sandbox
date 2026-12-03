@@ -16,10 +16,10 @@ import {
   portfolioOpenUrl,
   type PortfolioVenue,
 } from "../modules/portfolio";
-import { armDeskChain } from "../desk/armDeskChain";
+
 import { useDesk } from "../desk/DeskContext";
 import { deskChainProfile } from "../modules/desk-chains";
-import { PULSECHAIN } from "../modules/pulsechain";
+
 
 type Props = {
   address: string | null;
@@ -77,34 +77,15 @@ function toSnap(address: string, j: AgentBagJson): DeskBagSnapshot {
 
 /** Compact bag — deep local scanner when up; desk network fallback when down. */
 export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
-  const {
-    chainId,
-    isPulseHome,
-    isEthHome,
-    addressSource,
-    setDeskChain,
-  } = useDesk();
+  const { chainId, isPulseHome } = useDesk();
   const chainLabel = deskChainProfile(chainId).label;
-  const [armHint, setArmHint] = useState<string | null>(null);
-  const armPulseForBag = () => {
-    setArmHint(null);
-    void armDeskChain({
-      chainId: PULSECHAIN.chainId,
-      setDeskChain,
-      addressSource,
-      label: "PulseChain",
-    }).then((r) => {
-      if (r.wallet === "failed" || r.wallet === "no-provider") {
-        setArmHint(r.hint);
-      }
-    });
-  };
   const [state, setState] = useState<LoadState>("idle");
   const [err, setErr] = useState<string | null>(null);
   const [snap, setSnap] = useState<DeskBagSnapshot | null>(null);
   const [showDust, setShowDust] = useState(false);
 
   useEffect(() => {
+    setShowDust(false);
     if (!address) {
       setSnap(null);
       setState("idle");
@@ -219,7 +200,7 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
               ? oursUp
                 ? "Your bag — Load once, Refresh when balances change"
                 : "Basic bag — core coins from the desk network (full scanner optional)"
-              : "Connect wallet or Get address on Trezor → Load bag"}
+              : "Set a desk address to load holdings"}
           </span>
         )}
       </div>
@@ -229,19 +210,7 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
       </div>
       {!isPulseHome ? (
         <div className="hint warn">
-          {isEthHome
-            ? "Desk on Ethereum — this bag reads Pulse balances. Switch to PulseChain to load it."
-            : `Desk on ${chainLabel} — bag is built for Pulse; treat numbers as provisional.`}
-          <div className="swap-actions" style={{ marginTop: 6 }}>
-            <button
-              type="button"
-              className="primary nodrag"
-              onClick={armPulseForBag}
-            >
-              Switch to PulseChain for this bag
-            </button>
-          </div>
-          {armHint ? <div className="hint warn">{armHint}</div> : null}
+          Desk network · {chainLabel}. The full scanner reports PulseChain holdings.
         </div>
       ) : null}
       {!oursUp && isPulseHome ? (

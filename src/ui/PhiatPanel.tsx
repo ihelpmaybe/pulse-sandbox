@@ -47,9 +47,9 @@ export function PhiatPanel() {
   );
 
   useEffect(() => {
+    setPosLine(null);
+    setPosErr(null);
     if (!address) {
-      setPosLine(null);
-      setPosErr(null);
       return;
     }
     let cancel = false;
@@ -62,7 +62,7 @@ export function PhiatPanel() {
       }
       setPosErr(null);
       const hf =
-        r.healthFactor > 2n ** 128n
+        r.healthFactor === (1n << 256n) - 1n
           ? "∞"
           : formatEther(r.healthFactor);
       setPosLine(
@@ -162,7 +162,7 @@ export function PhiatPanel() {
           <div className="earn-cdp-face-card">Position · reading…</div>
         ) : (
           <div className="earn-cdp-face-card">
-            Position · connect to read coll / debt / health
+            Set a desk address to read collateral, debt and health factor.
           </div>
         )}
       </div>
@@ -170,8 +170,11 @@ export function PhiatPanel() {
         Liquidate · not built · door only — not a sign button
       </div>
       <label className="hint">
-        Op
-        <select value={op} onChange={(e) => setOp(e.target.value as Op)}>
+        Operation
+        <select value={op} onChange={(e) => {
+          flow.cancel();
+          setOp(e.target.value as Op);
+        }}>
           <option value="deposit">Deposit</option>
           <option value="withdraw">Withdraw</option>
           <option value="borrow">Borrow</option>
@@ -180,7 +183,10 @@ export function PhiatPanel() {
       </label>
       <label className="hint">
         Asset
-        <select value={tokenId} onChange={(e) => setTokenId(e.target.value)}>
+        <select value={tokenId} onChange={(e) => {
+          flow.cancel();
+          setTokenId(e.target.value);
+        }}>
           {ASSETS.map((c) => (
             <option key={c.id} value={c.id}>
               {c.symbol}
@@ -192,12 +198,15 @@ export function PhiatPanel() {
         Amount
         <input
           value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={(e) => {
+            flow.cancel();
+            setAmount(e.target.value);
+          }}
           placeholder="0.0"
         />
       </label>
       <button type="button" onClick={arm}>
-        Preview
+        Preview {op}
       </button>
       {flow.preview ? (
         <>

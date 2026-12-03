@@ -198,14 +198,12 @@ export function DeskSignerMenu() {
       const list = Array.isArray(raw) ? raw : [];
       const next = typeof list[0] === "string" ? list[0] : null;
       if (!next) {
-        setPreferredInjectedProvider(null);
-        rememberInjectRdns(null);
-        setAddress(null);
-        setDraft("");
+        clear();
         setHint("Browser wallet disconnected");
         return;
       }
       if (!isAddress(next, { strict: false })) return;
+      setShowReceive(false);
       setAddress(next, "injected");
       setDraft(next);
     };
@@ -214,9 +212,10 @@ export function DeskSignerMenu() {
     return () => {
       provider.removeListener?.("accountsChanged", onAccounts);
     };
-  }, [addressSource, setAddress]);
+  }, [addressSource, clear, setAddress]);
 
   const active = Boolean(address && addressSource);
+  const practiceAccount = addressSource === "lab" && address?.toLowerCase() === ANVIL_LAB_HD_0.toLowerCase();
   const face = active
     ? `${signerSourceLabel(addressSource)} · ${shortAddr(address!)}`
     : "Connect";
@@ -298,15 +297,16 @@ export function DeskSignerMenu() {
                 autoComplete="off"
               />
             </label>
-            <button type="button" onClick={applyPasted}>
+            <button type="button" onClick={applyPasted} disabled={busy}>
               Use pasted
             </button>
             <button
               type="button"
               onClick={applyAnvil0}
+              disabled={busy}
               title="Fake practice money — Anvil :8545 to send"
             >
-              Practice money
+              Test/demo HD · Anvil practice
             </button>
           </>
         ) : (
@@ -316,9 +316,9 @@ export function DeskSignerMenu() {
             </div>
             <button
               type="button"
-              disabled={!address}
+              disabled={!address || practiceAccount}
               title={
-                address
+                practiceAccount ? "Public Anvil practice account. Use local test funds only." : address
                   ? "Phone QR · buy on CEX → scan → send here"
                   : "Connect first"
               }
@@ -326,14 +326,16 @@ export function DeskSignerMenu() {
             >
               {showReceive ? "Hide receive" : "Receive / QR"}
             </button>
-            {showReceive && address ? (
+            {showReceive && address && !practiceAccount ? (
               <div className="desk-signer-receive nodrag">
                 <ReceiveQrFace
                   address={address}
                   hint={
                     addressSource === "trezor"
                       ? "Buy on Coinbase on your phone → scan → send to this Trezor. Desk stays on the PC."
-                      : "Phone can scan this address to send. Prefer Trezor Get address for cold receive."
+                      : addressSource === "lab"
+                        ? "Pasted practice address. Verify the full address with its owner."
+                        : "Verify this browser wallet address before sending."
                   }
                 />
               </div>

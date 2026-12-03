@@ -17,6 +17,12 @@
 
 ---
 
+### Check a Windows release
+
+If you run a local RPC on port 8545, use `./Test-DeskLocalRpc.ps1` in the extracted folder to check its chain ID and block height. From a source checkout, run `./scripts/Test-DeskLocalRpc.ps1`. The pack includes the same script.
+
+For a repeatable first-open check, extract the release into a new folder on a Windows account that has never opened the desk. Leave Node, Python, wallet extensions and the research worker out of the setup. Open the launcher, add a shelf module, reload the tab and check that the module is still on the canvas. Record the ZIP filename, Windows and browser versions, and the first step that failed when reporting a problem.
+
 ## Option B — Clone (builders / collaborators)
 
 Need Node 20+ and git. Private repo — accept the GitHub invite first.

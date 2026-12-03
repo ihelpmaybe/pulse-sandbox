@@ -45,4 +45,27 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ["src/{chain,desk,lab,ui,wallet,trezor}/**/*.{ts,tsx}", "src/*Node.tsx"],
+    ignores: [
+      "**/Tape*.tsx",
+      "src/lab/signDeskTx.ts",
+      "src/lab/anvilSimBroadcast.ts",
+      "src/wallet/signInjected.ts",
+      "src/trezor/signEthereumTx.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/^(eth_sendTransaction|eth_sendRawTransaction|eth_signTypedData(_v[134])?|personal_sign|eth_sign)$/]",
+          message: "Submit desk writes through the reviewed clear-sign transaction path.",
+        },
+        {
+          selector: "CallExpression:matches([callee.name=/^(sendTransaction|sendRawTransaction|writeContract|signTypedData|signAndBroadcastLegacy|signAndBroadcastInjected|anvilSimBroadcast)$/], [callee.property.name=/^(sendTransaction|sendRawTransaction|writeContract|signTypedData|signAndBroadcastLegacy|signAndBroadcastInjected|anvilSimBroadcast)$/])",
+          message: "Use the shared desk signer so the transaction is checked against its preview.",
+        },
+      ],
+    },
+  },
 );

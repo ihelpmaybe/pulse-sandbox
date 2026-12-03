@@ -174,7 +174,7 @@
   padding: 4px 6px;
   border: 1px solid #6a778c;
   border-radius: 6px;
-  background: #141820;
+  background: var(--panel);
   color: var(--text);
   font-size: 11px;
   font-weight: 650;
@@ -286,10 +286,9 @@
   gap: 0;
 }
 
-/* One dense column — no fat multi-col mosaic on a slim rail */
 .shelf-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 0;
   padding: 0 0 2px 6px;
 }
@@ -331,7 +330,7 @@
 
 .shelf-reality {
   flex: 0 0 auto;
-  width: 1.1em;
+  min-width: 3.5em;
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 0;
@@ -344,22 +343,22 @@
 }
 
 .shelf-reality.r-live {
-  color: #7dcea0;
+  color: var(--up);
   background: transparent;
 }
 
 .shelf-reality.r-door {
-  color: #c9b27c;
+  color: var(--pulse-gold);
   background: transparent;
 }
 
 .shelf-reality.r-local {
-  color: #8eb4d4;
+  color: var(--accent);
   background: transparent;
 }
 
 .shelf-reality.r-down {
-  color: #d48a8a;
+  color: var(--down);
   background: transparent;
 }
 

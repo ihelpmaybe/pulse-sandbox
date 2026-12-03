@@ -171,8 +171,6 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
         </div>
       ) : null}
 
-      <HexChartPanel defaultOpen height={280} />
-
       <HexStakePanel
         stakes={stakeRows}
         currentDay={gOk?.currentDay ?? null}
@@ -186,6 +184,7 @@ export function HexFrontPanel({ rpcUrl, address }: Props) {
         stakes={stakeRows}
         currentDay={gOk?.currentDay ?? null}
       />
+      <HexChartPanel height={280} />
     </div>
   );
 }

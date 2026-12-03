@@ -13,6 +13,7 @@ export type PingResolved = PingResult & {
   url: string;
   failover?: boolean;
   tried?: number;
+  activeChainId?: number;
 };
 
 export async function pingHttpRpc(
@@ -30,6 +31,7 @@ export async function pingHttpRpc(
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ jsonrpc: "2.0", id, method, params: [] }),
+          signal: AbortSignal.timeout(12_000),
         });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const j = (await r.json()) as {
@@ -43,20 +45,25 @@ export async function pingHttpRpc(
 
     // Sequential under slot budget — avoid parallel stampede on one host.
     const chainHex = await post("eth_chainId", 1);
-    const blockHex = await post("eth_blockNumber", 2);
-    const chainId = Number.parseInt(chainHex, 16);
-    const height = Number.parseInt(blockHex, 16);
-    const latencyMs = Math.round(performance.now() - started);
+    if (typeof chainHex !== "string" || !/^0x[0-9a-f]+$/i.test(chainHex)) {
+      throw new Error("RPC returned an invalid chain ID");
+    }
+    const chainId = Number(chainHex);
 
     if (chainId !== expectChainId) {
       return {
         ok: false,
         chainId,
-        height,
-        latencyMs,
+        latencyMs: Math.round(performance.now() - started),
         error: `chainId ${chainId}`,
       };
     }
+    const blockHex = await post("eth_blockNumber", 2);
+    if (typeof blockHex !== "string" || !/^0x[0-9a-f]+$/i.test(blockHex)) {
+      throw new Error("RPC returned an invalid block height");
+    }
+    const height = Number(blockHex);
+    const latencyMs = Math.round(performance.now() - started);
     return { ok: true, chainId, height, latencyMs };
   } catch (e) {
     return {
@@ -77,18 +84,18 @@ export async function pingHttpRpcWithFailover(
   candidateUrls?: string[],
 ): Promise<PingResolved> {
   const rest =
-    candidateUrls && candidateUrls.length > 0
+    candidateUrls !== undefined
       ? candidateUrls.filter((u) => u !== activeUrl)
       : rpcFailoverCandidates(activeUrl);
   const chain = [activeUrl, ...rest];
   const urls = [...new Set(chain)].slice(0, FAILOVER_MAX);
-  let last: PingResult = { ok: false, error: "no rpc candidates" };
+  let active: PingResult = { ok: false, error: "no rpc candidates" };
   for (let i = 0; i < urls.length; i++) {
     const r = await pingHttpRpc(urls[i], expectChainId);
     if (r.ok) {
-      return { ...r, url: urls[i], failover: i > 0, tried: i + 1 };
+      return { ...r, url: urls[i], failover: i > 0, tried: i + 1, activeChainId: active.chainId };
     }
-    last = r;
+    if (i === 0) active = r;
   }
-  return { ...last, url: activeUrl, tried: urls.length };
+  return { ...active, url: activeUrl, tried: urls.length };
 }

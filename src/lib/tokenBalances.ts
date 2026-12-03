@@ -1,11 +1,54 @@
 /** ERC-20 balanceOf via allowlisted RPC proxy + viem encode/decode. */
 
-import { decodeFunctionResult, encodeFunctionData, erc20Abi, type Address } from "viem";
+import { decodeFunctionResult, encodeFunctionData, erc20Abi, multicall3Abi, type Address, type Hex } from "viem";
+import { pulsechain } from "viem/chains";
+import { mapLimit, POLITE } from "./polite";
 import { formatUnits } from "../chain/pulsex";
 import { fetchNativeBalance } from "./ethBalance";
 import { rpcCall } from "./rpcCall";
 
 export { formatUnits };
+
+/** Read the core basket at one block, using the desk's selected RPC. */
+export async function fetchCoinBalances<C extends { id: string; address: string; decimals: number }>(
+  rpcUrl: string,
+  coins: readonly C[],
+  owner: string,
+) {
+  if (coins.length === 0) return [];
+  const multicall = pulsechain.contracts.multicall3.address;
+  try {
+    const calls = coins.map((coin) => {
+      const native = coin.id === "pls" || isNativeCoin(coin.address);
+      return {
+        target: native ? multicall : coin.address as Address,
+        allowFailure: true,
+        callData: native
+          ? encodeFunctionData({ abi: multicall3Abi, functionName: "getEthBalance", args: [owner as Address] })
+          : encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [owner as Address] }),
+      };
+    });
+    const data = encodeFunctionData({ abi: multicall3Abi, functionName: "aggregate3", args: [calls] });
+    const response = await rpcCall<Hex>(rpcUrl, "eth_call", [{ to: multicall, data }, "latest"]);
+    if (response.ok) {
+      const rows = decodeFunctionResult({ abi: multicall3Abi, functionName: "aggregate3", data: response.result });
+      if (rows.length === coins.length) {
+        return coins.map((coin, index) => {
+          const row = rows[index]!;
+          const r = row.success && /^0x[0-9a-f]{64}$/i.test(row.returnData)
+            ? { ok: true as const, raw: BigInt(row.returnData) }
+            : { ok: false as const, error: "Balance unavailable" };
+          return { coin, r };
+        });
+      }
+    }
+  } catch {
+    // Some RPCs have no Multicall3 deployment.
+  }
+  return mapLimit([...coins], POLITE.balanceConcurrency, async (coin) => ({
+    coin, r: await fetchCoinBalance(rpcUrl, coin, owner),
+  }));
+}
 
 function isNativeCoin(token: string): boolean {
   const bare = token.replace(/^0x/i, "");

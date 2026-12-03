@@ -154,11 +154,16 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
   const pullFromDesk = useCallback(() => {
     const pulled = pullCorridorHopsFromDesk(getNodes());
     setPullNotes(pulled.notes.length ? pulled.notes : null);
+    if (pullToastTimer.current) clearTimeout(pullToastTimer.current);
+    if (!pulled.found) {
+      setPullToast(null);
+      setStampHint(null);
+      return;
+    }
     const stampLine = stampsAppliedHint(pulled.pullMeta);
     const mismatchLine = venueMismatchPullHint(pulled.pullMeta);
     const honestyLine = onrampHonestyPullHint(pulled.pullMeta);
     setStampHint(stampLine);
-    if (pullToastTimer.current) clearTimeout(pullToastTimer.current);
     const alertBits = [mismatchLine, honestyLine].filter(Boolean);
     const toastLine = alertBits.length
       ? `${stampLine ?? "Pulled"} · ${alertBits.join(" · ")}`
@@ -171,7 +176,6 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
     setResult(null);
     const fresh = scanDeskQuoteFreshness(getNodes());
     if (fresh.maxQuoteAt > 0) setLastPulledQuoteAt(fresh.maxQuoteAt);
-    if (!pulled.found) return;
     syncCorridor((c) => ({
       ...c,
       hops: pulled.hops,

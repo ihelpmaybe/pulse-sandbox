@@ -1,4 +1,5 @@
 import type { HexStakeSummary } from "../chain/hexStakes";
+import { EXPORT_NOTICE } from "../lib/exportNotice";
 import type { WalletWatchBalRow } from "./WalletWatchBalances";
 
 function shortAddr(a: string): string {
@@ -17,7 +18,7 @@ export function buildWalletWatchCsvLines(
   hexStakes: HexStakeSummary | null,
   sourceChip?: string | null,
 ): string[] {
-  const lines: string[] = [];
+  const lines: string[] = [`# ${EXPORT_NOTICE}`, "# source: Pulse Sandbox Wallet Watch"];
   if (sourceChip) {
     lines.push(`# source chip: ${sourceChip}`);
   }

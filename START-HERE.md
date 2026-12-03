@@ -1,6 +1,6 @@
 # Start here — Pulse Sandbox
 
-For humans. No jargon dump.
+Pulse Sandbox v1 is designed for desktop operators. Use a laptop or desktop browser to arrange modules on the canvas and review transactions before signing. The full desk workflow is supported on desktop only.
 
 ## 1. Get it running
 
@@ -15,9 +15,11 @@ npm run dev
 
 Open **http://127.0.0.1:5179/**
 
+**Use your own PulseChain RPC (optional).** Open the Lite RPC card from the Network shelf. The card links to the mini RPC project and its Compose setup. Start your local PulseChain node on port 8545. On the desk's Lite RPC card, select **Probe local** to check the endpoint and chain, then select **Use local :8545** once the probe reports PulseChain (369). The button reads **Desk on local** once the desk uses that endpoint.
+
 For the unofficial markets board, open [tape.html](http://127.0.0.1:5179/tape.html) while the same dev server is running. Prices and charts use public feeds. Select **Desk** in the board header to open the canvas.
 
-**Optional research worker (AI tables):** not required. `cd worker && python serve_health.py` → health on port **8766**. Desk stays up if it is off ([lab/CONNECT-MY-AI.md](./lab/CONNECT-MY-AI.md)).
+**Optional research worker.** From the repository root in PowerShell, run `uv run --project worker pulse-worker`. In the Desk shelf, open **Local research worker** and select **Check health** to see its version. [Worker setup](./worker/README.md)
 
 **Windows zip:** unzip → double-click `Open-Pulse-Sandbox.cmd`. Details in [INSTALL.md](./INSTALL.md).
 

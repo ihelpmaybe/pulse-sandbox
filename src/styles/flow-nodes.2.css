@@ -176,7 +176,7 @@
 .react-flow__node-trezor-wallet .trezor-chrome .ghost {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 3px 8px;
@@ -194,7 +194,7 @@
 }
 
 .react-flow__node-coins {
-  border-color: #c9a227;
+  border-color: var(--warn);
   min-width: 280px;
 }
 
@@ -211,7 +211,7 @@
   gap: 4px;
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 4px 6px;
@@ -222,7 +222,7 @@
 .react-flow__node-coins .coin-chip img,
 .react-flow__node-coins .coin-logo-dex {
   border-radius: 50%;
-  background: #0c0e12;
+  background: var(--bg);
 }
 
 .react-flow__node-coins .coin-logo-dex {
@@ -230,12 +230,12 @@
 }
 
 .react-flow__node-coins .coin-logo-dex:hover {
-  outline: 1px solid #c9a227;
+  outline: 1px solid var(--warn);
   outline-offset: 1px;
 }
 
 .react-flow__node-coins .coin-chip.selected {
-  border-color: #c9a227;
+  border-color: var(--warn);
   background: #2a2410;
 }
 
@@ -248,7 +248,7 @@
 
 .react-flow__node-coins .coin-detail img {
   border-radius: 50%;
-  background: #0c0e12;
+  background: var(--bg);
   display: block;
 }
 
@@ -263,7 +263,7 @@
 }
 
 .react-flow__node-coins .coin-logo-dex-btn:hover {
-  outline: 1px solid #c9a227;
+  outline: 1px solid var(--warn);
   outline-offset: 2px;
 }
 
@@ -323,7 +323,7 @@
 .react-flow__node-coins .coin-suggest-chip {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 5px 4px;
@@ -332,11 +332,11 @@
 }
 
 .react-flow__node-coins .coin-suggest-chip:hover {
-  border-color: #c9a227;
+  border-color: var(--warn);
 }
 
 .react-flow__node-coins .coin-suggest-chip.active {
-  border-color: #c9a227;
+  border-color: var(--warn);
   background: #2a2410;
 }
 
@@ -350,7 +350,7 @@
   margin-top: 8px;
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: #7eb8ff;
   border-radius: 6px;
   padding: 6px 8px;
@@ -418,7 +418,7 @@
 
 .react-flow__node-hex .hex-logo-btn img {
   border-radius: 50%;
-  background: #0c0e12;
+  background: var(--bg);
   display: block;
 }
 
@@ -454,7 +454,7 @@
 .react-flow__node-hex .hex-refresh {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 4px 8px;
@@ -516,7 +516,7 @@
 .react-flow__node-portfolio .hex-field input {
   appearance: none;
   border: 1px solid var(--line);
-  background: #0c0e12;
+  background: var(--bg);
   color: var(--text);
   border-radius: 6px;
   padding: 6px 8px;
@@ -535,7 +535,7 @@
 .react-flow__node-portfolio .hex-stake-actions button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 6px 10px;
@@ -647,7 +647,7 @@
 .react-flow__node-powercity .venue-picks button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 4px 6px;
@@ -698,7 +698,7 @@
 .react-flow__node-portfolio .hex-stake-row-actions button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: #7eb8ff;
   border-radius: 4px;
   padding: 3px 8px;
@@ -734,7 +734,7 @@
 .react-flow__node-hex .hex-ga-fill {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 4px 8px;
@@ -864,7 +864,7 @@
 .portfolio-bag-peer-grid button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 4px 6px;
@@ -889,7 +889,7 @@
   min-width: 4.5rem;
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 4px;
   padding: 4px 6px;

@@ -3,6 +3,7 @@
  * 0x11B8fa3F…33645 · thirdweb-style IDirectListings + bulkBuyFromListing.
  */
 import {
+  decodeFunctionData,
   encodeFunctionData,
   getAddress,
   isAddress,
@@ -72,6 +73,15 @@ const listingsAbi = [
     outputs: [],
   },
 ] as const;
+
+export function reviewMintraCall(chainId: number, to: string, data: Hex) {
+  if (chainId !== 369 || to.toLowerCase() !== MINTRA_DIRECT_LISTINGS.toLowerCase()) return null;
+  try {
+    return decodeFunctionData({ abi: listingsAbi, data });
+  } catch {
+    return null;
+  }
+}
 
 export function mintraTraderWriteSummary(): string {
   return MINTRA_TRADER_WRITES.join(", ");

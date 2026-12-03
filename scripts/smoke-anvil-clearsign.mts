@@ -4,7 +4,8 @@
  * If Anvil :8545 is up (chainId 369), eth_call-simulates each step.
  * `--broadcast` sends WPLS.wrap via Test HD Anvil #0 (fork only).
  */
-import { createPublicClient, http, type Address, type Hex } from "viem";
+import { createPublicClient, decodeFunctionData, erc20Abi, http, type Address, type Hex } from "viem";
+import { prepareApproveErc20 } from "../src/chain/actions/walletBasics.ts";
 import { preparePulsexExactInPlan } from "../src/chain/actions/pulsexSwap.ts";
 import { prepareWrapPls } from "../src/chain/actions/wpls.ts";
 import {
@@ -379,6 +380,20 @@ function buildCases(): Case[] {
     },
   ];
 
+  const revoke = assertPlan("wallet.revoke", prepareApproveErc20({
+    token: wpls.address as Address,
+    decimals: wpls.decimals,
+    tokenSymbol: wpls.symbol,
+    spender: ANVIL_ACCOUNT_0,
+    amount: "1",
+    revoke: true,
+  }));
+  const approval = decodeFunctionData({ abi: erc20Abi, data: revoke.steps[0].data });
+  if (approval.functionName !== "approve" || approval.args[1] !== 0n ||
+      approval.args[0].toLowerCase() !== ANVIL_ACCOUNT_0.toLowerCase()) {
+    throw new Error("Revoke must set the reviewed spender's allowance to zero");
+  }
+  cases.push({ name: "wallet.revoke", plan: revoke });
   return cases;
 }
 
@@ -513,6 +528,7 @@ async function main(): Promise<void> {
     console.log(`ok encode · ${r.name} · read`);
   }
 
+  if (process.argv.includes("--encode-only")) return;
   const hexFace = await fetchHexStakeSummary(DEFAULT_RPC_URL, ANVIL_ACCOUNT_0);
   if (!hexFace.ok) {
     console.warn(`hex stake face · ${hexFace.error}`);

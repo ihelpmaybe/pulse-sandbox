@@ -43,6 +43,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
     PULSE_COINS.find((c) => c.id === selectedId) ?? PULSE_COINS[0];
   const [copied, setCopied] = useState(false);
   const [bal, setBal] = useState<string | null>(null);
+  const [balanceError, setBalanceError] = useState<string | null>(null);
 
   useEffect(() => {
     const remembered = readLastCoinId();
@@ -57,6 +58,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
 
   useEffect(() => {
     let cancelled = false;
+    setBalanceError(null);
     if (!isPulseHome || !address || !selected) {
       setBal(null);
       return;
@@ -65,7 +67,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
     void fetchCoinBalance(rpcUrl, selected, address).then((r) => {
       if (cancelled) return;
       if (!r.ok) {
-        setBal(null);
+        setBalanceError(r.error);
         return;
       }
       const amt =
@@ -112,7 +114,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
       <div className="hint">Tap a coin — PulseX / DEX follow this pick</div>
       {!isPulseHome ? (
         <div className="hint law">
-          Pulse coins stay off this list while Ethereum is armed
+          This catalog shows coins on PulseChain.
         </div>
       ) : null}
       <div className="coin-grid nodrag nowheel">
@@ -121,6 +123,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
             key={c.id}
             type="button"
             className={`coin-chip${c.id === selected.id ? " selected" : ""}`}
+            aria-pressed={c.id === selected.id}
             title={c.name}
             onClick={() => select(c)}
           >
@@ -154,15 +157,17 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
               HEX pair
             </button>
           ) : null}
-          <button
+          {selected.id === "pls" ? <span className="addr">Native PLS</span> : <button
             type="button"
             className="nodrag addr"
             onClick={() => void copyAddr()}
             title={selected.address}
+            aria-label={`Copy ${selected.symbol} contract address`}
           >
             {copied ? "copied" : shortAddr(selected.address)}
-          </button>
+          </button>}
           {bal ? <div className="hint live-bal">{bal}</div> : null}
+          {balanceError ? <div className="hint warn">Balance read failed · {balanceError}</div> : null}
           {!address ? (
             <div className="hint">Connect a desk address to see bag</div>
           ) : null}

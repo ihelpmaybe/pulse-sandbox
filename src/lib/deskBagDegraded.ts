@@ -9,9 +9,8 @@ import {
   type DeskBagHolding,
   type DeskBagSnapshot,
 } from "../desk/portfolioBagCache";
-import { fetchCoinBalance } from "./tokenBalances";
+import { fetchCoinBalances } from "./tokenBalances";
 import { enrichTokenUsdQuotes } from "./tokenPrices";
-import { mapLimit, POLITE } from "./polite";
 
 const CORE = PULSE_COINS.filter(
   (c) => c.tags?.includes("core") || c.id === "pls",
@@ -21,14 +20,7 @@ export async function buildDegradedBagSnapshot(
   rpcUrl: string,
   address: string,
 ): Promise<DeskBagSnapshot> {
-  const bals = await mapLimit(
-    CORE,
-    POLITE.balanceConcurrency,
-    async (coin) => {
-      const r = await fetchCoinBalance(rpcUrl, coin, address);
-      return { coin, r };
-    },
-  );
+  const bals = await fetchCoinBalances(rpcUrl, CORE, address);
 
   const addrs = CORE.filter((c) => c.id !== "pls").map((c) =>
     c.address.toLowerCase(),

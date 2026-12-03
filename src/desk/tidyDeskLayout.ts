@@ -264,11 +264,12 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
     });
     const xs = [LANE_X[0], LANE_X[1], LANE_X[2]] as const;
     sorted.forEach((n, i) => {
-      pos.set(n.id, { x: xs[Math.min(i, xs.length - 1)]!, y: hopY });
+      const row = Math.floor(i / xs.length);
+      pos.set(n.id, { x: xs[i % xs.length]!, y: hopY + row * 300 });
     });
   }
 
-  return live.map((n) => {
+  const packed = live.map((n) => {
     const raw = pos.get(n.id);
     const w = deskCardWidth(n);
     const nextPos = raw ? clampDeskPos(raw) : n.position;
@@ -282,4 +283,7 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
       ...(w !== undefined ? { style: { ...n.style, width: w } } : {}),
     };
   });
+  return packed.length === nodes.length && packed.every((node, i) => node === nodes[i])
+    ? nodes
+    : packed;
 }

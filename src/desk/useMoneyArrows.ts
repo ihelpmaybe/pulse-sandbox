@@ -51,7 +51,6 @@ export function useMoneyArrows(
   deskAddress: string | null,
 ): void {
   const missing = useMemo(() => {
-    if (!deskAddress) return [];
     return missingSignerProtocolEdges(nodes, edges, {
       isSigner: isSignerCardId,
       isProtocol: isProtocolContractId,

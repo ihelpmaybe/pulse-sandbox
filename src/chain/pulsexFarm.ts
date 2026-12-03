@@ -88,12 +88,13 @@ const chefAbi = [
 
 function parsePid(raw: string): number | { error: string } {
   const n = Number(raw.trim());
-  if (!Number.isInteger(n) || n < 0) return { error: "bad pool id" };
+  if (!/^\d+$/.test(raw.trim()) || !Number.isSafeInteger(n)) return { error: "bad pool id" };
   return n;
 }
 
 function parseLp(amount: string): bigint | { error: string } {
   try {
+    if (!/^(?:\d+(?:\.\d{0,18})?|\.\d{1,18})$/.test(amount.trim())) return { error: "bad LP amount" };
     const v = parseUnits(amount.trim(), 18);
     if (v < 0n) return { error: "bad LP amount" };
     return v;
@@ -155,6 +156,7 @@ export function prepareFarmDeposit(args: {
   return {
     id: amount === 0n ? "dex.pulsex.farm.harvest" : "dex.pulsex.farm.deposit",
     title: amount === 0n ? "PulseX farm harvest" : "PulseX farm deposit",
+    broadcastChainId: 369,
     steps,
   };
 }
@@ -171,10 +173,11 @@ export function prepareFarmWithdraw(args: {
 
   return {
     id: "dex.pulsex.farm.withdraw",
+    broadcastChainId: 369,
     title: "PulseX farm withdraw",
     steps: [
       {
-        label: `withdraw pid ${pid} · ${args.amountLp} LP`,
+        label: `PulseX MasterChef · withdraw ${args.amountLp.trim()} LP from pool ${pid} to your wallet`,
         to: PULSEX_MASTERCHEF,
         data: encodeFunctionData({
           abi: chefAbi,
@@ -194,10 +197,11 @@ export function prepareFarmEmergency(args: {
   if (typeof pid === "object") return pid;
   return {
     id: "dex.pulsex.farm.emergency",
+    broadcastChainId: 369,
     title: "PulseX farm emergencyWithdraw",
     steps: [
       {
-        label: `emergencyWithdraw pid ${pid}`,
+        label: `PulseX MasterChef · emergency withdraw all staked LP from pool ${pid} · forfeits pending farm rewards`,
         to: PULSEX_MASTERCHEF,
         data: encodeFunctionData({
           abi: chefAbi,

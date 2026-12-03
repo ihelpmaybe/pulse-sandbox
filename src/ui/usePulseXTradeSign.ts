@@ -184,6 +184,7 @@ export function usePulseXTradeSign(args: {
       }
       if (allow.allowance < spendCap) {
         lines.push({
+          chainId,
           label: `Approve ${tokenIn.symbol} for Router02`,
           to: prepared.approveTo,
           valueWei: 0n,
@@ -192,6 +193,7 @@ export function usePulseXTradeSign(args: {
       }
     }
     lines.push({
+      chainId,
       label:
         swapMode === "exactOut"
           ? `Exact-out ${tokenIn.symbol} → ${tokenOut.symbol}`
@@ -208,6 +210,7 @@ export function usePulseXTradeSign(args: {
     setPendingSpendCap(spendCap);
     setPhase("preview");
   }, [
+    chainId,
     address,
     amountHuman,
     clearPreview,
@@ -309,6 +312,7 @@ export function usePulseXTradeSign(args: {
       }
       if (allow.allowance < spendCap) {
         const appr = await signAndBroadcastDesk({
+          reviewed: signPreview,
           rpcUrl,
           from: address as Address,
           addressSource,
@@ -329,6 +333,7 @@ export function usePulseXTradeSign(args: {
     }
 
     const swap = await signAndBroadcastDesk({
+      reviewed: signPreview,
       rpcUrl,
       from: address as Address,
       addressSource,
@@ -353,6 +358,7 @@ export function usePulseXTradeSign(args: {
     setPendingSpendCap(null);
     setPhase("done");
   }, [
+    signPreview,
     address,
     addressSource,
     amountHuman,

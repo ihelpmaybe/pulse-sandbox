@@ -15,6 +15,8 @@ import {
 } from "./lib/explorerRecentBlocks";
 import { rpcCall } from "./lib/rpcCall";
 import { PULSE_EXPLORER } from "./modules/explorer";
+import { isAddress, type Address } from "viem";
+import { fetchHexStakeSummary } from "./chain/hexStakes";
 
 export type ExplorerNodeData = {
   label: string;
@@ -28,8 +30,33 @@ export type ExplorerFlowNode = Node<ExplorerNodeData, "explorer">;
 
 type Status = "checking" | "up" | "down";
 
+function WalletStakeRead({ address, rpcUrl }: { address: Address; rpcUrl: string }) {
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function read() {
+    setBusy(true);
+    setResult("");
+    try {
+      const stakes = await fetchHexStakeSummary(rpcUrl, address);
+      setResult(stakes.ok ? `${stakes.stakeCount} open HEX stakes` : stakes.error);
+    } catch {
+      setResult("Could not read HEX stakes from the desk RPC.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="hint nodrag">
+      <button type="button" disabled={busy} onClick={() => void read()}>
+        {busy ? "Reading HEX stakes…" : "Read wallet HEX stakes"}
+      </button>
+      <span role="status">{result}</span>
+    </div>
+  );
+}
+
 export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
-  const { address, rpcUrl } = useDesk();
+  const { address, rpcUrl, chainId } = useDesk();
   const [status, setStatus] = useState<Status>("checking");
   const [deskBalance, setDeskBalance] = useState<string | null>(null);
   const [deskTxCount, setDeskTxCount] = useState<string | null>(null);
@@ -108,10 +135,10 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
 
   useEffect(() => {
     let cancelled = false;
+    setDeskBalance(null);
+    setDeskTxCount(null);
+    setDeskTxs(null);
     if (!address) {
-      setDeskBalance(null);
-      setDeskTxCount(null);
-      setDeskTxs(null);
       setDeskScanHint(null);
       return;
     }
@@ -126,7 +153,7 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
         return;
       }
       setDeskBalance(snap.balanceLabel);
-      setDeskTxCount(snap.txError ? snap.txError : snap.txCountLabel);
+      setDeskTxCount(snap.txError ? null : snap.txCountLabel);
       setDeskTxs(snap.txs);
       const partial = [snap.balanceError, snap.txError].filter(Boolean).join(" · ");
       setDeskScanHint(partial.length > 0 ? partial : null);
@@ -203,6 +230,9 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
         </button>
       </div>
       <div className="meta">{data.role}</div>
+      <button type="button" className="nodrag primary" onClick={open}>
+        {address ? "View address on PulseScan" : "Open PulseScan"}
+      </button>
       <div className={`status status-${status}`}>{statusLabel}</div>
       {blockLine ? (
         <div
@@ -270,10 +300,13 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
                 </a>
               ))}
             </div>
-          ) : address && !deskScanHint ? (
+          ) : deskTxs?.length === 0 && !deskScanHint ? (
             <div className="hint">no recent txs on scan</div>
           ) : null}
           {deskScanHint ? <div className="hint">{deskScanHint}</div> : null}
+          {chainId === PULSE_EXPLORER.chainId && isAddress(address) && (
+            <WalletStakeRead key={`${rpcUrl}:${address}`} address={address} rpcUrl={rpcUrl} />
+          )}
         </>
       ) : (
         <div className="hint">set desk address to load scan</div>
@@ -282,9 +315,6 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
         {data.origin}
       </div>
       <div className="hint">{data.law}</div>
-      <button type="button" className="nodrag primary" onClick={open}>
-        Open Explorer
-      </button>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );

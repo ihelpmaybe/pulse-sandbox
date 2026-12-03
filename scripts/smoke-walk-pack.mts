@@ -4,6 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { WalkPackPosterFromV1 } from "../src/ui/WalkPackPoster.tsx";
 import {
   validateWalkPack,
   rejectUnknownWalkKinds,
@@ -39,8 +42,13 @@ function main(): void {
 
   assert(rejectUnknownWalkKinds(badRaw.walk.steps) !== null, "malicious kind rejected");
   assert(validateWalkPack(badRaw) === null, "malicious pack invalid");
+  const mislabeled = fs.readFileSync(path.join(fixtures, "walk-pack-mislabeled-desk.json"), "utf8");
+  assert(validateWalkPack(JSON.parse(mislabeled)) === null, "desk snapshot rejected as walk pack");
 
   const built = builtinCexWalkPack();
+  const poster = renderToStaticMarkup(createElement(WalkPackPosterFromV1, { pack: built }));
+  assert((poster.match(/<li\b/g) ?? []).length === built.walk.steps.length, "all steps shown");
+  assert(!/<(?:button|form|a|input)\b/i.test(poster), "imported steps are view-only");
   assert(built.walk.id === "route-walk-cex", "builtin id");
 
   if (fail) process.exit(1);

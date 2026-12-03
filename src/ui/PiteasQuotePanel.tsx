@@ -224,18 +224,20 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
       }
       if (allow.allowance < amountIn) {
         lines.push({
-          label: `Approve ${tokenIn.symbol} for aggregator`,
+          chainId,
+          label: `Approve ${formatUnits(amountIn, tokenIn.decimals)} ${tokenIn.symbol} for Piteas quote spender`,
           to: prepared.approveTo,
           valueWei: 0n,
           data: prepared.approveData,
         });
       }
     }
-    const minHuman = q.summary.amountOutMin
-      ? formatUnits(BigInt(q.summary.amountOutMin), tokenOut.decimals)
-      : formatUnits(q.amountOut, tokenOut.decimals);
+    const estimatedMin = q.summary.amountOutMin === undefined
+      ? ""
+      : ` · calculated slippage floor ${formatUnits(BigInt(q.summary.amountOutMin), tokenOut.decimals)} ${tokenOut.symbol}`;
     lines.push({
-      label: `Piteas swap ${tokenIn.symbol} → ${tokenOut.symbol} · min ${minHuman} ${tokenOut.symbol}`,
+      chainId,
+      label: `Piteas swap ${formatUnits(amountIn, tokenIn.decimals)} ${tokenIn.symbol} · quoted output ${formatUnits(q.amountOut, tokenOut.decimals)} ${tokenOut.symbol}${estimatedMin}`,
       to: prepared.to,
       valueWei: prepared.value,
       data: prepared.data as Hex,
@@ -246,6 +248,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
     setPendingAmountIn(amountIn);
     setPhase("preview");
   }, [
+    chainId,
     address,
     amountHuman,
     clearPreview,
@@ -287,7 +290,14 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         return;
       }
       if (allow.allowance < amountIn) {
+        if (!signPreview?.some(line => line.to === prepared.approveTo && line.data === prepared.approveData)) {
+          clearPreview();
+          setPhase("idle");
+          setError("Allowance changed. Preview the swap again to review the approval.");
+          return;
+        }
         const appr = await signAndBroadcastDesk({
+          reviewed: signPreview,
           rpcUrl,
           from: address as Address,
           addressSource,
@@ -308,6 +318,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
     }
 
     const swap = await signAndBroadcastDesk({
+      reviewed: signPreview,
       rpcUrl,
       from: address as Address,
       addressSource,
@@ -332,6 +343,8 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
     setPendingAmountIn(null);
     setPhase("done");
   }, [
+    signPreview,
+    clearPreview,
     address,
     addressSource,
     canBroadcast,

@@ -4,6 +4,7 @@
  * Pasted Lab addresses stay preview-only (no private keys on desk).
  */
 import {
+  createPublicClient,
   createWalletClient,
   http,
   type Address,
@@ -74,6 +75,15 @@ export async function anvilSimBroadcast(args: {
       account,
       transport: http(args.rpcUrl),
     });
+    // A Pulse read node can occupy the same local port as the lab fork.
+    const probe = createPublicClient({ transport: http(args.rpcUrl) });
+    const version = await probe.request({ method: "web3_clientVersion" });
+    if (!/^anvil(?:\/|\b)/i.test(version)) {
+      return { ok: false, error: "The local RPC is not Anvil. Practice signing requires the lab fork." };
+    }
+    if (await client.getChainId() !== args.tx.chainId) {
+      return { ok: false, error: "The local fork chain differs from the reviewed transaction." };
+    }
     /** Match device gatherFees: fair gasPrice + ~20% gas limit buffer. */
     const gasPrice = await readFairGasPrice(args.rpcUrl);
     const est = await rpcCall<Hex>(

@@ -19,7 +19,7 @@ export function FeeMapNode({ data, id }: NodeProps<FeeMapFlowNode>) {
       <div className="title-row">
         <div className="title">{data.label || FEE_MAP_MODULE.label}</div>
       </div>
-      <div className="meta">corridor · fee legs</div>
+      <div className="meta">Pull fees from desk modules, edit each hop, then recalculate the route.</div>
       <FeeMapPanel nodeId={id} corridor={corridor} />
       <div className="hint">{data.law || FEE_MAP_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />

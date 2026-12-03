@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
-import { getAddress, type Address } from "viem";
+import { getAddress, maxUint256, type Address } from "viem";
 import { prepareBatchRevokePlan } from "../chain/actions/walletBatchRevoke";
 import {
   scanWalletAllowances,
@@ -31,8 +31,6 @@ const SCAN_TOKENS: WatchToken[] = PULSE_COINS.filter(
   decimals: c.decimals,
 }));
 
-const UNLIMITED = 2n ** 255n;
-
 type Props = {
   /** Wallet Watch already picked the owner. */
   owner?: Address;
@@ -56,7 +54,7 @@ function resolveOwner(
 }
 
 function amountFace(row: AllowanceRow): string {
-  if (row.allowance >= UNLIMITED) return "unlimited";
+  if (row.allowance === maxUint256) return "unlimited";
   const raw = row.allowanceLabel;
   if (raw.length > 14) return `${raw.slice(0, 12)}…`;
   return raw;

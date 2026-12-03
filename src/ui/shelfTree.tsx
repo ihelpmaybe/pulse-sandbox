@@ -8,18 +8,10 @@ import {
 } from "../modules/registry";
 import {
   realityBadgeTitle,
-  realityForModule,
+  REALITY_LABELS,
   type RealityGrade,
 } from "../modules/reality";
 import type { ShelfRealityFilter } from "./shelfFilters";
-
-export const SHELF_MARK: Record<RealityGrade, string> = {
-  live: "L",
-  door: "D",
-  local: "·",
-  down: "×",
-  unknown: "?",
-};
 
 type SubBucket = { sub: ShelfSubgroup; mods: ModuleDef[] };
 export type GroupBucket = { group: ShelfGroup; subs: SubBucket[]; count: number };
@@ -32,7 +24,7 @@ export function moduleMatchesFilter(
   query: string,
 ): boolean {
   if (onMapOnly && !onMap.has(m.id)) return false;
-  if (filter !== "all" && realityForModule(m.id) !== filter) return false;
+  if (filter !== "all" && m.reality !== filter) return false;
   const q = query.trim().toLowerCase();
   if (!q) return true;
   return m.label.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
@@ -90,20 +82,21 @@ export function ShelfRow({
   onAdd: (mod: ModuleDef) => void;
   onRemove: (id: string) => void;
 }) {
-  const grade: RealityGrade = realityForModule(m.id);
+  const grade: RealityGrade = m.reality;
   const gradeTitle = realityBadgeTitle(m.id, grade);
   return (
     <button
       ref={rowRef}
       type="button"
+      aria-label={`${live ? "Remove" : "Add"} ${m.label} ${live ? "from" : "to"} desk`}
       className={`shelf-row${live ? " on-map" : ""}${kbdFocus ? " kbd-focus" : ""}`}
       title={`${gradeTitle} · ${m.notes || m.label}`}
       onClick={() => (live ? onRemove(m.id) : onAdd(m))}
     >
       <span className={`shelf-reality r-${grade}`} title={gradeTitle}>
-        {SHELF_MARK[grade]}
+        {REALITY_LABELS[grade]}
       </span>
-      <span className="shelf-row-label">{m.label}</span>
+      <span className="shelf-row-label">{m.label}{m.atlasStatus && ` · ${m.atlasStatus}`}</span>
       <span className="shelf-row-act" aria-hidden>
         {live ? "−" : "+"}
       </span>

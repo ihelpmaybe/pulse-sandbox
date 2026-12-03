@@ -15,7 +15,7 @@ type Props = {
 
 /** Quiet status line — chain · gas, plus the path score once a buy is on the map. RPC lives in the top corner. */
 export function DeskStrip({ nodes, saveFlash }: Props) {
-  const { chainId, coin, address } = useDesk();
+  const { chainId, rpcUrl, coin, address } = useDesk();
   const tally = useMemo(() => tallyDeskFees(nodes), [nodes]);
   const cue = useMemo(
     () => deskStripCue(chainId, address, tally),
@@ -40,7 +40,7 @@ export function DeskStrip({ nodes, saveFlash }: Props) {
         {coin.symbol}
       </span>
       <span className="sep">·</span>
-      <GasStrip />
+      <GasStrip key={`${chainId}:${rpcUrl}`} />
       <DeskStampButton nodes={nodes} />
       {cue.text ? (
         <span className="fee-face" title={cue.title}>

@@ -40,8 +40,9 @@ export type ClearSignPlan = {
 
 export type ClearSignPhase = "idle" | "preview" | "signing" | "done";
 
-export function planToPreviewLines(plan: ClearSignPlan): ClearSignTxLine[] {
+export function planToPreviewLines(plan: ClearSignPlan, chainId?: number): ClearSignTxLine[] {
   return plan.steps.map((s) => ({
+    chainId: plan.broadcastChainId ?? chainId,
     label: s.label,
     to: s.to ?? "",
     valueWei: s.value,
@@ -99,10 +100,10 @@ export function useClearSignFlow() {
       return false;
     }
     setPlan(next);
-    setPreview(planToPreviewLines(next));
+    setPreview(planToPreviewLines(next, chainId));
     setPhase("preview");
     return true;
-  }, []);
+  }, [chainId]);
 
   const confirm = useCallback(async (): Promise<boolean> => {
     if (!plan || !address) return false;
@@ -122,6 +123,7 @@ export function useClearSignFlow() {
         }`;
         const broadcastChainId = plan.broadcastChainId ?? chainId;
         const r = await signAndBroadcastDesk({
+          reviewed: preview,
           rpcUrl,
           from: address as Address,
           addressSource: addressSource as DeskAddressSource,
@@ -205,6 +207,7 @@ export function useClearSignFlow() {
     derivationPath,
     hint,
     plan,
+    preview,
     rpcUrl,
   ]);
 

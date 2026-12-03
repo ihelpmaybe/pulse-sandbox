@@ -11,20 +11,22 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const dist = join(root, "dist");
+// An isolated staging root lets a pack smoke use a copy of dist.
+const packRoot = process.argv[2] ? resolve(process.argv[2]) : root;
+const dist = join(packRoot, "dist");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const ver = pkg.version || "0.0.0";
-const outDir = join(root, "release");
+const outDir = join(packRoot, "release");
 const zipName = `pulse-sandbox-${ver}-web.zip`;
 const zipPath = join(outDir, zipName);
 
-if (!existsSync(dist)) {
-  console.error("dist/ missing — run npm run build first");
+if (!existsSync(join(dist, "index.html"))) {
+  console.error("dist/index.html missing — run npm run build first");
   process.exit(1);
 }
 mkdirSync(outDir, { recursive: true });
@@ -36,6 +38,8 @@ writeFileSync(
     "",
     "ONLY THIS: double-click  Open-Pulse-Sandbox.cmd",
     "No black window. Browser opens the desk by itself.",
+    "The Windows launcher serves the desk, RPC proxy, and Desk Reach probes.",
+    "Python is optional and only needed for separate research worker features.",
     "Ignore every other file in this folder (they are the app guts).",
     "",
     "Want a Start-menu / desktop app icon? In Chrome/Edge use Install",
@@ -57,27 +61,23 @@ const copies = [
   ["Open-Pulse-Sandbox-Debug.cmd", "Open-Pulse-Sandbox-Debug.cmd"],
   ["Stop-Pulse-Sandbox.cmd", "Stop-Pulse-Sandbox.cmd"],
   ["serve-desk.ps1", "serve-desk.ps1"],
+  ["Test-DeskLocalRpc.ps1", "Test-DeskLocalRpc.ps1"],
   ["desk-reach-targets.json", "desk-reach-targets.json"],
 ];
 for (const [srcName, destName] of copies) {
   const src = join(root, "scripts", srcName);
-  if (existsSync(src)) copyFileSync(src, join(dist, destName));
+  copyFileSync(src, join(dist, destName));
 }
 
 /* Emit allowlist + desk-reach targets for portable serve-desk.ps1. */
-const tsxBin = join(
-  root,
-  "node_modules",
-  ".bin",
-  process.platform === "win32" ? "tsx.cmd" : "tsx",
-);
 const emit = spawnSync(
-  tsxBin,
+  process.execPath,
   [
+    "--import", "tsx",
     join(root, "scripts", "emit-rpc-allow-hosts.mts"),
     join(dist, "rpc-allow-hosts.json"),
   ],
-  { cwd: root, encoding: "utf8", shell: process.platform === "win32" },
+  { cwd: root, encoding: "utf8" },
 );
 if (emit.status !== 0) {
   console.warn(
@@ -86,12 +86,13 @@ if (emit.status !== 0) {
   if (emit.stderr) console.warn(emit.stderr);
 }
 const emitReach = spawnSync(
-  tsxBin,
+  process.execPath,
   [
+    "--import", "tsx",
     join(root, "scripts", "emit-desk-reach-targets.mts"),
     join(dist, "desk-reach-targets.json"),
   ],
-  { cwd: root, encoding: "utf8", shell: process.platform === "win32" },
+  { cwd: root, encoding: "utf8" },
 );
 if (emitReach.status !== 0) {
   console.warn(
@@ -103,11 +104,11 @@ if (emitReach.status !== 0) {
 const isWin = process.platform === "win32";
 let ok = false;
 if (isWin) {
-  const ps = `Compress-Archive -Path '${dist}\\*' -DestinationPath '${zipPath}' -Force`;
+  const ps = "Get-ChildItem -LiteralPath $env:DESK_PACK_DIST | Compress-Archive -DestinationPath $env:DESK_PACK_ZIP -Force -ErrorAction Stop";
   const r = spawnSync(
     "powershell",
     ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
-    { stdio: "inherit" },
+    { stdio: "inherit", env: { ...process.env, DESK_PACK_DIST: dist, DESK_PACK_ZIP: zipPath } },
   );
   ok = r.status === 0;
 } else {

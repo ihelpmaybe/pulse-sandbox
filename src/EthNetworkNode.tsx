@@ -11,6 +11,7 @@ import {
 } from "@xyflow/react";
 import { armDeskChain } from "./desk/armDeskChain";
 import { useDesk } from "./desk/DeskContext";
+import { DEFAULT_DESK_CHAIN_ID } from "./modules/desk-chains";
 import { rpcHealthLabel, useRpcHealth } from "./lib/useRpcHealth";
 import {
   ETH_NETWORK_ID,
@@ -28,6 +29,7 @@ export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
   const selected = data.selectedUrl || ETH_NETWORK_MODULE.defaultRpcUrl;
   const armed = chainId === ETH_NETWORK_MODULE.chainId;
   const [armHint, setArmHint] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
   const health = useRpcHealth(
     selected,
     ETH_NETWORK_MODULE.chainId,
@@ -36,18 +38,18 @@ export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
 
   const armDesk = useCallback(() => {
     setArmHint(null);
+    setSwitching(true);
     updateNodeData(id, { armCue: null });
     void armDeskChain({
-      chainId: ETH_NETWORK_MODULE.chainId,
+      chainId: armed ? DEFAULT_DESK_CHAIN_ID : ETH_NETWORK_MODULE.chainId,
       setDeskChain,
-      setRpcUrl,
-      rpcUrl: selected,
+      ...(armed ? {} : { setRpcUrl, rpcUrl: selected }),
       addressSource,
-      label: "Ethereum",
+      label: armed ? "PulseChain" : "Ethereum",
     }).then((r) => {
       setArmHint(r.hint);
-    });
-  }, [addressSource, id, selected, setDeskChain, setRpcUrl, updateNodeData]);
+    }).finally(() => setSwitching(false));
+  }, [armed, addressSource, id, selected, setDeskChain, setRpcUrl, updateNodeData]);
 
   return (
     <div className="react-flow__node-network react-flow__node-network-eth">
@@ -73,7 +75,7 @@ export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
       </div>
       {armed ? (
         <div className="hint warn">
-          Desk · RPC · wallet prompt = Ethereum (1). Pulse quotes are stopped.
+          Desk on Ethereum (1). Return to PulseChain to resume Pulse quotes.
         </div>
       ) : (
         <div className="hint">
@@ -88,9 +90,10 @@ export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
         type="button"
         className={`nodrag${armed ? " primary" : ""}`}
         onClick={armDesk}
-        title="Sets desk to Ethereum (chain 1) + endpoint. Browser wallet gets a switch prompt when connected."
+        disabled={switching}
+        title={armed ? "Restore the desk's PulseChain RPC" : "Use the Ethereum RPC for the bridge or exit leg"}
       >
-        {armed ? "Desk on Ethereum" : "Arm desk · Ethereum"}
+        {switching ? "Switching…" : armed ? "Return to PulseChain" : "Arm desk · Ethereum"}
       </button>
       {armHint ? <div className="hint warn">{armHint}</div> : null}
       <div className="hint">{data.law || ETH_NETWORK_MODULE.law}</div>

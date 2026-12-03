@@ -13,7 +13,12 @@ import {
 } from "../chain/abiFace";
 
 export function AbiFacePanel() {
-  const { rpcUrl } = useDesk();
+  const { chainId, rpcUrl } = useDesk();
+  if (chainId !== 369) return <div className="hint">Select PulseChain (369) to read contracts with the PulseScan ABI.</div>;
+  return <PulseAbiReader key={rpcUrl} rpcUrl={rpcUrl} />;
+}
+
+function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
   const [addr, setAddr] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -41,15 +46,15 @@ export function AbiFacePanel() {
     rememberAbiDigAddress(r.address);
     setAddr(r.address);
     setFace(r);
+    const common = ["name", "symbol", "decimals", "totalSupply"].find(name =>
+      r.abi.some(item => item.type === "function" && item.name === name &&
+        (item.stateMutability === "view" || item.stateMutability === "pure") && !item.inputs?.length)
+    );
+    setViewFn(common ?? "");
   }, [addr]);
 
   const onReadView = useCallback(async () => {
     if (!face || !viewFn) return;
-    const item = face.abi.find((a) => a.name === viewFn);
-    if (item?.inputs?.length) {
-      setViewErr("args not wired — pick a zero-arg view");
-      return;
-    }
     setViewBusy(true);
     setViewErr(null);
     setViewOut(null);
@@ -71,16 +76,16 @@ export function AbiFacePanel() {
 
   return (
     <details className="abi-face nodrag" open>
-      <summary>ABI face (scan writes)</summary>
+      <summary>Read contract fields</summary>
       <div className="hint law">
-        Verified getabi → write list = Clear-Sign candidates. Unverified =
-        door/guess.
+        Paste a PulseChain contract address to look up its verified ABI. Pick a field to read its current value.
       </div>
       <label className="hint">
         Contract
         <input
           value={addr}
-          onChange={(e) => setAddr(e.target.value)}
+          disabled={busy || viewBusy}
+          onChange={(e) => { setAddr(e.target.value); setFace(null); setErr(null); }}
           onKeyDown={(e) => {
             if (e.key === "Enter") void dig();
           }}
@@ -89,7 +94,7 @@ export function AbiFacePanel() {
         />
       </label>
       <div className="abi-face-bar">
-        <button type="button" disabled={busy} onClick={() => void dig()}>
+        <button type="button" disabled={busy || viewBusy} onClick={() => void dig()}>
           {busy ? "Digging…" : "Dig ABI"}
         </button>
         {explorer ? (
@@ -106,7 +111,8 @@ export function AbiFacePanel() {
               key={a}
               type="button"
               className="abi-recent-pick"
-              onClick={() => setAddr(a)}
+              disabled={busy || viewBusy}
+              onClick={() => { setAddr(a); setFace(null); setErr(null); }}
             >
               {a.slice(0, 10)}…
             </button>
@@ -125,10 +131,12 @@ export function AbiFacePanel() {
           <details className="abi-views-fold" open>
             <summary>Views ({face.views.length})</summary>
             <ul className="abi-view-list">
-              {face.views.map((v) => (
+              {[...new Set(face.views)].map((v) => (
                 <li key={v}>
                   <button
                     type="button"
+                    disabled={viewBusy || !face.abi.some(item => item.name === v &&
+                      item.type === "function" && (item.stateMutability === "view" || item.stateMutability === "pure") && !item.inputs?.length)}
                     className={viewFn === v ? "picked" : undefined}
                     onClick={() => {
                       setViewFn(v);

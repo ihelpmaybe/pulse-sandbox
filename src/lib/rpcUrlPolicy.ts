@@ -10,9 +10,10 @@ const METADATA_HOSTS = new Set([
 
 export function isLanOrLocal(hostname: string): boolean {
   const host = hostname.toLowerCase();
-  if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
+  if (host === "localhost" || host === "::1" || host === "[::1]") return true;
   const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
   if (!m) return false;
+  if (m.slice(1).some(octet => Number(octet) > 255)) return false;
   const a = Number(m[1]);
   const b = Number(m[2]);
   if (a === 10 || a === 127) return true;
@@ -23,7 +24,7 @@ export function isLanOrLocal(hostname: string): boolean {
 
 export function rpcProxyAllowed(
   target: string,
-  catalogHosts: readonly string[],
+  _catalogHosts: readonly string[],
 ): { ok: true } | { ok: false; error: string } {
   let url: URL;
   try {
@@ -37,11 +38,10 @@ export function rpcProxyAllowed(
   if (url.protocol !== "https:" && url.protocol !== "http:") {
     return { ok: false, error: "http or https only" };
   }
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
   if (METADATA_HOSTS.has(host) || host.startsWith("169.254.")) {
     return { ok: false, error: "blocked host" };
   }
-  if (catalogHosts.includes(url.host)) return { ok: true };
   if (url.protocol === "http:" && !isLanOrLocal(host)) {
     return { ok: false, error: "custom public RPC must be https" };
   }

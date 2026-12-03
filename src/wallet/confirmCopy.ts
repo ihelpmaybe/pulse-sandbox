@@ -5,7 +5,7 @@
 
 /** One line under “Review before send” — not legalese. */
 export function clearSignLeadIn(): string {
-  return "Your last read before you pay — check who receives funds and the amount, then confirm in your wallet.";
+  return "Check the network and amount for each step. Match the full recipient or spender address, including the middle characters, before confirming in your wallet.";
 }
 
 export function clearSignFooter(

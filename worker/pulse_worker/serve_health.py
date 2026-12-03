@@ -4,11 +4,13 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlsplit
 
 HOST = "127.0.0.1"
 PORT = 8766
 VERSION = "0.0.1"
 CONTRACT = 1
+DESK_POLICY = {"signing": "human-only", "canBroadcast": False}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -19,6 +21,15 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(payload).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        origin = self.headers.get("Origin", "")
+        if self.path == "/health" and origin:
+            try:
+                desk = urlsplit(origin)
+                if desk.scheme in {"http", "https"} and desk.hostname in {"localhost", "127.0.0.1", "::1"}:
+                    self.send_header("Access-Control-Allow-Origin", origin)
+                    self.send_header("Vary", "Origin")
+            except ValueError:
+                pass
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -31,6 +42,7 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": True,
                     "version": VERSION,
                     "contract": CONTRACT,
+                    "policy": DESK_POLICY,
                     "at": datetime.now(timezone.utc).isoformat(),
                     "providers": [],
                 },
@@ -40,6 +52,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(
                 200,
                 {
+                    "policy": DESK_POLICY,
                     "commands": [
                         {
                             "id": "health",

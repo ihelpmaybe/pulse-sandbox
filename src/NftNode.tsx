@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Handle,
   Position,
@@ -32,6 +32,7 @@ export function NftNode({ data, id }: NodeProps<NftFlowNode>) {
     [venueId],
   );
   const [status, setStatus] = useState<Status>("checking");
+  const probe = useRef<AbortController | null>(null);
 
   const select = useCallback(
     (next: NftVenue["id"]) => {
@@ -41,20 +42,24 @@ export function NftNode({ data, id }: NodeProps<NftFlowNode>) {
   );
 
   const recheck = useCallback(async () => {
+    probe.current?.abort();
+    const controller = new AbortController();
+    probe.current = controller;
     setStatus("checking");
     try {
       const r = await fetch(
         `/nft-probe?venue=${encodeURIComponent(venue.id)}`,
-        { method: "GET" },
+        { signal: controller.signal },
       );
-      setStatus(r.ok ? "up" : "down");
+      if (!controller.signal.aborted) setStatus(r.ok ? "up" : "down");
     } catch {
-      setStatus("down");
+      if (!controller.signal.aborted) setStatus("down");
     }
   }, [venue.id]);
 
   useEffect(() => {
     void recheck();
+    return () => probe.current?.abort();
   }, [recheck]);
 
   const open = useCallback(() => {
@@ -73,17 +78,18 @@ export function NftNode({ data, id }: NodeProps<NftFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label}</div>
-        <button type="button" className="nodrag" onClick={() => void recheck()}>
+        <button type="button" className="nodrag" disabled={status === "checking"} onClick={() => void recheck()}>
           Recheck
         </button>
       </div>
-      <div className="meta">door · {venue.role}</div>
+      <div className="meta">{venue.role}</div>
       <div className="venue-picks nodrag">
         {NFT_VENUES.map((v) => (
           <button
             key={v.id}
             type="button"
             className={v.id === venue.id ? "selected" : ""}
+            aria-pressed={v.id === venue.id}
             onClick={() => select(v.id)}
           >
             {v.label}
@@ -92,9 +98,11 @@ export function NftNode({ data, id }: NodeProps<NftFlowNode>) {
       </div>
       <div className={`status status-${status}`}>{statusLabel}</div>
       <div className="hint door-label">
-        door · deep-link only · no bag API · no fake counts
+        {venue.id === "mintra"
+          ? "Open the marketplace to browse, or preview a Mintra transaction below."
+          : "Browse and trade on the external marketplace."}
       </div>
-      <div className="hint">{data.law}</div>
+      <div className="hint">View holdings in Portfolio or PulseScan.</div>
       <button type="button" className="nodrag primary" onClick={open}>
         Open {venue.label}
       </button>

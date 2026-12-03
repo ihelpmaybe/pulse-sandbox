@@ -57,21 +57,24 @@ export function KrakenNode({ data, id }: NodeProps<KrakenFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label || KRAKEN_MODULE.label}</div>
-        <FeeFaceBadge face={feeFace} title="Kraken fee pack (guessed)" />
-        <button type="button" className="nodrag" onClick={() => void recheck()}>
+        <FeeFaceBadge face={feeFace && `Estimate · ${feeFace}`} title="Planning fees entered on the desk" />
+        <button type="button" className="nodrag" disabled={status === "checking"} onClick={() => void recheck()}>
           Recheck
         </button>
       </div>
       <div className="meta">
-        door · Kraken · opens the site · no fake quote · fiat → ETH → bridge
+        Buy ETH on Kraken, then withdraw to your wallet. Confirm fees on Kraken.
       </div>
       <div className={`status status-${status}`}>{statusLabel}</div>
-      <KrakenFeePanel nodeId={id} data={data} />
-      <DoorPackOnlyHint reason="CEX · no in-module quote" />
-      <div className="hint">{data.law || KRAKEN_MODULE.law}</div>
       <button type="button" className="nodrag primary" onClick={open}>
         Open Kraken
       </button>
+      <details className="nodrag">
+        <summary>Planning fees</summary>
+        <KrakenFeePanel nodeId={id} data={data} />
+      </details>
+      <DoorPackOnlyHint reason="CEX · no in-module quote" />
+      <div className="hint">{data.law || KRAKEN_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );

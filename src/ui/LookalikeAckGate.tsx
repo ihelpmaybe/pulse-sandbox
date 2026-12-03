@@ -24,17 +24,13 @@ export function LookalikeAckGate({
   children,
 }: Props) {
   const [typedMid, setTypedMid] = useState("");
-  const book = useMemo(() => {
-    const t = readTrustedDests().map((x) => x.address);
-    if (fromAddress) t.push(fromAddress);
-    return t;
-  }, [fromAddress]);
-
   const hit = useMemo(() => {
     const to = recipient?.trim() ?? "";
     if (!to) return null;
+    const book = readTrustedDests().map((entry) => entry.address);
+    if (fromAddress) book.push(fromAddress);
     return findLookalike(to, book);
-  }, [book, recipient]);
+  }, [fromAddress, recipient]);
 
   const parts = useMemo(
     () => (recipient ? splitAddrForVerify(recipient) : null),

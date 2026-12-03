@@ -15,9 +15,9 @@ import { ECOSYSTEM_ATLAS_MODULE } from "./ecoDoor";
 import { ecoById } from "./ecosystemCatalog";
 import { HW_PEERS } from "./hwPeers";
 import { SHELF_PRODUCT_DOORS } from "./shelfProductDoors";
-import type { ModuleDef } from "./registryTypes";
+import type { ShelfModuleRow } from "./registryTypes";
 
-export const MODULE_REGISTRY_EXTRAS: ModuleDef[] = [
+export const MODULE_REGISTRY_EXTRAS: ShelfModuleRow[] = [
   ...NEW_ENTRY_DOORS.map((def) => ({
     id: def.moduleId,
     kind: "entry-door" as const,
@@ -35,11 +35,13 @@ export const MODULE_REGISTRY_EXTRAS: ModuleDef[] = [
       id: `eco-${door.catalogId}`,
       kind: "eco-door" as const,
       label: item?.label ?? door.catalogId,
+      atlasStatus: item?.status ?? "unverified",
+      shelfHide: !item || item.status === "dead",
       locked: false,
       canSign: false,
       group: door.group,
       subgroup: door.subgroup,
-      notes: door.notes,
+      notes: item?.url ? `${door.notes} · opens ${new URL(item.url).hostname}` : door.notes,
       make: (p: { x: number; y: number }) => makeEcoDoorNode(door.catalogId, p),
     };
   }),
@@ -63,7 +65,7 @@ export const MODULE_REGISTRY_EXTRAS: ModuleDef[] = [
     group: "buy",
     subgroup: "fiat",
     notes:
-      "P2P rails → Pulse USDC · 2% · Zelle/Venmo/Cash App/Revolut/Wise/Monzo/Mercado · ≠ Peer",
+      "Read the buyer protocol fee on chain · open ProveX for P2P offers and payment rails",
     make: (p) => makeProveXNode(p),
   },
   {
@@ -73,8 +75,8 @@ export const MODULE_REGISTRY_EXTRAS: ModuleDef[] = [
     locked: false,
     canSign: true,
     group: "plan",
-    subgroup: "names",
-    notes: "Mintra door + DirectListings clear-sign fold · hextoys door",
+    subgroup: "reference",
+    notes: "Mintra listing transactions with clear-sign preview · Hex-Toys opens externally",
     make: (p) => makeNftNode(p),
   },
   {
@@ -100,12 +102,12 @@ export const MODULE_REGISTRY_EXTRAS: ModuleDef[] = [
     requires: ["trezor-suite"],
     make: (p) => makeTrezorWalletNode(p),
   },
-  ...HW_PEERS.map((peer): ModuleDef => ({
+  ...HW_PEERS.map((peer): ShelfModuleRow => ({
     id: peer.moduleId,
     kind: "hw-peer",
     label: peer.label,
     locked: false,
-    canSign: peer.attach === "inject",
+    canSign: false,
     group: "wallet",
     subgroup: peer.id === "zkx" ? "soft" : "other",
     notes: peer.notes,

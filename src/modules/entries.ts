@@ -68,7 +68,7 @@ export const ENTRY_OLD_GLORY: EntryDef = {
   venueLabel: "Old Glory Bank",
   origin: "https://oldglorybank.com/nxtgen",
   corridorNote:
-    "Pulse-native bank · OGBUSD/NxtGen planned (ETH+Pulse) · not live · Coast rail today",
+    "Open Old Glory Bank’s NxtGen program page · bank information only",
   law: "bank door · Pulse-friendly · crypto platform ~2027 · deep-link · no desk quote",
   claimGrade: "guessed",
   fees: { spreadBps: 0, fixedUsd: 0, withdrawalUsd: 0 },
@@ -195,7 +195,7 @@ export const ENTRY_GIBS: EntryDef = {
   shelfLabel: "Gibs Finance",
   venueLabel: "Gibs",
   origin: "https://gibs.finance/",
-  corridorNote: "ETH+BSC multi-bridge · quote-dependent · fee pack",
+  corridorNote: "Open Gibs Finance for an ETH or BSC bridge quote · desk fees are manual",
   law: "gibs.finance door · fee pack manual · open site · no desk broadcast",
   claimGrade: "verified",
   fees: { spreadBps: 30, fixedUsd: 0, withdrawalUsd: 0 },

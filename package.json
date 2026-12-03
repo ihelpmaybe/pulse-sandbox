@@ -15,6 +15,7 @@
     "smoke": "node scripts/smoke-live-apis.mjs && node scripts/smoke-suite-boot.mjs && node scripts/smoke-wallet-matrix.mjs && tsx scripts/smoke-injected-mock.mts",
     "smoke:wallets": "node scripts/smoke-wallet-matrix.mjs && tsx scripts/smoke-injected-mock.mts",
     "walk:audit": "node scripts/walk-audit.mjs",
+    "module:audit-diff": "git diff --no-index --no-ext-diff --no-textconv --",
     "walk:novice": "node scripts/novice-walk.mjs",
     "smoke:anvil-clearsign": "tsx scripts/smoke-anvil-clearsign.mts",
     "smoke:money-arrows": "tsx scripts/smoke-money-arrows.mts",

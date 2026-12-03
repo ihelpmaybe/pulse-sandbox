@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchWorkerHealth } from "./lib/workerClient";
 import {
   SHELF_GROUP_LABELS,
   LOCKED_MODULES,
@@ -10,7 +11,7 @@ import {
 } from "./modules/registry";
 import {
   realityBadgeTitle,
-  realityForModule,
+  REALITY_LABELS,
   subscribeReality,
 } from "./modules/reality";
 import {
@@ -20,7 +21,7 @@ import {
   type ShelfRealityFilter,
 } from "./ui/shelfFilters";
 import {
-  SHELF_MARK,
+
   ShelfRow,
   buildShelfTree,
   moduleMatchesFilter,
@@ -53,12 +54,15 @@ export function ModuleShelf({
   const [filter, setFilter] = useState<ShelfRealityFilter>("all");
   const [onMapOnly, setOnMapOnly] = useState(false);
   const [query, setQuery] = useState("");
-  const [, bumpReality] = useState(0);
+  const [auditId, setAuditId] = useState("");
+  const [workerStatus, setWorkerStatus] = useState("");
+  const audited = MODULE_REGISTRY.find((module) => module.id === auditId);
+  const [realityRevision, bumpReality] = useState(0);
   const [realityKeyOpen, setRealityKeyOpen] = useState(readRealityKeyOpen);
   useEffect(() => subscribeReality(() => bumpReality((n) => n + 1)), []);
   const tree = useMemo(
     () => buildShelfTree(filter, onMapOnly, onMap, query),
-    [filter, onMapOnly, onMap, query],
+    [filter, onMapOnly, onMap, query, realityRevision],
   );
   const premier = useMemo(() => {
     const out: ModuleDef[] = [];
@@ -69,7 +73,7 @@ export function ModuleShelf({
       out.push(m);
     }
     return out;
-  }, [filter, onMapOnly, onMap, query]);
+  }, [filter, onMapOnly, onMap, query, realityRevision]);
   /** Trees stay shut. Front door is the four buttons above, not an open catalog. */
   const [openGroup, setOpenGroup] = useState<ShelfGroup | null>(null);
   /** Nested: Bank & P2P first so Coast/ProveX show before CEX. */
@@ -94,7 +98,7 @@ export function ModuleShelf({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "j" && e.key !== "k") return;
       const t = e.target;
-      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
+      if (t instanceof HTMLElement && t.closest("input, textarea, select")) return;
       const ids = visibleModuleIds;
       if (ids.length === 0) return;
       e.preventDefault();
@@ -168,6 +172,31 @@ export function ModuleShelf({
           Collapse
         </button>
       </div>
+      <details className="shelf-reality-key">
+        <summary>Local research worker</summary>
+        <button type="button" disabled={workerStatus === "Checking…"} onClick={async () => {
+          setWorkerStatus("Checking…");
+          const health = await fetchWorkerHealth();
+          setWorkerStatus(health ? `Online · v${health.version}` : "Research worker offline. Continue using the desk.");
+        }}>Check health</button>
+        <span role="status">{workerStatus}</span>
+      </details>
+      <details className="shelf-reality-key">
+        <summary>Audit module permissions</summary>
+        <select aria-label="Module to audit" value={auditId} onChange={(event) => setAuditId(event.target.value)}>
+          <option value="">Choose a module</option>
+          {MODULE_REGISTRY.map((module) => (
+            <option key={module.id} value={module.id}>{module.label}</option>
+          ))}
+        </select>
+        {audited && (
+          <dl>
+            <dt>Module ID</dt><dd>{audited.id}</dd>
+            <dt>Signing permission (canSign)</dt><dd>{audited.canSign ? "Yes" : "No"}</dd>
+            <dt>Shell permission</dt><dd>None declared</dd>
+          </dl>
+        )}
+      </details>
       <input
         type="search"
         className="shelf-search"
@@ -231,13 +260,15 @@ export function ModuleShelf({
           <div className="shelf-premier-grid">
             {premier.map((m) => {
               const live = onMap.has(m.id);
-              const grade = realityForModule(m.id);
+              const grade = m.reality;
               const gradeTitle = realityBadgeTitle(m.id, grade);
               return (
                 <button
                   key={m.id}
                   type="button"
                   className={`shelf-premier-btn${live ? " on-map" : ""}`}
+                    disabled={live && m.locked}
+                    aria-label={m.locked && live ? `${m.label} is locked on the desk` : `${live ? "Remove" : "Add"} ${m.label} ${live ? "from" : "to"} desk`}
                   title={
                     m.locked
                       ? `${gradeTitle} · ${m.label} · always on this desk`
@@ -252,7 +283,7 @@ export function ModuleShelf({
                   }}
                 >
                   <span className={`shelf-reality r-${grade}`} title={gradeTitle}>
-                    {SHELF_MARK[grade]}
+                    {REALITY_LABELS[grade]}
                   </span>
                   <span className="shelf-premier-label-text">{m.label}</span>
                 </button>

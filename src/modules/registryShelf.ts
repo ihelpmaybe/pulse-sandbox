@@ -1,3 +1,4 @@
+import { realityForModule } from "./reality";
 /**
  * Shelf module definitions — one row per droppable desk module.
  */
@@ -65,12 +66,13 @@ import { TX_HISTORY_ID, TX_HISTORY_MODULE } from "./tx-history";
 import { DESK_REACH_MODULE } from "./desk-reach";
 import { MODULE_REGISTRY_BUY } from "./registryShelfBuy";
 import { MODULE_REGISTRY_EXTRAS } from "./registryShelfExtras";
-import type { ModuleDef } from "./registryTypes";
+import type { ModuleDef, ShelfModuleRow } from "./registryTypes";
 
-export const MODULE_REGISTRY: ModuleDef[] = [
+const rows: ShelfModuleRow[] = [
   {
     id: "network-pulsechain",
     kind: "network",
+    group: "network",
     label: "PulseChain",
     locked: true,
     canSign: false,
@@ -129,7 +131,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     canSign: false,
     group: "trade",
     subgroup: "dex",
-    notes: "main pairs · line or candles · DexScreener",
+    notes: "Read-only pair charts · DexScreener",
     make: (p) => makeTapeNode(p),
   },
   {
@@ -138,9 +140,9 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     label: BUBBLES_MODULE.label,
     locked: false,
     canSign: false,
-    group: "trade",
-    subgroup: "dex",
-    notes: "crypto bubbles · mcap/vol/liq · % change color",
+    group: "plan",
+    subgroup: "reference",
+    notes: "Read-only pool data · market cap, 24h change and volume",
     make: (p) => makeBubblesNode(p),
   },
   {
@@ -220,7 +222,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     canSign: true,
     group: "wallet",
     subgroup: "watch",
-    notes: "live bag · send/approve/wrap clear-sign · RPC + scan",
+    notes: "Watch balances for any address · review transfers and approvals with the desk signer",
     make: (p) => makeWalletWatchNode(p),
   },
   {
@@ -301,16 +303,6 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     subgroup: "lend",
     notes: PHIAT_MODULE.notes,
     make: (p) => makePhiatNode(p),
-  },  {
-    id: ICOSA_MODULE.id,
-    kind: "icosa",
-    label: ICOSA_MODULE.label,
-    locked: false,
-    canSign: true,
-    group: "earn",
-    subgroup: "stake",
-    notes: ICOSA_MODULE.notes,
-    make: (p) => makeIcosaNode(p),
   },
   {
     id: POWERCITY_MODULE.id,
@@ -352,7 +344,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     canSign: false,
     group: "wallet",
     subgroup: "reference",
-    notes: "product ref · Suite is Trezor Suite / Wallet tiles",
+    notes: "Opens the local Perch app with the selected desk address",
     make: (p) => makePerchNode(p),
   },
   {
@@ -360,10 +352,10 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     kind: "trade",
     label: "PulseX",
     locked: false,
-    canSign: false,
+    canSign: true,
     group: "trade",
     subgroup: "dex",
-    notes: "Router02 · hot: eUSDC↔pHEX · eUSDC↔PRVX direct · Connect",
+    notes: "Router02 quotes · preview and sign exact-input or exact-output swaps",
     make: (p) => makePulseXNode(p),
   },
   {
@@ -404,10 +396,10 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     kind: "trade",
     label: "9mm",
     locked: false,
-    canSign: false,
+    canSign: true,
     group: "trade",
-    subgroup: "agg",
-    notes: "quote on desk · Open swap/LP/PulseLimit · no homemade limit engine",
+    subgroup: "dex",
+    notes: "V2 and V3 quotes · preview and sign swaps on the desk",
     make: (p) => makeNineMmNode(p),
   },
   {
@@ -429,7 +421,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     canSign: false,
     group: "plan",
     subgroup: "fees",
-    notes: "compare buy paths already on the desk",
+    notes: "Compare routes locally using fee estimates and matching desk quotes",
     make: (p) => makeRouteOptNode(p),
   },
   {
@@ -440,7 +432,7 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     canSign: false,
     group: "plan",
     subgroup: "fees",
-    notes: "fee tally for the doors on the map",
+    notes: "Compare route fees using planning inputs and saved quotes from desk modules",
     make: (p) => makeFeeMapNode(p),
   },
   {
@@ -474,9 +466,15 @@ export const MODULE_REGISTRY: ModuleDef[] = [
     canSign: false,
     group: "network",
     subgroup: "rpc",
-    notes: "probe origins · live vs door vs local",
+    notes: "Check HTTP reachability, response time and rate limits for desk endpoints",
     make: (p) => makeDeskReachNode(p),
   },
   ...MODULE_REGISTRY_BUY,
   ...MODULE_REGISTRY_EXTRAS,
 ];
+export const MODULE_REGISTRY: ModuleDef[] = rows.map(row => ({
+  ...row,
+  get reality() {
+    return realityForModule(row.id);
+  },
+}));

@@ -8,9 +8,34 @@ import { makeLibertyNode } from "../LibertyNode";
 import { COAST_MODULE } from "./coast";
 import { KRAKEN_MODULE } from "./kraken";
 import { LIBERTY_MODULE } from "./liberty";
-import type { ModuleDef } from "./registryTypes";
+import { ENTRY_DOOR_MODULE, defaultOnrampNodeData, buildOnrampFeeHop } from "./onramp";
+import type { ShelfModuleRow } from "./registryTypes";
 
-export const MODULE_REGISTRY_BUY: ModuleDef[] = [
+export const MODULE_REGISTRY_BUY: ShelfModuleRow[] = [
+  {
+    id: ENTRY_DOOR_MODULE.id,
+    kind: ENTRY_DOOR_MODULE.type,
+    label: ENTRY_DOOR_MODULE.label,
+    locked: false,
+    canSign: false,
+    group: "buy",
+    subgroup: "cex",
+    notes: "Coinbase entry door · plan fees manually and open the exchange",
+    make: (position) => {
+      const data = defaultOnrampNodeData();
+      return {
+        id: ENTRY_DOOR_MODULE.id,
+        type: ENTRY_DOOR_MODULE.type,
+        position,
+        data: {
+          ...data,
+          label: ENTRY_DOOR_MODULE.label,
+          law: ENTRY_DOOR_MODULE.law,
+          feeHop: buildOnrampFeeHop(data.venueLabel, undefined, "hop-entry-door-shared"),
+        },
+      };
+    },
+  },
   {
     id: "onramp-coinbase",
     kind: "onramp",
@@ -19,7 +44,7 @@ export const MODULE_REGISTRY_BUY: ModuleDef[] = [
     canSign: false,
     group: "buy",
     subgroup: "cex",
-    notes: "CEX class · fiat → ETH → Omni → Pulse · fee pack manual",
+    notes: "Exchange door · buy or sell on Coinbase · fees entered manually",
     make: (p) => makeOnrampNode(p),
   },
   {
@@ -30,7 +55,7 @@ export const MODULE_REGISTRY_BUY: ModuleDef[] = [
     canSign: false,
     group: "bridge",
     subgroup: "bridge",
-    notes: "live V3 quote API · fee pack · open site",
+    notes: "Request a USDC bridge quote on the desk · complete the transfer on Liberty Swap",
     make: (p) => makeLibertyNode(p),
   },
   {
@@ -41,7 +66,7 @@ export const MODULE_REGISTRY_BUY: ModuleDef[] = [
     canSign: false,
     group: "buy",
     subgroup: "fiat",
-    notes: "Pulse-native · US bank Buy · ~1% · no ETH hop",
+    notes: "Bank transfer door · review availability and fees on Coast",
     make: (p) => makeCoastNode(p),
   },
   {
@@ -52,7 +77,7 @@ export const MODULE_REGISTRY_BUY: ModuleDef[] = [
     canSign: false,
     group: "buy",
     subgroup: "cex",
-    notes: "CEX · ETH RPC → Omni → Pulse · guessed fees",
+    notes: "Open Kraken to trade · ETH/USD ticker and manual fees for planning",
     make: (p) => makeKrakenNode(p),
   },
 ];

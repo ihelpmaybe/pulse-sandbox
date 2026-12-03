@@ -1,7 +1,7 @@
 /**
  * PulseX Router02 liquidity encoders — addLiquidityETH / addLiquidity / removeLiquidityETH.
  */
-import { encodeFunctionData, erc20Abi, type Address, type Hex } from "viem";
+import { decodeFunctionData, encodeFunctionData, erc20Abi, type Address, type Hex } from "viem";
 import { PULSE_COINS, type CoinDef } from "../modules/coins";
 import {
   PULSEX_V2_ROUTER,
@@ -72,6 +72,39 @@ const routerLiquidityAbi = [
 
 export function lpTokens(): CoinDef[] {
   return PULSE_COINS.filter((c) => c.id !== "pls" && c.id !== "wpls");
+}
+
+function depositLine(token: Address, desired: bigint, minimum: bigint): string {
+  const coin = PULSE_COINS.find(c => c.address.toLowerCase() === token.toLowerCase());
+  const units = (value: bigint) => coin ? formatUnits(value, coin.decimals) : value.toString();
+  return `${coin?.symbol ?? "Raw token units"} · deposit up to ${units(desired)}, minimum ${units(minimum)} · ${token}`;
+}
+
+/** Decode the actual router input for both the legacy LP face and Action Kit. */
+export function reviewPulseXLiquidity(chainId: number, to: string, data: Hex, value: bigint) {
+  if (chainId !== 369 || to.toLowerCase() !== PULSEX_V2_ROUTER.toLowerCase()) return null;
+  try {
+    const call = decodeFunctionData({ abi: routerLiquidityAbi, data });
+    if (call.functionName === "addLiquidityETH") {
+      const [token, desired, minToken, minPls, recipient, deadline] = call.args;
+      return { recipient, deadline, details: [depositLine(token, desired, minToken),
+        `PLS · deposit up to ${formatUnits(value, 18)}, minimum ${formatUnits(minPls, 18)}`] };
+    }
+    if (call.functionName === "addLiquidity") {
+      const [a, b, desiredA, desiredB, minA, minB, recipient, deadline] = call.args;
+      return { recipient, deadline, details: [depositLine(a, desiredA, minA), depositLine(b, desiredB, minB)] };
+    }
+    if (call.functionName === "removeLiquidityETH") {
+      const [token, liquidity, minToken, minPls, recipient, deadline] = call.args;
+      const coin = PULSE_COINS.find(c => c.address.toLowerCase() === token.toLowerCase());
+      const tokenFloor = coin ? `${formatUnits(minToken, coin.decimals)} ${coin.symbol}` : `${minToken} raw token units`;
+      return { recipient, deadline, details: [
+        `Remove ${formatUnits(liquidity, 18)} LP`,
+        `Minimum returned · ${tokenFloor} (${token}) and ${formatUnits(minPls, 18)} PLS`,
+      ] };
+    }
+  } catch { /* Other Router02 calls use the standard transaction summary. */ }
+  return null;
 }
 
 function deadlineTs(deadlineSec?: number): bigint {

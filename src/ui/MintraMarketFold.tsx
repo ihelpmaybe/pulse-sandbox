@@ -19,7 +19,7 @@ type Op = "buy" | "list" | "cancel";
 
 export function MintraMarketFold() {
   const flow = useClearSignFlow();
-  const { address } = useDesk();
+  const { address, chainId } = useDesk();
   const [op, setOp] = useState<Op>("buy");
   const [writeHint, setWriteHint] = useState(mintraTraderWriteSummary());
 
@@ -49,6 +49,10 @@ export function MintraMarketFold() {
   }, []);
 
   const arm = useCallback(() => {
+    if (chainId !== 369) {
+      flow.setError("Mintra Marketplace V2 requires PulseChain (369).");
+      return;
+    }
     let plan;
     if (op === "buy") {
       plan = prepareMintraBuyListing({
@@ -80,6 +84,7 @@ export function MintraMarketFold() {
     flow.arm(plan);
   }, [
     address,
+    chainId,
     assetContract,
     buyFor,
     currency,

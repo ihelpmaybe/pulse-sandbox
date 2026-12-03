@@ -167,6 +167,7 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
 
   return (
     <div className="wallet-watch nodrag nowheel">
+      <WalletWatchStatus status={status} priceHint={priceHint} />
       <WalletWatchControls
         override={override}
         checksumWarn={checksumWarn}
@@ -203,7 +204,6 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
         onRefresh={() => void refresh(true)}
         onExportCsv={exportBagCsv}
       />
-      <WalletWatchStatus status={status} priceHint={priceHint} />
       <WalletWatchTshareStrip hexGlobal={hexGlobal} hexGlobalAt={hexGlobalAt} />
       <WalletWatchBalances rows={rows} hideZero={hideZero} />
       {watchAddr && isWatchAddr(watchAddr) ? (
@@ -224,7 +224,7 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
         </details>
       ) : null}
       <details className="wallet-actions-fold">
-        <summary>Send / approve (clear-sign)</summary>
+        <summary>Send or approve with the desk signer</summary>
         <WalletActionsPanel onDone={() => void refresh(true)} />
       </details>
       {watchAddr && isWatchAddr(watchAddr) ? (

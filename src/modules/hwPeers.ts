@@ -39,8 +39,8 @@ export const HW_PEERS: HwPeerDef[] = [
     moduleId: "hw-coldcard",
     label: "Coldcard",
     origin: "https://coldcard.com",
-    law: "airgap / PSBT · BTC-first · ETH via companion — no fake USB in-desk yet",
-    notes: "Deep-link + honesty · HWI lab later",
+    law: "Bitcoin hardware wallet · partially signed Bitcoin transactions (PSBT)",
+    notes: "Open Coldcard for its Bitcoin wallet and companion instructions",
     attach: "airgap",
   },
   {

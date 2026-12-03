@@ -6,6 +6,7 @@ import {
   encodeFunctionData,
   erc20Abi,
   maxUint256,
+  formatUnits,
   parseUnits,
   type Address,
   type Hex,
@@ -26,9 +27,10 @@ export const PC_EARN = {
   stable: "0xeB6b7932Da20c6D7B3a899D5887d86dfB09A6408",
   stableSymbol: "PXDC",
   collateral: PLSX_TOKEN,
+  collateralDecimals: 18,
   collateralSymbol: "PLSX",
   door: "https://earn.powercity.io",
-} as const satisfies Record<string, string | Address>;
+} as const satisfies Record<string, string | number>;
 
 export const PC_FLEX = {
   label: "FLEX",
@@ -38,9 +40,10 @@ export const PC_FLEX = {
   stable: "0x1FE0319440A672526916C232EAEe4808254Bdb00",
   stableSymbol: "HEXDC",
   collateral: HEX_TOKEN,
+  collateralDecimals: 8,
   collateralSymbol: "pHEX",
   door: "https://flex.powercity.io",
-} as const satisfies Record<string, string | Address>;
+} as const satisfies Record<string, string | number>;
 
 export const PC_DEFAULT_MAX_FEE = parseUnits("0.01", 18);
 
@@ -118,9 +121,12 @@ export function powercityProduct(product: PowercityCdpProduct) {
   return product === "earn" ? PC_EARN : PC_FLEX;
 }
 
-function parseToken(amount: string, symbol: string): bigint | { error: string } {
+function parseToken(amount: string, symbol: string, decimals = 18): bigint | { error: string } {
   try {
-    const v = parseUnits(amount.trim(), 18);
+    if (!/^\d*(?:\.\d*)?$/.test(amount.trim()) || (amount.trim().split(".")[1]?.length ?? 0) > decimals) {
+      return { error: `Use up to ${decimals} decimal places for ${symbol}` };
+    }
+    const v = parseUnits(amount.trim(), decimals);
     if (v <= 0n) return { error: `${symbol} amount must be > 0` };
     return v;
   } catch {
@@ -151,7 +157,7 @@ export function preparePcOpenTrove(args: {
   lowerHint?: Address;
 }): ClearSignPlan | { error: string } {
   const pc = powercityProduct(args.product);
-  const coll = parseToken(args.collHuman, pc.collateralSymbol);
+  const coll = parseToken(args.collHuman, pc.collateralSymbol, pc.collateralDecimals);
   if (typeof coll === "object") return coll;
   const debt = parseToken(args.borrowStable, pc.stableSymbol);
   if (typeof debt === "object") return debt;
@@ -170,6 +176,7 @@ export function preparePcOpenTrove(args: {
 
   return {
     id: `lend.powercity.${args.product}.open`,
+    broadcastChainId: 369,
     title: `POWERCITY ${pc.label} · open trove`,
     steps: [
       approveStep(
@@ -195,7 +202,7 @@ export function preparePcAddColl(args: {
   lowerHint?: Address;
 }): ClearSignPlan | { error: string } {
   const pc = powercityProduct(args.product);
-  const coll = parseToken(args.collHuman, pc.collateralSymbol);
+  const coll = parseToken(args.collHuman, pc.collateralSymbol, pc.collateralDecimals);
   if (typeof coll === "object") return coll;
   const data = encodeFunctionData({
     abi: borrowerAbi,
@@ -204,6 +211,7 @@ export function preparePcAddColl(args: {
   });
   return {
     id: `lend.powercity.${args.product}.addColl`,
+    broadcastChainId: 369,
     title: `POWERCITY ${pc.label} · add collateral`,
     steps: [
       approveStep(
@@ -244,10 +252,11 @@ export function preparePcWithdrawStable(args: {
   });
   return {
     id: `lend.powercity.${args.product}.draw`,
+    broadcastChainId: 369,
     title: `POWERCITY ${pc.label} · draw stable`,
     steps: [
       {
-        label: `withdrawLUSD ${args.amountStable} ${pc.stableSymbol}`,
+        label: `${pc.label} ? borrow ${args.amountStable} ${pc.stableSymbol} ? max fee ${formatUnits(args.maxFee ?? PC_DEFAULT_MAX_FEE, 16)}%`,
         to: pc.borrowerOperations,
         data: data as Hex,
         value: 0n,
@@ -272,6 +281,7 @@ export function preparePcRepayStable(args: {
   });
   return {
     id: `lend.powercity.${args.product}.repay`,
+    broadcastChainId: 369,
     title: `POWERCITY ${pc.label} · repay stable`,
     steps: [
       approveStep(
@@ -305,6 +315,7 @@ export function preparePcCloseTrove(
   });
   return {
     id: `lend.powercity.${product}.close`,
+    broadcastChainId: 369,
     title: `POWERCITY ${pc.label} · close trove`,
     steps: [
       {

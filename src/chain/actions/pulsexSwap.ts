@@ -12,6 +12,13 @@ import {
 } from "../pulsex";
 import { preparedToPlan } from "./preparedToPlan";
 
+function approvalLabel(symbol: string, router: Address = PULSEX_V2_ROUTER): string {
+  const venue = router.toLowerCase() === PULSEX_V2_ROUTER.toLowerCase()
+    ? "PulseX V2 Router02"
+    : `custom router ${router}`;
+  return `Approve ${symbol} for ${venue}`;
+}
+
 export function preparePulsexExactInPlan(args: {
   tokenIn: CoinDef;
   tokenOut: CoinDef;
@@ -60,7 +67,7 @@ export function preparePulsexExactInPlan(args: {
     `PulseX exact-in · sell ${args.amountInHuman.trim()} ${args.tokenIn.symbol} → buy ≈ ${quotedOut} ${args.tokenOut.symbol} · min ${minOut} ${args.tokenOut.symbol}${fot}`,
     prepared,
     `swapExact*${args.feeOnTransfer ? "SupportingFeeOnTransfer" : ""} · sell ${args.amountInHuman.trim()} ${args.tokenIn.symbol} · min ${minOut} ${args.tokenOut.symbol}`,
-    `Approve ${args.tokenIn.symbol} for Router02`,
+    approvalLabel(args.tokenIn.symbol, args.router),
   );
 }
 
@@ -95,6 +102,6 @@ export function preparePulsexExactOutPlan(args: {
     `PulseX exact-out · receive ${args.amountOutHuman.trim()} ${args.tokenOut.symbol} · sell ≤ ${inFace} ${args.tokenIn.symbol}`,
     prepared,
     `swapTokensForExact* · want ${args.amountOutHuman.trim()} ${args.tokenOut.symbol}`,
-    `Approve ${args.tokenIn.symbol} for Router02`,
+    approvalLabel(args.tokenIn.symbol, args.router),
   );
 }

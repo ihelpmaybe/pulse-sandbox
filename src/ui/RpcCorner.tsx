@@ -15,6 +15,7 @@ import {
   isLocalRpc,
   isLiteHostedRpc,
   LAB_ANVIL_SCRIPT,
+  LOCAL_RPC_URL,
 } from "../modules/rpc-endpoints";
 
 const CUSTOM_KEY = "pulse-sandbox-custom-rpcs";
@@ -101,6 +102,8 @@ export function RpcCorner() {
   const [draft, setDraft] = useState("");
   const [draftErr, setDraftErr] = useState<string | null>(null);
   const [ping, setPing] = useState<Ping | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [failover, setFailover] = useState<{ url: string; from: string; chainId: number } | null>(null);
   const [reachPipeDown, setReachPipeDown] = useState(false);
   const customsKey = customs.join("|");
 
@@ -133,12 +136,14 @@ export function RpcCorner() {
         return;
       }
       if (result.failover && result.url && result.url !== selected) {
+        const from = shortHost(selected) + (result.activeChainId == null ? "" : ` (chain ${result.activeChainId})`);
+        setFailover({ url: result.url, from, chainId });
         setRpcUrl(result.url);
         setPing({
           kind: "up",
           height: result.height ?? 0,
           failover: true,
-          from: shortHost(selected),
+          from,
         });
         return;
       }
@@ -153,25 +158,27 @@ export function RpcCorner() {
     };
     // customsKey stands in for customs[]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- customs via key
-  }, [chainId, selected, optionUrls, customsKey, setRpcUrl]);
+  }, [chainId, selected, optionUrls, customsKey, setRpcUrl, retry]);
+
+  const from = failover?.chainId === chainId && failover.url === selected ? failover.from : undefined;
 
   const state =
     !ping ? "checking" : ping.kind === "up" ? "up" : "down";
   const label =
     state === "up"
-      ? ping?.kind === "up" && ping.failover
+      ? ping?.kind === "up" && (ping.failover || from)
         ? "RPC failover"
         : "RPC up"
       : ping?.kind === "mismatch"
-        ? "RPC mismatch"
+        ? `Wrong RPC chain ${ping.got} · expected ${chainId}`
         : state === "down"
           ? "RPC down"
           : "RPC …";
   const detail = !ping
     ? "Checking…"
     : ping.kind === "up"
-      ? ping.failover && ping.from
-        ? `block ${ping.height.toLocaleString()} · was ${ping.from}`
+      ? ping.from || from
+        ? `block ${ping.height.toLocaleString()} · was ${ping.from ?? from}`
         : `block ${ping.height.toLocaleString()}${import.meta.env.DEV ? " · user ping" : ""}`
       : ping.kind === "mismatch"
         ? `got ${ping.got} · desk ${chainId}`
@@ -203,6 +210,7 @@ export function RpcCorner() {
       return;
     }
     setCustoms(rememberCustom(href));
+    setFailover(null);
     setRpcUrl(href);
     setDraft("");
     setDraftErr(null);
@@ -213,12 +221,17 @@ export function RpcCorner() {
 
   return (
     <div className="rpc-corner nodrag" title={`${selected}\n${detail}`}>
-      <span className={`rpc-corner-state rpc-corner-${state}`}>{label}</span>
+      <span role="status" className={`rpc-corner-state rpc-corner-${state}`}>{label}</span>
       <span
         className={`rpc-corner-detail${ping?.kind === "mismatch" ? " rpc-corner-mismatch" : ""}${ping?.kind === "up" && ping.failover ? " rpc-corner-failover" : ""}`}
       >
         {detail}
       </span>
+      {ping && ping.kind !== "up" && (
+        <button type="button" onClick={() => { setPing(null); setRetry(n => n + 1); }}>
+          Retry RPC
+        </button>
+      )}
       <select
         className="rpc-corner-select"
         aria-label="Desk RPC"
@@ -226,6 +239,7 @@ export function RpcCorner() {
         onChange={(e) => {
           if (!e.target.value) return;
           setDraftErr(null);
+          setFailover(null);
           setRpcUrl(e.target.value);
         }}
       >
@@ -243,6 +257,19 @@ export function RpcCorner() {
           </option>
         ))}
       </select>
+      {known.has(LOCAL_RPC_URL) && !isLocalRpc(selected) && (
+        <button
+          type="button"
+          title={LOCAL_RPC_URL}
+          onClick={() => {
+            setDraftErr(null);
+            setFailover(null);
+            setRpcUrl(LOCAL_RPC_URL);
+          }}
+        >
+          Use local :8545
+        </button>
+      )}
       <input
         className="rpc-corner-custom"
         aria-label="Custom RPC URL"

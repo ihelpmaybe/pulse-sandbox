@@ -25,7 +25,7 @@
 .lab-address-bar button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   font-size: 10px;
   padding: 3px 6px;
@@ -155,7 +155,7 @@
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
@@ -205,7 +205,7 @@
   gap: 6px;
   flex: 0 0 auto;
   padding: 2px 8px;
-  border: 1px solid #c9a227;
+  border: 1px solid var(--warn);
   border-radius: 6px;
   background: #1a1810;
   font-size: 11px;
@@ -219,7 +219,7 @@
 .desk-update-chip button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   font-size: 10px;
   padding: 2px 6px;
@@ -228,7 +228,7 @@
 }
 
 .desk-update-chip button.primary {
-  border-color: #c9a227;
+  border-color: var(--warn);
   background: #2a2410;
 }
 
@@ -278,7 +278,7 @@
 .topbar button {
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 6px 10px;
@@ -291,13 +291,13 @@
 }
 
 .install-pwa-btn {
-  border-color: #e0b84a !important;
-  color: #e0b84a !important;
+  border-color: var(--pulse-gold) !important;
+  color: var(--pulse-gold) !important;
 }
 .install-pwa-note {
   margin: 0;
   font-size: 12px;
-  color: #8b93a7;
+  color: var(--muted);
   padding: 0 6px;
 }
 .topbar-save-btn {
@@ -325,7 +325,7 @@
   list-style: none;
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 8px 12px;
@@ -361,7 +361,7 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #141820;
+  background: var(--panel);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
@@ -405,7 +405,7 @@
   list-style: none;
   appearance: none;
   border: 1px solid var(--line);
-  background: #1a2030;
+  background: var(--surface);
   color: var(--text);
   border-radius: 6px;
   padding: 8px 12px;
@@ -444,7 +444,7 @@
   padding: 6px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #141820;
+  background: var(--panel);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   pointer-events: auto;
 }
@@ -612,7 +612,7 @@
 }
 
 .react-flow__minimap {
-  background: #0c0e12 !important;
+  background: var(--bg) !important;
   border: 1px solid var(--line);
   border-radius: 6px;
 }
@@ -654,7 +654,7 @@
   padding: 4px 8px;
   border-radius: 4px;
   border: 1px solid var(--line);
-  background: #0c0e12;
+  background: var(--bg);
   color: inherit;
 }
 
@@ -668,7 +668,7 @@
   padding: 3px 8px;
   border-radius: 4px;
   border: 1px solid #3d4a6b;
-  background: #1a2030;
+  background: var(--surface);
   color: #b0c0e8;
   cursor: pointer;
 }
@@ -705,7 +705,7 @@
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #0c0e12;
+  background: var(--bg);
   min-height: 0;
 }
 
@@ -832,7 +832,7 @@
   border-radius: 3px;
   border: 1px solid #3d4a6b;
   color: #b0c0e8;
-  background: #1a2030;
+  background: var(--surface);
 }
 
 button.liberty-chip-btn {
@@ -882,7 +882,7 @@ a.liberty-chip-link:hover {
   padding: 4px 6px;
   border-radius: 4px;
   border: 1px solid #3d4a6b;
-  background: #1a2030;
+  background: var(--surface);
   color: #b0c0e8;
   cursor: pointer;
   line-height: 1.2;

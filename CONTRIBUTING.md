@@ -37,6 +37,26 @@ Polite RPC budget: ≤**4** in-flight + **10** calls / host / 60s — see `src/l
 - Software HD / lab wallet ≠ Trezor — label honestly (`lab/HARDWARE-HONEST.md`).
 - Keep Vite on `127.0.0.1` only (`vite.config.ts`).
 
-## Modular splits
+## Contributing a protocol module
+
+Start with a protocol definition under `src/modules/` and a node or panel that uses the existing desk context. Register its shelf entry in `src/modules/registryShelf.ts` with a stable ID, group, factory and accurate signing capability. If it introduces a new node kind, register that kind in `src/modules/registryTypes.ts` and its component in `src/desk/nodeTypes.ts`.
+
+In the pull request, identify the contract addresses, chain, external services and methods the module uses. Describe how to open it from the shelf and reproduce a read. For a write, include the clear-sign preview produced before wallet confirmation. Review the proposed revision using the checks below.
+
+### Reviewing a community desk module
+
+Record the module ID, revision, chain ID and block number in the review. Inspect the proposed source before loading it. Use this table for the audit report.
+
+| Check | Evidence to record |
+| --- | --- |
+| Contracts | Compare each declared address with the deployed bytecode and verified explorer source on the specified chain. |
+| Reads | Repeat one declared read at the recorded block. Include the method, arguments, raw result and panel value. |
+| Writes | Compare the encoded method and arguments against the declared ABI. In clear-sign, check the full spender or router address, including its middle characters, and the amount. |
+| Permissions | Trace wallet requests and external URLs to the module declaration. Check whether a read-only module can request a signature. |
+| Changes | Compare contracts, permissions and external hosts with the last reviewed revision. |
+
+Mark each check as passed, failed or unverified. Include the evidence for each pass and identify the affected action for each mismatch. Keep unverified claims visible in the review.
+
+Save each revision's review as a separate Markdown file under `reports/`. Compare the last audited revision with the proposed revision using `npm run module:audit-diff -- reports/previous.md reports/proposed.md`. Removed lines start with `-` and additions with `+`. Git exits with code 1 when it finds differences.
 
 Prefer new modules under `src/modules/`, `src/ui/`, `src/chain/` over growing `App.tsx` or monolith panels. Oversized panels called out in `lab/HYGIENE.md` — split when you touch them, don’t drive-by rewrite unrelated UI.

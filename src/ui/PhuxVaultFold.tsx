@@ -90,7 +90,7 @@ export function PhuxVaultFold() {
     <details className="phux-vault-fold nodrag" open>
       <summary>PHUX Vault (guided join / swap)</summary>
       <div className="hint law">
-        {PHUX_VAULT.slice(0, 10)}…473c · verified Vault · routeFinder{" "}
+        Vault {PHUX_VAULT.slice(0, 10)}…{PHUX_VAULT.slice(-4)} · Route finder{" "}
         {PHUX_ROUTE_FINDER.slice(0, 8)}…
       </div>
       {op === "swap" ? (
@@ -99,8 +99,8 @@ export function PhuxVaultFold() {
         </div>
       ) : (
         <div className="hint fine law">
-          Guided join stamps pool name + USDC/WPLS amounts on clear-sign · exit
-          uses dex.phux.exitRaw (not a join)
+          Guided joins preview the pool and token amounts. For exits, enter
+          the pool data below.
         </div>
       )}
       <div
@@ -113,7 +113,7 @@ export function PhuxVaultFold() {
           disabled={guidedBusy}
           onClick={() => void oneClickGuidedJoin("usdc")}
         >
-          {guidedBusy ? "Loading…" : "Join · USDC pool 0"}
+          Join · USDC pool 0
         </button>
         <button
           type="button"
@@ -140,7 +140,9 @@ export function PhuxVaultFold() {
           Swap · WPLS pool 0
         </button>
       </div>
-      {guidedLine ? <div className="hint fine">{guidedLine}</div> : null}
+      <div role="status" className="hint fine">
+        {guidedBusy ? "Reading pool data…" : guidedLine}
+      </div>
       <PhuxVaultRawPaste
         op={op}
         setOp={setOp}
@@ -187,11 +189,10 @@ export function PhuxVaultFold() {
           />
           <TxRiskStrip
             tokenAddress={
-              assetIn.toLowerCase() === PHUX_ETH_SENTINEL.toLowerCase()
+              op !== "swap" || assetIn.toLowerCase() === PHUX_ETH_SENTINEL.toLowerCase()
                 ? null
                 : assetIn || null
             }
-            amountHuman={amount || null}
             fromAddress={address}
             trustedAddresses={[PHUX_VAULT, PHUX_ROUTE_FINDER]}
           />

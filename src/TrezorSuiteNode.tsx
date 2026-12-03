@@ -173,8 +173,8 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
       ) : null}
       <div className={`status connect-${connect}`}>{connectLabel}</div>
       <div className="hint">
-        Site = Suite /status only. Full up needs Bridge + Init Connect — same wire.
-        Init Connect never promotes shelf modules to live.
+        These checks report Suite, Bridge and Connect availability. Use the
+        Trezor Wallet tile to request an address from the device.
       </div>
       <button
         type="button"
@@ -182,7 +182,7 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
         disabled={connect === "warming"}
         onClick={() => void warm()}
       >
-        {connect === "ready" ? "Re-init Connect" : "Init Connect (real)"}
+        {connect === "ready" ? "Restart Trezor Connect" : connect === "warming" ? "Starting Trezor Connect…" : "Start Trezor Connect"}
       </button>
       {connect === "ready" ? (
         <button
@@ -191,7 +191,7 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
           title="TrezorConnect.dispose — frees Suite session for this desk"
           onClick={dropConnect}
         >
-          Drop Connect
+          End Connect session
         </button>
       ) : null}
       <Handle type="source" position={Position.Right} id="out" />

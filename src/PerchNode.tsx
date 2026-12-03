@@ -30,18 +30,15 @@ export function PerchNode({ data }: NodeProps<PerchFlowNode>) {
       <div className="title-row">
         <div className="title">{data.label || PULSE_PERCH.label}</div>
       </div>
-      <div className="meta">product ref · not Suite</div>
-      <div className="status">Peer desk · optional</div>
-      <div className="hint">
-        Connect → Suite lives on Trezor Suite / Wallet. This card only points at Perch.
-      </div>
+      <div className="hint">Opens the Perch app in a new tab.</div>
+      {address && <div className="hint truncate" title={address}>Desk address · {address}</div>}
       <a
         className="nodrag primary"
         href={href}
         target="_blank"
         rel="noopener noreferrer"
       >
-        Open Perch
+        {address ? "Open Perch with desk address" : "Open Perch"}
       </a>
       <Handle type="source" position={Position.Right} id="out" />
     </div>

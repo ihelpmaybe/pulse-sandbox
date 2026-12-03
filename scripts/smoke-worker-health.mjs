@@ -2,6 +2,7 @@
  * Worker contract + optional live health fetch.
  * Run: node scripts/smoke-worker-health.mjs
  */
+import { once } from "node:events";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,19 +36,30 @@ async function fetchJson(url) {
 }
 
 async function liveProbe() {
-  const py = path.join(root, "worker", "serve_health.py");
-  const child = spawn("python", [py], {
-    cwd: path.join(root, "worker"),
-    stdio: "ignore",
-    detached: false,
+  const launch = [
+    "from http.server import HTTPServer",
+    "from pulse_worker.serve_health import Handler",
+    "server = HTTPServer(('127.0.0.1', 0), Handler)",
+    "print(server.server_port, flush=True)",
+    "server.serve_forever()",
+  ].join("\n");
+  const child = spawn(process.env.PYTHON || "python", ["-B", "-c", launch], {
+    cwd: path.join(root, "worker"), stdio: ["ignore", "pipe", "inherit"], windowsHide: true,
   });
-  await new Promise((r) => setTimeout(r, 400));
   try {
-    const health = await fetchJson("http://127.0.0.1:8766/health");
+    await once(child, "spawn");
+    let port = "";
+    for await (const chunk of child.stdout) {
+      port += chunk.toString();
+      if (port.includes("\n")) break;
+    }
+    if (!/^\d+$/.test(port.trim())) throw new Error("Worker did not report a port");
+    const base = "http://127.0.0.1:" + port.trim();
+    const health = await fetchJson(base + "/health");
     assert(health.ok === true, "health ok");
     assert(typeof health.version === "string", "version");
     assert(health.contract === 1, "contract");
-    const cmds = await fetchJson("http://127.0.0.1:8766/commands");
+    const cmds = await fetchJson(base + "/commands");
     assert(Array.isArray(cmds.commands), "commands");
   } finally {
     child.kill();
@@ -61,6 +73,7 @@ async function main() {
   try {
     await liveProbe();
   } catch (e) {
+    if (e?.code !== "ENOENT" || process.env.PYTHON) throw e;
     console.warn(
       "smoke-worker-health: live probe skipped",
       e instanceof Error ? e.message : String(e),

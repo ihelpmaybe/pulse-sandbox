@@ -34,7 +34,7 @@ export function GasStrip() {
   const pull = useCallback(async () => {
     const snap = await fetchGasLive(rpcUrl);
     if (!snap.ok) {
-      setLine((prev) => prev ?? "gas —");
+      setLine(`${chain.label} gas unavailable`);
       setHeavy(false);
       return;
     }

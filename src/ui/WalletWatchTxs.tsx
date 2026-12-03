@@ -29,6 +29,9 @@ export function copyCounterpartyAsTo(
   if (!/^0x[a-fA-F0-9]{40}$/.test(a)) {
     return { ok: false, reason: "No counterparty address" };
   }
+  if (/^0x0{40}$/i.test(a)) {
+    return { ok: false, reason: "Zero address on a mint or burn" };
+  }
   return { ok: true };
 }
 
@@ -105,11 +108,11 @@ export function WalletWatchTxs({
                 <button
                   type="button"
                   className="ww-xfer-as-to"
-                  disabled={Boolean(x.dustSuspect) || !x.counterparty}
+                  disabled={!copyCounterpartyAsTo(x.counterparty, x.dustSuspect).ok}
                   title={
                     x.dustSuspect
                       ? "Blocked — dust/poison inbound"
-                      : "Copy counterparty as To"
+                      : /^0x0{40}$/i.test(x.counterparty) ? "Zero address on a mint or burn" : "Copy counterparty as To"
                   }
                   onClick={() => void onCopyAsTo(x)}
                 >

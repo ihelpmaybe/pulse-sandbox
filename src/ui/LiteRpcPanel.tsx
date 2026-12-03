@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useDesk } from "../desk/DeskContext";
+import { armDeskChain } from "../desk/armDeskChain";
 import { pingHttpRpc } from "../lib/rpcPing";
 import { allowNow } from "../lib/polite";
 import {
@@ -35,7 +36,7 @@ function shortRpcHost(url: string): string {
 
 export function LiteRpcPanel({ nodeId, mode }: Props) {
   const { updateNodeData } = useReactFlow();
-  const { rpcUrl, setRpcUrl } = useDesk();
+  const { rpcUrl, setRpcUrl, setDeskChain, addressSource, chainId } = useDesk();
   const [probing, setProbing] = useState(false);
   const [line, setLine] = useState<string>("");
   const [localHint, setLocalHint] = useState<string | null>(null);
@@ -51,16 +52,23 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
 
   /** hours-009 — one desk endpoint (corner paste / Network); lite card does not keep a second */
   const deskEndpoint = (rpcUrl && rpcUrl.trim()) || LOCAL_RPC_URL;
-  const activeLocal = isLocalRpc(deskEndpoint);
-  const activeHosted = isLiteHostedRpc(deskEndpoint);
+  const activeLocal = chainId === PULSECHAIN.chainId && isLocalRpc(deskEndpoint);
+  const activeHosted = chainId === PULSECHAIN.chainId && isLiteHostedRpc(deskEndpoint);
 
   const armDesk = useCallback(
     async (url: string, nextMode: "local" | "hosted") => {
       setArmErr(null);
       setProbing(true);
       const r = await pingHttpRpc(url, PULSECHAIN.chainId);
-      setProbing(false);
+      if (r.chainId != null && r.chainId !== PULSECHAIN.chainId) {
+        setProbing(false);
+        setLocalHint(null);
+        setArmErr(`wrong chain ${r.chainId} · need ${PULSECHAIN.chainId}`);
+        setLine(`wrong chain · got ${r.chainId}`);
+        return;
+      }
       if (!r.ok) {
+        setProbing(false);
         if (isLocalRpc(url)) {
           setLocalHint(
             ":8545 = Anvil or your Lite box — desk never auto-starts. Start one, then arm.",
@@ -70,20 +78,23 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
         setLine(`unreachable · ${r.error ?? "fail"}`);
         return;
       }
-      if (r.chainId != null && r.chainId !== PULSECHAIN.chainId) {
-        setArmErr(`wrong chain ${r.chainId} · need ${PULSECHAIN.chainId}`);
-        setLine(`wrong chain · got ${r.chainId}`);
+      if (r.chainId == null) {
+        setProbing(false);
+        setArmErr("RPC did not report its chain ID.");
         return;
       }
       setLocalHint(null);
-      setRpcUrl(url);
+      const result = await armDeskChain({
+        chainId: PULSECHAIN.chainId, rpcUrl: url, setDeskChain, setRpcUrl, addressSource,
+      });
+      setProbing(false);
       updateNodeData(nodeId, { mode: nextMode });
       updateNodeData(NETWORK_ID, { selectedUrl: url });
       setLine(
-        `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${nextMode}`,
+        `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${nextMode} · ${result.hint ?? "PulseChain"}`,
       );
     },
-    [nodeId, setRpcUrl, updateNodeData],
+    [addressSource, nodeId, setDeskChain, setRpcUrl, updateNodeData],
   );
 
   const copy = useCallback(async (text: string, ok: string) => {
@@ -129,8 +140,9 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   return (
     <div className="lite-rpc-panel nodrag">
       <p className="hint">
-        Mini personal RPC — not a public endpoint peer. Run the compose, then
-        point the desk here. Never auto-starts.
+        To read through your own PulseChain node, start the Lite RPC compose on
+        this computer. Choose Probe local to check its chain and block height,
+        then Use local :8545 to switch the desk.
       </p>
       <div className="hint law" title={deskEndpoint}>
         Desk RPC · {shortRpcHost(deskEndpoint)}
@@ -147,7 +159,7 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
       <div className="lite-rpc-grid">
         <div className="lite-rpc-card">
           <div className="title">Your box · :8545</div>
-          <div className="hint">DevJuyoung Lite · ~GB · Apache-2.0</div>
+          <div className="hint">Compose file in the linked Lite RPC repository · {LITE_RPC_COMPOSE_HINT}</div>
           <button
             type="button"
             className={activeLocal ? "primary" : undefined}

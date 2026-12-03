@@ -85,6 +85,7 @@ export function HexStakePanel({
       }
       setPreview([
         {
+          chainId,
           label: tx.label,
           to: tx.to,
           valueWei: tx.value,
@@ -94,7 +95,7 @@ export function HexStakePanel({
       setPending(tx);
       setPhase("preview");
     },
-    [address],
+    [address, chainId],
   );
 
   const bagHearts = useCallback((): bigint | null => {
@@ -122,7 +123,7 @@ export function HexStakePanel({
     const hearts = parseHexAmount(amount);
     const d = parseStakeDays(days);
     if (hearts == null) {
-      setError("bad HEX amount");
+      setError("Enter a positive HEX amount in whole hearts (1 heart = 0.00000001 HEX).");
       return;
     }
     if (d == null) {
@@ -142,10 +143,8 @@ export function HexStakePanel({
   const onEnd = useCallback(
     (row: HexStakeRow) => {
       const endDay = row.lockedDay + row.stakedDays;
-      const mature =
-        currentDay != null &&
-        row.unlockedDay === 0 &&
-        currentDay >= endDay;
+      const effectiveDay = row.unlockedDay || currentDay;
+      const mature = effectiveDay == null ? undefined : effectiveDay >= endDay;
       armTx(
         prepareStakeEnd(row.index, row.stakeId, {
           formattedHex: row.formattedHex,
@@ -207,6 +206,7 @@ export function HexStakePanel({
     }
     setPhase("signing");
     const r = await signAndBroadcastDesk({
+      reviewed: preview,
       rpcUrl,
       from: address as Address,
       addressSource,
@@ -238,6 +238,7 @@ export function HexStakePanel({
     setPhase("done");
     onRefresh();
   }, [
+    preview,
     address,
     addressSource,
     canBroadcast,
@@ -314,10 +315,8 @@ export function HexStakePanel({
         <ul className="hex-stake-rows">
           {stakes.map((row) => {
             const endDay = row.lockedDay + row.stakedDays;
-            const mature =
-              currentDay != null &&
-              row.unlockedDay === 0 &&
-              currentDay >= endDay;
+            const effectiveDay = row.unlockedDay || currentDay;
+            const mature = effectiveDay == null ? undefined : effectiveDay >= endDay;
             const daysLeft =
               currentDay != null && !mature && row.unlockedDay === 0
                 ? Math.max(0, endDay - currentDay)
@@ -361,14 +360,14 @@ export function HexStakePanel({
                       : "Interest / penalty not simulated on this face"
                   }
                 >
-                  estimate · ~{row.formattedHex} HEX principal
+                  Principal {row.formattedHex} HEX
                   {shareRateLabel ? ` · rate ${shareRateLabel}` : ""}
                 </div>
                 <div className="hex-stake-row-actions">
                   <button
                     type="button"
                     title={
-                      mature
+                      mature == null ? "stakeEnd — maturity unknown" : mature
                         ? "stakeEnd — unstake mature stake (clear-sign)"
                         : "stakeEnd — early end pays penalty (clear-sign)"
                     }
@@ -420,9 +419,9 @@ export function HexStakePanel({
           />
           <div
             className="hint law"
-            title="Desk corridor may wire coins → HEX → Fee Map — that is map chrome, not a stake toll"
+            title="The wallet charges network gas. The HEX contract determines the payout when a stake ends."
           >
-            HEX stake · gas only · no swap fee
+            Network gas applies. Ending a stake early can reduce the payout.
           </div>
           <TxRiskStrip tokenAddress={HEX_TOKEN} amountHuman={amount} />
           <div className="hex-stake-actions">

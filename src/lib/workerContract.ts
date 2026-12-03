@@ -3,11 +3,13 @@
  */
 
 export const WORKER_CONTRACT_VERSION = 1 as const;
+export type WorkerPolicy = { signing: "human-only"; canBroadcast: false };
 
 export type WorkerHealth = {
   ok: boolean;
   version: string;
   contract: typeof WORKER_CONTRACT_VERSION;
+  policy?: WorkerPolicy;
   /** ISO timestamp from worker process. */
   at?: string;
   /** OpenBB / provider ids registered when worker is up. */
@@ -39,5 +41,6 @@ export type WorkerCommand = {
 };
 
 export type WorkerListCommands = {
+  policy?: WorkerPolicy;
   commands: WorkerCommand[];
 };

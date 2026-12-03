@@ -7,6 +7,7 @@ import {
   erc20Abi,
   getAddress,
   isAddress,
+  maxUint256,
   parseEther,
   parseUnits,
   type Address,
@@ -114,12 +115,13 @@ export function prepareApproveErc20(args: {
     if (amount <= 0n) return { error: "amount must be > 0 (or use revoke)" };
   }
   if (args.spender === ZERO) return { error: "bad spender" };
+  if (amount > maxUint256) return { error: "Allowance exceeds the ERC-20 maximum" };
   const data = encodeFunctionData({
     abi: erc20Abi,
     functionName: "approve",
     args: [args.spender, amount],
   });
-  const unlimited = !args.revoke && amount >= 2n ** 255n;
+  const unlimited = amount === maxUint256;
   const amountFace = args.revoke
     ? "0"
     : unlimited

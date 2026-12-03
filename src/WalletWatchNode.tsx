@@ -25,9 +25,15 @@ export function WalletWatchNode({ data, id }: NodeProps<WalletWatchFlowNode>) {
         <span className="ww-venue-face-chip" title="Attached portfolio face">
           {venue.label}
         </span>{" "}
-        read-only · attach any portfolio face
+        Watched address · balances and activity
       </div>
       <WalletWatchPanel nodeId={id} data={data} />
+      <details className="nodrag nowheel">
+        <summary>Lena View chart</summary>
+        <section aria-label="Lena View chart host" data-chart-host="lena-view">
+          <p className="hint">No bar feed connected.</p>
+        </section>
+      </details>
       <div className="hint">{data.law || WALLET_WATCH_MODULE.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>

@@ -94,6 +94,7 @@ export function usePulseXLpAddPls(args: {
     const preview: ClearSignTxLine[] = [];
     if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
       preview.push({
+        chainId,
         label: `Approve ${token.symbol} for Router02`,
         to: prepared.approveTo,
         valueWei: 0n,
@@ -101,6 +102,7 @@ export function usePulseXLpAddPls(args: {
       });
     }
     preview.push({
+      chainId,
       label: `addLiquidityETH · PLS + ${token.symbol}`,
       to: prepared.to,
       valueWei: prepared.value,
@@ -111,7 +113,7 @@ export function usePulseXLpAddPls(args: {
     setPendingLp(prepared);
     setPendingAmountToken(amountToken);
     setPhase("preview");
-  }, [address, onError, plsHuman, slippageBps, token, tokenHuman]);
+  }, [chainId, address, onError, plsHuman, slippageBps, token, tokenHuman]);
 
   const clearPreview = useCallback(() => {
     setSignPreview(null);
@@ -147,6 +149,7 @@ export function usePulseXLpAddPls(args: {
       }
       if (allow.allowance < amountToken) {
         const appr = await signAndBroadcastDesk({
+          reviewed: signPreview,
           rpcUrl,
           from: address as Address,
           addressSource,
@@ -167,6 +170,7 @@ export function usePulseXLpAddPls(args: {
     }
 
     const add = await signAndBroadcastDesk({
+      reviewed: signPreview,
       rpcUrl,
       from: address as Address,
       addressSource,
@@ -191,6 +195,7 @@ export function usePulseXLpAddPls(args: {
     setPendingAmountToken(null);
     setPhase("done");
   }, [
+    signPreview,
     address,
     addressSource,
     canBroadcast,

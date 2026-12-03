@@ -18,8 +18,8 @@ export function IcosaNode({ data }: NodeProps<IcosaFlowNode>) {
         <div className="title">{data.label || ICOSA_MODULE.label}</div>
       </div>
       <div className="meta">ICSA · HDRN stake · clear-sign</div>
-      <HsiDeskChecklist lane="icosa" />
       <IcosaFold />
+      <HsiDeskChecklist lane="icosa" />
       <div className="hint">{data.law || ICOSA_MODULE.notes}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>
