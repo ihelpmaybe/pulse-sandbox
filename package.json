@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "UNLICENSED",
-  "description": "PulseChain modular desk — React Flow host. Local only, no telemetry.",
+  "description": "PulseChain modular desk \u2014 React Flow host. Local only, no telemetry.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -64,5 +64,28 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true
+  },
+  "peerDependencies": {
+    "lena-view": "0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "lena-view": {
+      "optional": true
+    }
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "ws": "8.23.1",
+    "tar": "8.1.3",
+    "source-map-js": "1.2.2",
+    "minimatch@11": "11.0.10",
+    "minimatch": "11.0.10",
+    "brace-expansion@1": "1.1.22",
+    "brace-expansion@2": "2.1.7",
+    "brace-expansion@5": "5.1.2",
+    "fast-uri": "3.1.9",
+    "follow-redirects": "1.16.3",
+    "undici@6": "6.29.2",
+    "undici@7": "7.30.1"
   }
 }
