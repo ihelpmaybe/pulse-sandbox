@@ -361,7 +361,7 @@ export function TestLoopPanel({ sand }: { sand: Address }) {
               type="button"
               className="primary"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {confirmBroadcastLabel(flow.addressSource, flow.phase === "signing")}
             </button>

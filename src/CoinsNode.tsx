@@ -18,6 +18,7 @@ import {
   type CoinDef,
 } from "./modules/coins";
 import { useDesk } from "./desk/DeskContext";
+import { CustomCoinWatch, type WatchedToken } from "./ui/CustomCoinWatch";
 import { formatPls } from "./lib/ethBalance";
 import { fetchCoinBalance, formatUnits } from "./lib/tokenBalances";
 import { openDexScreenerToken } from "./lib/dexscreener";
@@ -26,6 +27,7 @@ export type CoinsNodeData = {
   label: string;
   law: string;
   selectedId: string;
+  watchedTokens?: WatchedToken[];
 };
 
 export type CoinsFlowNode = Node<CoinsNodeData, "coins">;
@@ -174,6 +176,7 @@ export function CoinsNode({ data, id }: NodeProps<CoinsFlowNode>) {
         </div>
       </div>
       ) : null}
+      {isPulseHome && <CustomCoinWatch saved={data.watchedTokens} save={watchedTokens => updateNodeData(id, { watchedTokens })} />}
       <div className="hint">{data.law}</div>
       <Handle type="source" position={Position.Right} id="out" />
     </div>

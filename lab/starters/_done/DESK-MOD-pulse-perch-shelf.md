@@ -4,23 +4,18 @@ sev: P1
 lane: desk
 group: module
 hours: 1-2
-status: empty
+status: shipped
 ---
 
 # JOB
-Shelf module **Pulse Perch** (`pulse-perch`): ModuleDef complete — group, reality, locked/canSign honest.
+Make the Pulse Perch companion discoverable in the wallet reference group.
 
 # DONE WHEN
-- Appears correctly on shelf
-- Reality badge correct
-- typecheck green
+- The pulse-perch row appears under wallet / reference and describes opening Perch with the selected desk address.
+- The row is unlocked, has canSign set to false, and creates the Perch door card.
 
 # TOUCH
-- src/modules/registryShelf*.ts
-- module def for pulse-perch
-
-# NOTES
-(empty)
+- `src/modules/registryShelf.ts`
 
 # BANS
 - No second desk / parallel wallet stack

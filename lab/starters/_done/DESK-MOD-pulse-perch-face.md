@@ -4,22 +4,18 @@ sev: P1
 lane: desk
 group: module
 hours: 2-4
-status: empty
+status: shipped
 ---
 
 # JOB
-Desk face for **Pulse Perch** usable: reads polite, layout dense on wide desk, no god-file dump.
+Open the Perch companion from its desk card.
 
 # DONE WHEN
-- Panel opens from shelf
-- Primary actions visible
-- typecheck green
+- Adding Pulse Perch from the shelf shows an Open Perch link that opens a new tab.
+- Selecting a desk address shows that address on the card and includes it in the link. Clearing the selection restores the base URL.
 
 # TOUCH
-- matching *Node / *Panel under src/
-
-# NOTES
-(empty)
+- `src/PerchNode.tsx`
 
 # BANS
 - No second desk / parallel wallet stack

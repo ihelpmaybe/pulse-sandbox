@@ -8,7 +8,7 @@ import {
   type Address,
 } from "viem";
 import { PULSE_COINS } from "../modules/coins";
-import { rpcCall } from "../lib/rpcCall";
+import { ethCall, readPairCalls } from "./pairReads";
 import { chefAbi, PULSEX_MASTERCHEF } from "./pulsexFarm";
 
 const poolLengthAbi = [
@@ -38,22 +38,6 @@ const pairAbi = [
     outputs: [{ name: "", type: "address" }],
   },
 ] as const;
-
-async function ethCall(
-  rpcUrl: string,
-  to: Address,
-  data: `0x${string}`,
-): Promise<{ ok: true; data: `0x${string}` } | { ok: false; error: string }> {
-  const call = await rpcCall<string>(rpcUrl, "eth_call", [
-    { to, data },
-    "latest",
-  ]);
-  if (!call.ok) return call;
-  if (!call.result || call.result === "0x") {
-    return { ok: false, error: "empty eth_call" };
-  }
-  return { ok: true, data: call.result as `0x${string}` };
-}
 
 function tokenLabel(addr: Address): string {
   const lc = addr.toLowerCase();
@@ -88,18 +72,13 @@ async function labelLpToken(
   rpcUrl: string,
   lp: Address,
 ): Promise<string> {
-  const t0Data = encodeFunctionData({
-    abi: pairAbi,
-    functionName: "token0",
-  });
-  const t1Data = encodeFunctionData({
-    abi: pairAbi,
-    functionName: "token1",
-  });
-  const [t0Call, t1Call] = await Promise.all([
-    ethCall(rpcUrl, lp, t0Data),
-    ethCall(rpcUrl, lp, t1Data),
-  ]);
+  const fields = ["token0", "token1"] as const;
+  const [t0Call, t1Call] = await readPairCalls(rpcUrl, lp,
+    fields.map((name) => ({
+      name,
+      data: encodeFunctionData({ abi: pairAbi, functionName: name }),
+    })),
+  );
   if (!t0Call.ok || !t1Call.ok) {
     return lp.slice(0, 10) + "…";
   }

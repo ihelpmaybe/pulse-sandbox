@@ -17,8 +17,8 @@ const RPC_MAX_INFLIGHT = 4;
 const rpcWait: Array<() => void> = [];
 
 /** Per HTTPS RPC host — rolling 60s window (tab-local). */
-const RPC_HOST_WINDOW_MS = 60_000;
-const RPC_HOST_MAX_PER_WINDOW = 10;
+export const RPC_HOST_WINDOW_MS = 60_000;
+export const RPC_HOST_MAX_PER_WINDOW = 10;
 const hostCallTimes = new Map<string, number[]>();
 
 let statsCacheHit = 0;
@@ -271,12 +271,11 @@ export function sleep(ms: number): Promise<void> {
 const DEFAULT_FETCH_RETRIES = 2;
 
 export function retryAfterMs(res: Response, attempt: number): number {
-  const raw = res.headers.get("retry-after");
-  if (raw) {
-    const sec = Number.parseInt(raw, 10);
-    if (Number.isFinite(sec) && sec > 0) {
-      return Math.min(60_000, sec * 1000);
-    }
+  const raw = res.headers.get("retry-after")?.trim();
+  if (raw && /^\d+$/.test(raw)) return Number(raw) * 1000;
+  if (raw && /^[A-Za-z]{3}/.test(raw)) {
+    const deadline = Date.parse(raw);
+    if (Number.isFinite(deadline)) return Math.max(0, deadline - Date.now());
   }
   return Math.min(30_000, 1500 * 2 ** attempt);
 }
@@ -290,7 +289,9 @@ export async function politeFetch(
   for (let attempt = 0; ; attempt += 1) {
     const res = await fetch(input, init);
     if (res.status !== 429 || attempt >= max) return res;
-    await sleep(retryAfterMs(res, attempt));
+    const delay = retryAfterMs(res, attempt);
+    if (delay > 60_000) return res;
+    await sleep(delay);
   }
 }
 

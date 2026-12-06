@@ -1,0 +1,1 @@
+WalletWatchTxs disables Copy as To for inbound transfers flagged by isDustLikeInbound and checks the same gate before copying.

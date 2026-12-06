@@ -74,6 +74,11 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
   const [message, setMessage] = useState("");
   const [signatures, setSignatures] = useState("");
   const [burnTx, setBurnTx] = useState(burnTxSeed);
+  const [reviewedClaim, setReviewedClaim] = useState<{
+    burnTx: string;
+    message: string;
+    signatures: string;
+  } | null>(null);
   const [ethRpcOk, setEthRpcOk] = useState(false);
   const [claimGas, setClaimGas] = useState<string | null>(null);
   const [claimGasErr, setClaimGasErr] = useState<string | null>(null);
@@ -97,7 +102,8 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
       flow.setError(plan.error);
       return;
     }
-    flow.arm(plan);
+    if (!flow.arm(plan)) return;
+    setReviewedClaim({ burnTx, message, signatures });
     setClaimGas(null);
     setClaimGasErr(null);
     const step = plan.steps[0];
@@ -114,15 +120,22 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
         setClaimGas(`${g.toString()} gas`);
       });
     }
-  }, [address, flow, message, signatures]);
+  }, [address, burnTx, flow, message, signatures]);
 
   const canPreview =
     corridor.phase === "ready" &&
     hasMessageBytes(message) &&
     hasMessageBytes(signatures);
 
+  const currentPreview =
+    reviewedClaim?.burnTx === burnTx &&
+    reviewedClaim.message === message &&
+    reviewedClaim.signatures === signatures
+      ? flow.preview
+      : null;
+
   const canConfirmEth =
-    flow.preview &&
+    currentPreview &&
     flow.canBroadcast &&
     ethRpcOk &&
     flow.phase !== "signing";
@@ -260,17 +273,17 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
 
       <EthRpcGate onOkChange={setEthRpcOk} />
 
-      {flow.preview ? (
+      {currentPreview ? (
         <>
           <ClearSignTxSummary
-            lines={flow.preview}
+            lines={currentPreview}
             addressSource={flow.addressSource}
             footer={flow.hint}
           />
           <details>
             <summary>Review claim calldata</summary>
             <p className="hint">The signed bridge message determines the token, amount, and recipient.</p>
-            <code style={{ overflowWrap: "anywhere" }}>{flow.preview[0]?.data}</code>
+            <code style={{ overflowWrap: "anywhere" }}>{currentPreview[0]?.data}</code>
           </details>
           {claimGas ? (
             <div className="hint addr-live">Claim gas · {claimGas}</div>
@@ -283,7 +296,7 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
             <button
               type="button"
               disabled={!canConfirmEth}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
               title={
                 !ethRpcOk
                   ? "Switch desk RPC to Ethereum (chainId 1) first"

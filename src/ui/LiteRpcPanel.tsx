@@ -20,6 +20,10 @@ import { isLiteHostedReachUp, subscribeReality } from "../modules/reality";
 import { PULSECHAIN } from "../modules/pulsechain";
 
 const NETWORK_ID = "network-pulsechain";
+const composeBase = `docker compose -f ${LITE_RPC_COMPOSE_HINT}`;
+const imageLock = "deploy/lite-rpc.images.lock.yml";
+const pinImagesCommand = `${composeBase} config --lock-image-digests -o ${imageLock}`;
+const startPinnedCommand = `${composeBase} -f ${imageLock} up -d --no-build`;
 
 type Props = {
   nodeId: string;
@@ -160,6 +164,11 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
         <div className="lite-rpc-card">
           <div className="title">Your box · :8545</div>
           <div className="hint">Compose file in the linked Lite RPC repository · {LITE_RPC_COMPOSE_HINT}</div>
+          <p className="hint">
+            Before setup, check the node configuration for disk requirements and
+            expected sync time. Reads at older blocks depend on how much history
+            the endpoint retains.
+          </p>
           <button
             type="button"
             className={activeLocal ? "primary" : undefined}
@@ -189,6 +198,36 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
           >
             Copy compose path
           </button>
+          <details>
+            <summary>Private reads with an AI tool</summary>
+            <p className="hint">
+              For a private balance or contract lookup, use a fully synced node
+              you run on this computer. Check that the tool sends its RPC
+              request to that node at {LOCAL_RPC_URL}. A tool with its own RPC
+              setting needs that endpoint selected there too.
+            </p>
+            <p className="hint">
+              A local proxy or fork can forward lookups to its upstream
+              provider. Any addresses or results you share in a hosted AI
+              conversation are also visible to that service.
+            </p>
+          </details>
+          <details>
+            <summary>Pin the local node version</summary>
+            <p className="hint">
+              From the Lite RPC repository root, run the first command once to
+              record the image digests. After it succeeds, use the second
+              command for each start. Regenerate the lock when you choose to upgrade.
+            </p>
+            <code>{pinImagesCommand}</code>
+            <button type="button" onClick={() => void copy(pinImagesCommand, "pin command copied")}>
+              Copy pin command
+            </button>
+            <code>{startPinnedCommand}</code>
+            <button type="button" onClick={() => void copy(startPinnedCommand, "start command copied")}>
+              Copy pinned start command
+            </button>
+          </details>
           <button
             type="button"
             onClick={() => void copy(LAB_ANVIL_SCRIPT, "Anvil script path copied")}

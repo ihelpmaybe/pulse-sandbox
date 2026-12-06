@@ -1,0 +1,8 @@
+Metadata-Version: 2.4
+Name: pulse-sandbox-worker
+Version: 0.0.1
+Summary: Optional localhost research worker for Pulse Sandbox desk
+License: UNLICENSED
+Requires-Python: >=3.11
+Provides-Extra: mcp
+Requires-Dist: mcp<2,>=1.12; extra == "mcp"

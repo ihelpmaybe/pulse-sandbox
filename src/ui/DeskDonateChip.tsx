@@ -39,7 +39,7 @@ export function DeskDonateChip() {
       className="desk-donate-chip nodrag"
       title={`${tip.label} · ${tip.address} · ${tip.source === "remote" ? "live donate.json" : "bunker fallback"}`}
     >
-      <span className="desk-donate-label">Donate</span>
+      <span className="desk-donate-label">Optional tip</span>
       <code className="desk-donate-addr">{shortAddr(tip.address)}</code>
       <button type="button" className="ghost" onClick={onCopy}>
         {copied ? "Copied" : "Copy"}

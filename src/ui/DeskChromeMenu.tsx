@@ -42,7 +42,7 @@ export function DeskChromeMenu({
         <summary title="Layout, save, history">⋯</summary>
         <div className="topbar-desk-menu-body topbar-more-body">
           <div className="topbar-more-section" aria-label="Layout">
-            <span className="topbar-more-label">Layout</span>
+            <span className="topbar-more-label">Layout · desktop-first canvas</span>
             <button
               type="button"
               onClick={() => {

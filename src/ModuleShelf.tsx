@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchWorkerHealth } from "./lib/workerClient";
+import { DeskCommunityAudit } from "./ui/DeskCommunityAudit";
 import {
   SHELF_GROUP_LABELS,
   LOCKED_MODULES,
@@ -76,7 +77,6 @@ export function ModuleShelf({
   }, [filter, onMapOnly, onMap, query, realityRevision]);
   /** Trees stay shut. Front door is the four buttons above, not an open catalog. */
   const [openGroup, setOpenGroup] = useState<ShelfGroup | null>(null);
-  /** Nested: Bank & P2P first so Coast/ProveX show before CEX. */
   const [openSub, setOpenSub] = useState<string | null>("buy:fiat");
   const visibleModuleIds = useMemo(() => {
     const ids: string[] = [];
@@ -197,6 +197,7 @@ export function ModuleShelf({
           </dl>
         )}
       </details>
+      <DeskCommunityAudit registry={MODULE_REGISTRY} onMap={onMap} />
       <input
         type="search"
         className="shelf-search"
@@ -241,13 +242,13 @@ export function ModuleShelf({
           }
         }}
       >
-        <summary title="What the badges mean">
-          L live · D door · · local
-        </summary>
+          <summary>What the shelf badges mean</summary>
         <p className="shelf-reality-key-body">
-          <strong>live</strong> = quotes inside this desk (ProveX fee read, DEX
-          stamps). <strong>door</strong> = opens a website / fee bookmark —
-          Coinbase-style doors stay door even when the site is up.
+            <strong>live</strong> means the desk verified an on-chain read.{" "}
+            <strong>door</strong> marks an external destination or fee bookmark.{" "}
+            <strong>local</strong> runs in the desk or on this device.{" "}
+            <strong>down</strong> means the last probe failed.{" "}
+            <strong>?</strong> means the grade is unknown.
         </p>
       </details>
       {premier.length > 0 ? (

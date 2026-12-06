@@ -48,10 +48,12 @@ import { HoodiSwapNode } from "../HoodiSwapNode";
 import { TestMarketNode } from "../TestMarketNode";
 import { RevokeNode } from "../RevokeNode";
 import { withFacingHandles } from "./withFacingHandles";
+import { ExampleDoor } from "../modules/exampleDoor";
 
 const face = withFacingHandles;
 
 export const deskNodeTypes = {
+  "example-door": face(ExampleDoor),
   blank: face(BlankNode),
   network: face(NetworkNode),
   "network-eth": face(EthNetworkNode),

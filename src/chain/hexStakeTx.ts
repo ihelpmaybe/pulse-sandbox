@@ -138,6 +138,6 @@ export function prepareStakeGoodAccounting(
     to: HEX_TOKEN,
     data,
     value: 0n,
-    label: `goodAccounting · #${stakeIndex}`,
+    label: `goodAccounting · Staker ${staker} · Stake index ${stakeIndex} · Stake ID ${stakeId}`,
   };
 }

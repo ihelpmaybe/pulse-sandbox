@@ -15,6 +15,7 @@ import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { FarmPoolPicker } from "./FarmPoolPicker";
 
 type FarmOp = "deposit" | "harvest" | "withdraw" | "emergency";
 
@@ -105,27 +106,8 @@ export function PulseXFarmPanel({
         <div className="hint">loading farm pools…</div>
       ) : catalogErr ? (
         <div className="hint warn">{catalogErr}</div>
-      ) : pools && pools.length > 0 ? (
-        <div
-          className="nine-mm-extras-grid pulsex-farm-catalog"
-          role="list"
-          aria-label="MasterChef pools"
-        >
-          {pools.map((row) => (
-            <button
-              key={row.pid}
-              type="button"
-              className={`nodrag${String(row.pid) === pid ? " primary" : ""}`}
-              onClick={() => pickPool(row)}
-              title={row.lpToken}
-            >
-              <span className="hint" style={{ display: "block", margin: 0 }}>
-                pid {row.pid}
-              </span>
-              <span style={{ fontSize: "0.85em" }}>{row.label}</span>
-            </button>
-          ))}
-        </div>
+      ) : pools ? (
+        <FarmPoolPicker pools={pools} pair={defaultLpToken} pid={pid} onPick={pickPool} />
       ) : null}
       <label className="hint">
         Op
@@ -175,7 +157,7 @@ export function PulseXFarmPanel({
             <button
               type="button"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {flow.phase === "signing"
                 ? flow.signingFace ?? "Signing…"

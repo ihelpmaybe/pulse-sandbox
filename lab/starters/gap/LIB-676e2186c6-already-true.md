@@ -1,0 +1,1 @@
+EcosystemAtlasPanel already shows counts by reviewed status and filters the catalog with Suggest capital paths via isCapitalSuggestion.

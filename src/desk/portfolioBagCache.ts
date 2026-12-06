@@ -2,14 +2,19 @@
  * Remember last Ours bag scan per address — Refresh re-hits RPC, idle uses cache.
  */
 
-export type DeskBagHolding = {
+import type { TokenUsdQuote } from "../lib/tokenPrices";
+
+export type HoldingRow = {
   symbol: string;
+  tokenAddress?: string | null;
+  quote?: TokenUsdQuote;
+};
+
+export type DeskBagHolding = HoldingRow & {
   kind: string;
   amount: number;
   usd: number | null;
   priced: boolean;
-  /** Optional contract — used when symbol is missing. */
-  tokenAddress?: string | null;
 };
 
 export type DeskBagSnapshot = {
@@ -31,7 +36,8 @@ function normAddr(a: string): string {
 
 export function readBagSnapshot(address: string): DeskBagSnapshot | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    // Older desks stored only the last wallet under the unqualified key.
+    const raw = localStorage.getItem(`${KEY}:${normAddr(address)}`) ?? localStorage.getItem(KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DeskBagSnapshot;
     if (parsed?.v !== 1 || !parsed.address) return null;
@@ -44,7 +50,7 @@ export function readBagSnapshot(address: string): DeskBagSnapshot | null {
 
 export function writeBagSnapshot(snap: DeskBagSnapshot): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(snap));
+    localStorage.setItem(`${KEY}:${normAddr(snap.address)}`, JSON.stringify(snap));
   } catch {
     /* quota */
   }

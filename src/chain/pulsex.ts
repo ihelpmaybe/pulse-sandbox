@@ -4,12 +4,12 @@
  */
 import {
   encodeFunctionData,
-  decodeFunctionResult,
   erc20Abi,
   type Hex,
   type Address,
 } from "viem";
 import { plainPulsexQuoteError } from "./pulsexQuote";
+import { decodeUint256 } from "./decodeUint256";
 import { rpcCall } from "../lib/rpcCall";
 
 export {
@@ -54,17 +54,7 @@ export async function readAllowance(
   });
   const call = await rpcCall<Hex>(rpcUrl, "eth_call", [{ to: token, data }, "latest"]);
   if (!call.ok) return { ok: false, error: plainPulsexQuoteError(call.error) };
-  try {
-    const allowance = decodeFunctionResult({
-      abi: erc20Abi,
-      functionName: "allowance",
-      data: call.result,
-    }) as bigint;
-    return { ok: true, allowance };
-  } catch (e) {
-    return {
-      ok: false,
-      error: e instanceof Error ? e.message : "allowance decode",
-    };
-  }
+  const allowance = decodeUint256(call.result);
+  if (allowance === null) return { ok: false, error: "Invalid ERC-20 allowance response" };
+  return { ok: true, allowance };
 }

@@ -79,8 +79,10 @@ export function ClearSignTxSummary({
   lines,
   addressSource,
   footer,
+  manifest,
 }: {
   lines: ClearSignTxLine[];
+  manifest?: { chainId: number; addresses: readonly string[] };
   /** Prefer this — always stamps Lab vs device when set. */
   addressSource?: string | null;
   /** Override only when needed; defaults from addressSource. */
@@ -152,9 +154,21 @@ export function ClearSignTxSummary({
         const recipParts = recipient ? splitAddrForVerify(recipient) : null;
         const contractKind = tokenCall ? "Token" : "Contract";
         const humanKind = isApprove ? "Spender" : "Pay to";
+        const checkingApproval = selector.toLowerCase() === APPROVE_SEL;
+        const target = checkingApproval ? approve?.spender : line.to;
+        const manifestMatch = manifest && !!target &&
+          manifest.chainId === (line.chainId ?? chainId) &&
+          manifest.addresses.some(address => address.toLowerCase() === target.toLowerCase());
         return (
           <div key={`${line.label}-${i}`} className="clear-sign-line">
             <div className="clear-sign-label">{line.label}</div>
+            {manifest && (
+              <div className={manifestMatch ? "hint" : "hint warn"}>
+                {checkingApproval ? "Spender" : "Contract"} {manifestMatch
+                  ? "matches the module address list for this chain."
+                  : "could not be matched to the module address list for this chain."}
+              </div>
+            )}
             {mintra?.functionName === "cancelListing" && <div className="hint">
               Mintra Marketplace V2 · Cancel listing {String(mintra.args[0])}
             </div>}

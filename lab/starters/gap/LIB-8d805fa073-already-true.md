@@ -1,0 +1,1 @@
+The configured pulse-report-mcp server exposes write_report_md in worker/pulse_worker/report_mcp.py. It saves Markdown through scripts/write-desk-report.mjs and returns the local reports/<filename>.md path.

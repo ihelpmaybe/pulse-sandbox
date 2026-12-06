@@ -77,23 +77,24 @@ export function useOmniClaimCorridor({
   }, []);
 
   const fetchSigsOnce = useCallback(
-    async (msg: string, pulseUrl: string) => {
+    async (msg: string, pulseUrl: string, gen: number) => {
       const out = await fetchHomeAmbSignaturesBlob(pulseUrl, msg);
+      if (gen !== runGen.current) return "stale";
       if (out.ok) {
         setSignatures(out.signatures);
         setStatus(`${out.count} validator sig(s) from Home AMB`);
         setPhase("ready");
         clearPoll();
-        return true;
+        return "ready";
       }
       if (isOmniSigsPendingError(out.error)) {
         setPhase("waiting-sigs");
-        return false;
+        return "pending";
       }
       setFetchErr(out.error);
       setPhase("error");
       clearPoll();
-      return false;
+      return "error";
     },
     [clearPoll, setSignatures],
   );
@@ -121,17 +122,19 @@ export function useOmniClaimCorridor({
       setStatus("Message loaded from burn tx");
 
       setPhase("fetching-sigs");
-      const ready = await fetchSigsOnce(msgOut.message, pulseRpc);
+      const result = await fetchSigsOnce(msgOut.message, pulseRpc, gen);
       if (gen !== runGen.current) return;
 
-      if (!ready) {
+      if (result === "pending") {
         setPollHint(
           "Validators still signing on Pulse — auto-polling Home AMB (usually a few minutes).",
         );
         let attempts = 0;
+        let inFlight = false;
         const msgHex = msgOut.message;
         pollTimer.current = setInterval(() => {
           void (async () => {
+            if (inFlight || gen !== runGen.current) return;
             attempts += 1;
             setPollCount(attempts);
             if (attempts > SIG_POLL_MAX) {
@@ -143,8 +146,12 @@ export function useOmniClaimCorridor({
               return;
             }
             setPhase("waiting-sigs");
-            const ok = await fetchSigsOnce(msgHex, pulseRpc);
-            if (ok) clearPoll();
+            inFlight = true;
+            try {
+              await fetchSigsOnce(msgHex, pulseRpc, gen);
+            } finally {
+              inFlight = false;
+            }
           })();
         }, SIG_POLL_MS);
       }
@@ -156,9 +163,10 @@ export function useOmniClaimCorridor({
 
   useEffect(() => {
     const hash = normalizeBurnTx(burnTxStable);
+    setPhase("idle");
+    setStatus(null);
+    setFetchErr(null);
     if (!hash) {
-      setPhase("idle");
-      clearPoll();
       return;
     }
     const t = window.setTimeout(() => {
@@ -167,6 +175,7 @@ export function useOmniClaimCorridor({
     return () => {
       window.clearTimeout(t);
       runGen.current += 1;
+      clearPoll();
     };
   }, [burnTxStable, clearPoll, runCorridor]);
 
@@ -205,7 +214,7 @@ export function useOmniClaimCorridor({
     clearPoll();
     setFetchErr(null);
     setPhase("fetching-sigs");
-    await fetchSigsOnce(message, pulseRpc);
+    await fetchSigsOnce(message, pulseRpc, ++runGen.current);
   }, [clearPoll, fetchSigsOnce, message, pulseRpc]);
 
   return {

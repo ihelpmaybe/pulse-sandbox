@@ -16,17 +16,34 @@ export type PingResolved = PingResult & {
   activeChainId?: number;
 };
 
-export async function pingHttpRpc(
+const pendingProbes = new Map<string, Promise<PingResult>>();
+
+export function pingHttpRpc(
   rpcUrl: string,
   expectChainId = 369,
+): Promise<PingResult> {
+  const key = JSON.stringify([rpcUrl, expectChainId]);
+  const pending = pendingProbes.get(key);
+  if (pending) return pending;
+
+  const probe = probeHttpRpc(rpcUrl, expectChainId).finally(() => {
+    pendingProbes.delete(key);
+  });
+  pendingProbes.set(key, probe);
+  return probe;
+}
+
+async function probeHttpRpc(
+  rpcUrl: string,
+  expectChainId: number,
 ): Promise<PingResult> {
   const started = performance.now();
   const proxy = `/rpc-proxy?url=${encodeURIComponent(rpcUrl)}`;
 
   try {
-    const post = async (method: string, id: number) =>
-      withRpcSlot(async () => {
-        await waitRpcHostBudget(rpcUrl);
+    const post = async (method: string, id: number) => {
+      await waitRpcHostBudget(rpcUrl);
+      return withRpcSlot(async () => {
         const r = await fetch(proxy, {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -42,6 +59,7 @@ export async function pingHttpRpc(
         if (!j.result) throw new Error("empty");
         return j.result;
       });
+    };
 
     // Sequential under slot budget — avoid parallel stampede on one host.
     const chainHex = await post("eth_chainId", 1);
@@ -49,6 +67,7 @@ export async function pingHttpRpc(
       throw new Error("RPC returned an invalid chain ID");
     }
     const chainId = Number(chainHex);
+    if (!Number.isSafeInteger(chainId)) throw new Error("RPC returned an invalid chain ID");
 
     if (chainId !== expectChainId) {
       return {
@@ -63,6 +82,7 @@ export async function pingHttpRpc(
       throw new Error("RPC returned an invalid block height");
     }
     const height = Number(blockHex);
+    if (!Number.isSafeInteger(height)) throw new Error("RPC returned an invalid block height");
     const latencyMs = Math.round(performance.now() - started);
     return { ok: true, chainId, height, latencyMs };
   } catch (e) {

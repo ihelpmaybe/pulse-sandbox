@@ -3,14 +3,49 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { useDesk } from "../desk/DeskContext";
+import { SavedAbiModules } from "./SavedAbiModules";
+import { getAddress, isAddress, parseAbiItem } from "viem";
 import {
+  contractSourceUrl,
   ethReadView,
+  faceFromAbi,
   fetchContractFace,
   formatWriteFace,
+  isAbiRead,
   readRecentAbiAddresses,
   rememberAbiDigAddress,
+  type AbiItem,
   type ContractFace,
 } from "../chain/abiFace";
+
+export function AbiViewList({ abi, selected, busy, onSelect }: {
+  abi: AbiItem[];
+  selected: string;
+  busy: boolean;
+  onSelect: (name: string) => void;
+}) {
+  const views = abi.filter(item => item.name && isAbiRead(item))
+    .sort((a, b) => a.name!.localeCompare(b.name!));
+  return (
+    <ul className="abi-view-list">
+      {views.map((item, index) => {
+        const name = item.name!;
+        const inputs = item.inputs ?? [];
+        const callable = inputs.length === 0;
+        return (
+          <li key={index}>
+            <button type="button" disabled={busy || !callable}
+              className={callable && selected === name ? "picked" : undefined}
+              onClick={() => onSelect(name)}>
+              {name}({inputs.map(input => input.type).join(", ")})
+            </button>
+            {!callable && <span className="hint"> Requires arguments</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function AbiFacePanel() {
   const { chainId, rpcUrl } = useDesk();
@@ -20,6 +55,7 @@ export function AbiFacePanel() {
 
 function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
   const [addr, setAddr] = useState("");
+  const [fragment, setFragment] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [face, setFace] = useState<ContractFace | null>(null);
@@ -29,6 +65,25 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
   const [viewOut, setViewOut] = useState<string | null>(null);
 
   const recent = useMemo(() => readRecentAbiAddresses(), [face]);
+
+  function importView() {
+    setFace(null);
+    setViewOut(null);
+    setViewErr(null);
+    setViewFn("");
+    if (!isAddress(addr.trim())) { setErr("Enter a valid contract address."); return; }
+    try {
+      const item = parseAbiItem(fragment.trim());
+      if (item.type !== "function" || !["view", "pure"].includes(item.stateMutability)
+        || item.inputs.length || !item.outputs.length) throw new Error();
+      const abi = [{ ...item, inputs: [], outputs: [...item.outputs] }];
+      setFace(faceFromAbi(getAddress(addr.trim()), abi, "Imported fragment", false));
+      setViewFn(item.name);
+      setErr(null);
+    } catch {
+      setErr("Bad ABI fragment. Enter a zero-argument view or pure function with a return type.");
+    }
+  }
 
   const dig = useCallback(async () => {
     setBusy(true);
@@ -47,8 +102,7 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
     setAddr(r.address);
     setFace(r);
     const common = ["name", "symbol", "decimals", "totalSupply"].find(name =>
-      r.abi.some(item => item.type === "function" && item.name === name &&
-        (item.stateMutability === "view" || item.stateMutability === "pure") && !item.inputs?.length)
+      r.abi.some(item => isAbiRead(item) && item.name === name && !item.inputs?.length)
     );
     setViewFn(common ?? "");
   }, [addr]);
@@ -61,7 +115,7 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
     const r = await ethReadView(rpcUrl, face.address, face.abi, viewFn);
     setViewBusy(false);
     if (!r.ok) {
-      setViewErr(r.error);
+      setViewErr("Contract read failed · " + r.error);
       return;
     }
     setViewOut(r.label);
@@ -99,10 +153,21 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
         </button>
         {explorer ? (
           <a href={explorer} target="_blank" rel="noreferrer">
-            scan
+            Open in PulseScan
           </a>
         ) : null}
+        {face?.verified && (
+          <a href={contractSourceUrl(face.address)} target="_blank" rel="noreferrer">
+            Verified source (JSON)
+          </a>
+        )}
       </div>
+      <label>Custom view signature
+        <input value={fragment} disabled={busy || viewBusy}
+          placeholder="function symbol() view returns (string)"
+          onChange={e => { setFragment(e.target.value); setFace(null); setErr(null); }} />
+      </label>
+      <button type="button" disabled={busy || viewBusy || !fragment.trim()} onClick={importView}>Import view</button>
       {recent.length > 0 ? (
         <div className="abi-recent hint">
           Recent{" "}
@@ -124,31 +189,18 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
         <div className="abi-face-body">
           <div className="hint">
             {face.contractName || "contract"} ·{" "}
-            {face.verified ? "verified" : "?"} · {face.writes.length} writes ·{" "}
+            {face.verified ? "verified" : "user supplied"} · {face.writes.length} writes ·{" "}
             {face.views.length} views
           </div>
           <div className="law">W {formatWriteFace(face)}</div>
           <details className="abi-views-fold" open>
             <summary>Views ({face.views.length})</summary>
-            <ul className="abi-view-list">
-              {[...new Set(face.views)].map((v) => (
-                <li key={v}>
-                  <button
-                    type="button"
-                    disabled={viewBusy || !face.abi.some(item => item.name === v &&
-                      item.type === "function" && (item.stateMutability === "view" || item.stateMutability === "pure") && !item.inputs?.length)}
-                    className={viewFn === v ? "picked" : undefined}
-                    onClick={() => {
-                      setViewFn(v);
-                      setViewOut(null);
-                      setViewErr(null);
-                    }}
-                  >
-                    {v}()
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <AbiViewList abi={face.abi} selected={viewFn} busy={viewBusy}
+              onSelect={name => {
+                setViewFn(name);
+                setViewOut(null);
+                setViewErr(null);
+              }} />
           </details>
           {viewFn ? (
             <div className="abi-view-read">
@@ -160,12 +212,17 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
                 {viewBusy ? "eth_call…" : `Read ${viewFn}`}
               </button>
               {viewErr ? <span className="law">{viewErr}</span> : null}
-              {viewOut != null ? (
-                <div className="abi-view-out" title={viewOut}>
-                  {viewOut.length > 120
-                    ? `${viewOut.slice(0, 120)}…`
-                    : viewOut}
-                </div>
+              {viewOut != null && explorer ? (
+                <>
+                  <div className="abi-view-out" title={viewOut}>
+                    {viewOut.length > 120
+                      ? `${viewOut.slice(0, 120)}…`
+                      : viewOut}
+                  </div>
+                  <a href={explorer} target="_blank" rel="noreferrer">
+                    View contract on PulseScan
+                  </a>
+                </>
               ) : null}
             </div>
           ) : null}
@@ -178,6 +235,7 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
           </ul>
         </div>
       ) : null}
+      <SavedAbiModules face={face} selected={viewFn} rpcUrl={rpcUrl} />
     </details>
   );
 }

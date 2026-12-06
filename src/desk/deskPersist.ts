@@ -1,5 +1,5 @@
 import type { Edge, Node } from "@xyflow/react";
-import { EXPORT_NOTICE } from "../lib/exportNotice";
+import { deskExportInfo } from "../lib/exportNotice";
 import type { AddressSource } from "./DeskContext";
 import { MODULE_REGISTRY, lockedDeskNodes } from "../modules/registry";
 import { placeNearDeskAnchor } from "./placeNearFlow";
@@ -340,7 +340,7 @@ export function buildSnapshot(
 /** Node and edge extensions may carry nested credentials from imported desks. */
 function snapshotField(key: string, value: unknown): unknown {
   const field = key.replace(/[-_\s]/g, "").toLowerCase();
-  if (/^(privatekeys?|secretkeys?|mnemonic(phrase)?|seed(phrase)?|recoveryphrase|apikey|accesstoken|refreshtoken|authorization|password)$/.test(field)) {
+  if (/^((extended)?privatekeys?|[xt]prv|secretkeys?|mnemonic(phrase)?|seed(phrase)?|recoveryphrase|apikey|accesstoken|refreshtoken|authorization|password)$/.test(field)) {
     return undefined;
   }
   if (typeof value === "string" && /^https?:\/\//i.test(value)) {
@@ -393,7 +393,7 @@ export function downloadJson(
     && Array.isArray(data.edges) ? snapshotField : undefined;
   const payload = isRecord(data) ? {
     ...data,
-    exportInfo: { source: "Pulse Sandbox desk", exportedAt: new Date().toISOString(), notice: EXPORT_NOTICE },
+    exportInfo: deskExportInfo(),
   } : data;
   const blob = new Blob([JSON.stringify(payload, replacer, 2)], {
     type: "application/json",
@@ -411,7 +411,10 @@ export function downloadJson(
  * `migrateLegacyRpc` via `ensureLockedCore` (fold legacy rpc-pulsechain into network).
  * Wrong chainId → alert (plain English) + null (no App toast dependency).
  */
-export async function parseImportFile(file: File): Promise<DeskPersistV1 | null> {
+export async function parseImportFile(
+  file: File,
+  nodeTypes: Readonly<Record<string, unknown>>,
+): Promise<DeskPersistV1 | null> {
   try {
     const text = await file.text();
     const raw = JSON.parse(text, snapshotField) as unknown;
@@ -437,6 +440,17 @@ export async function parseImportFile(file: File): Promise<DeskPersistV1 | null>
       n.position && Number.isFinite(n.position.x) && Number.isFinite(n.position.y) && isRecord(n.data)) ||
       !parsed.edges.every(e => e && typeof e.source === "string" && typeof e.target === "string")) {
       throw new Error("Invalid desk snapshot");
+    }
+    const unsupported = parsed.nodes.find(node =>
+      !(node.id === LEGACY_RPC_ID && node.type === "rpc") &&
+      !(typeof node.type === "string" && Object.prototype.hasOwnProperty.call(nodeTypes, node.type))
+    );
+    if (unsupported) {
+      if (typeof window !== "undefined") {
+        const kind = typeof unsupported.type === "string" ? unsupported.type : "(missing or invalid)";
+        window.alert(`Import cancelled. Unsupported desk node type: ${kind}.`);
+      }
+      return null;
     }
     const chainReject = importChainIdRejectReason(parsed.nodes);
     if (chainReject) {

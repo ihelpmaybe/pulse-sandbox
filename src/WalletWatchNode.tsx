@@ -1,4 +1,6 @@
-import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { useState } from "react";
+import { Handle, Position, useReactFlow, type Node, type NodeProps } from "@xyflow/react";
+import { isWatchAddr } from "./ui/walletWatchUtils";
 import {
   portfolioVenueById,
   readLastPortfolioVenueId,
@@ -14,6 +16,8 @@ export type { WalletWatchNodeData } from "./modules/wallet-watch";
 export type WalletWatchFlowNode = Node<WalletWatchNodeData, "wallet-watch">;
 
 export function WalletWatchNode({ data, id }: NodeProps<WalletWatchFlowNode>) {
+  const { getNode, addNodes } = useReactFlow();
+  const [nextWallet, setNextWallet] = useState("");
   const venue = portfolioVenueById(
     data.portfolioVenueId || readLastPortfolioVenueId(),
   );
@@ -29,6 +33,25 @@ export function WalletWatchNode({ data, id }: NodeProps<WalletWatchFlowNode>) {
       </div>
       <WalletWatchPanel nodeId={id} data={data} />
       <details className="nodrag nowheel">
+        <summary>Watch another wallet</summary>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const current = getNode(id);
+          const wallet = nextWallet.trim();
+          if (!current || !isWatchAddr(wallet)) return;
+          const position = {
+            x: current.position.x + (current.measured?.width ?? 340) + 24,
+            y: current.position.y,
+          };
+          void addNodes(makeWalletWatchNode(position, wallet));
+          setNextWallet("");
+        }}>
+          <label>Watch address <input value={nextWallet} placeholder="0x…"
+            onChange={(event) => setNextWallet(event.target.value)} /></label>
+          <button type="submit" disabled={!isWatchAddr(nextWallet.trim())}>Add wallet watch</button>
+        </form>
+      </details>
+      <details className="nodrag nowheel">
         <summary>Lena View chart</summary>
         <section aria-label="Lena View chart host" data-chart-host="lena-view">
           <p className="hint">No bar feed connected.</p>
@@ -42,15 +65,16 @@ export function WalletWatchNode({ data, id }: NodeProps<WalletWatchFlowNode>) {
 
 export function makeWalletWatchNode(
   position = { x: 40, y: 320 },
+  overrideAddress = "",
 ): WalletWatchFlowNode {
   return {
-    id: WALLET_WATCH_MODULE.id,
+    id: overrideAddress ? `${WALLET_WATCH_MODULE.id}-${crypto.randomUUID()}` : WALLET_WATCH_MODULE.id,
     type: WALLET_WATCH_MODULE.type,
     position,
     data: {
       label: WALLET_WATCH_MODULE.label,
       law: WALLET_WATCH_MODULE.law,
-      overrideAddress: "",
+      overrideAddress,
       portfolioVenueId: readLastPortfolioVenueId(),
       priceEnrichSource: "auto",
       hideZeroBalances: false,

@@ -1,0 +1,1 @@
+Walk packs export v1. validateWalkPack rejects unsupported versions and rejects the entire pack when any step kind falls outside WALK_KIND_ALLOWLIST. scripts/smoke-walk-pack.mts covers the unknown-kind fixture.

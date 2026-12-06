@@ -42,6 +42,14 @@ Pack a zip yourself: `npm run build` then `npm run desk:pack` → `release/pulse
 
 ---
 
+## Optional install for either setup: your own PulseChain RPC
+
+After opening the desk, you can run a local node for chain reads. Both desk setups also work with the default RPC.
+
+1. Follow the [Lite RPC project's setup instructions](https://gitlab.com/DevJuyoung/pulsechain-lite-rpc) using its `deploy/docker-compose.yml`. Start the node on this computer at `http://127.0.0.1:8545`.
+2. Open **Lite RPC** from the desk's **Network** shelf and select **Probe local**. Check that it reports PulseChain (chain ID 369) and a block height.
+3. Select **Use local :8545**. The button changes to **Desk on local** when the desk uses that endpoint.
+
 ## Honest limits
 
 - Zip serve includes the allowlisted **RPC proxy** and the price tape (Dexscreener / GeckoTerminal).

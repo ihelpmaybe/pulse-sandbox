@@ -241,7 +241,7 @@ export function WalletSendNode({ data, id }: NodeProps<WalletSendFlowNode>) {
                         ? "Check the middle digits first (lookalike warn)"
                         : undefined
                   }
-                  onClick={() => void flow.confirm()}
+                  onClick={(event) => void flow.confirm(event.nativeEvent)}
                 >
                   {confirmBroadcastLabel(
                     flow.addressSource,

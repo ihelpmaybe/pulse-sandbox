@@ -154,7 +154,7 @@ export function HoodiSwapPanel() {
       if (cancel) return;
       setQuote(
         r.ok
-          ? `${trimAmount(assets)} ETH → about ${trimAmount(r.shares)} vault shares`
+          ? `${trimAmount(assets)} Hoodi ETH → about ${trimAmount(r.shares)} test vault shares`
           : "Share quote unavailable",
       );
     });
@@ -192,12 +192,12 @@ export function HoodiSwapPanel() {
   const onArm = useCallback(() => {
     setLocalError(null);
     if (!address) {
-      setLocalError("Connect the Trezor first");
+      setLocalError("Connect a wallet to review this Hoodi transaction.");
       return;
     }
     if (addressSource === "lab") {
       setLocalError(
-        "Hoodi needs Connect or Trezor — Lab Anvil is Pulse-only, not this chain",
+        "Lab Anvil is for local Pulse practice. Connect a wallet on Hoodi to continue.",
       );
       return;
     }
@@ -222,8 +222,8 @@ export function HoodiSwapPanel() {
     flow.arm(plan);
   }, [address, addressSource, amount, amountWei, flow, step]);
 
-  const onConfirm = useCallback(async () => {
-    await flow.confirm();
+  const onConfirm = useCallback(async (event: MouseEvent) => {
+    await flow.confirm(event);
   }, [flow]);
 
   if (!onHoodi) {
@@ -245,10 +245,10 @@ export function HoodiSwapPanel() {
 
   return (
     <div className="nodrag">
-      <div className="meta">No ETH market on Hoodi. Wrap, then vault shares.</div>
+      <div className="meta">Practice money · Wrap Hoodi ETH, then deposit for test vault shares.</div>
       <div className="hint">{quote || "Enter an amount"}</div>
       <label className="treasure-field">
-        <span>ETH</span>
+        <span>Hoodi testnet ETH</span>
         <input
           value={amount}
           onChange={(e) => {
@@ -262,6 +262,7 @@ export function HoodiSwapPanel() {
         <>
           <ClearSignTxSummary
             lines={flow.preview}
+            manifest={{ chainId: HOODI_CHAIN_ID, addresses: [HOODI_WETH, HOODI_VAULT] }}
             addressSource={flow.addressSource}
             footer={flow.hint}
           />
@@ -270,7 +271,7 @@ export function HoodiSwapPanel() {
               type="button"
               className="primary"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void onConfirm()}
+              onClick={(event) => void onConfirm(event.nativeEvent)}
             >
               {confirmBroadcastLabel(flow.addressSource, flow.phase === "signing")}
             </button>

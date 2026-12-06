@@ -2,7 +2,7 @@
  * Known-spender allowance scan + batch revoke.
  * Same face inside Wallet Watch and the Revoke shelf card.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { getAddress, maxUint256, type Address } from "viem";
 import { prepareBatchRevokePlan } from "../chain/actions/walletBatchRevoke";
@@ -68,6 +68,7 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [phase, setPhase] = useState<"idle" | "scanning">("idle");
   const [scanErr, setScanErr] = useState<string | null>(null);
+  const scanVersion = useRef(0);
 
   const resolved = useMemo(
     () => resolveOwner(owner, overrideAddress, deskAddress),
@@ -92,32 +93,39 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
     setRows([]);
     setSelected(new Set());
     setScanErr(null);
+    setPhase("idle");
     cancel();
-  }, [resolved, cancel]);
+    return () => { scanVersion.current++; };
+  }, [resolved, chainId, rpcUrl, cancel]);
 
   const onScan = useCallback(async () => {
     if (!resolved || !canScan) return;
+    const version = ++scanVersion.current;
     setPhase("scanning");
     setScanErr(null);
     setRows([]);
     setSelected(new Set());
     flow.cancel();
-    const watch = onTest ? await testnetRevokeWatch(rpcUrl, resolved) : null;
-    const found = await scanWalletAllowances(
-      rpcUrl,
-      resolved,
-      watch?.tokens ?? SCAN_TOKENS,
-      watch?.spenders,
-    );
-    setRows(found);
-    setSelected(new Set(found.map((r) => rowKey(r))));
-    setPhase("idle");
-    if (!found.length) {
-      setScanErr(
-        onTest
-          ? "No open allowances on the test router."
-          : "No open allowances on PulseX or 9mm for core tokens.",
+    try {
+      const watch = onTest ? await testnetRevokeWatch(rpcUrl, resolved) : null;
+      const { rows, failed, total } = await scanWalletAllowances(
+        rpcUrl,
+        resolved,
+        watch?.tokens ?? SCAN_TOKENS,
+        watch?.spenders,
       );
+      if (version !== scanVersion.current) return;
+      setRows(rows);
+      setSelected(new Set(rows.map(rowKey)));
+      if (failed) {
+        setScanErr(`Incomplete scan. ${failed} of ${total} allowance reads failed.`);
+      } else if (!rows.length) {
+        setScanErr("No open allowances for the tokens and spenders checked.");
+      }
+    } catch {
+      if (version === scanVersion.current) setScanErr("Allowance scan failed. Try scanning again.");
+    } finally {
+      if (version === scanVersion.current) setPhase("idle");
     }
   }, [canScan, flow, onTest, resolved, rowKey, rpcUrl]);
 
@@ -215,7 +223,7 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
             <button
               type="button"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {flow.phase === "signing"
                 ? confirmBroadcastLabel(flow.addressSource, true)

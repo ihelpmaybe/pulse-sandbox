@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { isAddress } from "viem";
 import { useDesk } from "../desk/DeskContext";
 import { splitAddrForVerify } from "../lib/addressDefense";
 import { deskChainProfile } from "../modules/desk-chains";
@@ -17,24 +18,35 @@ type Props = {
 
 export function ReceiveQrFace({ address, hint }: Props) {
   const { chainId } = useDesk();
+  if (!address) return null;
+  const raw = address.trim();
+  const parts = isAddress(raw) ? splitAddrForVerify(raw) : null;
+  if (!parts) {
+    return <div className="hint law">Enter a valid receive address to show its QR.</div>;
+  }
+  return (
+    <ReceiveDestination
+      key={`${chainId}:${parts.checksum}`}
+      parts={parts}
+      chainId={chainId}
+      hint={hint}
+    />
+  );
+}
+
+function ReceiveDestination({ parts, chainId, hint }: {
+  parts: NonNullable<ReturnType<typeof splitAddrForVerify>>;
+  chainId: ReturnType<typeof useDesk>["chainId"];
+  hint?: string | null;
+}) {
   const chain = deskChainProfile(chainId);
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const parts = address ? splitAddrForVerify(address) : null;
-  const checksum = parts?.checksum ?? address;
   /** EIP-681 — embeds chain so wallet apps don't default to the wrong net. */
-  const qrPayload =
-    checksum && checksum.startsWith("0x")
-      ? `ethereum:${checksum}@${chainId}`
-      : checksum;
+  const qrPayload = `ethereum:${parts.checksum}@${chainId}`;
 
   useEffect(() => {
-    if (!qrPayload) {
-      setDataUrl(null);
-      setErr(null);
-      return;
-    }
     let cancelled = false;
     void QRCode.toDataURL(qrPayload, {
       width: 160,
@@ -58,13 +70,7 @@ export function ReceiveQrFace({ address, hint }: Props) {
     };
   }, [qrPayload]);
 
-  if (!address) return null;
-
   const onCopy = () => {
-    if (!parts?.checksum) {
-      setErr("Address failed checksum — won’t copy");
-      return;
-    }
     void navigator.clipboard.writeText(parts.checksum).then(() => {
       setCopied(true);
       setErr(null);
@@ -73,7 +79,7 @@ export function ReceiveQrFace({ address, hint }: Props) {
   };
 
   return (
-    <div className="receive-qr-face nodrag" title={parts?.checksum ?? address}>
+    <div className="receive-qr-face nodrag" title={parts.checksum}>
       <div className="hint addr-live">
         Receive on {chain.label} · chainId {chainId} · check middle before phone
         send
@@ -88,21 +94,19 @@ export function ReceiveQrFace({ address, hint }: Props) {
       ) : (
         <div className="hint">{err || "QR…"}</div>
       )}
-      {parts ? (
-        <div className="hint">
-          <code className="addr-verify">
-            <span className="addr-edge">{parts.head}</span>
-            <span className="addr-mid">{parts.mid}</span>
-            <span className="addr-edge">{parts.tail}</span>
-          </code>
-        </div>
-      ) : null}
+      <div className="hint">
+        <code className="addr-verify">
+          <span className="addr-edge">{parts.head}</span>
+          <span className="addr-mid">{parts.mid}</span>
+          <span className="addr-edge">{parts.tail}</span>
+        </code>
+      </div>
       <button type="button" className="ghost" onClick={onCopy}>
         {copied ? "Copied full address" : "Copy full address"}
       </button>
       <div className="hint law">
         {hint ??
-          `Phone → buy → scan this → send to your Trezor on ${chain.label} (${chainId}). Desk is desktop — QR is the phone bridge.`}
+          `Scan with your phone and verify the receive address on ${chain.label} (${chainId}).`}
       </div>
       <div className="hint law">
         Wrong network on the phone = lost funds · QR encodes chainId {chainId}{" "}

@@ -77,7 +77,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
   }, [publicDemo]);
 
   return (
-    <div className={`app${shelfOpen ? " with-shelf" : ""}`}>
+    <div data-desk-theme className={`app${shelfOpen ? " with-shelf" : ""}`}>
       <header className="topbar">
         <div className="topbar-row topbar-primary">
           <div className="topbar-brand">
@@ -117,6 +117,9 @@ export function DeskAppShell(props: DeskAppShellProps) {
         <div className="topbar-row topbar-status">
           <DeskStrip nodes={nodes} saveFlash={saveFlash} />
         </div>
+        <p className="desk-phone-hint">
+          Use a desktop to arrange cards and connect them with arrows.
+        </p>
       </header>
       <div className="workspace">
         {shelfOpen ? (

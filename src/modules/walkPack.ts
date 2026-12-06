@@ -43,10 +43,61 @@ export type WalkPackAudit = {
 };
 
 export type WalkPackData = {
+  table?: WalkPackTable;
+  chart?: WalkPackChart;
   bag?: DeskBagSnapshot;
   /** Fee corridor export blob — FEE_SCHEMA_VERSION shape from corridorStorage. */
   corridor?: unknown;
 };
+
+export type WalkPackBar = {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+};
+
+export type WalkPackChart = { symbol: string; interval: string; bars: WalkPackBar[] };
+
+type TableCell = string | number | boolean | null;
+export type WalkPackTable = { title: string; columns: string[]; rows: TableCell[][] };
+
+function isTableCell(value: unknown): value is TableCell {
+  return value === null || typeof value === "string" || typeof value === "boolean" ||
+    (typeof value === "number" && Number.isFinite(value));
+}
+
+function parseTable(raw: unknown): WalkPackTable | null {
+  if (!isRecord(raw) || typeof raw.title !== "string" || !raw.title.trim()) return null;
+  const { columns, rows } = raw;
+  if (!Array.isArray(columns) || !columns.length || columns.length > 32 ||
+      !columns.every(column => typeof column === "string" && column.trim())) return null;
+  if (!Array.isArray(rows) || rows.length > 1000 ||
+      !rows.every(row => Array.isArray(row) && row.length === columns.length && row.every(isTableCell))) return null;
+  return { title: raw.title, columns, rows };
+}
+
+function parseChart(raw: unknown): WalkPackChart | null {
+  if (!isRecord(raw) || typeof raw.symbol !== "string" || !raw.symbol.trim() ||
+      typeof raw.interval !== "string" || !raw.interval.trim() ||
+      !Array.isArray(raw.bars) || !raw.bars.length) return null;
+  const bars: WalkPackBar[] = [];
+  let previousTime = -1;
+  for (const row of raw.bars) {
+    if (!isRecord(row)) return null;
+    const { time, open, high, low, close, volume } = row;
+    if (typeof time !== "number" || !Number.isSafeInteger(time) || time <= previousTime ||
+        typeof open !== "number" || typeof high !== "number" || typeof low !== "number" ||
+        typeof close !== "number" || typeof volume !== "number" ||
+        ![open, high, low, close, volume].every(Number.isFinite) ||
+        volume < 0 || low > Math.min(open, close) || high < Math.max(open, close)) return null;
+    bars.push({ time, open, high, low, close, volume });
+    previousTime = time;
+  }
+  return { symbol: raw.symbol, interval: raw.interval, bars };
+}
 
 export type WalkPackWalk = {
   id: string;
@@ -175,6 +226,16 @@ export function validateWalkPack(data: unknown): WalkPackV1 | null {
 
   if (isRecord(data.data)) {
     const dataBlock: WalkPackData = {};
+    if ("table" in data.data) {
+      const table = parseTable(data.data.table);
+      if (!table) return null;
+      dataBlock.table = table;
+    }
+    if ("chart" in data.data) {
+      const chart = parseChart(data.data.chart);
+      if (!chart) return null;
+      dataBlock.chart = chart;
+    }
     if (isRecord(data.data.bag) && data.data.bag.v === 1) {
       dataBlock.bag = data.data.bag as DeskBagSnapshot;
     }

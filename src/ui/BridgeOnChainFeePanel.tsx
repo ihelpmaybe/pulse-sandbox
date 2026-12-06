@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useDesk } from "../desk/DeskContext";
 import {
@@ -17,7 +17,7 @@ import {
   type OfficialBridgeDirection,
   type OfficialBridgeFeePackMap,
 } from "../fees/bridgePacks";
-import type { BridgeNodeData } from "../BridgeNode";
+import type { BridgeFlowNode, BridgeNodeData } from "../BridgeNode";
 import { publishOnChainReality } from "../modules/reality";
 import { useQuoteGate } from "./useQuoteGate";
 import { LabRpcChainWarn } from "./LabRpcChainWarn";
@@ -68,7 +68,7 @@ function stampPacks(
   const base = data.officialFeePacks ?? {};
 
   const stampDir = (dir: OfficialBridgeDirection) => {
-    const pack = resolveOfficialBridgeFeePack(dir, base, data.feePack);
+    const pack = resolveOfficialBridgeFeePack(dir, base, dir === direction ? data.feePack : undefined);
     const legId =
       dir === "eth-to-pulse" ? "official-in-protocol" : "official-out-protocol";
     const feeType =
@@ -112,37 +112,43 @@ function stampPacks(
 
 export function BridgeOnChainFeePanel({ nodeId, data }: Props) {
   const { rpcUrl } = useDesk();
-  const { updateNodeData, getNodes } = useReactFlow();
+  const { updateNodeData, getNodes } = useReactFlow<BridgeFlowNode>();
   const quoteWaitSec = useQuoteGate("omnibridge");
   const [state, setState] = useState<ReadState>({ phase: "idle" });
+
+  const request = useRef(0);
+  useEffect(() => {
+    setState({ phase: "idle" });
+    return () => {
+      request.current++;
+    };
+  }, [nodeId, rpcUrl]);
 
   const planningToken = feeMapPlanningTokenFromNodes(getNodes());
 
   const run = useCallback(async () => {
+    const sequence = ++request.current;
     setState({ phase: "busy" });
     const token = feeMapPlanningTokenFromNodes(getNodes());
     const read = await readOmnibridgeFees(rpcUrl);
+    if (sequence !== request.current) return;
     if (!read.ok) {
       publishOnChainReality("pulse-bridge", false);
       setState({ phase: "err", error: read.error });
       return;
     }
     publishOnChainReality("pulse-bridge", true);
-    const stamped = stampPacks(data, read, token);
-    updateNodeData(nodeId, {
-      ...stamped,
+    const at = Date.now();
+    updateNodeData(nodeId, (node) => ({
+      ...stampPacks(node.data, read, token),
       lastOnChainFee: {
         foreignToHomeBps: read.foreignToHomeBps,
         homeToForeignBps: read.homeToForeignBps,
-        at: Date.now(),
+        at,
       },
-    });
-    setState({ phase: "ok", read, at: Date.now() });
-  }, [data, getNodes, nodeId, rpcUrl, updateNodeData]);
-
-  useEffect(() => {
-    void run();
-  }, [run]);
+    }));
+    setState({ phase: "ok", read, at });
+  }, [getNodes, nodeId, rpcUrl, updateNodeData]);
 
   const direction: OfficialBridgeDirection =
     data.bridgeDirection ?? "eth-to-pulse";
@@ -161,12 +167,12 @@ export function BridgeOnChainFeePanel({ nodeId, data }: Props) {
 
   const faceLine2 =
     state.phase === "ok"
-      ? "live · getFee ok"
-      : state.phase === "busy" || state.phase === "idle"
+      ? `getFee read \u00b7 ${new Date(state.at).toLocaleTimeString()}`
+      : state.phase === "busy"
         ? "reading getFee (in/out)…"
         : state.phase === "err"
           ? `rpc: ${state.error}`
-          : "—";
+          : "Awaiting fee read";
 
   const faceTitle =
     state.phase === "ok"
@@ -198,7 +204,7 @@ export function BridgeOnChainFeePanel({ nodeId, data }: Props) {
               : undefined
           }
         >
-          {quoteWaitSec > 0 ? `wait ${quoteWaitSec}s` : "Recheck"}
+          {quoteWaitSec > 0 ? `wait ${quoteWaitSec}s` : state.phase === "idle" ? "Read fees" : "Recheck"}
         </button>
       </div>
     </div>

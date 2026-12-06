@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useDesk } from "../desk/DeskContext";
 import {
+  formatUnits,
   parseAmount,
   pathToken,
   quoteNineMm,
@@ -210,6 +211,20 @@ export function NineMmQuotePanel({ nodeId, lastQuote }: NineMmPanelProps) {
           ? `quoted · on-chain · clear-sign follows best (${lastQuoteLocal?.route ?? "v2/v3"})`
           : "quote V2+V3 · clear-sign uses best on-chain route"}
       </div>
+      {lastQuoteLocal?.versionOutputs && (
+        <ul aria-label="9mm quotes by router version">
+          {(["v2", "v3"] as const).map((version) => {
+            const output = lastQuoteLocal.versionOutputs![version];
+            return (
+              <li key={version}>
+                {version.toUpperCase()} · {output === null
+                  ? "Quote unavailable"
+                  : `${formatUnits(output, tokenOut.decimals)} ${tokenOut.symbol}`}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       <div className="swap-row">
         <label>

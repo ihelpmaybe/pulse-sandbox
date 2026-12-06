@@ -143,7 +143,9 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
               }
               aria-label="Device name"
             />
-            <div className="trezor-screen-line">Sending</div>
+            <div className="trezor-screen-line">
+              {shown ? "Sending" : "Awaiting Trezor address"}
+            </div>
             <div
               className={`trezor-screen-addr${shown ? "" : " dim"}`}
               title={shown || undefined}
@@ -155,16 +157,12 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
                   className="wallet-source-chip lab-chip"
                   title="Practice HD · not this Trezor card"
                 >
-                  Demo
+                  Lab HD active on desk
                 </span>
               ) : addressSource === "injected" ? (
-                <span className="wallet-source-chip inject-chip">Browser</span>
+                <span className="wallet-source-chip inject-chip">Browser active on desk</span>
               ) : null}{" "}
-              {addressSource === "trezor"
-                ? shortAddr(shown)
-                : addressSource === "lab" || addressSource === "injected"
-                  ? shortAddr(address ?? "")
-                  : shortAddr(shown)}
+              {shown ? shortAddr(shown) : null}
               {derivationPath && addressSource === "trezor" ? (
                 <span className="trezor-deriv">
                   {" "}

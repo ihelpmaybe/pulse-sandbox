@@ -11,6 +11,11 @@ type Props = {
 
 export function FeeMapLegRow({ leg, decimals, onPatch, onRemove }: Props) {
   const flatUsdMode = leg.kind === "flat" && leg.flatUsd !== undefined && !leg.flatWei;
+  const sourceLabel = {
+    quote: "From quote",
+    estimate: "Estimate",
+    manual: "Manual",
+  }[leg.source] ?? "Source unknown";
   const selectValue =
     leg.kind === "flat"
       ? "flat"
@@ -37,13 +42,15 @@ export function FeeMapLegRow({ leg, decimals, onPatch, onRemove }: Props) {
 
   return (
     <div className="fee-map-leg">
-      <input
-        className="leg-label"
-        value={leg.label}
-        onChange={(e) => onPatch({ label: e.target.value })}
-        placeholder="leg"
-        aria-label="leg label"
-      />
+      <div className="leg-label">
+        <span className="hint">{sourceLabel}</span>
+        <input
+          value={leg.label}
+          onChange={(e) => onPatch({ label: e.target.value })}
+          placeholder="leg"
+          aria-label="leg label"
+        />
+      </div>
       <select
         value={selectValue}
         onChange={(e) => {
@@ -54,7 +61,7 @@ export function FeeMapLegRow({ leg, decimals, onPatch, onRemove }: Props) {
               bps: leg.bps ?? 30,
               flatWei: undefined,
               flatUsd: undefined,
-              source: leg.source ?? "manual",
+              source: "manual",
             });
           } else if (kind === "gas") {
             onPatch({
@@ -63,14 +70,14 @@ export function FeeMapLegRow({ leg, decimals, onPatch, onRemove }: Props) {
               flatWei: undefined,
               flatUsd: undefined,
               note: leg.note ?? "",
-              source: leg.source ?? "manual",
+              source: "manual",
             });
           } else {
             onPatch({
               kind: "flat",
               bps: undefined,
               flatWei: leg.flatWei ?? "0",
-              source: leg.source ?? "manual",
+              source: "manual",
             });
           }
         }}
@@ -98,6 +105,7 @@ export function FeeMapLegRow({ leg, decimals, onPatch, onRemove }: Props) {
               onPatch({
                 flatUsd: Number.isFinite(n) && n >= 0 ? n : 0,
                 flatWei: undefined,
+                source: "manual",
               });
               return;
             }
@@ -105,6 +113,7 @@ export function FeeMapLegRow({ leg, decimals, onPatch, onRemove }: Props) {
             onPatch({
               flatWei: w === null ? "0" : w.toString(),
               flatUsd: undefined,
+              source: "manual",
             });
           }}
           inputMode="decimal"

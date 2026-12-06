@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulse-sandbox/worker-table-v1",
+  "title": "Desk worker research table",
+  "type": "object",
+  "required": ["id", "title", "columns", "rows"],
+  "properties": {
+    "id": { "type": "string" },
+    "title": { "type": "string" },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "label"],
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "type": { "enum": ["string", "number", "percent", "wei"] }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": { "type": ["string", "number", "null"] } }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["sources"],
+      "properties": {
+        "readKind": { "const": "offchain-research" },
+        "sources": { "type": "array", "items": { "type": "string" } },
+        "chainId": { "type": "number" },
+        "at": { "type": "string" }
+      }
+    }
+  }
+}

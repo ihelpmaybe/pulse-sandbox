@@ -3,27 +3,24 @@ id: DESK-MOD-eco-door-shelf
 sev: P1
 lane: desk
 group: module
-hours: 1-2
-status: empty
+hours: 1
+status: reopen
+note: phantom shelf id eco-door
 ---
 
 # JOB
-Shelf module **Ecosystem door** (`eco-door`): ModuleDef complete — group, reality, locked/canSign honest.
+Reconcile shelf starters: real eco doors are `eco-${catalogId}` from `shelfProductDoors.ts`. Do not claim a shelf row `eco-door`.
 
 # DONE WHEN
-- Appears correctly on shelf
-- Reality badge correct
-- typecheck green
+- Open desk no longer expects ModuleDef `id: "eco-door"`.
+- Either retarget to documenting shared eco-door **kind** / mint rules, or close via `GAP-mod-eco-door-phantom-id`.
+- `npm run typecheck` green if code touched.
 
 # TOUCH
-- src/modules/registryShelf*.ts
-- module def for eco-door
-
-# NOTES
-(empty)
+- `src/modules/registryShelfExtras.ts`
+- `src/modules/shelfProductDoors.ts`
+- `scripts/mint-desk-starters.ps1`
 
 # BANS
-- No second desk / parallel wallet stack
-- Lab HD ≠ Trezor/hardware
-- No fake burns / Origin / mainnet nag
-- Move this file to lab/starters/_done/ when shipped
+- Don’t invent a fake shelf id to clear the ticket
+- No Origin / mainnet nag

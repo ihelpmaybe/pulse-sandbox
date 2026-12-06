@@ -92,7 +92,7 @@ export function PulseXLpTokenPairActions({
             disabled={
               !addPairFlow.canBroadcast || addPairFlow.phase === "signing"
             }
-            onClick={() => void addPairFlow.confirm()}
+            onClick={(event) => void addPairFlow.confirm(event.nativeEvent)}
           >
             {addPairFlow.phase === "signing"
               ? addPairFlow.signingFace ?? "Signing…"

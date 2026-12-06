@@ -1,0 +1,3 @@
+[console_scripts]
+pulse-report-mcp = pulse_worker.report_mcp:main
+pulse-worker = pulse_worker.serve_health:main

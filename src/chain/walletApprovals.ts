@@ -50,7 +50,7 @@ export async function scanWalletAllowances(
   owner: Address,
   tokens: WatchToken[],
   spenders: DeskSpender[] = DESK_KNOWN_SPENDERS,
-): Promise<AllowanceRow[]> {
+) {
   const jobs: { token: WatchToken; spender: DeskSpender }[] = [];
   for (const token of tokens) {
     for (const spender of spenders) {
@@ -58,6 +58,7 @@ export async function scanWalletAllowances(
     }
   }
 
+  let failed = 0;
   const hits = await mapLimit(jobs, 6, async (job) => {
     const allow = await readAllowance(
       rpcUrl,
@@ -65,7 +66,11 @@ export async function scanWalletAllowances(
       owner,
       job.spender.address,
     );
-    if (!allow.ok || allow.allowance <= 0n) return null;
+    if (!allow.ok) {
+      failed++;
+      return null;
+    }
+    if (allow.allowance === 0n) return null;
     return {
       token: job.token.address,
       symbol: job.token.symbol,
@@ -77,11 +82,12 @@ export async function scanWalletAllowances(
     } satisfies AllowanceRow;
   });
 
-  return hits
+  const rows = hits
     .filter((r): r is AllowanceRow => r !== null)
     .sort((a, b) => {
       const sym = a.symbol.localeCompare(b.symbol);
       if (sym !== 0) return sym;
       return a.spenderLabel.localeCompare(b.spenderLabel);
     });
+  return { rows, failed, total: jobs.length };
 }

@@ -69,6 +69,8 @@ export function TestMarketPanel() {
   const [reserve, setReserve] = useState<bigint | null>(null);
   const [appliedHash, setAppliedHash] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  const [readAttempt, setReadAttempt] = useState(0);
   const bagRef = useRef<TestMarketBag | null>(null);
   const armed = useRef<TestMarketMove | null>(null);
   const tokenRef = useRef<Address | null>(null);
@@ -90,6 +92,7 @@ export function TestMarketPanel() {
   }, [address]);
 
   useEffect(() => {
+    setReadError(null);
     if (!onTest || !address) {
       setBag(null);
       return;
@@ -171,7 +174,12 @@ export function TestMarketPanel() {
         return;
       }
       const read = await readTestMarket(rpcUrl, address as Address, nextToken);
-      if (cancel || !read.ok) return;
+      if (cancel) return;
+      if (!read.ok) {
+        setBag(null);
+        setReadError(read.error);
+        return;
+      }
       if (nextToken && !read.bag.tokenCode) {
         clearSaved(address);
         setToken(null);
@@ -182,7 +190,7 @@ export function TestMarketPanel() {
     return () => {
       cancel = true;
     };
-  }, [address, appliedHash, bagTick, onTest, pendingHash, rpcUrl, flow.phase, stage, token]);
+  }, [address, appliedHash, bagTick, onTest, pendingHash, readAttempt, rpcUrl, flow.phase, stage, token]);
 
   const hasPool = (bag?.pairTokens ?? 0n) > 0n;
   const liveStage: Stage = !bag?.tokenCode
@@ -325,7 +333,7 @@ export function TestMarketPanel() {
               type="button"
               className="primary"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {confirmBroadcastLabel(flow.addressSource, flow.phase === "signing")}
             </button>
@@ -334,6 +342,13 @@ export function TestMarketPanel() {
             </button>
           </div>
         </>
+      ) : readError ? (
+        <div className="hint warn" role="status">
+          {readError}{" "}
+          <button type="button" onClick={() => setReadAttempt((attempt) => attempt + 1)}>
+            Retry wallet read
+          </button>
+        </div>
       ) : (
         step === "done" && token ? (
           <TestLoopPanel sand={token} />

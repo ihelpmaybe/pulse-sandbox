@@ -10,6 +10,7 @@ type WaitingHandler = (worker: ServiceWorker) => void;
 
 let waitingWorker: ServiceWorker | null = null;
 let onWaiting: WaitingHandler | null = null;
+let cancelPendingReload: (() => void) | null = null;
 
 export function getWaitingWorker(): ServiceWorker | null {
   return waitingWorker;
@@ -26,16 +27,29 @@ export function onUpdateAvailable(handler: WaitingHandler): () => void {
 /** User opted in — activate waiting SW then reload. */
 export function applyWaitingUpdate(): void {
   const w = waitingWorker;
-  if (!w) return;
-  w.postMessage({ type: "SKIP_WAITING" });
-  const onController = () => {
-    navigator.serviceWorker.removeEventListener(
-      "controllerchange",
-      onController,
-    );
-    window.location.reload();
+  if (w?.state !== "installed") return;
+  cancelPendingReload?.();
+  const workers = navigator.serviceWorker;
+  const cleanup = () => {
+    workers.removeEventListener("controllerchange", onController);
+    w.removeEventListener("statechange", onState);
+    cancelPendingReload = null;
   };
-  navigator.serviceWorker.addEventListener("controllerchange", onController);
+  const onController = () => {
+    cleanup();
+    if (workers.controller === w) window.location.reload();
+  };
+  const onState = () => {
+    if (w.state === "redundant") cleanup();
+  };
+  cancelPendingReload = cleanup;
+  workers.addEventListener("controllerchange", onController);
+  w.addEventListener("statechange", onState);
+  try {
+    w.postMessage({ type: "SKIP_WAITING" });
+  } catch {
+    cleanup();
+  }
 }
 
 function noteWaiting(worker: ServiceWorker) {

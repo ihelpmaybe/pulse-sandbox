@@ -207,7 +207,7 @@ export function VouchStakeFold() {
               disabled={
                 !activeFlow.canBroadcast || activeFlow.phase === "signing"
               }
-              onClick={() => void activeFlow.confirm()}
+              onClick={(event) => void activeFlow.confirm(event.nativeEvent)}
             >
               {activeFlow.phase === "signing"
                 ? activeFlow.signingFace ?? "Signing…"

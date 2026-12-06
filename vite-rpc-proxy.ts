@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import {
+  createHyperlaneReadCache,
   decodeHyperlaneQuoteResult,
   encodeHyperlaneQuoteCall,
   HYPERLANE_ETH_USDC_WARP,
@@ -11,8 +12,8 @@ import {
 } from "./src/chain/hyperlane";
 import { DESK_REACH_TARGETS } from "./src/lib/deskReachTargets";
 import { portfolioVenueById } from "./src/modules/portfolio";
-import { POLITE } from "./src/lib/polite";
-import { rpcProxyAllowed } from "./src/lib/rpcUrlPolicy";
+import { POLITE, RPC_HOST_MAX_PER_WINDOW, RPC_HOST_WINDOW_MS } from "./src/lib/polite";
+import { isLanOrLocal, rpcProxyAllowed } from "./src/lib/rpcUrlPolicy";
 import { deskChainRpcHosts } from "./src/modules/desk-chains";
 import { RPC_ALLOW_HOSTS as PULSE_ETH_RPC_HOSTS } from "./src/modules/rpc-endpoints";
 
@@ -282,6 +283,10 @@ export function pulseRpcProxy(): Plugin {
   return {
     name: "pulse-rpc-proxy",
     configureServer(server) {
+      const publicCallTimes: number[] = [];
+      const quoteCache = process.env.DESK_QUOTE_READ_CACHE === "1"
+        ? createHyperlaneReadCache()
+        : null;
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split("?")[0] ?? "";
 
@@ -443,32 +448,29 @@ export function pulseRpcProxy(): Plugin {
                 "latest",
               ],
             });
-            const upstream = await fetch(ETH_PUBLIC_RPC, {
-              method: "POST",
-              headers: upstreamHeaders({ "content-type": "application/json" }),
-              body: rpcBody,
-              signal: AbortSignal.timeout(12000),
-            });
-            const j = (await upstream.json()) as {
-              result?: `0x${string}`;
-              error?: { message?: string };
-            };
-            if (!upstream.ok || j.error || !j.result) {
-              res.statusCode = 502;
-              res.setHeader("content-type", "application/json");
-              res.end(
-                JSON.stringify({
-                  ok: false,
-                  error: j.error?.message ?? "eth_call failed",
-                }),
+            const readQuote = async () => {
+              const upstream = await fetch(ETH_PUBLIC_RPC, {
+                method: "POST",
+                headers: upstreamHeaders({ "content-type": "application/json" }),
+                body: rpcBody,
+                signal: AbortSignal.timeout(12000),
+              });
+              const j = (await upstream.json()) as {
+                result?: `0x${string}`;
+                error?: { message?: string };
+              };
+              if (!upstream.ok || j.error || !j.result) {
+                throw new Error(j.error?.message ?? "eth_call failed");
+              }
+              return decodeHyperlaneQuoteResult(
+                j.result,
+                amountUsdc,
+                recipient as `0x${string}`,
               );
-              return;
-            }
-            const decoded = decodeHyperlaneQuoteResult(
-              j.result,
-              amountUsdc,
-              recipient as `0x${string}`,
-            );
+            };
+            const decoded = quoteCache
+              ? await quoteCache(JSON.stringify([amountUsdc, recipient]), readQuote)
+              : await readQuote();
             res.statusCode = 200;
             res.setHeader("content-type", "application/json");
             res.end(JSON.stringify(decoded));
@@ -680,6 +682,36 @@ export function pulseRpcProxy(): Plugin {
           }
 
           const body = await readReqBody(req);
+
+          if (!isLanOrLocal(new URL(target).hostname.replace(/\.$/, ""))) {
+            let payload: unknown;
+            try {
+              payload = JSON.parse(body.toString("utf8"));
+            } catch {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ error: "invalid RPC JSON" }));
+              return;
+            }
+            const cost = Array.isArray(payload) ? Math.max(1, payload.length) : 1;
+            if (cost > RPC_HOST_MAX_PER_WINDOW) {
+              res.statusCode = 413;
+              res.end(JSON.stringify({ error: `RPC batch exceeds ${RPC_HOST_MAX_PER_WINDOW} calls` }));
+              return;
+            }
+            const now = Date.now();
+            while (publicCallTimes.length && publicCallTimes[0]! <= now - RPC_HOST_WINDOW_MS) {
+              publicCallTimes.shift();
+            }
+            const excess = publicCallTimes.length + cost - RPC_HOST_MAX_PER_WINDOW;
+            if (excess > 0) {
+              const waitMs = publicCallTimes[excess - 1]! + RPC_HOST_WINDOW_MS - now;
+              res.statusCode = 429;
+              res.setHeader("retry-after", Math.ceil(waitMs / 1000));
+              res.end(JSON.stringify({ error: "Desk public RPC budget exhausted" }));
+              return;
+            }
+            for (let i = 0; i < cost; i++) publicCallTimes.push(now);
+          }
 
           const upstream = await fetch(target, {
             method: "POST",

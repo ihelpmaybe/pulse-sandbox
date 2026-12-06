@@ -58,7 +58,9 @@ export async function rpcCall<T = unknown>(
             if (!user) await waitRpcHostBudget(rpcUrl);
             const response = user ? await send(url) : await withRpcSlot(() => send(url));
             if (method !== "eth_call" || response.status !== 429 || attempt >= 2) return response;
-            await sleep(retryAfterMs(response, attempt));
+            const delay = retryAfterMs(response, attempt);
+            if (delay > 60_000) return response;
+            await sleep(delay);
           }
         };
         const proxy = `/rpc-proxy?url=${encodeURIComponent(rpcUrl)}`;

@@ -87,6 +87,23 @@ export type ReachProbeRow = {
   claim: string;
 };
 
+function probeOutcome(row: ReachProbeRow): string {
+  if (!row.ok) return "probe failed";
+  if (row.claim === "door") return "door reachable";
+  if (row.claim === "local") return "local service reachable";
+  return "endpoint reachable";
+}
+
+/** Keep the latest reach probe visible alongside independent module evidence. */
+export function reachClaimEvidence(row: ReachProbeRow): string {
+  const outcome = probeOutcome(row);
+  const moduleId = DESK_REACH_PROBE_TO_MODULE[row.id];
+  if (moduleId && isOnChainLive(moduleId)) {
+    return `${outcome} · module contract read verified`;
+  }
+  return outcome;
+}
+
 /** Runtime promote door → live when on-chain fee eth_call succeeds. */
 const ON_CHAIN_LIVE = new Set<string>();
 /** HTTP reach overlay — never stores `live`. */
@@ -141,6 +158,8 @@ export function subscribeReality(listener: () => void): () => void {
 
 /** pulse-bridge + bridge-provex only — cleared on failed read. */
 export function publishOnChainReality(moduleId: string, live: boolean): void {
+  // Catalog doors always open an external site, even if its contract responds.
+  if (moduleId.startsWith("eco-")) return;
   if (live) ON_CHAIN_LIVE.add(moduleId);
   else ON_CHAIN_LIVE.delete(moduleId);
   for (const fn of realityListeners) fn();

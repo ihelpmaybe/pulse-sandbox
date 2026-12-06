@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { SharedWalkPreview } from "./ui/SharedWalkPreview";
 import { BootErrorBoundary } from "./BootError";
 import { DeskProvider } from "./desk/DeskContext";
 import { registerSw } from "./registerSw";
@@ -30,9 +31,9 @@ if (!rootEl) {
     createRoot(rootEl).render(
       <StrictMode>
         <BootErrorBoundary>
-          <DeskProvider>
+          {new URLSearchParams(window.location.search).get("view") === "walk" ? <SharedWalkPreview /> : <DeskProvider>
             <App />
-          </DeskProvider>
+          </DeskProvider>}
         </BootErrorBoundary>
       </StrictMode>,
     );

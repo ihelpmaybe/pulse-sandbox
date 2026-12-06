@@ -1,4 +1,7 @@
 import { realityForModule } from "./reality";
+import { exampleDoor } from "./exampleDoor";
+import { localShelfRows } from "./localShelfRows";
+import { registerLocalModules } from "./localModulePermissions";
 /**
  * Shelf module definitions — one row per droppable desk module.
  */
@@ -470,9 +473,10 @@ const rows: ShelfModuleRow[] = [
     make: (p) => makeDeskReachNode(p),
   },
   ...MODULE_REGISTRY_BUY,
+  exampleDoor("entry-module-example", "Example module"),
   ...MODULE_REGISTRY_EXTRAS,
 ];
-export const MODULE_REGISTRY: ModuleDef[] = rows.map(row => ({
+export const MODULE_REGISTRY: ModuleDef[] = registerLocalModules(rows, localShelfRows).map(row => ({
   ...row,
   get reality() {
     return realityForModule(row.id);

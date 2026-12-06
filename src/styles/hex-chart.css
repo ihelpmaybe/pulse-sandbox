@@ -30,9 +30,9 @@
 .hex-chart-pairs button,
 .hex-chart-res button {
   appearance: none;
-  border: 1px solid var(--line, #2a3344);
-  background: #141a24;
-  color: var(--text, #e8edf5);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
   border-radius: 5px;
   padding: 3px 8px;
   font-size: 11px;
@@ -53,9 +53,9 @@
 .hex-chart-pairs button.on,
 .hex-chart-res button.on,
 .hex-chart-log.on {
-  border-color: #ff3b3b;
-  background: #2a1520;
-  color: #ffb4b4;
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
 }
 
 .hex-chart-meta {
@@ -74,7 +74,7 @@
 
 .hex-chart-ext {
   margin-left: auto;
-  color: #7eb8ff;
+  color: var(--accent);
   text-decoration: none;
   font-size: 11px;
 }
@@ -87,16 +87,16 @@
   width: 100%;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid var(--line, #2a3344);
-  background: #0b0f14;
+  border: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .hex-chart-loading {
   display: grid;
   place-items: center;
   border-radius: 8px;
-  border: 1px dashed var(--line, #2a3344);
-  color: #7a8494;
+  border: 1px dashed var(--line);
+  color: var(--muted);
   font-size: 12px;
-  background: #0b0f14;
+  background: var(--bg);
 }

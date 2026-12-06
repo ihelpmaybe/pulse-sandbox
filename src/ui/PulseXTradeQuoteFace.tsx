@@ -1,4 +1,5 @@
 ﻿import { formatUnits, isNative, PULSEX_V2_ROUTER } from "../chain/pulsex";
+import { maxExactOutInput } from "../chain/pulsexExactOut";
 import type { PulsexSwapMode } from "./TradeSwapInputs";
 import { formatAgeLabel } from "./useQuoteGate";
 import type { CoinDef } from "../modules/coins";
@@ -89,6 +90,7 @@ export function PulseXTradeQuoteFace({
     gasEstimateAt != null ? formatAgeLabel(gasEstimateAt) : null;
   const routerShort = `${PULSEX_V2_ROUTER.slice(0, 8)}…${PULSEX_V2_ROUTER.slice(-4)}`;
   const slipPct = slippageBps / 100;
+  const maxIn = quoteIn === null ? null : maxExactOutInput(quoteIn, slippageBps);
   const slipOut =
     quoteOut != null
       ? (quoteOut * BigInt(Math.max(0, Math.min(10_000, slippageBps)))) /
@@ -141,13 +143,19 @@ export function PulseXTradeQuoteFace({
           ) : null}
         </>
       ) : null}
-      {swapMode === "exactOut" && quoteIn !== null ? (
+      {swapMode === "exactOut" && quoteIn !== null && maxIn !== null ? (
         <>
           <div className="quote-out">
             ≈ {formatUnits(quoteIn, tokenIn.decimals)} {tokenIn.symbol} in
             {isNative(tokenIn)
               ? " · quoted PLS before slippage allowance"
               : " · ERC-20 path"}
+          </div>
+          <div className="hint law">
+            Slippage {slipPct}% · up to{" "}
+            {formatUnits(maxIn - quoteIn, tokenIn.decimals, tokenIn.decimals)}{" "}
+            {tokenIn.symbol} extra · maximum input{" "}
+            {formatUnits(maxIn, tokenIn.decimals, tokenIn.decimals)} {tokenIn.symbol}
           </div>
           {feeLegs ? (
             <div className="hint fee-legs">

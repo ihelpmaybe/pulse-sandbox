@@ -20,6 +20,8 @@ export type TokenUsdQuote = {
   priceUsd: number | null;
   priced: boolean;
   source: "9mm" | "dex" | null;
+  /** When this desk observed the price during a refresh. */
+  observedAt?: string;
   dex?: DexScreenerQuote;
   priceQuality?: PriceQuality;
   /** Present when both 9mm and Dex returned a price. */
@@ -70,6 +72,19 @@ export type PriceEnrichResult = {
 };
 
 export async function enrichTokenUsdQuotes(
+  addresses: string[],
+  mode: PriceEnrichSource,
+  opts?: { compareSpread?: boolean },
+): Promise<PriceEnrichResult> {
+  const result = await loadQuotes(addresses, mode, opts);
+  const observedAt = new Date().toISOString();
+  for (const quote of Object.values(result.map)) {
+    if (quote.priced) quote.observedAt = observedAt;
+  }
+  return result;
+}
+
+async function loadQuotes(
   addresses: string[],
   mode: PriceEnrichSource,
   opts?: { compareSpread?: boolean },

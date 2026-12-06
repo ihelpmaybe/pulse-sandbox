@@ -154,6 +154,16 @@
   font-size: 12px;
 }
 
+.desk-phone-hint {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .desk-phone-hint {
+    display: block;
+  }
+}
+
 .desk-strip {
   display: flex;
   flex-wrap: nowrap;

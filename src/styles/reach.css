@@ -44,22 +44,22 @@
 }
 
 .dr-pill.live {
-  color: #7dcea0;
+  color: var(--up);
   background: #14241c;
 }
 
 .dr-pill.door {
-  color: #c9b27c;
+  color: var(--pulse-gold);
   background: #241e12;
 }
 
 .dr-pill.local {
-  color: #8eb4d4;
+  color: var(--accent);
   background: #121a24;
 }
 
 .dr-pill.down {
-  color: #d48a8a;
+  color: var(--down);
   background: #241414;
 }
 
@@ -114,15 +114,15 @@
 }
 
 .dr-row.claim-live .dr-claim {
-  color: #7dcea0;
+  color: var(--up);
 }
 
 .dr-row.claim-door .dr-claim {
-  color: #c9b27c;
+  color: var(--pulse-gold);
 }
 
 .dr-row.claim-local .dr-claim {
-  color: #8eb4d4;
+  color: var(--accent);
 }
 
 .dr-row.claim-diff .dr-claim {

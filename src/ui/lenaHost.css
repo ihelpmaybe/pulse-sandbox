@@ -1,0 +1,21 @@
+/* Map lena-view's tv-base.css palette to the desk's styles/tokens.css.
+   Keep the aliases on the host so they follow the active desk theme. */
+.desk-lena {
+  --tv-bg: var(--bg);
+  --tv-pane: var(--panel);
+  --tv-toolbar: var(--surface);
+  --tv-toolbar-2: var(--line);
+  --tv-border: var(--line);
+  --tv-text: var(--text);
+  --tv-muted: var(--muted);
+  --tv-blue: var(--accent);
+  --tv-green: var(--up);
+  --tv-red: var(--down);
+  --tv-yellow: var(--warn);
+  background: var(--tv-pane);
+  color: var(--tv-text);
+  border: 1px solid var(--tv-border);
+}
+
+.desk-lena .chart-wrap { position: relative; min-width: 0; }
+.desk-lena .chart-host { height: 240px; width: 100%; }

@@ -1,7 +1,7 @@
 /**
  * abiFace.parse smoke — no network.
  */
-import { faceFromAbi, formatWriteFace } from "../src/chain/abiFace.ts";
+import { ethReadView, faceFromAbi, formatWriteFace } from "../src/chain/abiFace.ts";
 
 let fail = 0;
 function ok(cond: boolean, msg: string) {
@@ -35,6 +35,18 @@ const face = faceFromAbi(
 ok(face.writes.length === 1 && face.writes[0]!.name === "deposit", "writes");
 ok(face.views.includes("balanceOf"), "views");
 ok(formatWriteFace(face).includes("deposit"), "formatWriteFace");
+
+const legacy = faceFromAbi(face.address, [
+  { type: "function", name: "symbol", constant: true, inputs: [] },
+  { type: "function", name: "deposit", constant: true, payable: true },
+  { type: "function", name: "reset", constant: true, stateMutability: "nonpayable" },
+], null, true);
+ok(legacy.views.join() === "symbol", "only the legacy constant appears as a read");
+ok(legacy.writes.find(item => item.name === "deposit")?.stateMutability === "payable", "legacy payable write");
+for (const write of legacy.writes) {
+  const result = await ethReadView("", legacy.address, legacy.abi, write.name);
+  ok(!result.ok && result.error === "missing fn in abi", write.name + " rejected before RPC");
+}
 
 console.log(fail === 0 ? "abi-face-lib.test: pass" : `failures ${fail}`);
 process.exit(fail === 0 ? 0 : 1);

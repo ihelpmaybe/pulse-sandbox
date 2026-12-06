@@ -256,6 +256,7 @@ export type NineMmQuoteOk = {
   amountOut: bigint;
   route: "v2" | "v3";
   hint: string;
+  versionOutputs?: Record<"v2" | "v3", bigint | null>;
   pathV2?: Address[];
   v3PathHex?: Hex;
 };
@@ -420,7 +421,13 @@ export async function quoteNineMm(
   }
 
   cands.sort((x, y) => (x.amountOut > y.amountOut ? -1 : x.amountOut < y.amountOut ? 1 : 0));
-  return cands[0]!;
+  return {
+    ...cands[0]!,
+    versionOutputs: {
+      v2: v2?.amountOut ?? null,
+      v3: cands.find((candidate) => candidate.route === "v3")?.amountOut ?? null,
+    },
+  };
 }
 
 /**

@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit
 
 HOST = "127.0.0.1"
@@ -11,6 +13,62 @@ PORT = 8766
 VERSION = "0.0.1"
 CONTRACT = 1
 DESK_POLICY = {"signing": "human-only", "canBroadcast": False}
+SCHEMA_IDS = ("desk-snapshot-v1", "walk-pack-v1", "provenance-v1", "portfolio-report-v1", "module-manifest-v1", "worker-table-v1")
+SCHEMA_ROOT = Path(__file__).resolve().parents[2] / "schemas"
+SCHEMA_ROUTES = {f"/schemas/{name}.schema.json": SCHEMA_ROOT / f"{name}.schema.json" for name in SCHEMA_IDS}
+TABLE_IDS = ("shared-schemas", "pack-catalog")
+TABLE_ROUTES = {f"/tables/{name}": name for name in TABLE_IDS}
+
+
+def pack_catalog() -> dict:
+    rows = [{"title": "Average CEX roundtrip", "origin": "Trusted (built into Desk)",
+             "source": "builtin:route-walk-cex"}]
+    directory = os.environ.get("PULSE_COMMUNITY_PACK_DIR")
+    if directory:
+        for path in sorted(Path(directory).glob("*.json")):
+            try:
+                if path.is_symlink() or not path.is_file():
+                    continue
+                with path.open("rb") as stream:
+                    raw = stream.read(1_048_577)
+                if len(raw) > 1_048_576:
+                    continue
+                pack = json.loads(raw)
+            except (OSError, ValueError, RecursionError):
+                continue
+            if not isinstance(pack, dict) or type(pack.get("v")) is not int or pack["v"] != 1:
+                continue
+            walk = pack.get("walk")
+            if not isinstance(walk, dict) or not isinstance(walk.get("steps"), list):
+                continue
+            walk_id = walk.get("id")
+            if not isinstance(walk_id, str) or not walk_id.strip():
+                continue
+            title = walk.get("title")
+            rows.append({"title": title if isinstance(title, str) and title.strip() else walk_id,
+                         "origin": "Community (local file)", "source": path.name})
+    return {
+        "id": "pack-catalog", "title": "Walk pack catalog",
+        "columns": [{"key": "title", "label": "Pack"}, {"key": "origin", "label": "Origin"},
+                    {"key": "source", "label": "Source"}],
+        "rows": rows,
+        "provenance": {"readKind": "offchain-research", "sources": [row["source"] for row in rows]},
+    }
+
+
+def read_table(table_id: str) -> dict:
+    """Read a local worker table by ID: shared-schemas or pack-catalog."""
+    if table_id == "pack-catalog":
+        return pack_catalog()
+    if table_id != "shared-schemas":
+        raise ValueError(f"Unknown worker table: {table_id}")
+    return {
+        "id": table_id,
+        "title": "Shared pack schemas",
+        "columns": [{"key": "id", "label": "Schema"}, {"key": "path", "label": "Repository file"}],
+        "rows": [{"id": name, "path": f"schemas/{name}.schema.json"} for name in SCHEMA_IDS],
+        "provenance": {"readKind": "offchain-research", "sources": ["schemas/"]},
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -22,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         origin = self.headers.get("Origin", "")
-        if self.path == "/health" and origin:
+        if origin and (self.path in {"/health", "/commands", "/tables"} or self.path in TABLE_ROUTES):
             try:
                 desk = urlsplit(origin)
                 if desk.scheme in {"http", "https"} and desk.hostname in {"localhost", "127.0.0.1", "::1"}:
@@ -35,6 +93,20 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if self.path in SCHEMA_ROUTES:
+            try:
+                schema = json.loads(SCHEMA_ROUTES[self.path].read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError):
+                self._send_json(503, {"error": "schema unavailable"})
+                return
+            self._send_json(200, schema)
+            return
+        if self.path == "/tables":
+            self._send_json(200, {"tables": list(TABLE_IDS)})
+            return
+        if self.path in TABLE_ROUTES:
+            self._send_json(200, read_table(TABLE_ROUTES[self.path]))
+            return
         if self.path == "/health":
             self._send_json(
                 200,
@@ -45,6 +117,7 @@ class Handler(BaseHTTPRequestHandler):
                     "policy": DESK_POLICY,
                     "at": datetime.now(timezone.utc).isoformat(),
                     "providers": [],
+                    "schemas": SCHEMA_IDS,
                 },
             )
             return

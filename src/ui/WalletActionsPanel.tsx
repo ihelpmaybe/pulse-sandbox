@@ -136,8 +136,8 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
     flow.arm(plan);
   }, [amount, flow, wrapDir]);
 
-  const onConfirm = useCallback(async () => {
-    const ok = await flow.confirm();
+  const onConfirm = useCallback(async (event: MouseEvent) => {
+    const ok = await flow.confirm(event);
     if (ok && onDone) onDone();
   }, [flow, onDone]);
 
@@ -363,7 +363,7 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
                       ? "Check the middle digits first (lookalike warn)"
                       : undefined
                   }
-                  onClick={() => void onConfirm()}
+                  onClick={(event) => void onConfirm(event.nativeEvent)}
                 >
                   {confirmBroadcastLabel(
                     flow.addressSource,

@@ -82,7 +82,7 @@ export function PulseXLpRemoveActions({
             disabled={
               !removeFlow.canBroadcast || removeFlow.phase === "signing"
             }
-            onClick={() => void removeFlow.confirm()}
+            onClick={(event) => void removeFlow.confirm(event.nativeEvent)}
             title={
               !removeFlow.canBroadcast ? removeFlow.hint ?? undefined : undefined
             }

@@ -184,6 +184,7 @@ export function PhuxVaultFold() {
         <>
           <ClearSignTxSummary
             lines={flow.preview}
+            manifest={{ chainId: 369, addresses: [PHUX_VAULT, PHUX_ROUTE_FINDER] }}
             addressSource={flow.addressSource}
             footer={flow.hint}
           />
@@ -200,7 +201,7 @@ export function PhuxVaultFold() {
             <button
               type="button"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {flow.phase === "signing"
                 ? flow.signingFace ?? "Signing…"

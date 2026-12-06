@@ -28,6 +28,7 @@ export type WorkerTable = {
   columns: WorkerTableColumn[];
   rows: Record<string, string | number | null>[];
   provenance?: {
+    readKind?: "offchain-research";
     sources: string[];
     chainId?: number;
     at?: string;

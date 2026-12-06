@@ -105,8 +105,17 @@ export function useClearSignFlow() {
     return true;
   }, [chainId]);
 
-  const confirm = useCallback(async (): Promise<boolean> => {
-    if (!plan || !address) return false;
+  const confirm = useCallback(async (event: MouseEvent): Promise<boolean> => {
+    if (phase !== "preview" || !plan || !address) return false;
+    if (
+      !(event instanceof MouseEvent) ||
+      event.type !== "click" ||
+      !event.isTrusted ||
+      event.eventPhase === Event.NONE
+    ) {
+      setError("Use the confirmation button after reviewing the transaction.");
+      return false;
+    }
     if (!canBroadcast) {
       setError(hint);
       return false;
@@ -206,6 +215,7 @@ export function useClearSignFlow() {
     chainId,
     derivationPath,
     hint,
+    phase,
     plan,
     preview,
     rpcUrl,

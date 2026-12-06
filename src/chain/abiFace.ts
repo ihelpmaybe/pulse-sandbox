@@ -18,6 +18,8 @@ export type AbiItem = {
   type?: string;
   name?: string;
   stateMutability?: string;
+  constant?: boolean;
+  payable?: boolean;
   inputs?: { name?: string; type: string }[];
   outputs?: { name?: string; type: string }[];
 };
@@ -102,8 +104,12 @@ function normalizeDigAddress(raw: string): string | null {
   }
 }
 
+export function contractSourceUrl(addr: string): string {
+  return `${PULSE_BLOCKSCOUT_API}?module=contract&action=getsourcecode&address=${encodeURIComponent(addr)}`;
+}
+
 async function fetchContractName(addr: string): Promise<string | null> {
-  const url = `${PULSE_BLOCKSCOUT_API}?module=contract&action=getsourcecode&address=${encodeURIComponent(addr)}`;
+  const url = contractSourceUrl(addr);
   try {
     const res = await politeFetch(url);
     if (!res.ok) return null;
@@ -183,6 +189,14 @@ export async function fetchContractFace(
   return out;
 }
 
+export function isAbiRead(item: AbiItem): boolean {
+  if (item.type !== "function") return false;
+  if (item.stateMutability !== undefined) {
+    return item.stateMutability === "view" || item.stateMutability === "pure";
+  }
+  return item.constant === true && item.payable !== true;
+}
+
 export function faceFromAbi(
   address: string,
   abi: AbiItem[],
@@ -193,14 +207,13 @@ export function faceFromAbi(
   const views: string[] = [];
   for (const item of abi) {
     if (item.type !== "function" || !item.name) continue;
-    const mut = item.stateMutability || "nonpayable";
-    if (mut === "view" || mut === "pure") {
+    if (isAbiRead(item)) {
       views.push(item.name);
       continue;
     }
     writes.push({
       name: item.name,
-      stateMutability: mut,
+      stateMutability: item.stateMutability ?? (item.payable ? "payable" : "nonpayable"),
       inputs: (item.inputs || [])
         .map((i) => `${i.type}${i.name ? " " + i.name : ""}`)
         .join(", "),
@@ -227,14 +240,9 @@ export async function ethReadView(
   fn: string,
   args: readonly unknown[] = [],
 ): Promise<{ ok: true; label: string } | { ok: false; error: string }> {
-  const item = abi.find((a) => a.type === "function" && a.name === fn &&
-    (a.stateMutability === "view" || a.stateMutability === "pure") &&
+  const item = abi.find((a) => isAbiRead(a) && a.name === fn &&
     (a.inputs?.length ?? 0) === args.length);
   if (!item) return { ok: false, error: "missing fn in abi" };
-  const mut = item.stateMutability || "nonpayable";
-  if (mut !== "view" && mut !== "pure") {
-    return { ok: false, error: "not a view" };
-  }
   let addr: Address;
   try {
     addr = getAddress(contract);

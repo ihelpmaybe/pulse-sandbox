@@ -363,14 +363,15 @@ export function mergeCorridorEdges(
   const byId = new Map(edges.map((e) => [e.id, e]));
   const keep = edges.filter(
     (e) =>
-      !ruleIds.has(e.id) &&
+      (!ruleIds.has(e.id) || e.data?.hand === true) &&
       !isRetiredRpcHop(e.id) &&
       /* hours-106 — no arrow end on a deleted card; no self-loop */
       e.source !== e.target &&
       nodeIds.has(e.source) &&
       nodeIds.has(e.target),
   );
-  const merged = wanted.map((w) => {
+  const keptIds = new Set(keep.map((edge) => edge.id));
+  const merged = wanted.filter((edge) => !keptIds.has(edge.id)).map((w) => {
     const prev = byId.get(w.id);
     if (!prev) return w;
     if (!nodeIds.has(prev.source) || !nodeIds.has(prev.target)) return w;

@@ -7,6 +7,12 @@
   --shelf-col: 200px;
 }
 
+@media (min-width: 90rem) {
+  .app {
+    --shelf-col: 29rem;
+  }
+}
+
 .workspace {
   display: grid;
   grid-template-columns: 1fr;

@@ -22,7 +22,7 @@ export const RUBIC_PULSE_USDC = "0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07";
 export const RUBIC_PRESETS = [
   {
     id: "eth-usdc-pulse",
-    label: "ETH USDC → Pulse USDC",
+    label: "Ethereum USDC → PulseChain eUSDC",
     srcTokenBlockchain: "ETH",
     srcTokenAddress: RUBIC_ETH_USDC,
     dstTokenBlockchain: "PULSECHAIN",
@@ -30,7 +30,7 @@ export const RUBIC_PRESETS = [
   },
   {
     id: "base-usdc-pulse",
-    label: "Base USDC → Pulse USDC",
+    label: "Base USDC → PulseChain eUSDC",
     srcTokenBlockchain: "BASE",
     srcTokenAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     dstTokenBlockchain: "PULSECHAIN",
@@ -158,8 +158,12 @@ export async function quoteRubicBest(opts: {
         ? estimate.durationInMinutes
         : null,
     percentFee,
-    destSymbol: String(to.symbol ?? "USDC"),
-    srcSymbol: String(from.symbol ?? "USDC"),
+    destSymbol:
+      opts.dstTokenBlockchain.toUpperCase() === "PULSECHAIN" &&
+      opts.dstTokenAddress.toLowerCase() === RUBIC_PULSE_USDC.toLowerCase()
+        ? "eUSDC"
+        : String(to.symbol ?? "asset"),
+    srcSymbol: String(from.symbol ?? "asset"),
   };
 }
 

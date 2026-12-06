@@ -66,6 +66,17 @@ export async function fetchWorkerCommands(
 export async function fetchWorkerTable(
   base: string,
   tableId: string,
-): Promise<WorkerTable | null> {
-  return workerGet<WorkerTable>(base, `/tables/${encodeURIComponent(tableId)}`);
+): Promise<(WorkerTable & { provenance: { readKind: "offchain-research" } }) | null> {
+  const table = await workerGet<WorkerTable>(base, `/tables/${encodeURIComponent(tableId)}`);
+  if (!table || table.id !== tableId || !Array.isArray(table.rows) || !Array.isArray(table.columns)) {
+    return null;
+  }
+  return {
+    ...table,
+    provenance: {
+      ...table.provenance,
+      sources: table.provenance?.sources ?? [],
+      readKind: "offchain-research",
+    },
+  };
 }

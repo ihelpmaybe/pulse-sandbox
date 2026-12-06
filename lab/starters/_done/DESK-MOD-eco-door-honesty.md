@@ -3,26 +3,22 @@ id: DESK-MOD-eco-door-honesty
 sev: P1
 lane: desk
 group: module
-hours: 1-2
-status: empty
+hours: 1
+status: reopen
 ---
 
 # JOB
-Honesty pass for **Ecosystem door**: door vs live, fee story vs live, Lab HD ≠ Trezor, no mainnet nag CTA.
+Honesty for **shared EcoDoor** chrome: every eco catalog door stays labeled door, no fake live/bag/quote.
 
 # DONE WHEN
-- Copy/badges audit clean
-- No fake quotes
+- Shared `EcoDoorNode` / eco shelf notes stay honest (door ≠ live).
+- No fake quotes or bag counts on eco doors.
+- `npm run typecheck` green if code touched.
 
 # TOUCH
-- panel copy
-- FeeFaceBadge / DoorPackOnlyHint if used
-
-# NOTES
-(empty)
+- `src/EcoDoorNode.tsx`
+- `src/modules/reality.ts` (`inferStaticReality` for `eco-*`)
 
 # BANS
-- No second desk / parallel wallet stack
-- Lab HD ≠ Trezor/hardware
-- No fake burns / Origin / mainnet nag
-- Move this file to lab/starters/_done/ when shipped
+- Don’t invent a deep eco-door panel
+- Lab HD ≠ Trezor / Origin / mainnet nag

@@ -88,3 +88,26 @@
   border-color: #4a3d6a;
   background: linear-gradient(180deg, #1a1628 0%, #121820 100%);
 }
+.shared-walk-preview {
+  max-width: 48rem;
+  margin: auto;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.shared-walk-preview .route-walk-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.shared-walk-preview .route-walk-label,
+.shared-walk-preview .route-walk-detail,
+.shared-walk-preview summary {
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.shared-walk-preview > a {
+  display: inline-block;
+  margin-block: 1rem;
+  color: var(--text);
+}

@@ -96,7 +96,7 @@ export function PortfolioNode({ data }: NodeProps<PortfolioFlowNode>) {
       {probeMeta && status !== "checking" ? (
         <div className="hint">{probeMeta}</div>
       ) : null}
-      <PortfolioBagPanel address={address} oursUp={oursUp} rpcUrl={rpcUrl} />
+      <PortfolioBagPanel key={address?.toLowerCase() ?? ""} address={address} oursUp={oursUp} rpcUrl={rpcUrl} />
       <PortfolioHexStakes rpcUrl={rpcUrl} address={address} />
       <button type="button" className="nodrag" onClick={openOurs}>
         Open full scanner (optional)

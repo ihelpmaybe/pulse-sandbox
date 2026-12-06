@@ -39,9 +39,55 @@ Polite RPC budget: ≤**4** in-flight + **10** calls / host / 60s — see `src/l
 
 ## Contributing a protocol module
 
-Start with a protocol definition under `src/modules/` and a node or panel that uses the existing desk context. Register its shelf entry in `src/modules/registryShelf.ts` with a stable ID, group, factory and accurate signing capability. If it introduces a new node kind, register that kind in `src/modules/registryTypes.ts` and its component in `src/desk/nodeTypes.ts`.
+For an external ecosystem door, reuse its catalog item or add one under `src/modules/ecosystemCatalogShelf.ts` with its destination URL and verification status. To put it on the shelf, add the same catalog ID, group, subgroup and destination notes to `src/modules/shelfProductDoors.ts`. Follow the `watch-hsi` entry in both files. The registry creates `eco-watch-hsi` with the shared door component and signing disabled. In your pull request, show how to find the door on the shelf and verify that it opens the catalog URL.
+
+For a protocol with in-desk actions, start with a protocol definition under `src/modules/` and a node or panel that uses the existing desk context. Register its shelf entry in `src/modules/registryShelf.ts` with a stable ID, group, factory and accurate signing capability. If it introduces a new node kind, register that kind in `src/modules/registryTypes.ts` and its component in `src/desk/nodeTypes.ts`.
 
 In the pull request, identify the contract addresses, chain, external services and methods the module uses. Describe how to open it from the shelf and reproduce a read. For a write, include the clear-sign preview produced before wallet confirmation. Review the proposed revision using the checks below.
+
+### Reading balances in a PulseChain panel
+
+For one coin, call `fetchCoinBalance(rpcUrl, coin, owner)` from `src/lib/tokenBalances.ts`. Pass the desk's selected PulseChain RPC URL, a registry coin with `id`, `address` and `decimals`, and the public address being viewed. The helper selects the native PLS or ERC-20 read.
+
+For a basket, use the batch helper on refresh. It tries one Multicall3 read and falls back to concurrency-limited individual reads if the batch is unavailable. Each row carries its own result, so a panel can keep successful balances visible.
+
+```ts
+import { formatUnits } from "viem";
+import { fetchCoinBalances } from "../lib/tokenBalances";
+
+// Inside a module's refresh handler, with rpcUrl, coins and owner from the desk.
+const rows = await fetchCoinBalances(rpcUrl, coins, owner);
+const balances = rows.map(({ coin, r }) => ({
+  id: coin.id,
+  balance: r.ok ? formatUnits(r.raw, coin.decimals) : "unavailable",
+}));
+```
+
+### Showing ERC-20 metadata in a panel
+
+This example fits a module under `src/modules/`. On refresh, pass the desk's selected RPC URL and a token address from that chain's registry. Render the returned string as panel text. Each read uses the desk's existing RPC cache and host budget.
+
+```ts
+import { decodeFunctionResult, encodeFunctionData, erc20Abi, type Address, type Hex } from "viem";
+import { rpcCall } from "../lib/rpcCall";
+
+export async function tokenPanelLine(rpcUrl: string, token: Address): Promise<string> {
+  const fields = ["name", "symbol", "decimals"] as const;
+  const values = await Promise.all(fields.map(async (functionName) => {
+    const call = { abi: erc20Abi, functionName };
+    const data = encodeFunctionData(call);
+    const reply = await rpcCall<Hex>(rpcUrl, "eth_call", [{ to: token, data }, "latest"]);
+    if (!reply.ok) return "unavailable";
+    try {
+      return String(decodeFunctionResult({ ...call, data: reply.result }));
+    } catch {
+      return "unavailable";
+    }
+  }));
+  const [name, symbol, decimals] = values;
+  return `${name} (${symbol}) · decimals: ${decimals}`;
+}
+```
 
 ### Reviewing a community desk module
 

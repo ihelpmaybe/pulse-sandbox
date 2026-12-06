@@ -124,6 +124,7 @@ export function PulseXTradePanel({ nodeId }: PulseXPanelProps) {
     amountHuman,
     slippageBps,
     swapMode,
+    feeOnTransfer,
     clearGas,
     setPhase,
     setError,

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulse-sandbox/module-manifest-v1",
+  "title": "Desk shelf module manifest",
+  "type": "object",
+  "required": ["version", "id", "label", "kind", "group", "canSign", "reality", "requires"],
+  "properties": {
+    "version": { "const": 1 },
+    "moduleVersion": { "type": "string", "description": "Author-declared module revision." },
+    "kill_if": { "type": "string", "description": "Condition under which use of the module should stop." },
+    "id": { "type": "string" },
+    "label": { "type": "string" },
+    "kind": { "type": "string" },
+    "group": { "type": "string" },
+    "canSign": { "type": "boolean", "description": "Signing capability declared by the module author." },
+    "reality": { "enum": ["live", "door", "local", "down", "unknown"] },
+    "requires": { "type": "array", "items": { "type": "string" } }
+  }
+}

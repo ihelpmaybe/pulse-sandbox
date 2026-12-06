@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { formatAgeLabel } from "./ui/useQuoteGate";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { useDesk } from "./desk/DeskContext";
+import { ExplorerContracts } from "./ui/ExplorerContracts";
+import { ExplorerReplayRequest } from "./ui/ExplorerReplayRequest";
 import {
   explorerAddressUrl,
   explorerBlockUrl,
@@ -14,6 +16,7 @@ import {
   type RecentBlockHashRow,
 } from "./lib/explorerRecentBlocks";
 import { rpcCall } from "./lib/rpcCall";
+import { readExplorerReceipt } from "./lib/explorerReceipt";
 import { PULSE_EXPLORER } from "./modules/explorer";
 import { isAddress, type Address } from "viem";
 import { fetchHexStakeSummary } from "./chain/hexStakes";
@@ -29,6 +32,30 @@ export type ExplorerNodeData = {
 export type ExplorerFlowNode = Node<ExplorerNodeData, "explorer">;
 
 type Status = "checking" | "up" | "down";
+
+function ReceiptRead({ rpcUrl, hash }: { rpcUrl: string; hash: string }) {
+  const [summary, setSummary] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function read() {
+    setBusy(true);
+    setSummary("");
+    try {
+      setSummary(await readExplorerReceipt(rpcUrl, hash));
+    } catch {
+      setSummary("Could not read the transaction receipt.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className="nodrag" disabled={busy} onClick={() => void read()}>
+        {busy ? "Reading receipt…" : "Decode receipt"}
+      </button>
+      <span role="status">{summary}</span>
+    </>
+  );
+}
 
 function WalletStakeRead({ address, rpcUrl }: { address: Address; rpcUrl: string }) {
   const [result, setResult] = useState("");
@@ -61,6 +88,7 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
   const [deskBalance, setDeskBalance] = useState<string | null>(null);
   const [deskTxCount, setDeskTxCount] = useState<string | null>(null);
   const [deskTxs, setDeskTxs] = useState<BlockscoutTxRow[] | null>(null);
+  const [recentContracts, setRecentContracts] = useState<{ owner: string; contracts: Address[] } | null>(null);
   const [deskScanHint, setDeskScanHint] = useState<string | null>(null);
   const [originProbe, setOriginProbe] = useState<string | null>(null);
   const [blockHeight, setBlockHeight] = useState<string | null>(null);
@@ -138,6 +166,7 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
     setDeskBalance(null);
     setDeskTxCount(null);
     setDeskTxs(null);
+    setRecentContracts(null);
     if (!address) {
       setDeskScanHint(null);
       return;
@@ -155,6 +184,13 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
       setDeskBalance(snap.balanceLabel);
       setDeskTxCount(snap.txError ? null : snap.txCountLabel);
       setDeskTxs(snap.txs);
+      if (!snap.tokenTransferError) {
+        const contracts = snap.tokenTransfers
+          .filter((row) => !row.dustSuspect)
+          .map((row) => row.tokenAddress)
+          .filter((value): value is Address => isAddress(value));
+        setRecentContracts({ owner: address, contracts: [...new Set(contracts)] });
+      }
       const partial = [snap.balanceError, snap.txError].filter(Boolean).join(" · ");
       setDeskScanHint(partial.length > 0 ? partial : null);
     });
@@ -234,6 +270,10 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
         {address ? "View address on PulseScan" : "Open PulseScan"}
       </button>
       <div className={`status status-${status}`}>{statusLabel}</div>
+      <ExplorerContracts
+        origin={data.origin}
+        recent={recentContracts && recentContracts.owner === address ? recentContracts.contracts : []}
+      />
       {blockLine ? (
         <div
           className={`meta explorer-block-row${blockStale ? " explorer-block-stale" : ""}${stalePulse ? " explorer-block-stale-pulse" : ""}`}
@@ -288,16 +328,23 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
           {deskTxs && deskTxs.length > 0 ? (
             <div className="hint" style={{ display: "grid", gap: 2 }}>
               {deskTxs.map((tx) => (
-                <a
-                  key={tx.hash}
-                  className="truncate"
-                  href={explorerTxUrl(data.origin, tx.hash)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={tx.hash}
-                >
-                  {tx.short}
-                </a>
+                <div key={tx.hash}>
+                  <a
+                    className="truncate"
+                    href={explorerTxUrl(data.origin, tx.hash)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={tx.hash}
+                  >
+                    {tx.short}
+                  </a>
+                  {chainId === data.chainId && (
+                    <>
+                      <ReceiptRead key={rpcUrl} rpcUrl={rpcUrl} hash={tx.hash} />
+                      <ExplorerReplayRequest chainId={chainId} hash={tx.hash} />
+                    </>
+                  )}
+                </div>
               ))}
             </div>
           ) : deskTxs?.length === 0 && !deskScanHint ? (

@@ -19,6 +19,7 @@ export type EcosystemItem = {
   id: string;
   label: string;
   group: EcoGroup;
+  aggregator?: boolean;
   url: string;
   feeNote: string;
   spreadBps?: number;

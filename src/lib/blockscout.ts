@@ -14,6 +14,8 @@ const FETCH_MS = 12_000;
 export type BlockscoutTxRow = {
   hash: string;
   short: string;
+  timestamp?: string;
+  outcome: string;
 };
 
 export type BlockscoutTokenTransferRow = {
@@ -51,8 +53,24 @@ type EtherscanBalance = {
   result?: string;
 };
 
+type V2Tx = {
+  hash?: string;
+  timestamp?: string | null;
+  status?: string | null;
+  result?: string | null;
+};
+
+function txOutcome({ status, result }: V2Tx): string {
+  if (result === "Dropped/Replaced") return "Dropped or replaced";
+  if (result === "Replaced") return "Replaced";
+  if (status === "error") return "Failed";
+  if (status === "ok") return "Succeeded";
+  if (result === "Pending") return "Pending";
+  return "Status unknown";
+}
+
 type V2TxPage = {
-  items?: { hash?: string }[];
+  items?: V2Tx[];
   next_page_params?: unknown;
 };
 
@@ -339,6 +357,10 @@ async function fetchBlockscoutDeskSnapshotInner(
     const txs = items.slice(0, 5).map((t) => ({
       hash: t.hash!,
       short: shortTxHash(t.hash!),
+      outcome: txOutcome(t),
+      timestamp: typeof t.timestamp === "string" && Number.isFinite(Date.parse(t.timestamp))
+        ? new Date(t.timestamp).toISOString()
+        : undefined,
     }));
 
     return {

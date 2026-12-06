@@ -5,8 +5,12 @@ description = "Optional localhost research worker for Pulse Sandbox desk"
 requires-python = ">=3.11"
 license = { text = "UNLICENSED" }
 
+[project.optional-dependencies]
+mcp = ["mcp==1.30.0"]
+
 [project.scripts]
 pulse-worker = "pulse_worker.serve_health:main"
+pulse-report-mcp = "pulse_worker.report_mcp:main"
 
 [build-system]
 requires = ["setuptools>=69.0"]

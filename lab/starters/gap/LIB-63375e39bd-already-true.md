@@ -1,0 +1,1 @@
+Curated eco doors already appear on the Modules shelf. src/modules/registryShelfExtras.ts registers SHELF_PRODUCT_DOORS from src/modules/shelfProductDoors.ts, including HSI Watch under Earn / Stake, with makeEcoDoorNode as its canvas action.

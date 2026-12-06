@@ -80,6 +80,11 @@ export async function quoteExactOut(
   }
 }
 
+export function maxExactOutInput(amountIn: bigint, slippageBps: number): bigint {
+  const slip = BigInt(Math.max(0, Math.min(10_000, slippageBps)));
+  return amountIn + (amountIn * slip) / 10_000n;
+}
+
 export function prepareExactOutSwap(args: {
   tokenIn: CoinDef;
   tokenOut: CoinDef;
@@ -94,8 +99,7 @@ export function prepareExactOutSwap(args: {
     args;
   const router = args.router ?? PULSEX_V2_ROUTER;
   const path = buildPath(tokenIn, tokenOut);
-  const slip = BigInt(Math.max(0, Math.min(10_000, slippageBps)));
-  const amountInMax = amountIn + (amountIn * slip) / 10_000n;
+  const amountInMax = maxExactOutInput(amountIn, slippageBps);
   const deadline = BigInt(
     args.deadlineSec ?? Math.floor(Date.now() / 1000) + 20 * 60,
   );

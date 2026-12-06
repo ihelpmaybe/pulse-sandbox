@@ -12,9 +12,24 @@ tables. A failed health check leaves those tables unavailable until the worker r
 
 Vite dev proxy: `/worker-api` → worker port (`vite.config.ts`).
 
+## Read through your own PulseChain node
+
+Start your PulseChain node on `http://127.0.0.1:8545`. In the desk's Lite RPC
+panel, choose **Probe local**, look for a block height marked `local`, then
+choose **Use local :8545**. **Desk on local** confirms the selection. From
+PowerShell, `./scripts/Test-DeskLocalRpc.ps1` prints chain 369 and the block
+height on success.
+
+For an AI-assisted lookup, have the agent propose the contract read, run it
+in a desk module that uses the selected RPC, and share the result you want
+interpreted. With a locally synced node, the RPC query stays on your machine.
+A fork backed by a hosted endpoint can forward reads upstream. Anything you
+paste into a hosted AI conversation goes to that provider. An MCP client that
+makes its own RPC calls needs its own local endpoint setting.
+
 ## Schema catalog
 
-`schemas/` — walk pack, provenance, desk snapshot strips.
+Read `GET /tables/shared-schemas` and resolve each row's `path` against the worker base URL to fetch its versioned JSON Schema. For example, `GET /schemas/worker-table-v1.schema.json` describes the tables returned by `read_table`.
 
 ## Policy (G11)
 

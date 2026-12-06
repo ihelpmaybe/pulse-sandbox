@@ -72,6 +72,8 @@ export type LookalikeHit = {
   trusted: string;
   head: string;
   tail: string;
+  /** One-based hex digit position, excluding the 0x prefix. */
+  firstDifferentDigit: number;
 };
 
 /**
@@ -90,7 +92,10 @@ export function findLookalike(
     const t = normalizeAddr(tRaw);
     if (!t || t === c) continue;
     if (t.slice(2, 2 + EDGE) === head && t.slice(-EDGE) === tail) {
-      return { trusted: t, head, tail };
+      const digits = c.slice(2);
+      const trustedDigits = t.slice(2);
+      const firstDifference = Array.from(digits).findIndex((digit, i) => digit !== trustedDigits[i]);
+      return { trusted: t, head, tail, firstDifferentDigit: firstDifference + 1 };
     }
   }
   return null;
@@ -113,27 +118,28 @@ export function addressDefenseHints(args: {
     return out;
   }
 
-  const book = [
-    ...(args.trustedAddresses ?? []),
-    ...readTrustedDests().map((x) => x.address),
-  ];
+  const history = readTrustedDests();
+  const deskAddresses = args.trustedAddresses ?? [];
+  const book = [...deskAddresses, ...history.map((x) => x.address)];
   const from = args.fromAddress?.trim();
   if (from) book.push(from);
 
+  const nTo = normalizeAddr(to);
   const hit = findLookalike(to, book);
   if (hit) {
     out.push({
       tone: "warn",
-      text: `Lookalike address — same start ${hit.head}… and end …${hit.tail} as a prior dest, but not the same. Classic poison / dust bait.`,
+      text: `Lookalike address — start ${hit.head}… and end …${hit.tail} match a known address. The first difference is at digit ${hit.firstDifferentDigit} after 0x. Verify the middle against your intended destination.`,
     });
-  } else if (book.some((b) => normalizeAddr(b) === normalizeAddr(to))) {
+  } else if (history.some((entry) => entry.address === nTo)) {
     out.push({
       tone: "ok",
       text: "Matches a destination you already clear-signed to on this desk",
     });
+  } else if (nTo && deskAddresses.some((address) => normalizeAddr(address) === nTo)) {
+    out.push({ tone: "info", text: "Matches a known destination supplied by the desk" });
   }
 
-  const nTo = normalizeAddr(to);
   const nFrom = from ? normalizeAddr(from) : null;
   if (nTo && nFrom && nTo === nFrom) {
     out.push({ tone: "info", text: "Sending to the same address that holds the bag" });

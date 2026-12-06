@@ -25,6 +25,7 @@ export const ECOSYSTEM_CATALOG_ATLAS: EcosystemItem[] = [
   },
   {
     id: "dex-switchx",
+    aggregator: true,
     label: "SwitchX",
     group: "dex",
     url: "https://switchx.fi",
@@ -36,6 +37,7 @@ export const ECOSYSTEM_CATALOG_ATLAS: EcosystemItem[] = [
   },
   {
     id: "dex-gopulse",
+    aggregator: true,
     label: "GoPulse Swap",
     group: "dex",
     url: "https://gopulse.com",

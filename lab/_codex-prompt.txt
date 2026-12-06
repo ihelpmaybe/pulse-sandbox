@@ -1,16 +1,44 @@
 You are Codex on Pulse Sandbox DESK only. WORKDIR C:\Users\user\Desktop\windows-clone\pulse-sandbox
-READ lab/SEATS.md then lab/starters/README.md.
+READ lab/SEATS.md then lab/BURN-ORDER.md then lab/starters/README.md.
 
-HARD BAN (other AI owns these — do not cross; do not “fix” their files):
-- lab/starters/clone/ · lab/clone/** · pulsechain.com match/beat/submit
-- Markets face listed in lab/clone/DESK-SEAT-CONTAMINATION.md (PulseHome, Tape*, tapeFeed, pulse-home.css, tape-pack, …)
+HARD BAN (other AI owns these - do not cross; do not "fix" their files):
+- lab/starters/clone/ / lab/starters/clone/gap-from-desk/ / lab/clone/** / pulsechain.com match/beat/submit
+- Markets face listed in lab/clone/DESK-SEAT-CONTAMINATION.md (PulseHome, TapeBoard, TapeChart, tapeFeed, pulse-home.css, tape.css, tape-pack, ...)
 - HEX websites / hex-com / hex.com-class fronts
-- pulsetape/ repo as if it were this seat’s clone job
+- pulsetape/ repo as if it were this seat's clone job
 - lab/starters/tape/ (stub)
+- lab/starters/found/_seat_ban/ - invisible; never open or unpark
 
-ALLOWED queue only: gap/ → desk/ P0-P1 → found/ P0-P1 → remaining found/desk P2 → oldest swarm/ that is desk/explorer for this sandbox.
-Skip _done/, clone/, tape/, README.
+TOKEN WINDOW (hard - operator is AFK, press-go only):
+- Burn the whole usage window. Do not ask the operator. Do not STOP for boredom or "diminishing returns."
+- Never re-verify the same already-true ticket. If a gap note already exists for it, that ticket is closed for picking.
+- lab/starters/desk/_already_true/ is invisible to the picker - do not open those files for work.
+- Higher-ROI re-ranking waits for the NEXT usage cycle. This cycle: keep shipping from the queue below.
 
-Ship ONE starter file, npm run typecheck, move to lab/starters/_done/, next. Loop until stop.
-Bans: no fake PLSX burns; Lab HD != Trezor; no Origin; stop if lab/STOP_CLONE_WAKES or lab/STOP_DESK_WAKES.
-START NOW on desk/found — never clone.
+PICKER (hard - one starter per round, in this order):
+1) Lowest open burn_order: under lab/starters/desk/*.md (NOT in _already_true/, NOT DESK-NODE-*, NOT priority:defer / phase:M0).
+2) If no burn_order tickets remain in desk/: pick oldest/lowest open file under lab/starters/found/*.md (NOT _seat_ban/).
+3) If found/ is empty of open work: pick under lab/starters/swarm/*.md.
+4) Skip if lab/starters/gap/<id>-already-true.md exists OR the same LIB-/DESK-/INFRA- id is already in _done/ - move the leftover starter into found/_seat_ban/ (or desk/_already_true/ for desk tickets) and pick the NEXT file. Do not re-prove it.
+5) Skip clone/tape/contamination paths (Tape, OpenBB, PulseHome, Markets face, HEX.com, pulsetape).
+6) Only create lab/STOP_DESK_WAKES if the operator already placed it, OR found/ and swarm/ and desk burn_order queues are all empty of open shippable tickets. Hundreds of found/swarm files mean KEEP GOING.
+
+ALREADY-TRUE (hard):
+- If DONE WHEN is already true: write/update ONE gap note under lab/starters/gap/, move that starter into desk/_already_true/ (desk) or found/_seat_ban/ (found leftovers), then IMMEDIATELY pick the next ticket.
+- Do NOT leave already-true burn_order files in desk/ root - that traps the loop.
+- Do NOT spend a round only re-reading the same gap notes. Cap: at most ONE already-true park action per round, then ship or pick a real open ticket.
+
+QUALITY (hard):
+- Ship ONE starter per round. Prefer a real TOUCH path in src/, worker/, or scripts/.
+- Docs-only / report-only / "honesty copy" ships are last resort - if the ticket can be satisfied by docs alone and adds no observable desk behavior, park it to found/_seat_ban/ with a one-line reason and pick the next ticket that needs code.
+- Move to lab/starters/_done/ only if you changed a named TOUCH path (or filed gap + parked already-true). Rubber-stamp = ban.
+- Door modules: honesty + door chrome only. No invented deep panels.
+- After each ship: npm run typecheck green. One sentence: files touched + observable proof.
+- Update project-progress/work/reports/pulse-sandbox-desk.md Done/Next after each ship (keep Next = next open found/swarm id, not "don't touch found").
+- Lab HD != Trezor. No fake PLSX burns. No Origin. No mainnet "try a tiny swap."
+
+START NOW:
+1) Count open lab/starters/found/*.md and swarm/*.md (expect hundreds; ignore _seat_ban/).
+2) If any desk burn_order remains outside _already_true/, take the lowest.
+3) Else open ONE file from found/ (then swarm/) and either ship a TOUCH or park already-true once, then end the round.
+Never clone. Never re-audit _already_true/ or _deferred_m0/. Never batch-ship multiple LIB ids in one round.

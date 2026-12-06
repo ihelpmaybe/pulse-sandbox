@@ -66,7 +66,7 @@ export function PhiatPanel() {
           ? "∞"
           : formatEther(r.healthFactor);
       setPosLine(
-        `Position · coll ${formatEther(r.collWei)} · debt ${formatEther(r.debtWei)} · health ${hf}`,
+        `Pool reference units · collateral ${formatEther(r.collWei)} · debt ${formatEther(r.debtWei)} · available to borrow ${formatEther(r.availableBorrowsWei)} · health factor ${hf}`,
       );
     });
     return () => {
@@ -225,7 +225,7 @@ export function PhiatPanel() {
             <button
               type="button"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {flow.phase === "signing"
                 ? flow.signingFace ?? "Signing…"

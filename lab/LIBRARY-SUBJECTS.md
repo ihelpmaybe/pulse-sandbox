@@ -9,6 +9,13 @@ Shelf money-path stays: Network → Buy → Bridge → Trade → Wallet → Earn
 
 ## Desk vs modular components
 
+| Desk family | Gate check | Observable evidence |
+|-------------|------------|---------------------|
+| Buy / sell | G3 · Fee and availability claims | The ProveX rail picker labels methods as reference examples and directs users to ProveX for current offers. |
+| Walk packs | G2 · Allowed step kinds | `readWalkPreview` rejects an unknown kind before a walk can be accepted. |
+| Portfolio | G4 · View shared data offline | The imported holdings table reads the pack's recorded amounts and prices without an RPC request. |
+| Python research worker | G11 · Signing policy | The worker command catalog returns human-only signing and disables broadcast. Its command-policy smoke checks the absent send route. |
+
 | Desk (build first) | Modular components (after desk contract) |
 |--------------------|------------------------------------------|
 | 1 Network / mini RPC | 4–8 Buy, bridge, trade, HEX, earn |

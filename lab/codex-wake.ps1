@@ -8,7 +8,9 @@ param(
   [switch]$ToastOnly,
   [switch]$NoToast,
   [switch]$Loop,
-  [int]$MaxHours = 5,
+  # AFK default: no wall-clock kill. Plus/usage empty is the real stop (Codex exits).
+  # Pass -MaxHours 5 only if you want a deliberate timer. 0 = unlimited.
+  [int]$MaxHours = 0,
   [int]$RestartDelaySec = 20
 )
 
@@ -77,8 +79,8 @@ $err = Join-Path $PSScriptRoot "_codex-wake.err.log"
 $pidFile = Join-Path $PSScriptRoot "_codex-wake.pid"
 $meta = Join-Path $PSScriptRoot "_codex-wake-meta.txt"
 
-$prompt = Get-Content $promptPath -Raw
-$deadline = (Get-Date).AddHours($MaxHours)
+$prompt = Get-Content $promptPath -Raw -Encoding UTF8
+$deadline = if ($MaxHours -gt 0) { (Get-Date).AddHours($MaxHours) } else { [datetime]::MaxValue }
 $round = 0
 
 do {
@@ -89,7 +91,7 @@ do {
     if (-not $NoToast) { Show-Toast "Codex desk stopped" $stop }
     break
   }
-  if ((Get-Date) -ge $deadline) {
+  if ($MaxHours -gt 0 -and (Get-Date) -ge $deadline) {
     Set-Content -Path $meta -Value "deadline round=$round $(Get-Date -Format o)"
     if (-not $NoToast) { Show-Toast "Codex desk window done" "$MaxHours h elapsed — $round rounds" }
     break
@@ -132,7 +134,7 @@ do {
 
   $stop = Test-DeskStop
   if ($stop) { break }
-  if ((Get-Date) -ge $deadline) { break }
+  if ($MaxHours -gt 0 -and (Get-Date) -ge $deadline) { break }
 
   Start-Sleep -Seconds $RestartDelaySec
 } while ($true)

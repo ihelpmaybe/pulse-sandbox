@@ -3,26 +3,23 @@ id: DESK-MOD-eco-door-face
 sev: P1
 lane: desk
 group: module
-hours: 2-4
-status: empty
+hours: 1
+module: eco-dex-9inch
 ---
 
 # JOB
-Desk face for **Ecosystem door** usable: reads polite, layout dense on wide desk, no god-file dump.
+Show where the 9inch catalog door leads and how it opens.
 
 # DONE WHEN
-- Panel opens from shelf
-- Primary actions visible
-- typecheck green
+- Add `eco-dex-9inch` from the shelf. Its shared door face shows the catalog status, the destination `9inch.io`, and an “Open 9inch in new tab” button.
+- No ModuleDef `id: "eco-door"` invented just to satisfy the old name.
+- `npm run typecheck` green if code touched.
 
 # TOUCH
-- matching *Node / *Panel under src/
-
-# NOTES
-(empty)
+- `src/EcoDoorNode.tsx`
+- `src/modules/shelfProductDoors.ts`
+- `src/modules/registryShelfExtras.ts`
 
 # BANS
-- No second desk / parallel wallet stack
-- Lab HD ≠ Trezor/hardware
-- No fake burns / Origin / mainnet nag
-- Move this file to lab/starters/_done/ when shipped
+- No deep-panel theater for catalog doors
+- Lab HD ≠ Trezor / Origin / mainnet nag

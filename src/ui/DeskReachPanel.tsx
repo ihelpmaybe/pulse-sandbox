@@ -2,12 +2,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   clearReachOverlays,
   publishDeskReachOverlay,
+  reachClaimEvidence,
   reachGradeDiff,
   reachOverlayActiveCount,
   subscribeReality,
 } from "../modules/reality";
 import { allowNow, msUntilAllowed, POLITE, politeStats } from "../lib/polite";
 import { AbiFacePanel } from "./AbiFacePanel";
+import { DESK_REACH_TARGETS } from "../lib/deskReachTargets";
+
+const rpcTargetIds = new Set(
+  DESK_REACH_TARGETS.filter((target) => target.kind === "rpc").map((target) => target.id),
+);
 
 export type ReachRow = {
   id: string;
@@ -114,7 +120,8 @@ export function DeskReachPanel({ tick = 0 }: Props) {
   const live = rows.filter((r) => r.ok && r.claim === "live");
   const door = rows.filter((r) => r.ok && r.claim === "door");
   const localUp = rows.filter((r) => r.ok && r.claim === "local");
-  const down = rows.filter((r) => !r.ok);
+  const limitedRpc = rows.filter((r) => !r.ok && r.status === 429 && rpcTargetIds.has(r.id));
+  const downCount = rows.filter((r) => !r.ok).length - limitedRpc.length;
 
   const overlayDiffCount = useMemo(() => {
     void realityRev;
@@ -163,10 +170,15 @@ export function DeskReachPanel({ tick = 0 }: Props) {
         ) : null}
       </div>
       {rows.length > 0 && <div className="dr-summary">
-        <span className="dr-pill live">{live.length} live-path</span>
+        <span className="dr-pill live">{live.length} live-claim endpoints up</span>
         <span className="dr-pill door">{door.length} door-up</span>
         <span className="dr-pill local">{localUp.length} local-up</span>
-        <span className="dr-pill down">{down.length} down</span>
+        <span className="dr-pill down">{downCount} down</span>
+        {limitedRpc.map((r) => (
+          <span key={r.id} className="dr-pill down">
+            {r.label} rate limited reads (HTTP 429)
+          </span>
+        ))}
       </div>}
       <div className="dr-grid">
         {rows.map((r) => {
@@ -191,7 +203,7 @@ export function DeskReachPanel({ tick = 0 }: Props) {
                 )} · {r.ms}ms
                 {!r.ok && r.note ? ` · ${r.note}` : ""}
               </span>
-              <span className="dr-claim">{claimFace}</span>
+              <span className="dr-claim">{claimFace} · {reachClaimEvidence(r)}</span>
             </div>
           );
         })}

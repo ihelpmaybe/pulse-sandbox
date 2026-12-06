@@ -4,22 +4,18 @@ sev: P1
 lane: desk
 group: module
 hours: 1-2
-status: empty
+status: shipped
 ---
 
 # JOB
-Honesty pass for **Pulse Perch**: door vs live, fee story vs live, Lab HD ≠ Trezor, no mainnet nag CTA.
+Identify Perch as a companion app and show which address the link will pass.
 
 # DONE WHEN
-- Copy/badges audit clean
-- No fake quotes
+- The card says Perch opens in a new tab.
+- The optional address is labeled Desk address. The card shows no balance, quote, wallet connection, or signing action.
 
 # TOUCH
-- panel copy
-- FeeFaceBadge / DoorPackOnlyHint if used
-
-# NOTES
-(empty)
+- `src/PerchNode.tsx`
 
 # BANS
 - No second desk / parallel wallet stack

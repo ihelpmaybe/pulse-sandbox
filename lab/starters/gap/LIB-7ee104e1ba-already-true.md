@@ -1,0 +1,1 @@
+Registered community rows pass through registerLocalModules into MODULE_REGISTRY and the shared ShelfRow without an API credential check (src/modules/registryShelf.ts, src/modules/localModulePermissions.ts, src/ui/shelfTree.tsx).

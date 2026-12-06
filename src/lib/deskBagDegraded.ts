@@ -52,6 +52,7 @@ export async function buildDegradedBagSnapshot(
       holdings.push({
         symbol: "PLS",
         kind: "native",
+        quote: q,
         amount,
         usd: priced ? usd : null,
         priced,
@@ -71,6 +72,7 @@ export async function buildDegradedBagSnapshot(
       usd: priced ? usd : null,
       priced,
       tokenAddress: coin.address,
+      quote: q,
     });
   }
 

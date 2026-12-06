@@ -1,0 +1,1 @@
+The shared clear-sign flow requires a trusted confirmation click in preview, and signAndBroadcastDesk checks chain, destination, value, and calldata against the reviewed transaction before routing to a signer.

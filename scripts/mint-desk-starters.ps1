@@ -171,12 +171,21 @@ function Get-ModuleRows {
       $rows += [pscustomobject]@{ id=$_.Groups[1].Value; label=$_.Groups[2].Value; canSign="false" }
     }
   }
-  $rows | Sort-Object id -Unique
+  # eco-door is the shared node kind. Only its catalog-specific IDs are shelf rows.
+  $rows | Where-Object { $_.id -ne "eco-door" } | Sort-Object id -Unique
+}
+
+function Test-DoorModuleId([string]$Id) {
+  # Eco catalog + hardware peers are intentional doors. Entry* without canSign are doors/bookmarks
+  # (quote-wired entries still use door chrome — do not mint "deep panel" acceptance).
+  if ($Id -match '^(eco-|hw-|entry-)') { return $true }
+  return $false
 }
 
 foreach ($m in (Get-ModuleRows)) {
   $safe = ($m.id -replace '[^\w\-]+','-')
   $label = $m.label
+  $isDoor = Test-DoorModuleId $m.id
 
   if (Write-EmptyStarter -Id "DESK-MOD-$safe-shelf" -Sev "P1" -Hours "1-2" -Group "module" `
     -Job "Shelf module **$label** (``$($m.id)``): ModuleDef complete — group, reality, locked/canSign honest." `
@@ -184,22 +193,30 @@ foreach ($m in (Get-ModuleRows)) {
     -Touch @("src/modules/registryShelf*.ts","module def for $($m.id)")
   ) { $n++ }
 
-  if (Write-EmptyStarter -Id "DESK-MOD-$safe-face" -Sev "P1" -Hours "2-4" -Group "module" `
-    -Job "Desk face for **$label** usable: reads polite, layout dense on wide desk, no god-file dump." `
-    -DoneWhen @("Panel opens from shelf","Primary actions visible","typecheck green") `
-    -Touch @("matching *Node / *Panel under src/")
-  ) { $n++ }
+  if ($isDoor) {
+    if (Write-EmptyStarter -Id "DESK-MOD-$safe-face" -Sev "P1" -Hours "1-2" -Group "module" `
+      -Job "Desk **door** face for **$label** (``$($m.id)``): opens the real destination, dense chrome, no fake bag/quote theater." `
+      -DoneWhen @("Opens from shelf","Reality labeled door/local (not fake live)","No invented bag counts or fake quotes","typecheck green") `
+      -Touch @("matching *Door* / *Peer* / Entry node under src/","shared door chrome only — do not invent a deep panel")
+    ) { $n++ }
+  } else {
+    if (Write-EmptyStarter -Id "DESK-MOD-$safe-face" -Sev "P1" -Hours "2-4" -Group "module" `
+      -Job "Desk **deep** face for **$label** (``$($m.id)``): polite reads, dense wide-desk layout, real primary actions — no god-file dump." `
+      -DoneWhen @("Panel opens from shelf","Primary in-desk actions visible (not only an external link)","Observable code change in named TOUCH paths","typecheck green") `
+      -Touch @("matching *Node / *Panel under src/")
+    ) { $n++ }
+  }
 
   if (Write-EmptyStarter -Id "DESK-MOD-$safe-honesty" -Sev "P1" -Hours "1-2" -Group "module" `
     -Job "Honesty pass for **$label**: door vs live, fee story vs live, Lab HD ≠ Trezor, no mainnet nag CTA." `
     -DoneWhen @("Copy/badges audit clean","No fake quotes") `
-    -Touch @("panel copy","FeeFaceBadge / DoorPackOnlyHint if used")
+    -Touch @("panel/door copy","FeeFaceBadge / DoorPackOnlyHint if used")
   ) { $n++ }
 
   if ($m.canSign -eq "true") {
     if (Write-EmptyStarter -Id "DESK-MOD-$safe-clearsign" -Sev "P0" -Hours "2-4" -Group "module" `
       -Job "Write paths on **$label** all go through clear-sign with correct labels." `
-      -DoneWhen @("Every sign shows summary","No silent broadcast") `
+      -DoneWhen @("Every sign shows summary","No silent broadcast","Observable change in sign hooks or ClearSignTxSummary") `
       -Touch @("panel sign hooks","chain/actions")
     ) { $n++ }
   }

@@ -70,6 +70,9 @@ export function WalletWatchTxs({
               rel="noreferrer"
             >
               {t.short}
+              {t.timestamp && (
+                <> · <time dateTime={t.timestamp}>{t.timestamp.slice(0, 16).replace("T", " ")} UTC</time></>
+              )}
             </a>
           ))}
         </div>

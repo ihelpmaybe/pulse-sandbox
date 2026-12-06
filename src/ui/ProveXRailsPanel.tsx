@@ -32,11 +32,13 @@ export function ProveXRailsPanel({ nodeId, data }: Props) {
       <div className="provex-rails-label" title="Uniform 2% protocol · app fees external">
         Rails · Zelle · Venmo · Cash App · Revolut · Wise · Monzo · Mercado Pago
       </div>
+      <p className="hint">These payment methods are reference examples. Check current offers and availability in ProveX.</p>
       <div className="provex-rails-grid">
         {PROVEX_RAILS.map((rail) => (
           <button
             key={rail.id}
             type="button"
+            aria-pressed={active === rail.id}
             className={
               active === rail.id
                 ? "provex-rail-chip active"

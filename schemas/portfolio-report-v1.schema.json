@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulse-sandbox/portfolio-report-v1",
+  "title": "Portfolio report bundle",
+  "type": "object",
+  "required": ["version", "files"],
+  "properties": {
+    "version": { "const": 1 },
+    "files": {
+      "type": "object",
+      "required": ["portfolio.json", "holdings.csv", "summary.md"],
+      "properties": {
+        "portfolio.json": { "type": "string", "contentMediaType": "application/json" },
+        "holdings.csv": { "type": "string", "contentMediaType": "text/csv" },
+        "summary.md": { "type": "string", "contentMediaType": "text/markdown" }
+      }
+    }
+  }
+}

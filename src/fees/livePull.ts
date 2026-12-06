@@ -8,6 +8,7 @@ import { onrampFeeHopFromData, type OnrampNodeData } from "../modules/onramp";
 import type { TradeNodeData } from "../TradeNode";
 import { buildPulsexSwapFeeHop } from "./pulsexHop";
 import type { FeeHop, FeeLeg, HopLiveStamp } from "./types";
+import { quoteForVenue } from "./quoteForVenue";
 
 export type LivePullKind = "live" | "pack" | "mixed";
 
@@ -58,13 +59,7 @@ export function libertyHopFromDesk(data: LibertyNodeData): {
   note: HopPullNote;
 } {
   const hop = cloneHop(libertyFeeHopFromData(data));
-  const rawLq = data.lastQuote;
-  const lq =
-    rawLq != null &&
-    rawLq.venueId != null &&
-    rawLq.venueId !== "liberty"
-      ? null
-      : rawLq;
+  const lq = quoteForVenue(data.lastQuote, "liberty");
   const hasQuote = lq != null && Number.isFinite(lq.at);
   hop.legs = markQuoteLegs(hop.legs, hasQuote);
   const stamp = lq
@@ -94,17 +89,11 @@ export function onrampHopFromDesk(data: OnrampNodeData): {
   note: HopPullNote;
 } {
   const hop = cloneHop(onrampFeeHopFromData(data));
-  const rawLq = data.lastQuote;
-  const lq =
-    rawLq != null &&
-    rawLq.venueId != null &&
-    rawLq.venueId !== data.venueId
-      ? null
-      : rawLq;
+  const lq = quoteForVenue(data.lastQuote, data.venueId);
   const hasQuote = lq != null && Number.isFinite(lq.at);
-  const stampedSpread =
-    hasQuote && lq.percentFee != null && Number.isFinite(lq.percentFee);
-  hop.legs = markQuoteLegs(hop.legs, stampedSpread || hasQuote);
+  const stampedSpread = hasQuote && lq.percentFee != null && Number.isFinite(lq.percentFee)
+    && hop.legs.some(leg => leg.id === "onramp-spread" && leg.source === "quote"
+      && leg.bps === Math.round(lq.percentFee! * 100));
 
   let stamp: HopLiveStamp | null = null;
   let rubicWeiMismatch: string | null = null;
@@ -119,7 +108,7 @@ export function onrampHopFromDesk(data: OnrampNodeData): {
       /^\d+(\.\d+)?$/.test(lq.amountIn.trim()) &&
       !/^\d+$/.test(lq.amountIn.trim())
     ) {
-      rubicWeiMismatch = `Rubic amountIn is human (${lq.amountIn}) — liveStamp needs integer wei; stamped spread bps only`;
+      rubicWeiMismatch = `Rubic amountIn is human (${lq.amountIn}) — liveStamp needs integer wei`;
     } else if (data.venueId === "changenow") {
       // Human cross-asset amounts — note only; no wei stamp.
     }

@@ -15,6 +15,7 @@ export type ShelfSubgroup =
   | "chain"
   | "rpc"
   | "fiat"
+  | "p2p"
   | "cex"
   | "swap"
   | "bridge"
@@ -62,7 +63,7 @@ export const SHELF_GROUP_LABELS: Record<ShelfGroup, string> = {
 /** Subtree order per top group. */
 export const SHELF_SUBGROUP_ORDER: Record<ShelfGroup, ShelfSubgroup[]> = {
   network: ["chain", "rpc"],
-  buy: ["fiat", "cex", "swap"],
+  buy: ["fiat", "p2p", "cex", "swap"],
   bridge: ["bridge"],
   trade: ["dex", "agg", "lp", "perp"],
   wallet: ["device", "move", "soft", "other", "watch"],
@@ -73,7 +74,8 @@ export const SHELF_SUBGROUP_ORDER: Record<ShelfGroup, ShelfSubgroup[]> = {
 export const SHELF_SUBGROUP_LABELS: Record<ShelfSubgroup, string> = {
   chain: "Chains",
   rpc: "RPC",
-  fiat: "Bank & P2P",
+  fiat: "Bank & card",
+  p2p: "Peer-to-peer (P2P)",
   cex: "CEX on/off",
   swap: "Instant in/out",
   bridge: "Chain bridges",

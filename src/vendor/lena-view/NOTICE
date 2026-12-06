@@ -1,0 +1,24 @@
+Lena View
+Copyright (c) 2026 Lena View contributors
+
+This product is independent software. It is not affiliated with, endorsed by,
+or sponsored by TradingView, Inc.
+
+---------------------------------------------------------------------------
+
+This product includes TradingView Lightweight Charts™, licensed under the
+Apache License, Version 2.0.
+
+  https://www.tradingview.com/lightweight-charts/
+  https://github.com/tradingview/lightweight-charts
+
+You may obtain a copy of the Apache License at:
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+TradingView Lightweight Charts™ is a trademark of TradingView, Inc.
+Attribution for that library is required by its license; Lena View displays
+the library’s attribution logo on the chart canvas.
+
+Lena View’s own source (UI shell, drawings overlay, desk chrome) is licensed
+separately under the MIT License — see LICENSE.

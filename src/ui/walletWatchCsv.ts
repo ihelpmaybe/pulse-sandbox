@@ -22,7 +22,7 @@ export function buildWalletWatchCsvLines(
   if (sourceChip) {
     lines.push(`# source chip: ${sourceChip}`);
   }
-  lines.push("symbol,balance_usd_hint,price_usd,value_usd");
+  lines.push("symbol,balance_usd_hint,price_usd,value_usd,quote_source,quote_observed_at");
   for (const r of rows) {
     if (r.zero) continue;
     const price =
@@ -31,7 +31,7 @@ export function buildWalletWatchCsvLines(
         : "";
     const val = r.valueUsd != null ? String(r.valueUsd) : "";
     lines.push(
-      [escCsv(r.symbol), escCsv(r.text), escCsv(price), escCsv(val)].join(","),
+      [r.symbol, r.text, price, val, r.quote?.source ?? "", r.quote?.observedAt ?? ""].map(escCsv).join(","),
     );
   }
   if (hexStakes?.ok && hexStakes.stakeCount > 0) {
@@ -41,6 +41,8 @@ export function buildWalletWatchCsvLines(
         escCsv(
           `${hexStakes.stakeCount} stakes · ≈${hexStakes.totalFormatted} HEX`,
         ),
+        "",
+        "",
         "",
         "",
       ].join(","),

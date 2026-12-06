@@ -6,7 +6,7 @@ import {
   encodeFunctionData,
   type Address,
 } from "viem";
-import { rpcCall } from "../lib/rpcCall";
+import { ethCall, readPairCalls } from "./pairReads";
 import { WPLS } from "./pulsex";
 
 /** PulseX v2 Factory (same as Exodus / on-chain indexers). */
@@ -64,20 +64,14 @@ const pairAbi = [
   },
 ] as const;
 
-async function ethCall(
-  rpcUrl: string,
-  to: Address,
-  data: `0x${string}`,
-): Promise<{ ok: true; data: `0x${string}` } | { ok: false; error: string }> {
-  const call = await rpcCall<string>(rpcUrl, "eth_call", [
-    { to, data },
-    "latest",
-  ]);
-  if (!call.ok) return call;
-  if (!call.result || call.result === "0x") {
-    return { ok: false, error: "empty eth_call" };
-  }
-  return { ok: true, data: call.result as `0x${string}` };
+function readPairFields(rpcUrl: string, pair: Address) {
+  const fields = ["getReserves", "token0", "token1", "totalSupply"] as const;
+  return readPairCalls(rpcUrl, pair,
+    fields.map((name) => ({
+      name,
+      data: encodeFunctionData({ abi: pairAbi, functionName: name }),
+    })),
+  );
 }
 
 export type PulsexPoolReserves = {
@@ -119,28 +113,7 @@ export async function readPulsexV2Pool(
     return { ok: false, error: "no v2 pair with WPLS" };
   }
 
-  const reservesData = encodeFunctionData({
-    abi: pairAbi,
-    functionName: "getReserves",
-  });
-  const [reservesCall, t0Call, t1Call, supplyCall] = await Promise.all([
-    ethCall(rpcUrl, pair, reservesData),
-    ethCall(
-      rpcUrl,
-      pair,
-      encodeFunctionData({ abi: pairAbi, functionName: "token0" }),
-    ),
-    ethCall(
-      rpcUrl,
-      pair,
-      encodeFunctionData({ abi: pairAbi, functionName: "token1" }),
-    ),
-    ethCall(
-      rpcUrl,
-      pair,
-      encodeFunctionData({ abi: pairAbi, functionName: "totalSupply" }),
-    ),
-  ]);
+  const [reservesCall, t0Call, t1Call, supplyCall] = await readPairFields(rpcUrl, pair);
 
   if (!reservesCall.ok) return { ok: false, error: reservesCall.error };
   if (!t0Call.ok) return { ok: false, error: t0Call.error };
@@ -249,28 +222,7 @@ export async function readPulsexV2TokenPair(
     return { ok: false, error: "no v2 pair for these tokens" };
   }
 
-  const reservesData = encodeFunctionData({
-    abi: pairAbi,
-    functionName: "getReserves",
-  });
-  const [reservesCall, t0Call, t1Call, supplyCall] = await Promise.all([
-    ethCall(rpcUrl, pair, reservesData),
-    ethCall(
-      rpcUrl,
-      pair,
-      encodeFunctionData({ abi: pairAbi, functionName: "token0" }),
-    ),
-    ethCall(
-      rpcUrl,
-      pair,
-      encodeFunctionData({ abi: pairAbi, functionName: "token1" }),
-    ),
-    ethCall(
-      rpcUrl,
-      pair,
-      encodeFunctionData({ abi: pairAbi, functionName: "totalSupply" }),
-    ),
-  ]);
+  const [reservesCall, t0Call, t1Call, supplyCall] = await readPairFields(rpcUrl, pair);
 
   if (!reservesCall.ok) return { ok: false, error: reservesCall.error };
   if (!t0Call.ok) return { ok: false, error: t0Call.error };

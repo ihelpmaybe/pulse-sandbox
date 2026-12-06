@@ -14,16 +14,24 @@
 
 | Folder | Lane |
 |--------|------|
-| `gap/` | Make-perfect leftovers after a Codex/Cursor ship |
+| `gap/` | Make-perfect leftovers after a Codex/Cursor ship (desk-safe only) |
 | `desk/` | **Entire desk** — chrome, clear-sign faces, shelf modules, canvas nodes |
 | `found/` | **Full foundation spine** — auto-minted from `TODO-LIBRARY.md` |
 | `clone/` | **OTHER AI** — PulseChain.com website/clone. This desk seat must not pick these. |
+| `clone/gap-from-desk/` | Former `gap/` tickets that TOUCH markets/Tape faces — **other AI**; desk never picks |
 | `tape/` | Stub only — do not put jobs here |
 | `swarm/` | Auto-minted from open `TODO-SWARM.md` |
 | `_done/` | Finished starters moved here (keep the file; don’t delete) |
 
-**This seat (Cursor / Codex desk):** `gap/` → `desk/` → `found/` → `swarm/` only.  
+**This seat (Cursor / Codex desk):** follow `lab/BURN-ORDER.md` (`desk/` `burn_order` 1→18).  
+**Priority:** base infrastructure + ideal UI before protocol door flood. **found/swarm banned this usage window.**  
 **Other AI:** `clone/` + HEX websites. See `lab/SEATS.md`. Do not cross.
+
+## Door vs deep (DESK-MOD)
+
+- **Door** (`eco-*`, `hw-*`, `entry-*`, companion open-tab faces): honesty + open destination + reality badge. Not a deep in-desk protocol panel. Mint uses door acceptance text.
+- **Deep** (trade / lend / HEX / portfolio / atlas / fee-map / clear-sign modules): real panel + primary in-desk actions. An external link alone is not done.
+- Do **not** move a starter to `_done/` unless you changed a named TOUCH path (or wrote a gap that DONE WHEN was already true). Rubber-stamps create redo.
 
 ## Agent loop
 
@@ -37,7 +45,7 @@
    6. **Never** `clone/` or `tape/` unless pump reassigned this seat in chat
 3. Read **only that file** + the paths it names. Ship the smallest real code change.
 4. `npm run typecheck` green when code touched.
-5. Move the starter into `_done/` (same basename).
+5. Move the starter into `_done/` (same basename) **only if** quality gates above pass.
 6. Immediately pick the next open starter. Never idle while any open file remains.
 
 ## Who fills the farm

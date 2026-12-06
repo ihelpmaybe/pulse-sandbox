@@ -12,6 +12,7 @@ import {
 } from "@xyflow/react";
 import { useDesk } from "./desk/DeskContext";
 import {
+  explorerAddressUrl,
   explorerTxUrl,
   fetchBlockscoutDeskSnapshot,
   type BlockscoutTxRow,
@@ -124,9 +125,21 @@ export function TxHistoryNode({ data, id }: NodeProps<TxHistoryFlowNode>) {
         </button>
       </div>
       <div className="meta">
-        {resolved.address
-          ? `${shortAddr(resolved.address)} · ${resolved.source}`
-          : "no address"}
+        {resolved.address ? (
+          <>
+            <a
+              className="nodrag"
+              href={explorerAddressUrl(PULSECHAIN.explorer, resolved.address)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`View ${resolved.address} on PulseScan`}
+              title={resolved.address}
+            >
+              {shortAddr(resolved.address)}
+            </a>
+            {" · "}{resolved.source}
+          </>
+        ) : "no address"}
       </div>
       <label className="treasure-field nodrag">
         <span className="net-rpc-label">Override</span>
@@ -160,6 +173,7 @@ export function TxHistoryNode({ data, id }: NodeProps<TxHistoryFlowNode>) {
                 >
                   {t.short}
                 </a>
+                <span className="hint">{t.outcome}</span>
                 <button
                   type="button"
                   className="nodrag ghost"

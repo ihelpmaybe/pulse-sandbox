@@ -1,16 +1,12 @@
 import { fmtUsd } from "../lib/dexscreener";
-import type { TokenUsdQuote } from "../lib/tokenPrices";
+import type { HoldingRow } from "../desk/portfolioBagCache";
 
-export type WalletWatchBalRow = {
+export type WalletWatchBalRow = HoldingRow & {
   id: string;
-  symbol: string;
   logo: string;
   text: string;
   zero: boolean;
-  quote?: TokenUsdQuote;
   valueUsd: number | null;
-  /** ERC-20 contract for scan token link; null/empty = native. */
-  tokenAddress?: string | null;
   /** Optional Blockscout token page URL (non-zero ERC-20 rows). */
   tokenScanUrl?: string | null;
   /** Native PLS → wallet address on scan (not token page). */

@@ -11,6 +11,8 @@ import {
   type DeskBagSnapshot,
 } from "../desk/portfolioBagCache";
 import { buildDegradedBagSnapshot } from "../lib/deskBagDegraded";
+import { downloadJson } from "../desk/deskPersist";
+import { portfolioReport } from "../desk/portfolioReport";
 import {
   PORTFOLIO_VENUES,
   portfolioOpenUrl,
@@ -48,7 +50,11 @@ type AgentHolding = NonNullable<AgentBagJson["holdings"]>[number] & {
 };
 
 function toSnap(address: string, j: AgentBagJson): DeskBagSnapshot {
-  const holdings: DeskBagHolding[] = ((j.holdings ?? []) as AgentHolding[]).map(
+  if (!Array.isArray(j?.holdings)) throw new Error("Scanner response is missing holdings");
+  if (j.address != null && j.address.toLowerCase() !== address.toLowerCase()) {
+    throw new Error("Scanner returned holdings for a different wallet");
+  }
+  const holdings: DeskBagHolding[] = (j.holdings as AgentHolding[]).map(
     (h) => {
       const tokenAddress = h.tokenAddress || h.address || null;
       const priced = !!h.priced && h.usd != null && Number.isFinite(Number(h.usd));
@@ -75,14 +81,31 @@ function toSnap(address: string, j: AgentBagJson): DeskBagSnapshot {
   };
 }
 
+async function loadBagSnapshot(address: string, oursUp: boolean, rpcUrl: string) {
+  if (oursUp) {
+    try {
+      const response = await fetch(`/portfolio-bag?address=${encodeURIComponent(address)}`);
+      if (response.ok) return toSnap(address, await response.json());
+    } catch {
+      // An unavailable scanner or unusable response falls back to desk balances.
+    }
+  }
+  return buildDegradedBagSnapshot(rpcUrl, address);
+}
+
 /** Compact bag — deep local scanner when up; desk network fallback when down. */
-export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
+export function PortfolioBagPanel(props: Props) {
+  return <WalletBagPanel key={props.address?.toLowerCase() ?? ""} {...props} />;
+}
+
+function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
   const { chainId, isPulseHome } = useDesk();
   const chainLabel = deskChainProfile(chainId).label;
   const [state, setState] = useState<LoadState>("idle");
   const [err, setErr] = useState<string | null>(null);
   const [snap, setSnap] = useState<DeskBagSnapshot | null>(null);
   const [showDust, setShowDust] = useState(false);
+  const [selectedKind, setSelectedKind] = useState("");
 
   useEffect(() => {
     setShowDust(false);
@@ -112,33 +135,10 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
     setState("loading");
     setErr(null);
     try {
-      if (oursUp) {
-        const r = await fetch(
-          `/portfolio-bag?address=${encodeURIComponent(address)}`,
-          { method: "GET" },
-        );
-        const text = await r.text();
-        if (!r.ok) {
-          let msg = `HTTP ${r.status}`;
-          try {
-            const j = JSON.parse(text) as { error?: string };
-            if (j.error) msg = j.error;
-          } catch {
-            /* keep */
-          }
-          throw new Error(msg);
-        }
-        const j = JSON.parse(text) as AgentBagJson;
-        const next = toSnap(address, j);
-        writeBagSnapshot(next);
-        setSnap(next);
-        setState("ok");
-        return;
-      }
-
-      const next = await buildDegradedBagSnapshot(rpcUrl, address);
+      const next = await loadBagSnapshot(address, oursUp, rpcUrl);
       writeBagSnapshot(next);
       setSnap(next);
+      setSelectedKind((kind) => next.holdings.some((h) => h.kind === kind) ? kind : "");
       setState("ok");
       setErr(null);
     } catch (e) {
@@ -147,14 +147,17 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
     }
   }, [address, oursUp, rpcUrl]);
 
-  const priced = (snap?.holdings ?? []).filter(
+  const holdings = snap?.holdings ?? [];
+  const kinds = [...new Set(holdings.map((h) => h.kind))].sort();
+  const visibleHoldings = selectedKind ? holdings.filter((h) => h.kind === selectedKind) : holdings;
+  const priced = visibleHoldings.filter(
     (h) => h.priced && h.amount > 0,
   );
-  const dust = (snap?.holdings ?? []).filter(
+  const dust = visibleHoldings.filter(
     (h) => !h.priced || h.amount <= 0,
   );
-  const faceRows = showDust ? [...priced, ...dust] : priced;
-  const faceTotal = sumPricedHoldings(faceRows.filter((h) => h.priced));
+  const faceRows = showDust ? [...priced.slice(0, 48), ...dust] : priced.slice(0, 24);
+  const faceTotal = sumPricedHoldings(priced);
 
   const peerVenues = PORTFOLIO_VENUES.filter((v) => v.kind === "remote");
   const sourceLabel =
@@ -184,14 +187,24 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
               ? "Refresh bag"
               : "Load bag"}
         </button>
+        {snap && address && snap.address.toLowerCase() === address.toLowerCase() && (
+          <>
+          <button type="button" onClick={() => downloadJson(snap, `portfolio-${snap.address}.json`)}>
+            Export holdings JSON
+          </button>
+          <button type="button" onClick={() => downloadJson(portfolioReport(snap), `portfolio-report-${snap.address}.json`)}>
+            Export report bundle
+          </button>
+          </>
+        )}
         {snap ? (
           <span className="portfolio-bag-meta">
-            {formatUsd(faceTotal || snap.pricedUsd)} · {formatBagAge(snap.at)}
+            {priced.length > 0 && `${formatUsd(faceTotal)} · `}{formatBagAge(snap.at)}
             {sourceLabel}
             {dust.length > 0 && !showDust
               ? ` · ${dust.length} hidden`
-              : snap.unpricedCount > 0
-                ? ` · ${snap.unpricedCount} unpriced`
+              : dust.some((h) => !h.priced)
+                ? ` · ${dust.filter((h) => !h.priced).length} unpriced`
                 : ""}
           </span>
         ) : (
@@ -205,8 +218,7 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
         )}
       </div>
       <div className="hint law">
-        Bag wallet = desk signer (same address Watch uses unless Watch override
-        is on)
+        Desk signer · {address ? <code>{address}</code> : "No address selected"}
       </div>
       {!isPulseHome ? (
         <div className="hint warn">
@@ -219,9 +231,18 @@ export function PortfolioBagPanel({ address, oursUp, rpcUrl }: Props) {
         </div>
       ) : null}
       {err ? <div className="hint warn">{err}</div> : null}
+      {kinds.length > 1 && (
+        <label>
+          Position kind{" "}
+          <select value={selectedKind} onChange={(event) => setSelectedKind(event.target.value)}>
+            <option value="">All positions</option>
+            {kinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+          </select>
+        </label>
+      )}
       {faceRows.length > 0 ? (
         <div className="portfolio-bag-grid">
-          {faceRows.slice(0, showDust ? 48 : 24).map((h, i) => (
+          {faceRows.map((h, i) => (
             <div
               key={`${h.symbol}-${h.kind}-${i}`}
               className={`portfolio-bag-card${h.priced ? "" : " unpriced"}`}

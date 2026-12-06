@@ -3,6 +3,7 @@
  */
 import type { Node } from "@xyflow/react";
 import type { OnrampNodeData } from "../modules/onramp";
+import { quoteForVenue } from "./quoteForVenue";
 import {
   libertyRubicDeskCompare,
   type VenueQuoteCompareLine,
@@ -86,7 +87,7 @@ export function collectInboundQuoteCompare(nodes: Node[]): {
       (node.data as OnrampNodeData).venueId
     ) {
       const data = node.data as OnrampNodeData;
-      const lq = data.lastQuote;
+      const lq = quoteForVenue(data.lastQuote, data.venueId);
       if (!lq) continue;
       if (data.venueId !== "changenow") continue;
       const r = rowFromParts(

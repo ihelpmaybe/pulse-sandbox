@@ -48,38 +48,36 @@ export function OmniBridgeClearSignPanel({
   const deskOnEth = chainId === ETH_MAINNET_CHAIN_ID;
   const deskOnPulse = chainId === PULSECHAIN.chainId;
 
-  const [armHint, setArmHint] = useState<string | null>(null);
-  const armEthereum = useCallback(() => {
-    setArmHint(null);
-    void armDeskChain({
-      chainId: ETH_MAINNET_CHAIN_ID,
-      setDeskChain,
-      setRpcUrl,
-      rpcUrl: DEFAULT_ETH_RPC_URL,
-      addressSource,
-      label: "Ethereum",
-    }).then((r) => {
-      if (r.wallet === "failed" || r.wallet === "no-provider") {
-        setArmHint(r.hint);
-      }
-    });
-  }, [addressSource, setDeskChain, setRpcUrl]);
+  const inbound = direction === "eth-to-pulse";
+  const sourceChain = inbound ? ETH_MAINNET_CHAIN_ID : PULSECHAIN.chainId;
+  const sourceLabel = inbound ? "Ethereum" : "PulseChain";
+  const [pendingArm, setPendingArm] = useState(false);
+  const [armFailure, setArmFailure] = useState<{
+    chainId: number;
+    hint: string;
+  } | null>(null);
+  const armHint = addressSource === "injected" && armFailure?.chainId === sourceChain
+    ? armFailure.hint
+    : null;
 
-  const armPulse = useCallback(() => {
-    setArmHint(null);
-    void armDeskChain({
-      chainId: PULSECHAIN.chainId,
-      setDeskChain,
-      setRpcUrl,
-      rpcUrl: DEFAULT_RPC_URL,
-      addressSource,
-      label: "PulseChain",
-    }).then((r) => {
-      if (r.wallet === "failed" || r.wallet === "no-provider") {
-        setArmHint(r.hint);
-      }
-    });
-  }, [addressSource, setDeskChain, setRpcUrl]);
+  const armSourceChain = async () => {
+    setPendingArm(true);
+    try {
+      const result = await armDeskChain({
+        chainId: sourceChain,
+        setDeskChain,
+        setRpcUrl,
+        rpcUrl: inbound ? DEFAULT_ETH_RPC_URL : DEFAULT_RPC_URL,
+        addressSource,
+        label: sourceLabel,
+      });
+      setArmFailure(result.wallet === "failed" || result.wallet === "no-provider"
+        ? { chainId: sourceChain, hint: result.hint ?? "Wallet switch failed." }
+        : null);
+    } finally {
+      setPendingArm(false);
+    }
+  };
   const [tokenId, setTokenId] = useState(BRIDGEABLE[0]?.id ?? "usdc-bridged");
   const [amount, setAmount] = useState("");
   const [receiverRaw, setReceiverRaw] = useState("");
@@ -133,44 +131,27 @@ export function OmniBridgeClearSignPanel({
           ? `Fee before send · ${feeFace} of ${token?.symbol ?? "asset"}`
           : "Fee unknown — not zero. Recheck on-chain getFee before send."}
       </div>
-      {direction === "eth-to-pulse" ? (
-        deskOnEth ? (
-          <div className="hint addr-live">
-            Desk on Ethereum · OK to Confirm for ETH→Pulse
-          </div>
-        ) : (
-          <div className="hint warn">
-            Wrong chain — ETH→Pulse does not confirm on Pulse. Arm Ethereum.
-            <div className="swap-actions" style={{ marginTop: 6 }}>
-              <button
-                type="button"
-                className="primary nodrag"
-                onClick={armEthereum}
-              >
-                Arm Ethereum
-              </button>
-            </div>
-            {armHint ? <div className="hint warn">{armHint}</div> : null}
-          </div>
-        )
-      ) : deskOnPulse ? (
-        <div className="hint addr-live">
-          Desk on Pulse · OK to Confirm Pulse→ETH burn (claim is a later ETH
-          sign)
-        </div>
-      ) : (
-        <div className="hint warn">
-          Wrong chain — Pulse→ETH burn does not confirm on Ethereum. Arm Pulse.
+      {chainId !== sourceChain || armHint || pendingArm ? (
+        <div className="hint warn" role="status">
+          {pendingArm
+            ? `Switching to ${sourceLabel}…`
+            : armHint ?? `Arm ${sourceLabel} for this bridge direction.`}
           <div className="swap-actions" style={{ marginTop: 6 }}>
             <button
               type="button"
               className="primary nodrag"
-              onClick={armPulse}
+              disabled={pendingArm}
+              onClick={armSourceChain}
             >
-              Arm PulseChain
+              {armHint ? "Retry wallet switch" : `Arm ${sourceLabel}`}
             </button>
           </div>
-          {armHint ? <div className="hint warn">{armHint}</div> : null}
+        </div>
+      ) : (
+        <div className="hint addr-live">
+          {inbound
+            ? "Desk on Ethereum for the relay."
+            : "Desk on PulseChain for the burn. Claim separately on Ethereum."}
         </div>
       )}
       <label className="hint">
@@ -217,6 +198,7 @@ export function OmniBridgeClearSignPanel({
             <button
               type="button"
               disabled={
+                pendingArm || Boolean(armHint) ||
                 !flow.canBroadcast ||
                 flow.phase === "signing" ||
                 (direction === "eth-to-pulse" ? !deskOnEth : !deskOnPulse)
@@ -228,7 +210,7 @@ export function OmniBridgeClearSignPanel({
                     ? "Pulse→ETH burn blocked while desk is not on Pulse"
                     : undefined
               }
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {flow.phase === "signing"
                 ? flow.signingFace ?? "Signing…"
@@ -251,9 +233,7 @@ export function OmniBridgeClearSignPanel({
     </details>
     {direction === "pulse-to-eth" ? (
       <OmniBridgeClaimClearSignSection burnTxSeed={claimBurnTx} />
-    ) : (
-      <OmniBridgeClaimClearSignSection />
-    )}
+    ) : null}
     </>
   );
 }

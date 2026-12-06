@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNodes, useReactFlow } from '@xyflow/react';
 import { formatUnits, parseAmount } from '../chain/pulsex';
-import { compareCorridors } from '../fees/compute';
 import type { CorridorComputeResult } from '../fees/types';
 import {
   corridorFromDraft,
@@ -209,7 +208,9 @@ export function RouteOptPanel() {
 
   const runRank = useCallback(() => {
     setError(null);
-    const amountIn = parseWei(amountWei);
+    const amountIn = amountMode === 'wei'
+      ? parseWei(amountWei)
+      : parseAmount(amountDisplay.trim(), ROUTE_OPT_AMOUNT_DECIMALS);
     if (amountIn === null || amountIn <= 0n) {
       setError('amount must be a positive integer (wei / base units)');
       setRank(null);
@@ -221,15 +222,14 @@ export function RouteOptPanel() {
       setRank(null);
       return;
     }
-    const winnerId = compareCorridors(corridorA, corridorB, amountIn);
     setRank({
       amountIn,
       a: ranked.results[0].out,
       b: ranked.results[1].out,
-      winnerId,
+      winnerId: ranked.winnerId,
       usedLiveStamp: ranked.usedLiveStamp,
     });
-  }, [amountWei, corridorA, corridorB]);
+  }, [amountDisplay, amountMode, amountWei, corridorA, corridorB]);
 
   const deskLiveHint = useMemo(() => {
     if (!deskHopsA?.pulled.pullMeta?.length) return null;
@@ -273,7 +273,7 @@ export function RouteOptPanel() {
         </div>
       </label>
       <div className="hint">
-        Rank uses amountOutApprox — liveStamp when notional matches amountInWei
+        Each stamp must quote the previous hop’s output. The first stamp must match the input above.
       </div>
       <div className="hint" title="scanDeskQuoteFreshness · read-only">
         Desk quote age: {quoteFreshLabel}
@@ -371,7 +371,7 @@ export function RouteOptPanel() {
 
       {!rank && !error ? (
         <div className="hint fee-map-inbound-empty" role="status">
-          Pull A/B from desk (or keep demo hops) — Rank compares net out.
+          Pull two stamped corridors from the desk to compare their quoted outputs.
         </div>
       ) : null}
 

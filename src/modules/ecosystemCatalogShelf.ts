@@ -160,6 +160,7 @@ export const ECOSYSTEM_CATALOG_SHELF: EcosystemItem[] = [
   },
   {
     id: "dex-switch",
+    aggregator: true,
     label: "Switch",
     group: "dex",
     url: "https://switch.win",
@@ -171,6 +172,7 @@ export const ECOSYSTEM_CATALOG_SHELF: EcosystemItem[] = [
   },
   {
     id: "agg-squirrel",
+    aggregator: true,
     label: "SquirrelSwap",
     group: "dex",
     url: "https://squirrelswap.pro",

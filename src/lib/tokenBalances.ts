@@ -4,6 +4,7 @@ import { decodeFunctionResult, encodeFunctionData, erc20Abi, multicall3Abi, type
 import { pulsechain } from "viem/chains";
 import { mapLimit, POLITE } from "./polite";
 import { formatUnits } from "../chain/pulsex";
+import { decodeUint256 } from "../chain/decodeUint256";
 import { fetchNativeBalance } from "./ethBalance";
 import { rpcCall } from "./rpcCall";
 
@@ -35,8 +36,9 @@ export async function fetchCoinBalances<C extends { id: string; address: string;
       if (rows.length === coins.length) {
         return coins.map((coin, index) => {
           const row = rows[index]!;
-          const r = row.success && /^0x[0-9a-f]{64}$/i.test(row.returnData)
-            ? { ok: true as const, raw: BigInt(row.returnData) }
+          const raw = row.success ? decodeUint256(row.returnData) : null;
+          const r = raw !== null
+            ? { ok: true as const, raw }
             : { ok: false as const, error: "Balance unavailable" };
           return { coin, r };
         });
@@ -73,13 +75,10 @@ export async function fetchTokenBalance(
     ]);
     if (!call.ok) return { ok: false, error: call.error };
     if (!call.result || call.result === "0x") {
-      return { ok: true, raw: 0n };
+      return { ok: false, error: "Contract returned no balance data" };
     }
-    const raw = decodeFunctionResult({
-      abi: erc20Abi,
-      functionName: "balanceOf",
-      data: call.result as `0x${string}`,
-    }) as bigint;
+    const raw = decodeUint256(call.result);
+    if (raw === null) return { ok: false, error: "Invalid ERC-20 balance response" };
     return { ok: true, raw };
   } catch (e) {
     return {

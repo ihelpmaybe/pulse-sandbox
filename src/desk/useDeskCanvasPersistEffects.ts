@@ -19,6 +19,7 @@ import {
   type DeskPersistV1,
 } from "./deskPersist";
 import { syncBlankCountFromNodes } from "./syncBlankCount";
+import { deskNodeTypes } from "./nodeTypes";
 import { clearFitNewSchedule } from "./scheduleFitNew";
 import { parsePersistedChainId, type AddressSource } from "./DeskContext";
 import { mergeCorridorEdges } from "../fees/corridorEdges";
@@ -166,7 +167,7 @@ export function useDeskCanvasPersistEffects({
       const file = e.target.files?.[0];
       e.target.value = "";
       if (!file) return;
-      const snap = await parseImportFile(file);
+      const snap = await parseImportFile(file, deskNodeTypes);
       if (snap) applySnapshot(snap);
     },
     [applySnapshot],

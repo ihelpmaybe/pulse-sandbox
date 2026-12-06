@@ -75,6 +75,7 @@ export type OnrampLastQuote = {
 };
 
 export type OnrampNodeData = {
+  walkPack?: import("./walkPack").WalkPackV1;
   label: string;
   law: string;
   venueId: OnrampVenueId;

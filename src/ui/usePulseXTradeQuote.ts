@@ -32,6 +32,7 @@ type Args = {
   amountHuman: string;
   slippageBps: number;
   swapMode: PulsexSwapMode;
+  feeOnTransfer: boolean;
   clearGas: () => void;
   setPhase: (p: Phase | ((prev: Phase) => Phase)) => void;
   setError: (e: string | null) => void;
@@ -56,6 +57,7 @@ export function usePulseXTradeQuote(args: Args) {
     amountHuman,
     slippageBps,
     swapMode,
+    feeOnTransfer,
     clearGas,
     setPhase,
     setError,
@@ -86,6 +88,7 @@ export function usePulseXTradeQuote(args: Args) {
                 slippageBps,
               })
             : prepareExactInSwap({
+                feeOnTransfer,
                 tokenIn,
                 tokenOut,
                 amountIn,
@@ -102,7 +105,7 @@ export function usePulseXTradeQuote(args: Args) {
         return null;
       }
     },
-    [rpcUrl, slippageBps, tokenIn, tokenOut],
+    [feeOnTransfer, rpcUrl, slippageBps, tokenIn, tokenOut],
   );
 
   const runQuote = useCallback(async () => {

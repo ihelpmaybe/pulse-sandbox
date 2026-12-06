@@ -1,0 +1,1 @@
+﻿LIB-2b32406512 is already true. In src/modules/walkPackCode.ts, encodeWalkCode embeds the full pack in the compressed share code and readWalkPreview decodes and validates it locally without an RPC request.

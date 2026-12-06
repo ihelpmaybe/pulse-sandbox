@@ -4,6 +4,7 @@
 import type { Node } from "@xyflow/react";
 import type { LibertyNodeData } from "../modules/liberty";
 import type { OnrampNodeData } from "../modules/onramp";
+import { quoteForVenue } from "./quoteForVenue";
 import {
   tradeModuleId,
   type TradeLastQuote,
@@ -57,7 +58,7 @@ export function libertyRubicDeskCompare(nodes: Node[]): LibertyRubicCompare {
   for (const n of nodes) {
     if (n.type === "liberty" || n.id === "entry-liberty") {
       const data = n.data as LibertyNodeData;
-      const lq = data.lastQuote;
+      const lq = quoteForVenue(data.lastQuote, "liberty");
       if (lq && Number.isFinite(lq.at)) {
         liberty = {
           venue: "Liberty",
@@ -71,7 +72,7 @@ export function libertyRubicDeskCompare(nodes: Node[]): LibertyRubicCompare {
     if (n.type === "onramp" || n.type === "entry-door") {
       const data = n.data as OnrampNodeData;
       if (data.venueId !== "rubic") continue;
-      const lq = data.lastQuote;
+      const lq = quoteForVenue(data.lastQuote, data.venueId);
       if (lq && Number.isFinite(lq.at)) {
         rubic = {
           venue: data.venueLabel || "Rubic",

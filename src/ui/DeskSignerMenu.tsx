@@ -49,7 +49,8 @@ export function DeskSignerMenu() {
   const detailsRef = useRef<HTMLDetailsElement | null>(null);
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [connecting, setConnecting] = useState<"trezor" | "injected" | null>(null);
+  const busy = connecting !== null;
   const [wallets, setWallets] = useState<DiscoveredWallet[]>([]);
   const [pickRdns, setPickRdns] = useState<string>("");
   const [trezorAccount, setTrezorAccount] = useState(0);
@@ -114,7 +115,7 @@ export function DeskSignerMenu() {
   }, [applyLab, close, draft]);
 
   const connectTrezor = useCallback(async () => {
-    setBusy(true);
+    setConnecting("trezor");
     setHint(null);
     try {
       if (!isSuiteConnectInited()) {
@@ -138,12 +139,12 @@ export function DeskSignerMenu() {
     } catch (e) {
       setHint(e instanceof Error ? e.message : "Trezor / Suite connect failed");
     } finally {
-      setBusy(false);
+      setConnecting(null);
     }
   }, [close, setAddress, trezorAccount]);
 
   const connectBrowser = useCallback(async () => {
-    setBusy(true);
+    setConnecting("injected");
     setHint(null);
     try {
       let list = wallets;
@@ -173,7 +174,7 @@ export function DeskSignerMenu() {
     } catch (e) {
       setHint(e instanceof Error ? e.message : "Browser wallet connect failed");
     } finally {
-      setBusy(false);
+      setConnecting(null);
     }
   }, [chainId, close, pickRdns, rpcUrl, setAddress, wallets]);
 
@@ -257,7 +258,7 @@ export function DeskSignerMenu() {
               disabled={busy}
               title="Connect → Suite Desktop/Web → device · uses account index above"
             >
-              {busy ? "Confirm in Suite…" : "Connect Trezor (Suite)"}
+              {connecting === "trezor" ? "Confirm in Suite…" : "Connect Trezor (Suite)"}
             </button>
             {wallets.length > 1 ? (
               <label className="desk-signer-field">
@@ -280,7 +281,7 @@ export function DeskSignerMenu() {
               onClick={() => void connectBrowser()}
               disabled={busy}
             >
-              {busy ? "Connecting…" : "Browser wallet"}
+              {connecting === "injected" ? "Connecting browser wallet…" : "Browser wallet"}
             </button>
             <label className="desk-signer-field">
               Paste address
@@ -288,6 +289,7 @@ export function DeskSignerMenu() {
                 className="lab-addr-input"
                 type="text"
                 placeholder="0x…"
+                disabled={busy}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {

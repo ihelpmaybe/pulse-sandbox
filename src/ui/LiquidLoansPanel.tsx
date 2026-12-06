@@ -308,7 +308,7 @@ export function LiquidLoansPanel() {
             <button
               type="button"
               disabled={!flow.canBroadcast || flow.phase === "signing"}
-              onClick={() => void flow.confirm()}
+              onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
               {flow.phase === "signing"
                 ? flow.signingFace ?? "Signing…"

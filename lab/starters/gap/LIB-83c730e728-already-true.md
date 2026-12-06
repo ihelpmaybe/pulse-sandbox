@@ -1,0 +1,1 @@
+The Atlas filters Suggest capital paths through isCapitalSuggestion in src/modules/ecosystemCatalog.ts and disables Add for dead and unverified rows in src/ui/EcosystemAtlasPanel.tsx.

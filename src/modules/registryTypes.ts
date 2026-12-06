@@ -4,6 +4,7 @@ import type { Node } from "@xyflow/react";
 import type { ShelfGroup, ShelfSubgroup } from "./shelf";
 
 export type ModuleKind =
+  | "example-door"
   | "network"
   | "network-eth"
   | "rpc"
@@ -54,6 +55,9 @@ export type ModuleKind =
 
 export type ShelfModuleRow = {
   id: string;
+  /** Author-declared revision of the module, independent of the manifest format. */
+  moduleVersion?: string;
+  killIf?: string;
   kind: ModuleKind;
   label: string;
   /** Locked on every desk — cannot remove from shelf as “optional”. */
@@ -71,4 +75,13 @@ export type ShelfModuleRow = {
   shelfHide?: boolean;
   make: (position: { x: number; y: number }) => Node;
 };
-export type ModuleDef = ShelfModuleRow & { readonly reality: RealityGrade };
+/**
+ * To add a third-party module, give its shelf row a unique id, the panel kind,
+ * a label, a shelf group, locked and canSign flags, notes, and a make(position)
+ * factory that creates its canvas node. The registry supplies the required
+ * readonly reality grade by id so the shelf reflects the latest probe result.
+ */
+export type RegisteredShelfRow = ShelfModuleRow & {
+  readonly communityReview?: "Unverified" | "Reviewed";
+};
+export type ModuleDef = RegisteredShelfRow & { readonly reality: RealityGrade };

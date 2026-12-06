@@ -20,6 +20,8 @@ import type { ShelfModuleRow } from "./registryTypes";
 export const MODULE_REGISTRY_EXTRAS: ShelfModuleRow[] = [
   ...NEW_ENTRY_DOORS.map((def) => ({
     id: def.moduleId,
+    moduleVersion: "1",
+    killIf: ecoById(def.moduleId)?.killIf,
     kind: "entry-door" as const,
     label: def.shelfLabel,
     locked: false,
@@ -36,6 +38,7 @@ export const MODULE_REGISTRY_EXTRAS: ShelfModuleRow[] = [
       kind: "eco-door" as const,
       label: item?.label ?? door.catalogId,
       atlasStatus: item?.status ?? "unverified",
+      killIf: item?.killIf,
       shelfHide: !item || item.status === "dead",
       locked: false,
       canSign: false,
@@ -63,7 +66,7 @@ export const MODULE_REGISTRY_EXTRAS: ShelfModuleRow[] = [
     locked: false,
     canSign: false,
     group: "buy",
-    subgroup: "fiat",
+    subgroup: "p2p",
     notes:
       "Read the buyer protocol fee on chain · open ProveX for P2P offers and payment rails",
     make: (p) => makeProveXNode(p),

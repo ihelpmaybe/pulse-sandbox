@@ -77,7 +77,7 @@ export const MODULE_REGISTRY_BUY: ShelfModuleRow[] = [
     canSign: false,
     group: "buy",
     subgroup: "cex",
-    notes: "Open Kraken to trade · ETH/USD ticker and manual fees for planning",
+    notes: "Exchange door · buy or sell on Kraken · ETH/USD ticker and manual fees for planning",
     make: (p) => makeKrakenNode(p),
   },
 ];

@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useState, useEffect } from "react";
 import {
   Handle,
   Position,
   useReactFlow,
+  useStore,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
@@ -11,7 +12,8 @@ import {
   defaultAtlasNodeData,
   type EcosystemAtlasNodeData,
 } from "./modules/ecoDoor";
-import type { EcosystemItem } from "./modules/ecosystemCatalog";
+import type { ModuleDef } from "./modules/registryTypes";
+import { capitalReviewStatus, type EcosystemItem } from "./modules/ecosystemCatalog";
 import { EcosystemAtlasPanel } from "./ui/EcosystemAtlasPanel";
 import { makeEcoDoorNode } from "./EcoDoorNode";
 
@@ -29,11 +31,20 @@ export function EcosystemAtlasNode({
 }: NodeProps<EcosystemAtlasFlowNode>) {
   const { getNodes, setNodes, fitView } = useReactFlow();
 
-  const onMapIds = new Set(getNodes().map((n) => n.id));
+  const [registry, setRegistry] = useState<readonly ModuleDef[]>([]);
+  useEffect(() => {
+    void import("./modules/registry").then(({ MODULE_REGISTRY }) => setRegistry(MODULE_REGISTRY));
+  }, []);
+
+  const onMapIds = useStore(
+    (state) => new Set(state.nodeLookup.keys()),
+    (a, b) => a.size === b.size && [...a].every((id) => b.has(id)),
+  );
 
   const onAddItem = useCallback(
     (item: EcosystemItem) => {
-      if (item.status === "dead") return;
+      const status = capitalReviewStatus(item, registry);
+      if (status === "dead" || status === "unverified") return;
       const nodes = getNodes();
       const ids = new Set(nodes.map((n) => n.id));
       const base = {
@@ -84,33 +95,31 @@ export function EcosystemAtlasNode({
           }
           return;
         }
-        void import("./modules/registry").then(({ MODULE_REGISTRY }) => {
-          const mod = MODULE_REGISTRY.find((m) => m.id === item.moduleId);
-          if (!mod) return;
-          setNodes((nds) => {
-            if (nds.some((n) => n.id === mod.id)) return nds;
-            const node = mod.make(base);
-            if (
-              mod.id === "bridge-provex" &&
-              item.id.startsWith("provex-rail-")
-            ) {
-              const railId = item.id.replace("provex-rail-", "");
-              return [
-                ...nds,
-                {
-                  ...node,
-                  data: {
-                    ...(node.data as object),
-                    activeRailId: railId,
-                  },
+        const mod = registry.find((m) => m.id === item.moduleId);
+        if (!mod) return;
+        setNodes((nds) => {
+          if (nds.some((n) => n.id === mod.id)) return nds;
+          const node = mod.make(base);
+          if (
+            mod.id === "bridge-provex" &&
+            item.id.startsWith("provex-rail-")
+          ) {
+            const railId = item.id.replace("provex-rail-", "");
+            return [
+              ...nds,
+              {
+                ...node,
+                data: {
+                  ...(node.data as object),
+                  activeRailId: railId,
                 },
-              ];
-            }
-            return [...nds, { ...node, selected: true }];
-          });
-          window.requestAnimationFrame(() => {
-            void fitView({ padding: 0.2, duration: 200 });
-          });
+              },
+            ];
+          }
+          return [...nds, { ...node, selected: true }];
+        });
+        window.requestAnimationFrame(() => {
+          void fitView({ padding: 0.2, duration: 200 });
         });
         return;
       }
@@ -123,7 +132,7 @@ export function EcosystemAtlasNode({
         void fitView({ padding: 0.2, duration: 200 });
       });
     },
-    [fitView, getNodes, setNodes],
+    [fitView, getNodes, setNodes, registry],
   );
 
   return (
@@ -135,7 +144,7 @@ export function EcosystemAtlasNode({
         </div>
       </div>
       <div className="meta">{data.law || ECOSYSTEM_ATLAS_MODULE.law}</div>
-      <EcosystemAtlasPanel onAddItem={onAddItem} onMapIds={onMapIds} />
+      <EcosystemAtlasPanel registry={registry} onAddItem={onAddItem} onMapIds={onMapIds} />
       <Handle type="source" position={Position.Right} id="out" />
     </div>
   );

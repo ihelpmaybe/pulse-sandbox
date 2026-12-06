@@ -19,7 +19,7 @@ import { BADGE_CREATION } from "./sandboxBadge";
 import { taxCoinInitCode } from "./taxCoin";
 import {
   PULSE_TEST_CHAIN_ID,
-  TEST_FACTORY,
+  readTestPair,
   TEST_ROUTER,
   TEST_WPLS,
   quoteMinOut,
@@ -36,8 +36,6 @@ export const EXACT_SAND = parseEther("100");
 const EXACT_VALUE_CAP = parseEther("0.05");
 export const BADGE_ID = 0n;
 
-const ZERO = "0x0000000000000000000000000000000000000000" as Address;
-
 const routerAbi = parseAbi([
   "function addLiquidity(address tokenA, address tokenB, uint256 amountADesired, uint256 amountBDesired, uint256 amountAMin, uint256 amountBMin, address to, uint256 deadline)",
   "function removeLiquidityETH(address token, uint256 liquidity, uint256 amountTokenMin, uint256 amountETHMin, address to, uint256 deadline)",
@@ -45,10 +43,6 @@ const routerAbi = parseAbi([
   "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)",
   "function swapETHForExactTokens(uint256 amountOut, address[] path, address to, uint256 deadline) payable",
   "function getAmountsIn(uint256 amountOut, address[] path) view returns (uint256[] amounts)",
-]);
-
-const factoryAbi = parseAbi([
-  "function getPair(address tokenA, address tokenB) view returns (address pair)",
 ]);
 
 const reservesAbi = parseAbi([
@@ -161,28 +155,6 @@ async function readUint(
 
 function readFail(detail: string): { ok: false; error: string } {
   return { ok: false, error: `Chain read failed. ${detail}` };
-}
-
-async function readPair(
-  rpcUrl: string,
-  a: Address,
-  b: Address,
-): Promise<{ ok: true; pair: Address | null } | { ok: false; error: string }> {
-  const data = encodeFunctionData({
-    abi: factoryAbi,
-    functionName: "getPair",
-    args: [a, b],
-  });
-  const call = await rpcCall<Hex>(
-    rpcUrl,
-    "eth_call",
-    [{ to: TEST_FACTORY, data }, "latest"],
-    { user: true, bypassCache: true },
-  );
-  if (!call.ok) return readFail(call.error || "Pair lookup failed");
-  if (!call.result || call.result === "0x") return readFail("Pair lookup returned nothing");
-  const pair = getAddress(`0x${call.result.slice(-40)}`);
-  return { ok: true, pair: pair === ZERO ? null : pair };
 }
 
 function approvePlan(token: Address, amount: bigint, label: string, title: string): ClearSignPlan {
@@ -499,7 +471,7 @@ export async function readLoop(
   } catch {
     return { ok: false, error: "bad PLS balance" };
   }
-  const sandPair = await readPair(rpcUrl, sand, TEST_WPLS);
+  const sandPair = await readTestPair(rpcUrl, sand, TEST_WPLS);
   if (!sandPair.ok) return sandPair;
   const pair = sandPair.pair;
   const empty: LoopBag = {
@@ -620,7 +592,7 @@ export async function readLoop(
       }
       taxBal = bal;
       taxAllowance = allowance;
-      const taxPair = await readPair(rpcUrl, tax, TEST_WPLS);
+      const taxPair = await readTestPair(rpcUrl, tax, TEST_WPLS);
       if (!taxPair.ok) return taxPair;
       if (taxPair.pair) {
         const inPair = await readUint(

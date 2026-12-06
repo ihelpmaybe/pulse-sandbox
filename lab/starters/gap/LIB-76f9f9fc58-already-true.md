@@ -1,0 +1,1 @@
+LIB-76f9f9fc58 is already true. At viewport widths of 90rem and above, src/styles/base.2.css gives the open shelf 29rem beside the flexible canvas. In src/styles/shelf.css the shelf list fits multiple 13rem card columns into that space.

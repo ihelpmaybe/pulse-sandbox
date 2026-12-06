@@ -219,7 +219,7 @@ export const ENTRY_PEER: EntryDef = {
   fees: { spreadBps: 295, fixedUsd: 0, withdrawalUsd: 0 },
   hopId: "hop-entry-peer",
   shelfGroup: "buy",
-  shelfSubgroup: "fiat",
+  shelfSubgroup: "p2p",
 };
 
 export const ENTRY_PULSELN: EntryDef = {

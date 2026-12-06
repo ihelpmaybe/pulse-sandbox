@@ -3,6 +3,8 @@
  * No RPC / Blockscout; pure desk logic.
  */
 import type { Node } from "@xyflow/react";
+import { CORRIDOR_BRIDGE_ID, CORRIDOR_ETH_ID, mergeCorridorEdges } from "../src/fees/corridorEdges.ts";
+import { dependsOnUnboundSigner } from "../src/desk/useMoneyArrows.ts";
 import {
   edgeFlowSymbol,
   edgeHandMoved,
@@ -71,6 +73,16 @@ const missing = missingSignerProtocolEdges(
   },
 );
 const wantId = moneyEdgeId("trezor-wallet", "lend-liquidloans");
+const unbound = new Set([trezor.id]);
+const arrow = { id: wantId, source: trezor.id, target: "lend-liquidloans", data: { money: true } };
+if (
+  dependsOnUnboundSigner(arrow, unbound) &&
+  dependsOnUnboundSigner({ ...arrow, source: arrow.target, target: arrow.source }, unbound) &&
+  !dependsOnUnboundSigner({ ...arrow, data: { money: true, hand: true } }, unbound) &&
+  !dependsOnUnboundSigner({ ...arrow, data: {} }, unbound) &&
+  !dependsOnUnboundSigner(arrow, new Set())
+) ok("disconnect removes automatic signer arrows in either direction only");
+else bad("disconnect arrow cleanup", wantId);
 if (missing.length === 1 && missing[0]!.id === wantId) {
   ok("auto-edge trezor × LL");
 } else {
@@ -103,6 +115,22 @@ else bad("HEX forceSymbol", "");
 
 if (edgeFlowSymbol({ money: true, flow: " PLX " }) === "PLX") ok("edgeFlowSymbol trim");
 else bad("edgeFlowSymbol", "");
+
+const redirected = {
+  id: "e-eth-bridge", source: "wallet-watch", target: CORRIDOR_BRIDGE_ID,
+  sourceHandle: "out", targetHandle: "in", data: { hand: true },
+};
+const endpoints = new Set([redirected.source, redirected.target]);
+const afterRemoval = mergeCorridorEdges([redirected], endpoints);
+endpoints.add(CORRIDOR_ETH_ID);
+const afterRestore = mergeCorridorEdges(afterRemoval, endpoints);
+for (const result of [afterRemoval, afterRestore]) {
+  const matches = result.filter(edge => edge.id === redirected.id);
+  if (matches.length !== 1 || matches[0]?.source !== redirected.source ||
+      matches[0]?.sourceHandle !== redirected.sourceHandle) {
+    bad("redirected corridor arrow survives tidy", JSON.stringify(matches));
+  }
+}
 
 if (fail > 0) process.exit(1);
 console.log(`done · ${EARN_PROTOCOL_IDS.length} earn pins · 0 failures`);

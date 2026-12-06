@@ -113,7 +113,7 @@ export function ValidatorDepositFold() {
                   title={
                     !flow.canBroadcast ? flow.hint ?? undefined : undefined
                   }
-                  onClick={() => void flow.confirm()}
+                  onClick={(event) => void flow.confirm(event.nativeEvent)}
                 >
                   {flow.phase === "signing"
                     ? flow.signingFace ?? "Signing…"

@@ -1,6 +1,8 @@
 # Pulse Sandbox
 
-Private PulseChain desk. It opens empty. Paste an RPC in the top corner. Quotes and reads stay on this machine until you choose to sign.
+PulseChain modular desk. It opens empty. Paste an RPC in the top corner. Quotes and reads stay on this machine until you choose to sign.
+
+Alpha demo (static): [https://ihelpmaybe.github.io/pulse-sandbox/](https://ihelpmaybe.github.io/pulse-sandbox/). Not financial advice. Not official PulseChain.
 
 Proprietary. All rights reserved. See [LICENSE](./LICENSE).
 
@@ -45,7 +47,7 @@ One hundred and sixteen sittings, in order. One block is a session. Done means t
 7. **Grid uses a live price.** Next buy and next sell in coin amounts from PulseX. Still plan-only. No signature.
 8. **Fee map tells a live quote from a story.** A stamped DEX quote is live. ProveX and CEX doors with no chain read are marked story. No invented fee.
 9. **One RPC.** The corner paste box is the desk endpoint. The lite RPC card reads that same one and does not keep a second.
-10. **The private release matches this desk.** Zip built from current source, attached to the private GitHub release. Leave the public demo alone unless asked.
+10. **The release zip matches this desk.** Zip built from current source (`npm run desk:pack`). The static alpha demo on GitHub Pages mirrors `dist/` when published.
 11. **Bridge claim is a clear-sign.** From the bridge card, a finished ETH to Pulse message can be claimed without pasting signatures as the main path.
 12. **Revoke shows this wallet’s spenders.** Non-zero PulseX, 9mm, bridge, and HEX allowances. Clear-sign the revoke. Do not finish it on another site.
 13. **HEX arrow matches the stake.** Toward HEX when the last move locked HEX. Back to the wallet when HEX paid out. Label stays HEX.

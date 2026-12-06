@@ -201,6 +201,7 @@ export const ECOSYSTEM_CATALOG_DEEP: EcosystemItem[] = [
   },
   {
     id: "trade-piteas",
+    aggregator: true,
     label: "Piteas",
     group: "dex",
     url: "https://piteas.io",

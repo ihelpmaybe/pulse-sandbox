@@ -7,6 +7,7 @@ release/
 lab/STOP_WAKES
 lab/STOP_CLONE_WAKES
 *.local
+/src/modules/dev-local/
 .DS_Store
 Thumbs.db
 sandbox-serve-url.txt
@@ -44,9 +45,28 @@ yarn-error.log*
 # lab smoke outs (keep docs; ignore volatile dumps if huge)
 lab/smoke-last.json
 lab/desk-reach-raw.json
+lab/_swarm-raw/
+lab/_codex*.pid
+lab/_codex*-meta.txt
+lab/_codex*-last-message.txt
+lab/*-last-message.txt
+lab/codex-*.jsonl
+lab/codex-wake-last.jsonl
+lab/codex-exec*.jsonl
+lab/_codex-wake-chain-meta.txt
+
+# local Python env
+worker/.venv/
+.venv/
 
 # one-shot CSS split backup
 src/styles.css.bak
+
+# local scratch scripts
+tmp_*.py
+tmp-*.js
+tmp-*.html
+tmp-*.mjs
 
 __pycache__/
 *.pyc

@@ -48,7 +48,7 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
       const nextPack = resolveOfficialBridgeFeePack(
         next,
         data.officialFeePacks,
-        data.feePack,
+        next === direction ? data.feePack : undefined,
       );
       const officialFeePacks: OfficialBridgeFeePackMap = {
         ...data.officialFeePacks,
@@ -69,7 +69,11 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
       legId: string,
       patch: Partial<{ bps: number; note: string; label: string }>,
     ) => {
-      persist(direction, patchBridgeFeePack(feePack, legId, patch));
+      persist(direction, patchBridgeFeePack(feePack, legId, {
+        ...patch,
+        source: "manual",
+        ...(patch.bps !== undefined ? { note: undefined } : {}),
+      }));
     },
     [direction, feePack, persist],
   );
@@ -81,13 +85,7 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
   return (
     <div className="pulsex-trade nodrag">
       <div className="meta" style={{ marginBottom: 4 }}>
-        Fee pack · stamped from on-chain read when available
-        {feePack.claimGrade ? (
-          <span style={{ fontSize: 10, color: "var(--muted)" }}>
-            {" "}
-            · claim {feePack.claimGrade}
-          </span>
-        ) : null}
+        Bridge fee plan
       </div>
       {planningToken === "HEX" ? (
         <div className="hint warn" style={{ marginBottom: 6 }}>
@@ -110,7 +108,7 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
       </div>
       {feePack.packNote ? (
         <div className="hint" style={{ marginBottom: 6 }}>
-          {feePack.packNote}
+          Route story · {feePack.packNote}
         </div>
       ) : null}
       {feePack.legs.map((leg) => (
@@ -119,8 +117,9 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
             {leg.label}
             <span style={{ fontSize: 10, color: "var(--muted)" }}>
               {" "}
-              · {leg.kind}
+              · {leg.kind} · {leg.source === "quote" ? "last fee read" : "planning estimate"}
             </span>
+            {leg.source === "quote" && leg.note && <span className="hint"> {leg.note}</span>}
             {(leg.kind === "pct" || leg.kind === "slippage") && (
               <input
                 type="number"

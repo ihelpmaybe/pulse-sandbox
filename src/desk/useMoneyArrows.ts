@@ -34,6 +34,11 @@ function isMoneyEdge(edge: Edge): boolean {
   );
 }
 
+export function dependsOnUnboundSigner(edge: Edge, unbound: ReadonlySet<string>): boolean {
+  return isMoneyEdge(edge) && !edgeHandMoved(edge.data) &&
+    (unbound.has(edge.source) || unbound.has(edge.target));
+}
+
 /** hours-015 — corridor/path lines keep path labels; never money-flip */
 function isPathEdge(edge: Edge, byId: Map<string, Node>): boolean {
   if (corridorEdgeBpsLabel(edge.id)) return true;
@@ -50,6 +55,17 @@ export function useMoneyArrows(
   setEdges: Dispatch<SetStateAction<Edge[]>>,
   deskAddress: string | null,
 ): void {
+  useEffect(() => {
+    if (deskAddress) return;
+    const unbound = new Set(nodes
+      .filter((node) => isSignerCardId(node.id) && !nodeMoneyAddress(node, null))
+      .map((node) => node.id));
+    const dependsOnSigner = (edge: Edge) => dependsOnUnboundSigner(edge, unbound);
+    if (edges.some(dependsOnSigner)) {
+      setEdges((current) => current.filter((edge) => !dependsOnSigner(edge)));
+    }
+  }, [deskAddress, nodes, edges, setEdges]);
+
   const missing = useMemo(() => {
     return missingSignerProtocolEdges(nodes, edges, {
       isSigner: isSignerCardId,

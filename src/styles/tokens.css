@@ -15,3 +15,25 @@
   --down: #ff5d73;
   --focus: var(--accent);
 }
+
+[data-desk-theme] {
+  --border: var(--line);
+  --accent: var(--pulse-gold);
+  --focus: var(--accent);
+}
+
+@media (prefers-contrast: more) {
+  [data-desk-theme] {
+    --bg: #000;
+    --panel: #080a0e;
+    --surface: #10151c;
+    --line: #96a1b0;
+    --text: #fff;
+    --muted: #cbd3df;
+    --pulse-gold: #ffda70;
+    --warn: #ffda70;
+    --danger: #ff9ca8;
+    --up: #78f0af;
+    --down: #ff9ca8;
+  }
+}

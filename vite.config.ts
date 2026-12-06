@@ -6,13 +6,16 @@ import { pulseRpcProxy } from "./vite-rpc-proxy";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   /* Relative assets so zip / GitHub Pages / nested paths all boot. */
   base: "./",
   plugins: [react(), pulseRpcProxy()],
   resolve: {
     // @trezor/connect-web pulls Node `events` — point at the npm browser build.
     alias: {
+      ...(command === "serve" && {
+        "./localShelfRows": path.resolve(root, "src/modules/localShelfRows.dev.ts"),
+      }),
       events: path.resolve(root, "node_modules/events/events.js"),
     },
   },
@@ -87,4 +90,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

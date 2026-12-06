@@ -92,7 +92,9 @@ Glare list that kills “universal human+AI front end” if ignored. Every libra
 - [ ] User-facing: AI can be wrong; audit pack before relying
 
 ### G10 · Survival (who builds / who pays)
-- [ ] Name the model: your build time + private repo + optional later infra — not donation splash sites
+The maintainer contributes the development time and maintains Pulse Sandbox in a private repository. Tips are voluntary. If hosted infrastructure is offered later, desk users can choose whether to pay for that service.
+
+- [x] Document who builds the desk and how optional hosting could be funded.
 - [ ] Module contribution path (CONTRIBUTING) so library isn’t one human forever
 - [ ] Third-party protocol modules (section **H**) — others ship their protocols on the desk
 - [ ] Prefer wrap OSS (OpenBB provider, LWC) over invent — cost control
@@ -523,7 +525,10 @@ One look across desk + tape + bubbles + **Lena View** — tokens, not one-off he
 - [ ] Soft fail: public still works if mini RPC off (G1)
 
 ### J2 · What “mini” means (wrap, don’t invent a client)
-- [ ] SHORTLIST battle-tested options (Pulse-capable node / light / snapshot / cache-proxy) — pick one recommended default
+- [x] **Recommended default for independent desk reads:** run the [PulseChain mainnet node with upstream Docker Compose](https://gitlab.com/pulsechaincom/pulsechain-mainnet). Its execution and consensus clients maintain local chain state. Budget disk space and initial sync time, then attach the desk to the loopback RPC. `scripts/Test-DeskLocalRpc.ps1` checks chain ID 369 and reports the block height. Check sync progress in the clients before relying on that height.
+  - A compatible snapshot can seed the full node to reduce initial sync time. Verify its source and let the clients catch up before attaching.
+  - A local caching proxy suits a machine with limited disk. Repeated reads can come from cache, while misses and fresh state depend on the configured upstream.
+  - A light client can track headers with less storage. Desk balance and contract reads also need an execution-data provider.
 - [ ] Wrap with scripts: start, stop, health, disk warning
 - [ ] Anvil fork stays **lab**; mini RPC for **real Pulse reads** is separate
 - [ ] Optional local cache-proxy in front of upstream if full node too heavy (honest label: cache, not sovereign full)
@@ -625,7 +630,7 @@ People must be able to **check a module fast** without reading the whole repo.
 - [ ] Check: no unexpected external URLs / teleports in the module manifest
 - [ ] **Diff view:** what changed since last audited version
 - [ ] One-page **MD audit report** (desk button + MCP `audit_module`)
-- [ ] Human checklist template: middle-of-address, chain id, sample eth_call
+- [x] [Human checklist template for a community module](desk/MODULE-AUDIT.md) covers the full address, chain ID and a sample `eth_call`.
 - [ ] Batch: “audit all community modules on this desk”
 - [ ] Fail → stays unverified / blocked from capital Suggest until re-audit
 

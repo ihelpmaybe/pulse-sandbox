@@ -128,6 +128,7 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
       <BridgeOnChainFeePanel nodeId={id} data={data} />
       <BridgeFeePanel nodeId={id} data={data} />
       <OmniBridgeClearSignPanel
+        key={data.bridgeDirection ?? "eth-to-pulse"}
         direction={data.bridgeDirection ?? "eth-to-pulse"}
         feeFace={feeFace}
       />

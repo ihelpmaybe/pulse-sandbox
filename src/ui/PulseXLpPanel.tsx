@@ -357,18 +357,6 @@ export function PulseXLpPanel() {
             />
           ) : null}
 
-          <label className="slip-label">
-            Min slippage (mins)
-            <select
-              value={slippageBps}
-              onChange={(e) => setSlippageBps(Number(e.target.value))}
-            >
-              <option value={0}>0% (mins = 0)</option>
-              <option value={100}>1%</option>
-              <option value={500}>5%</option>
-              <option value={1000}>10% (wide)</option>
-            </select>
-          </label>
         </>
       ) : (
         <PulseXLpRemoveAmount
@@ -376,6 +364,25 @@ export function PulseXLpPanel() {
           onLpHumanChange={setLpHuman}
         />
       )}
+
+      <label className="slip-label">
+        Slippage tolerance
+        <select
+          value={slippageBps}
+          disabled={[addPls.phase, addPairFlow.phase, removeFlow.phase].includes("signing")}
+          onChange={(e) => {
+            addPls.clearPreview();
+            addPairFlow.cancel();
+            removeFlow.cancel();
+            setSlippageBps(Number(e.target.value));
+          }}
+        >
+          <option value={0}>0% (exact amounts)</option>
+          <option value={100}>1%</option>
+          <option value={500}>5%</option>
+          <option value={1000}>10% (wide)</option>
+        </select>
+      </label>
 
       <LabRpcChainWarn />
 

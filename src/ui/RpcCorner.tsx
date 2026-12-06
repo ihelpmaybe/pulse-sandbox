@@ -29,10 +29,10 @@ function shortHost(url: string): string {
   }
 }
 
-function optionLabel(url: string, label?: string): string {
-  if (isLocalRpc(url)) return label ?? "Anvil lab :8545";
-  if (isLiteHostedRpc(url)) return `Lite · ${label ?? shortHost(url)}`;
-  return label ?? shortHost(url);
+function optionLabel(url: string, source: "Public" | "Custom", label?: string): string {
+  if (isLocalRpc(url)) return "Local :8545 · your mini RPC or Anvil lab fork";
+  if (isLiteHostedRpc(url)) return `Shared Lite RPC · ${shortHost(url)}`;
+  return `${source} RPC · ${label ?? shortHost(url)}`;
 }
 
 function readCustom(): string[] {
@@ -44,7 +44,7 @@ function readCustom(): string[] {
     const seen = new Set<string>();
     const out: string[] = [];
     for (const u of urls) {
-      if (seen.has(u)) continue;
+      if (seen.has(u) || !rpcProxyAllowed(u, []).ok) continue;
       seen.add(u);
       out.push(u);
       if (out.length >= CUSTOM_CAP) break;
@@ -56,21 +56,18 @@ function readCustom(): string[] {
 }
 
 /** hours-090 — keep pasted RPCs, cap, no duplicate row */
-function rememberCustom(url: string): string[] {
-  const next = [url, ...readCustom().filter((u) => u !== url)].slice(
-    0,
-    CUSTOM_CAP,
-  );
+function rememberCustom(url: string, customs: string[]) {
+  const next = [...new Set([url, ...customs, ...readCustom()])].slice(0, CUSTOM_CAP);
   try {
     localStorage.setItem(CUSTOM_KEY, JSON.stringify(next));
+    return { urls: next, saved: true };
   } catch {
-    /* private mode */
+    return { urls: next, saved: false };
   }
-  return next;
 }
 
 type Ping =
-  | { kind: "up"; height: number; failover?: boolean; from?: string }
+  | { kind: "up"; height: number; chainId?: number; failover?: boolean; from?: string }
   | { kind: "mismatch"; got: number }
   | { kind: "down"; error: string };
 
@@ -101,6 +98,7 @@ export function RpcCorner() {
   const [customs, setCustoms] = useState<string[]>(() => readCustom());
   const [draft, setDraft] = useState("");
   const [draftErr, setDraftErr] = useState<string | null>(null);
+  const [sessionOnly, setSessionOnly] = useState(false);
   const [ping, setPing] = useState<Ping | null>(null);
   const [retry, setRetry] = useState(0);
   const [failover, setFailover] = useState<{ url: string; from: string; chainId: number } | null>(null);
@@ -124,7 +122,7 @@ export function RpcCorner() {
       const result = await pingHttpRpcWithFailover(
         selected,
         chainId,
-        candidates,
+        isLocalRpc(selected) ? [] : candidates,
       );
       if (cancel) return;
       if (!result.ok) {
@@ -150,6 +148,7 @@ export function RpcCorner() {
       setPing({
         kind: "up",
         height: result.height ?? 0,
+        chainId: result.chainId,
         failover: false,
       });
     })();
@@ -179,7 +178,9 @@ export function RpcCorner() {
     : ping.kind === "up"
       ? ping.from || from
         ? `block ${ping.height.toLocaleString()} · was ${ping.from ?? from}`
-        : `block ${ping.height.toLocaleString()}${import.meta.env.DEV ? " · user ping" : ""}`
+        : isLocalRpc(selected) && ping.chainId != null
+          ? `local chain ${ping.chainId} · block ${ping.height.toLocaleString()}`
+          : `block ${ping.height.toLocaleString()}${import.meta.env.DEV ? " · user ping" : ""}`
       : ping.kind === "mismatch"
         ? `got ${ping.got} · desk ${chainId}`
         : ping.error;
@@ -204,12 +205,9 @@ export function RpcCorner() {
       return;
     }
     const href = url.toString();
-    if (href === selected) {
-      setDraft("");
-      setDraftErr(null);
-      return;
-    }
-    setCustoms(rememberCustom(href));
+    const result = rememberCustom(href, customs);
+    setCustoms(result.urls);
+    setSessionOnly(!result.saved);
     setFailover(null);
     setRpcUrl(href);
     setDraft("");
@@ -221,6 +219,9 @@ export function RpcCorner() {
 
   return (
     <div className="rpc-corner nodrag" title={`${selected}\n${detail}`}>
+      {profile.testnet && (
+        <span className="rpc-corner-detail">Lab · desk set to {profile.label}</span>
+      )}
       <span role="status" className={`rpc-corner-state rpc-corner-${state}`}>{label}</span>
       <span
         className={`rpc-corner-detail${ping?.kind === "mismatch" ? " rpc-corner-mismatch" : ""}${ping?.kind === "up" && ping.failover ? " rpc-corner-failover" : ""}`}
@@ -230,6 +231,19 @@ export function RpcCorner() {
       {ping && ping.kind !== "up" && (
         <button type="button" onClick={() => { setPing(null); setRetry(n => n + 1); }}>
           Retry RPC
+        </button>
+      )}
+      {profile.home && ping?.kind === "down" && isLocalRpc(selected) && (
+        <button
+          type="button"
+          title={profile.defaultRpcUrl}
+          onClick={() => {
+            setFailover(null);
+            setPing(null);
+            setRpcUrl(profile.defaultRpcUrl);
+          }}
+        >
+          Use public PulseChain RPC
         </button>
       )}
       <select
@@ -244,16 +258,16 @@ export function RpcCorner() {
         }}
       >
         {!known.has(selected) && !extra.includes(selected) ? (
-          <option value="">{shortHost(selected)}</option>
+          <option value="">{selected ? optionLabel(selected, "Custom") : "Choose RPC"}</option>
         ) : null}
         {options.map((o) => (
           <option key={o.url} value={o.url}>
-            {optionLabel(o.url, o.label)}
+            {optionLabel(o.url, "Public", o.label)}
           </option>
         ))}
         {extra.map((u) => (
           <option key={u} value={u}>
-            {optionLabel(u)}
+            {optionLabel(u, "Custom")}
           </option>
         ))}
       </select>
@@ -304,6 +318,11 @@ export function RpcCorner() {
           {draftErr}
         </span>
       ) : null}
+      {sessionOnly && (
+        <span role="status" className="rpc-corner-detail">
+          Custom RPC list is available for this session. Browser storage could not save it.
+        </span>
+      )}
       {ping?.kind === "down" && isLocalRpc(selected) ? (
         <span
           className="rpc-corner-draft-err"

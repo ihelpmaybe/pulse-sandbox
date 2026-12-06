@@ -105,6 +105,7 @@ export function TxHistoryBar() {
                   >
                     {t.short}
                   </a>
+                  <span className="hint">{t.outcome}</span>
                   <button
                     type="button"
                     className="ghost"

@@ -4,7 +4,6 @@ import type { Node } from '@xyflow/react';
 import {
   compareCorridors,
   computeCorridor,
-  sumCorridor,
 } from '../fees/compute';
 import { corridorFromDeskPull } from '../fees/fromDesk';
 import type { Corridor, FeeHop, FeeHopRole } from '../fees/types';
@@ -15,7 +14,7 @@ export const ROUTE_OPT_MODULE = {
   type: 'route-opt' as const,
   label: 'Route optimizer',
   notes:
-    'advisory · ranks amountOutApprox · live hop stamps when rank notional matches',
+    'Advisory ranking requires a matching desk quote stamp for every hop.',
 } as const;
 
 export type HopDraft = {
@@ -94,11 +93,21 @@ export function rankCorridors(
   if (amountInBase <= 0n) {
     return { error: 'amount must be positive' };
   }
-  const results = corridors.map((corridor) => ({
-    corridor,
-    out: computeCorridor(corridor, amountInBase),
-    totalFees: sumCorridor(corridor, amountInBase),
-  }));
+  const results: RankCorridorsResult['results'] = [];
+  for (const corridor of corridors) {
+    if (!corridor.hops.length) return { error: `${corridor.label} needs a stamped hop` };
+    let expectedIn = amountInBase;
+    for (const hop of corridor.hops) {
+      const stamp = hop.liveStamp;
+      if (!stamp || !/^\d+$/.test(stamp.amountInWei) || !/^\d+$/.test(stamp.amountOutWei)
+        || BigInt(stamp.amountInWei) !== expectedIn) {
+        return { error: `${corridor.label} · ${hop.label} needs a quote stamp for ${expectedIn} base units` };
+      }
+      expectedIn = BigInt(stamp.amountOutWei);
+    }
+    const out = computeCorridor(corridor, amountInBase);
+    results.push({ corridor, out, totalFees: out.totalCostBaseApprox });
+  }
   let winnerId = corridors[0].id;
   let bestOut = results[0].out.amountOutApprox;
   let bestFees = results[0].totalFees;
@@ -113,10 +122,7 @@ export function rankCorridors(
       winnerId = r.corridor.id;
     }
   }
-  const usedLiveStamp = results.some((r) =>
-    r.out.warnings.some((w) => w.includes('live stamp')),
-  );
-  return { amountIn: amountInBase, results, winnerId, usedLiveStamp };
+  return { amountIn: amountInBase, results, winnerId, usedLiveStamp: true };
 }
 
 export function pullDeskCorridorA(nodes: Node[]) {

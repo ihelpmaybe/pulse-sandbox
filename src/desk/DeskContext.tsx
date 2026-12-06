@@ -31,6 +31,7 @@ export type DeskState = {
 };
 
 type DeskContextValue = DeskState & {
+  pulseRpcUrl: string;
   coin: CoinDef;
   /** True when desk is on Pulse product home (369). */
   isPulseHome: boolean;
@@ -51,7 +52,8 @@ const DeskContext = createContext<DeskContextValue | null>(null);
 
 export function DeskProvider({ children }: { children: ReactNode }) {
   const [chainId, setChainIdState] = useState<number>(DEFAULT_DESK_CHAIN_ID);
-  const [, setRpcByChain] = useState(defaultRpcByChain);
+  const [rpcByChain, setRpcByChain] = useState(defaultRpcByChain);
+  const pulseRpcUrl = rpcByChain[DEFAULT_DESK_CHAIN_ID] || DEFAULT_RPC_URL;
   const [rpcUrl, setRpcUrlState] = useState(DEFAULT_RPC_URL);
   const [coinId, setCoinId] = useState(PULSE_COINS[0]?.id ?? "pls");
   const [tradeIntent, setTradeIntent] = useState<DeskTradeIntent | null>(null);
@@ -128,6 +130,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
     () => ({
       chainId,
       rpcUrl,
+      pulseRpcUrl,
       coinId,
       coin,
       address,
@@ -145,6 +148,7 @@ export function DeskProvider({ children }: { children: ReactNode }) {
     [
       chainId,
       rpcUrl,
+      pulseRpcUrl,
       coinId,
       coin,
       address,
@@ -162,8 +166,12 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   return <DeskContext.Provider value={value}>{children}</DeskContext.Provider>;
 }
 
+export function useOptionalDesk(): DeskContextValue | null {
+  return useContext(DeskContext);
+}
+
 export function useDesk(): DeskContextValue {
-  const ctx = useContext(DeskContext);
+  const ctx = useOptionalDesk();
   if (!ctx) throw new Error("useDesk outside DeskProvider");
   return ctx;
 }

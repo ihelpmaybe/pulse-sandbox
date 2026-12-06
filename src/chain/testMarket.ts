@@ -60,6 +60,24 @@ const factoryAbi = parseAbi([
   "function getPair(address tokenA, address tokenB) view returns (address pair)",
 ]);
 
+export async function readTestPair(
+  rpcUrl: string,
+  a: Address,
+  b: Address,
+): Promise<{ ok: true; pair: Address | null } | { ok: false; error: string }> {
+  const data = encodeFunctionData({ abi: factoryAbi, functionName: "getPair", args: [a, b] });
+  const call = await rpcCall<Hex>(rpcUrl, "eth_call", [{ to: TEST_FACTORY, data }, "latest"], {
+    user: true,
+    bypassCache: true,
+  });
+  if (!call.ok) return call;
+  if (typeof call.result !== "string" || !/^0x0{24}[0-9a-fA-F]{40}$/.test(call.result)) {
+    return { ok: false, error: "Pool lookup returned an invalid address word" };
+  }
+  const pair = decodeFunctionResult({ abi: factoryAbi, functionName: "getPair", data: call.result });
+  return { ok: true, pair: pair === "0x0000000000000000000000000000000000000000" ? null : pair };
+}
+
 function deadline(): bigint {
   return BigInt(Math.floor(Date.now() / 1000) + 20 * 60);
 }
@@ -255,35 +273,24 @@ export async function readTestMarket(
     functionName: "allowance",
     args: [owner, TEST_ROUTER],
   });
-  const pairData = encodeFunctionData({
-    abi: factoryAbi,
-    functionName: "getPair",
-    args: [token, TEST_WPLS],
-  });
   const [bal, allowance, pairCall] = await Promise.all([
     readUint(rpcUrl, token, balData),
     readUint(rpcUrl, token, allowData),
-    rpcCall<Hex>(rpcUrl, "eth_call", [{ to: TEST_FACTORY, data: pairData }, "latest"], {
-      user: true,
-      bypassCache: true,
-    }),
+    readTestPair(rpcUrl, token, TEST_WPLS),
   ]);
   if (!bal.ok) return bal;
   if (!allowance.ok) return allowance;
   if (!pairCall.ok) return pairCall;
   let pairTokens = 0n;
-  if (pairCall.result && pairCall.result !== "0x") {
-    const pair = getAddress(`0x${pairCall.result.slice(-40)}` as Hex);
-    if (pair !== "0x0000000000000000000000000000000000000000") {
-      const pairBal = encodeFunctionData({
-        abi: erc20Abi,
-        functionName: "balanceOf",
-        args: [pair],
-      });
-      const held = await readUint(rpcUrl, token, pairBal);
-      if (!held.ok) return held;
-      pairTokens = held.value;
-    }
+  if (pairCall.pair) {
+    const pairBal = encodeFunctionData({
+      abi: erc20Abi,
+      functionName: "balanceOf",
+      args: [pairCall.pair],
+    });
+    const held = await readUint(rpcUrl, token, pairBal);
+    if (!held.ok) return held;
+    pairTokens = held.value;
   }
   return {
     ok: true,

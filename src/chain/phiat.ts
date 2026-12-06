@@ -445,6 +445,7 @@ export type PhiatAccountFace =
       ok: true;
       collWei: bigint;
       debtWei: bigint;
+      availableBorrowsWei: bigint;
       healthFactor: bigint;
     }
   | { ok: false; error: string };
@@ -477,6 +478,7 @@ export async function fetchPhiatAccount(
       ok: true,
       collWei: decoded[0],
       debtWei: decoded[1],
+      availableBorrowsWei: decoded[2],
       healthFactor: decoded[5],
     };
   } catch {

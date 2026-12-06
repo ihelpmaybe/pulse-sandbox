@@ -78,11 +78,24 @@ async function refreshPair(pair: (typeof PAIRS)[number]): Promise<void> {
   const body = (await res.json()) as UdfHistory;
   const bars = parseBars(body);
   const last = bars[bars.length - 1]!;
+  let firstTime = bars[0]!.t;
+  let lastTime = firstTime;
+  for (const bar of bars) {
+    firstTime = Math.min(firstTime, bar.t);
+    lastTime = Math.max(lastTime, bar.t);
+  }
   const payload = {
     symbol: `HEX:${pair}`,
     pair,
     resolution: "1D",
     datasource: "CoinMarketCap via charts.cointrader.pro",
+    provenance: {
+      source: `${UDF}?${qs}`,
+      timeRangeUnixSeconds: { from: firstTime, to: lastTime },
+      // The provider's symbol feed does not identify a chain.
+      chainId: null,
+      generatorVersion: "refresh-hexchart-snapshots/1",
+    },
     refreshedAt: new Date().toISOString(),
     price: last.c,
     bars,

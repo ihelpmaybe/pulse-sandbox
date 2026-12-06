@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
-import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
+import { Handle, Position, useReactFlow, type Node, type NodeProps } from "@xyflow/react";
+import { validateWalkPack } from "./modules/walkPack";
 import { feeFaceFromLegs } from "./fees/feeFace";
 import {
   ONRAMP_COINBASE_ORIGIN,
@@ -17,6 +18,8 @@ export type { OnrampNodeData } from "./modules/onramp";
 export type OnrampFlowNode = Node<OnrampNodeData, "onramp">;
 
 export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
+  const { updateNodeData } = useReactFlow();
+  const walk = useMemo(() => validateWalkPack(data.walkPack), [data.walkPack]);
   const origin = data.origin || ONRAMP_COINBASE_ORIGIN;
   const feeFace = useMemo(
     () => feeFaceFromLegs(data.feeHop?.legs),
@@ -43,7 +46,7 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
       </div>
       <OnrampFeePanel nodeId={id} data={data} />
       {id === "onramp-coinbase" || data.venueLabel === "Coinbase" ? (
-        <RouteWalkPoster />
+        <RouteWalkPoster pack={walk ?? undefined} onImport={walkPack => updateNodeData(id, { walkPack })} />
       ) : null}
       <DoorPackOnlyHint reason="desk uses manual fee inputs" />
       <div className="hint">{data.law || ONRAMP_MODULE.law}</div>

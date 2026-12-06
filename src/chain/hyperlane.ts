@@ -125,6 +125,24 @@ export function decodeHyperlaneQuoteResult(
   }
 }
 
+/** Share the most recent quote across clients of a desk proxy. Keep one entry
+ * so arbitrary recipient/amount pairs cannot grow the server cache. */
+export function createHyperlaneReadCache() {
+  type Quote = HyperlaneIgpQuoteOk | HyperlaneIgpQuoteErr;
+  let last: { key: string; until: number; quote: Promise<Quote> } | undefined;
+  return (key: string, read: () => Promise<Quote>): Promise<Quote> => {
+    if (last?.key === key && Date.now() < last.until) return last.quote;
+    const quote = Promise.resolve().then(read);
+    const entry = { key, until: Infinity, quote };
+    last = entry;
+    void quote.then(
+      (value) => { entry.until = value.ok ? Date.now() + POLITE.rpcTtlMs : 0; },
+      () => { entry.until = 0; },
+    );
+    return quote;
+  };
+}
+
 export async function quoteHyperlaneIgpViaDesk(opts: {
   amountUsdc: string;
   recipient?: Address;
