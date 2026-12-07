@@ -1,0 +1,1 @@
+The Python worker serves the shared pack schemas over HTTP and exposes the shared-schemas table through the same read_table function over HTTP and MCP (worker/pulse_worker/serve_health.py and report_mcp.py).

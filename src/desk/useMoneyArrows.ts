@@ -23,6 +23,7 @@ import {
   nodeMoneyAddress,
 } from "./nodeMoneyAddress";
 import { corridorEdgeBpsLabel } from "./corridorEdgeLabels";
+import { deskMoneyEdgeFields } from "./deskEdgeDefaults";
 
 type Plan = { source: string; target: string; symbol: string };
 
@@ -93,8 +94,7 @@ export function useMoneyArrows(
           id: row.id,
           source: row.signerId,
           target: row.protocolId,
-          animated: true,
-          data: { money: true },
+          ...deskMoneyEdgeFields(),
         });
       }
       return add.length ? [...eds, ...add] : eds;

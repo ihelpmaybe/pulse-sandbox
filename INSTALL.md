@@ -36,7 +36,13 @@ npm run dev
 
 Open [http://127.0.0.1:5179/](http://127.0.0.1:5179/).
 
-**Optional worker (Python 3.11+):** `cd worker && python serve_health.py` — or `uv pip install -e worker` when you add OpenBB deps. Desk does not need it.
+**Optional research worker (same path for every user):** from the repo root, with [uv](https://docs.astral.sh/uv/) installed:
+
+```powershell
+uv run --project worker pulse-worker
+```
+
+That is the only supported install/run line (matches `worker/README.md`). Then in the desk shelf open **Local research worker → Check health**. Desk runs fine without it.
 
 Pack a zip yourself: `npm run build` then `npm run desk:pack` → `release/pulse-sandbox-*-web.zip`.
 

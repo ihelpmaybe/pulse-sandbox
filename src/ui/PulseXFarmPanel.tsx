@@ -1,6 +1,6 @@
 /** PulseX MasterChef INC farms — clear-sign on Action Kit. */
 import { useCallback, useEffect, useState } from "react";
-import type { Address } from "viem";
+import { zeroAddress, type Address } from "viem";
 import {
   readPulsexFarmPoolCatalog,
   type PulsexFarmPoolRow,
@@ -80,8 +80,7 @@ export function PulseXFarmPanel({
       }
       plan = prepareFarmDeposit({
         pid,
-        lpToken: (lpToken.trim() ||
-          "0x0000000000000000000000000000000000000000") as Address,
+          lpToken: (lpToken.trim() || zeroAddress) as Address,
         amountLp: op === "harvest" ? "0" : amount,
       });
     } else if (op === "withdraw") {

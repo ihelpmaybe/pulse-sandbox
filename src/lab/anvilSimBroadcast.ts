@@ -42,6 +42,26 @@ function isLocalAnvilRpc(rpcUrl: string): boolean {
   }
 }
 
+/** `web3_clientVersion` from Anvil — not a real Lite / Geth node on the same port. */
+export function isAnvilForkClientVersion(version: string): boolean {
+  return /^anvil(?:\/|\b)/i.test(version);
+}
+
+/**
+ * Stricter than {@link canAnvilSimBroadcast}: same port/account gate plus peer
+ * must report Anvil (Lite on :8545 must not unlock Test HD sim broadcast).
+ */
+export function canAnvilSimBroadcastWithPeer(
+  rpcUrl: string,
+  from: string | null | undefined,
+  clientVersion: string,
+): boolean {
+  return (
+    canAnvilSimBroadcast(rpcUrl, from) &&
+    isAnvilForkClientVersion(clientVersion)
+  );
+}
+
 /** True when Lab HD may broadcast (Anvil fork sim only). */
 export function canAnvilSimBroadcast(
   rpcUrl: string,
@@ -78,7 +98,7 @@ export async function anvilSimBroadcast(args: {
     // A Pulse read node can occupy the same local port as the lab fork.
     const probe = createPublicClient({ transport: http(args.rpcUrl) });
     const version = await probe.request({ method: "web3_clientVersion" });
-    if (!/^anvil(?:\/|\b)/i.test(version)) {
+    if (!isAnvilForkClientVersion(version)) {
       return { ok: false, error: "The local RPC is not Anvil. Practice signing requires the lab fork." };
     }
     if (await client.getChainId() !== args.tx.chainId) {

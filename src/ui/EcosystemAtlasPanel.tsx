@@ -4,6 +4,7 @@ import { moduleAuditIssues } from "../modules/moduleAudit";
 import {
   ECOSYSTEM_CATALOG,
   ECO_GROUP_LABELS,
+  atlasDeskModuleId,
   canReviewDoorIntegration,
   capitalReviewStatus,
   isCapitalSuggestion,
@@ -292,10 +293,12 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
           const reviewedStatus = capitalReviewStatus(item, registry);
           const dead = reviewedStatus === "dead";
           const reach = dead ? null : earnReachBadge(item);
-          const moduleId = item.wired === "deep" || item.wired === "entry"
-            ? item.moduleId
-            : undefined;
-          const onMap = onMapIds.has(moduleId ?? `eco-${item.id}`);
+          const deskId = atlasDeskModuleId(item);
+          const liveModuleId =
+            item.moduleId && item.moduleId !== deskId ? item.moduleId : undefined;
+          const onMap =
+            onMapIds.has(deskId) ||
+            Boolean(liveModuleId && onMapIds.has(liveModuleId));
           /* ProveX·rail atlas rows re-select activeRailId on an existing module */
           const railReselect =
             onMap &&

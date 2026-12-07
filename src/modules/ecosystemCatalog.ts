@@ -12,7 +12,8 @@ export type {
 } from "./ecosystemCatalogTypes";
 export { ECO_GROUP_LABELS } from "./ecosystemCatalogTypes";
 
-import type { EcosystemItem } from "./ecosystemCatalogTypes";
+import type { EcoStatus, EcosystemItem } from "./ecosystemCatalogTypes";
+import { ECO_STATUSES } from "./ecosystemCatalogTypes";
 import type { ShelfModuleRow } from "./registryTypes";
 import { moduleAuditIssues } from "./moduleAudit";
 import { ECOSYSTEM_CATALOG_DEEP } from "./ecosystemCatalogDeep";
@@ -21,6 +22,27 @@ import { ECOSYSTEM_CATALOG_LIBERTY } from "./ecosystemCatalogLiberty";
 import { ECOSYSTEM_CATALOG_SHELF } from "./ecosystemCatalogShelf";
 import { ECOSYSTEM_CATALOG_ATLAS } from "./ecosystemCatalogAtlas";
 import { ECOSYSTEM_CATALOG_PLSTART } from "./ecosystemCatalogPlstart";
+import { SHELF_PRODUCT_DOORS } from "./shelfProductDoors";
+
+const SHELF_PINNED_CATALOG_IDS = new Set(
+  SHELF_PRODUCT_DOORS.map((door) => door.catalogId),
+);
+
+/** Shelf-pinned atlas rows drop as `eco-${catalogId}`, not deep `moduleId`. */
+export function isShelfPinnedCatalogId(catalogId: string): boolean {
+  return SHELF_PINNED_CATALOG_IDS.has(catalogId);
+}
+
+/** Desk node id for atlas on-map checks and eco-door drops. */
+export function atlasDeskModuleId(item: EcosystemItem): string {
+  if (SHELF_PINNED_CATALOG_IDS.has(item.id)) {
+    return `eco-${item.id}`;
+  }
+  if ((item.wired === "deep" || item.wired === "entry") && item.moduleId) {
+    return item.moduleId;
+  }
+  return item.moduleId ?? `eco-${item.id}`;
+}
 
 export const ECOSYSTEM_CATALOG: readonly EcosystemItem[] = [
   ...ECOSYSTEM_CATALOG_DEEP,
@@ -33,6 +55,19 @@ export const ECOSYSTEM_CATALOG: readonly EcosystemItem[] = [
 
 export function ecoById(id: string): EcosystemItem | undefined {
   return ECOSYSTEM_CATALOG.find((e) => e.id === id);
+}
+
+const ECO_STATUS_SET = new Set<string>(ECO_STATUSES);
+
+/** Confirmed / reported / unverified / dead counts across the merged catalog. */
+export function catalogStatusCounts(): Record<EcoStatus, number> {
+  const counts = Object.fromEntries(
+    ECO_STATUSES.map((s) => [s, 0]),
+  ) as Record<EcoStatus, number>;
+  for (const row of ECOSYSTEM_CATALOG) {
+    if (ECO_STATUS_SET.has(row.status)) counts[row.status] += 1;
+  }
+  return counts;
 }
 
 export function capitalReviewStatus(item: EcosystemItem, registry: readonly ShelfModuleRow[]) {

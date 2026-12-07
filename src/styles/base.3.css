@@ -128,6 +128,17 @@
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
 
+.desk-ai-offline-banner {
+  margin: 0 0 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--fg, #e8e8e8);
+  background: color-mix(in srgb, var(--warn, #c9a227) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn, #c9a227) 45%, transparent);
+  border-radius: 4px;
+}
+
 .topbar h1 {
   margin: 0;
   font-size: 15px;
@@ -161,6 +172,32 @@
 @media (max-width: 600px) {
   .desk-phone-hint {
     display: block;
+  }
+}
+
+@media (max-width: 720px) {
+  .topbar-status {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .topbar-status .desk-strip {
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    scrollbar-width: thin;
+  }
+
+  .topbar-status .desk-strip .fee-face {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: none;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: nowrap;
   }
 }
 

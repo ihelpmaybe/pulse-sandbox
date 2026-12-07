@@ -5,6 +5,11 @@
 import type { Node } from "@xyflow/react";
 import type { FeeHop } from "../fees/types";
 import { pullCorridorHopsFromDesk } from "../fees/fromDesk";
+import {
+  catalogIdFromEcoDeskNode,
+  feeHopFromEcoDeskNode,
+} from "../modules/ecoDoor";
+import { ecoById } from "../modules/ecosystemCatalog";
 
 export type RoundTripEntry =
   | "coinbase+bridge"
@@ -26,6 +31,25 @@ function hasProveX(nodes: Node[]): boolean {
   return hasId(nodes, "bridge-provex") || hasType(nodes, "provex");
 }
 
+function hasEcoCapitalOnDesk(nodes: Node[]): boolean {
+  for (const n of nodes) {
+    if (n.type !== "eco-door" && !n.id.startsWith("eco-")) continue;
+    const hop = feeHopFromEcoDeskNode(n);
+    if (hop?.role === "onramp") return true;
+    const catalogId = catalogIdFromEcoDeskNode(n);
+    const item = catalogId ? ecoById(catalogId) : undefined;
+    if (
+      item &&
+      (item.group === "fiat" ||
+        item.group === "cex" ||
+        item.group === "p2p")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function hasCapitalEntry(nodes: Node[]): boolean {
   if (hasId(nodes, "onramp-coinbase")) return true;
   if (hasId(nodes, "entry-0xcoast") || hasType(nodes, "coast")) return true;
@@ -34,6 +58,7 @@ function hasCapitalEntry(nodes: Node[]): boolean {
   if (hasProveX(nodes)) return true;
   if (hasType(nodes, "entry-door")) return true;
   if (nodes.some((n) => n.id.startsWith("entry-"))) return true;
+  if (hasEcoCapitalOnDesk(nodes)) return true;
   return false;
 }
 

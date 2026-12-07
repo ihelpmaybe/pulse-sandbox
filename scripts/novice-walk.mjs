@@ -204,6 +204,30 @@ confuse(
   "Plain: ‘path = comma-separated token addresses from phame.io trade box’ · example on placeholder",
 );
 
+/* Swarm 13 — safety wiring (static source assertions) */
+let swarm13Fail = 0;
+function requireSource(re, rel, msg) {
+  const t = read(rel);
+  if (!re.test(t)) {
+    console.error(`novice-walk: FAIL swarm-13 ${msg} (${rel})`);
+    swarm13Fail += 1;
+  }
+}
+requireSource(/LookalikeAckGate/, "src/WalletSendNode.tsx", "lookalike gate on wallet send");
+requireSource(/dustSuspect[\s\S]*dust-tag|dust-tag[\s\S]*dustSuspect/, "src/ui/WalletWatchTxs.tsx", "dust tag on watch xfer rows");
+requireSource(
+  /showDust,\s*setShowDust\]\s*=\s*useState\(false\)/,
+  "src/ui/PortfolioBagPanel.tsx",
+  "bag hides dust by default",
+);
+const routeWalkSrc = read("src/modules/route-walk.ts");
+requireSource(/STAMP_CEX_WALK_MODULE_IDS/, "src/modules/route-walk.ts", "stamp module ids on route-walk");
+requireSource(/builtinRouteWalkSchemaError/, "src/modules/route-walk.ts", "walk schema v1 guard");
+if (routeWalkSrc && !/moduleId:/.test(routeWalkSrc)) {
+  console.error("novice-walk: FAIL swarm-13 builtin steps should name moduleId (route-walk.ts)");
+  swarm13Fail += 1;
+}
+
 /* jargon hits in chrome files */
 const JARGON = [
   ["eip-6963", /EIP-?6963/i, "U2", "EIP-6963 shows up in UI chrome"],
@@ -297,6 +321,11 @@ for (const i of open) {
   lines.push(``);
 }
 writeFileSync(mdPath, lines.join("\n"), "utf8");
+
+if (swarm13Fail) {
+  console.error(`novice-walk: ${swarm13Fail} swarm-13 assertion(s) failed`);
+  process.exit(1);
+}
 
 console.log(body.tickNote);
 for (const i of open.slice(0, 15)) {

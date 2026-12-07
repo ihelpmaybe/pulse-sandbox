@@ -260,7 +260,7 @@ Own portfolio — not another site. Composed modules, shared schema.
 - [ ] **Lena View (`lena-view`)** is the modular trading-chart piece — wrap it into Sandbox, don’t grow a second chart stack
 - [ ] Depend on package exports: `lena-view` / `lena-view/chart` / `lena-view/styles.css` (local path or pack)
 - [ ] Desk chart module hosts `<LenaChart bars={…} />` — Sandbox owns feeds, Lena owns candles/draw/indicators
-- [ ] `BarFeed` adapter: tape / Dex / hexchart / pack OHLCV → Lena bar shape (see tradingview-clone `todos/14-pulse-optional.md`)
+- [ ] `BarFeed` adapter: tape / Dex / hexchart / pack OHLCV → Lena bar shape (see `lena-view` pulse-optional notes)
 - [ ] Migrate HEX chart off raw `lightweight-charts` panel onto Lena (or thin Lena chart-only import)
 - [ ] Tape featured / tile path: sparklines stay light; full chart opens Lena face
 - [ ] Share packs / walk `kind: chart` bind to Lena + pack bars (audit still applies)

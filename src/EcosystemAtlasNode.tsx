@@ -13,7 +13,12 @@ import {
   type EcosystemAtlasNodeData,
 } from "./modules/ecoDoor";
 import type { ModuleDef } from "./modules/registryTypes";
-import { capitalReviewStatus, type EcosystemItem } from "./modules/ecosystemCatalog";
+import {
+  atlasDeskModuleId,
+  capitalReviewStatus,
+  isShelfPinnedCatalogId,
+  type EcosystemItem,
+} from "./modules/ecosystemCatalog";
 import { EcosystemAtlasPanel } from "./ui/EcosystemAtlasPanel";
 import { makeEcoDoorNode } from "./EcoDoorNode";
 
@@ -52,7 +57,11 @@ export function EcosystemAtlasNode({
         y: 80 + Math.floor(nodes.length / 6) * 40,
       };
 
-      if (item.moduleId && (item.wired === "deep" || item.wired === "entry")) {
+      if (
+        !isShelfPinnedCatalogId(item.id) &&
+        item.moduleId &&
+        (item.wired === "deep" || item.wired === "entry")
+      ) {
         /* ProveX rail rows: re-select even when bridge-provex is already on map */
         if (
           item.moduleId === "bridge-provex" &&
@@ -124,8 +133,27 @@ export function EcosystemAtlasNode({
         return;
       }
 
-      const ecoId = `eco-${item.id}`;
-      if (ids.has(ecoId)) return;
+      const ecoId = atlasDeskModuleId(item);
+      if (ids.has(ecoId)) {
+        const existing = nodes.find((n) => n.id === ecoId);
+        if (existing) {
+          setNodes((nds) =>
+            nds.map((n) =>
+              n.id === existing.id
+                ? { ...n, selected: true }
+                : { ...n, selected: false },
+            ),
+          );
+          window.requestAnimationFrame(() => {
+            void fitView({
+              nodes: [existing],
+              padding: 0.35,
+              duration: 280,
+            });
+          });
+        }
+        return;
+      }
       const door = makeEcoDoorNode(item.id, base);
       setNodes((nds) => [...nds, door]);
       window.requestAnimationFrame(() => {

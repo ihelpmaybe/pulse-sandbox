@@ -235,6 +235,23 @@ a.ph-go.ghost,
   max-width: 220px;
 }
 
+.ph-sort-row {
+  display: none;
+}
+
+.ph-sort-select {
+  display: none;
+  flex: 0 0 auto;
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-family: Bahnschrift, Oswald, system-ui, sans-serif;
+  font-size: 13px;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+
 .tape-page .tape-controls {
   display: flex;
   flex-wrap: wrap;
@@ -682,8 +699,14 @@ a.ph-go.ghost,
     height: clamp(250px, 28vw, 308px);
   }
   .ph-tools {
-    flex-wrap: wrap;
-    overflow: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .ph-tools .ph-sort-inline {
+    display: none;
+  }
+  .ph-tools .ph-sort-select {
+    display: block;
   }
   .ph-tools .ph-filter {
     flex: 1 1 120px;
@@ -752,7 +775,7 @@ a.ph-go.ghost,
     min-width: 44px;
     min-height: 44px;
   }
-  .ph-links a:not([href="#markets"]):not([href="./"]) {
+  .ph-links a:not([href="#markets"]):not([data-desk-entry]):not([data-tape-entry]) {
     display: none;
   }
   .ph-stage {
@@ -764,30 +787,36 @@ a.ph-go.ghost,
     gap: 8px;
     padding: 2px 2px 8px;
   }
-  /* Phone: Sort is a full-width second row — never width:0 collapse */
   .ph-tools {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 6px;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 2px;
-    overflow-x: visible;
+    overflow-x: auto;
+  }
+  .ph-tools .ph-sort-inline,
+  .ph-tools .ph-sort-select {
+    display: none;
+  }
+  .ph-sort-row {
+    display: block;
+    width: 100%;
+  }
+  .ph-sort-row .tape-controls {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .ph-sort-row .tape-controls button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    text-align: center;
   }
   .ph-tools .tape-controls {
     flex-shrink: 0;
     box-sizing: border-box;
     max-width: 100%;
-  }
-  .ph-tools .tape-controls[aria-label="Sort"] {
-    display: flex;
-    order: 20;
-    flex: 1 1 100%;
-    width: 100%;
-  }
-  .ph-tools .tape-controls[aria-label="Sort"] button {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 44px;
-    text-align: center;
   }
   .ph-tools .ph-filter {
     flex: 0 0 auto;

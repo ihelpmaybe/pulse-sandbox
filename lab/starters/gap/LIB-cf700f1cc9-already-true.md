@@ -1,0 +1,1 @@
+﻿PulseX Trade already lets the user set the sell amount or the receive amount. TradeSwapInputs selects the mode and usePulseXTradeQuote requests quoteExactIn or quoteExactOut with the corresponding token decimals.

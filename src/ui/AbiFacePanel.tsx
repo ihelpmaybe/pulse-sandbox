@@ -3,7 +3,14 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { useDesk } from "../desk/DeskContext";
+import {
+  enqueueAbiWriteBacklog,
+  readAbiWriteBacklog,
+  removeAbiWriteBacklog,
+  type AbiWriteBacklogEntry,
+} from "../lab/clearSignAbiBacklog";
 import { SavedAbiModules } from "./SavedAbiModules";
+import { PULSE_COINS } from "../modules/coins";
 import { getAddress, isAddress, parseAbiItem } from "viem";
 import {
   contractSourceUrl,
@@ -17,6 +24,10 @@ import {
   type AbiItem,
   type ContractFace,
 } from "../chain/abiFace";
+import {
+  HEX_STAKES_DESK_PRESET,
+  runHexStakesDeskPreset,
+} from "../chain/hexStakes";
 
 export function AbiViewList({ abi, selected, busy, onSelect }: {
   abi: AbiItem[];
@@ -48,12 +59,43 @@ export function AbiViewList({ abi, selected, busy, onSelect }: {
 }
 
 export function AbiFacePanel() {
-  const { chainId, rpcUrl } = useDesk();
+  const { chainId, rpcUrl, address } = useDesk();
   if (chainId !== 369) return <div className="hint">Select PulseChain (369) to read contracts with the PulseScan ABI.</div>;
-  return <PulseAbiReader key={rpcUrl} rpcUrl={rpcUrl} />;
+  if (!rpcUrl) return <div className="hint">Attach Pulse RPC before digging contract ABIs.</div>;
+  return (
+    <PulseAbiReader
+      key={rpcUrl}
+      rpcUrl={rpcUrl}
+      deskAddress={address}
+      chainId={chainId}
+    />
+  );
 }
 
-function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
+export function AbiReference({ face }: { face: ContractFace }) {
+  const coin = PULSE_COINS.find(entry =>
+    entry.id !== "pls" && entry.address.toLowerCase() === face.address.toLowerCase()
+  );
+  return (
+    <details>
+      <summary>ABI reference</summary>
+      <p>Core desk coin catalog · {coin ? coin.symbol : "Unlisted"}</p>
+      <pre className="nowheel nodrag" style={{ maxHeight: "16rem", overflow: "auto" }}>
+        {JSON.stringify(face.abi, null, 2)}
+      </pre>
+    </details>
+  );
+}
+
+function PulseAbiReader({
+  rpcUrl,
+  deskAddress,
+  chainId,
+}: {
+  rpcUrl: string;
+  deskAddress: string | null;
+  chainId: number;
+}) {
   const [addr, setAddr] = useState("");
   const [fragment, setFragment] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,8 +105,19 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
   const [viewBusy, setViewBusy] = useState(false);
   const [viewErr, setViewErr] = useState<string | null>(null);
   const [viewOut, setViewOut] = useState<string | null>(null);
+  const [presetOut, setPresetOut] = useState<string | null>(null);
+  const [presetBusy, setPresetBusy] = useState(false);
+  const [selectedWrite, setSelectedWrite] = useState("");
+  const [backlog, setBacklog] = useState<AbiWriteBacklogEntry[]>(() =>
+    readAbiWriteBacklog(),
+  );
+  const [backlogMsg, setBacklogMsg] = useState<string | null>(null);
 
   const recent = useMemo(() => readRecentAbiAddresses(), [face]);
+  const selectedWriteFace = useMemo(
+    () => face?.writes.find((w) => w.name === selectedWrite) ?? null,
+    [face, selectedWrite],
+  );
 
   function importView() {
     setFace(null);
@@ -92,6 +145,8 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
     setViewFn("");
     setViewOut(null);
     setViewErr(null);
+    setSelectedWrite("");
+    setBacklogMsg(null);
     const r = await fetchContractFace(addr);
     setBusy(false);
     if (!r.ok) {
@@ -133,6 +188,32 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
       <summary>Read contract fields</summary>
       <div className="hint law">
         Paste a PulseChain contract address to look up its verified ABI. Pick a field to read its current value.
+      </div>
+      <div className="abi-face-bar">
+        <button
+          type="button"
+          disabled={presetBusy || !deskAddress || !/^0x[a-fA-F0-9]{40}$/.test(deskAddress)}
+          title={HEX_STAKES_DESK_PRESET.explorerNote}
+          onClick={() => {
+            setPresetBusy(true);
+            setPresetOut(null);
+            void runHexStakesDeskPreset(
+              rpcUrl,
+              deskAddress as `0x${string}`,
+              chainId,
+            ).then((r) => {
+              setPresetBusy(false);
+              setPresetOut(r.ok ? r.label : r.error);
+              if (r.ok) {
+                setAddr(HEX_STAKES_DESK_PRESET.contract);
+                setFace(null);
+              }
+            });
+          }}
+        >
+          {presetBusy ? "Reading stakes…" : HEX_STAKES_DESK_PRESET.label}
+        </button>
+        {presetOut ? <span className="hint addr-live">{presetOut}</span> : null}
       </div>
       <label className="hint">
         Contract
@@ -193,6 +274,7 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
             {face.views.length} views
           </div>
           <div className="law">W {formatWriteFace(face)}</div>
+          <AbiReference face={face} />
           <details className="abi-views-fold" open>
             <summary>Views ({face.views.length})</summary>
             <AbiViewList abi={face.abi} selected={viewFn} busy={viewBusy}
@@ -226,13 +308,83 @@ function PulseAbiReader({ rpcUrl }: { rpcUrl: string }) {
               ) : null}
             </div>
           ) : null}
-          <ul className="abi-write-list">
-            {face.writes.map((w) => (
-              <li key={`${w.name}-${w.inputs}`}>
-                {w.name}({w.inputs}) [{w.stateMutability}]
-              </li>
-            ))}
-          </ul>
+          <details className="abi-writes-fold" open>
+            <summary>Writes ({face.writes.length}) · backlog hook</summary>
+            <p className="hint">
+              Pick a write to queue for a future ClearSignPlan (inventory only — no broadcast here).
+            </p>
+            <ul className="abi-write-list">
+              {face.writes.map((w) => (
+                <li key={`${w.name}-${w.inputs}`}>
+                  <button
+                    type="button"
+                    className={
+                      selectedWrite === w.name ? "picked" : undefined
+                    }
+                    disabled={busy || viewBusy}
+                    onClick={() => {
+                      setSelectedWrite(w.name);
+                      setBacklogMsg(null);
+                    }}
+                  >
+                    {w.name}({w.inputs}) [{w.stateMutability}]
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {selectedWriteFace ? (
+              <div className="abi-write-backlog-bar">
+                <button
+                  type="button"
+                  disabled={busy || viewBusy}
+                  onClick={() => {
+                    const r = enqueueAbiWriteBacklog({
+                      chainId,
+                      address: face.address,
+                      contractName: face.contractName,
+                      writeName: selectedWriteFace.name,
+                      inputs: selectedWriteFace.inputs,
+                      stateMutability: selectedWriteFace.stateMutability,
+                    });
+                    if (!r.ok) {
+                      setBacklogMsg(r.error);
+                      return;
+                    }
+                    setBacklog(readAbiWriteBacklog());
+                    setBacklogMsg(
+                      `Queued ${selectedWriteFace.name} for Clear-Sign backlog.`,
+                    );
+                  }}
+                >
+                  Send {selectedWriteFace.name} to Clear-Sign backlog
+                </button>
+              </div>
+            ) : null}
+            {backlogMsg ? <div className="hint law">{backlogMsg}</div> : null}
+            {backlog.length > 0 ? (
+              <details>
+                <summary>Clear-Sign backlog ({backlog.length})</summary>
+                <ul className="abi-backlog-list">
+                  {backlog.map((row) => (
+                    <li key={row.id}>
+                      <code>{row.address.slice(0, 10)}…</code> ·{" "}
+                      <strong>{row.writeName}</strong>(
+                      {row.inputs}){" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeAbiWriteBacklog(row.id);
+                          setBacklog(readAbiWriteBacklog());
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </details>
         </div>
       ) : null}
       <SavedAbiModules face={face} selected={viewFn} rpcUrl={rpcUrl} />

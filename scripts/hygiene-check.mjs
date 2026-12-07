@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
 import { runStripLastQuoteAsserts } from "./smoke-strip-last-quote.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -180,5 +181,26 @@ if (errorCount) {
 }
 
 runStripLastQuoteAsserts();
+
+const nodeTypesSmoke = spawnSync(
+  process.execPath,
+  [path.join(root, "scripts/smoke-module-node-types.mjs")],
+  { cwd: root, stdio: "inherit", windowsHide: true },
+);
+if (nodeTypesSmoke.status !== 0) {
+  process.exit(nodeTypesSmoke.status ?? 1);
+}
+
+const shelfDoorsSmoke = spawnSync(
+  process.execPath,
+  [
+    path.join(root, "node_modules/tsx/dist/cli.mjs"),
+    path.join(root, "scripts/smoke-shelf-product-doors.mts"),
+  ],
+  { cwd: root, stdio: "inherit", windowsHide: true },
+);
+if (shelfDoorsSmoke.status !== 0) {
+  process.exit(shelfDoorsSmoke.status ?? 1);
+}
 
 console.log("hygiene-check: ok");

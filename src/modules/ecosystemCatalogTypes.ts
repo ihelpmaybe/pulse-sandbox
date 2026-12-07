@@ -2,6 +2,14 @@
  * Pulse ecosystem catalog — shared types and group labels.
  */
 export type EcoStatus = "confirmed" | "reported" | "unverified" | "dead";
+
+/** Every catalog row must use one of these — smoke-ecosystem-catalog-statuses. */
+export const ECO_STATUSES: readonly EcoStatus[] = [
+  "confirmed",
+  "reported",
+  "unverified",
+  "dead",
+] as const;
 export type EcoGroup =
   | "fiat"
   | "cex"

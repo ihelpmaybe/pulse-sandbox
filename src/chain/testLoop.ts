@@ -91,6 +91,8 @@ export type LoopSaved = {
   sold: boolean;
   exact: boolean;
   sent: boolean;
+  /** Set when revoke-sand/tax/wpls/lp finished and the panel shows Loop finished. */
+  complete?: boolean;
 };
 
 /** Browser record of the long testnet loop. Keyed by owner address. */
@@ -704,6 +706,16 @@ export function nextLoopStep(bag: LoopBag, saved: LoopSaved): LoopStep {
   if (bag.wplsAllowance > 0n) return "revoke-wpls";
   if (bag.lpAllowance > 0n) return "revoke-lp";
   return "shipped";
+}
+
+/** True when every router approval from the long loop is zero (shipped bar). */
+export function loopRevokesClear(bag: LoopBag): boolean {
+  return (
+    bag.sandAllowance === 0n &&
+    bag.taxAllowance === 0n &&
+    bag.wplsAllowance === 0n &&
+    bag.lpAllowance === 0n
+  );
 }
 
 export function loopLabel(step: LoopStep): string {

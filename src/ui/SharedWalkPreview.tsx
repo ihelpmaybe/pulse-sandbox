@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { WalkPackV1 } from "../modules/walkPack";
 import { readWalkPreview } from "../modules/walkPackCode";
+import { stashWalkForDeskExpand } from "../desk/pendingWalkExpand";
 import { WalkPackPosterFromV1 } from "./WalkPackPoster";
 
 export function SharedWalkPreview() {
@@ -31,7 +32,14 @@ export function SharedWalkPreview() {
       <h1>Walk preview</h1>
       {result === null ? <p role="status">Reading walk…</p>
         : typeof result === "string" ? <p role="alert">{result}</p>
-        : <WalkPackPosterFromV1 pack={result} defaultOpen />}
+        : <WalkPackPosterFromV1
+            pack={result}
+            defaultOpen
+            onExpandOnDesk={() => {
+              stashWalkForDeskExpand(result);
+              window.location.assign(window.location.pathname || "./");
+            }}
+          />}
       <a href={window.location.pathname}>Open Pulse Sandbox desk</a>
     </main>
   );

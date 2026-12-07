@@ -7,7 +7,7 @@ hours: 1-2
 ---
 
 # JOB
-`BarFeed` adapter: tape / Dex / hexchart / pack OHLCV → Lena bar shape (see tradingview-clone `todos/14-pulse-optional.md`)
+`BarFeed` adapter: tape / Dex / hexchart / pack OHLCV → Lena bar shape (see `lena-view` pulse-optional notes)
 
 # CONTEXT
 Foundation spine from `lab/TODO-LIBRARY.md` · section **B11 · Charts · **Lena View compatible****.

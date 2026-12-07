@@ -261,7 +261,7 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
     const slug = (saveName.trim() || corridor.label || "corridor")
       .replace(/[^\w.-]+/g, "-")
       .slice(0, 48);
-    downloadJson(payload, `fee-corridor-${slug}.json`);
+    void downloadJson(payload, `fee-corridor-${slug}.json`, { sources: ["fee-corridor"] });
   }, [corridor, saveName]);
 
   const openCorridorImport = useCallback(() => {

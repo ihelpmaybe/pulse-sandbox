@@ -8,6 +8,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .openbb_bridge_dex import OPENBB_PROVIDER_ID, bridge_dex_quotes_table
+from .table_contract import WorkerTableContractError, worker_table_envelope
+
 HOST = "127.0.0.1"
 PORT = 8766
 VERSION = "0.0.1"
@@ -16,8 +19,9 @@ DESK_POLICY = {"signing": "human-only", "canBroadcast": False}
 SCHEMA_IDS = ("desk-snapshot-v1", "walk-pack-v1", "provenance-v1", "portfolio-report-v1", "module-manifest-v1", "worker-table-v1")
 SCHEMA_ROOT = Path(__file__).resolve().parents[2] / "schemas"
 SCHEMA_ROUTES = {f"/schemas/{name}.schema.json": SCHEMA_ROOT / f"{name}.schema.json" for name in SCHEMA_IDS}
-TABLE_IDS = ("shared-schemas", "pack-catalog")
+TABLE_IDS = ("shared-schemas", "pack-catalog", "bridge-dex-quotes")
 TABLE_ROUTES = {f"/tables/{name}": name for name in TABLE_IDS}
+OPENBB_PROVIDERS = (OPENBB_PROVIDER_ID,)
 
 
 def pack_catalog() -> dict:
@@ -57,18 +61,22 @@ def pack_catalog() -> dict:
 
 
 def read_table(table_id: str) -> dict:
-    """Read a local worker table by ID: shared-schemas or pack-catalog."""
+    """Read a local worker table by ID — envelope matches worker-table-v1 + schemaId."""
     if table_id == "pack-catalog":
-        return pack_catalog()
-    if table_id != "shared-schemas":
+        raw = pack_catalog()
+    elif table_id == "bridge-dex-quotes":
+        raw = bridge_dex_quotes_table()
+    elif table_id == "shared-schemas":
+        raw = {
+            "id": table_id,
+            "title": "Shared pack schemas",
+            "columns": [{"key": "id", "label": "Schema"}, {"key": "path", "label": "Repository file"}],
+            "rows": [{"id": name, "path": f"schemas/{name}.schema.json"} for name in SCHEMA_IDS],
+            "provenance": {"readKind": "offchain-research", "sources": ["schemas/"]},
+        }
+    else:
         raise ValueError(f"Unknown worker table: {table_id}")
-    return {
-        "id": table_id,
-        "title": "Shared pack schemas",
-        "columns": [{"key": "id", "label": "Schema"}, {"key": "path", "label": "Repository file"}],
-        "rows": [{"id": name, "path": f"schemas/{name}.schema.json"} for name in SCHEMA_IDS],
-        "provenance": {"readKind": "offchain-research", "sources": ["schemas/"]},
-    }
+    return worker_table_envelope(raw)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -105,7 +113,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"tables": list(TABLE_IDS)})
             return
         if self.path in TABLE_ROUTES:
-            self._send_json(200, read_table(TABLE_ROUTES[self.path]))
+            try:
+                self._send_json(200, read_table(TABLE_ROUTES[self.path]))
+            except (ValueError, WorkerTableContractError) as err:
+                self._send_json(500, {"error": str(err)})
             return
         if self.path == "/health":
             self._send_json(
@@ -116,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                     "contract": CONTRACT,
                     "policy": DESK_POLICY,
                     "at": datetime.now(timezone.utc).isoformat(),
-                    "providers": [],
+                    "providers": list(OPENBB_PROVIDERS),
                     "schemas": SCHEMA_IDS,
                 },
             )

@@ -31,6 +31,52 @@ export type EcoDoorNodeData = {
   feeNote: string;
 };
 
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null;
+}
+
+/** Resolve catalog row id from an eco-door or `eco-*` shelf node. */
+export function catalogIdFromEcoDeskNode(node: {
+  id?: string;
+  data?: unknown;
+}): string | null {
+  if (isRecord(node.data) && typeof node.data.catalogId === "string") {
+    return node.data.catalogId;
+  }
+  if (typeof node.id === "string" && node.id.startsWith("eco-")) {
+    return node.id.slice("eco-".length);
+  }
+  return null;
+}
+
+/**
+ * Fee hop for desk pull / RT scoring — saved legs when present, else catalog via
+ * `feeHopFromEcoItem`.
+ */
+export function feeHopFromEcoDeskNode(node: {
+  id?: string;
+  data?: unknown;
+}): FeeHop | null {
+  const catalogId = catalogIdFromEcoDeskNode(node);
+  if (!catalogId) return null;
+  const data = isRecord(node.data) ? node.data : {};
+  const saved = data.feeHop;
+  if (
+    isRecord(saved) &&
+    Array.isArray(saved.legs) &&
+    (saved.legs as unknown[]).length > 0
+  ) {
+    const hop = saved as FeeHop;
+    return {
+      ...hop,
+      legs: hop.legs.map((leg) => ({ ...leg })),
+    };
+  }
+  const item = ecoById(catalogId);
+  if (!item) return null;
+  return feeHopFromEcoItem(item);
+}
+
 export function feeHopFromEcoItem(item: EcosystemItem): FeeHop {
   const legs: FeeHop["legs"] = [];
   if (item.spreadBps != null && item.spreadBps > 0) {

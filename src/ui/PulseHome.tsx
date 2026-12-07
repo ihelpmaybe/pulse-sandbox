@@ -7,6 +7,8 @@ import { PulseNetBg } from "./PulseNetBg";
 import { PulseType } from "./PulseType";
 import { TapeBoard, type TapeSort } from "./TapeBoard";
 import type { TapeDraw } from "./TapeChart";
+import { deskEntryHref, deskNavLinkProps } from "../lib/deskNav";
+import { tapeHotkeyBlocked } from "../lib/pulseHomeHotkeys";
 
 const LAUNCH = Date.UTC(2023, 4, 13);
 
@@ -21,7 +23,7 @@ const FRAMES: { id: TapeFrame; label: string }[] = [
 ];
 
 const TOOLS = [
-  { name: "Desk", line: "Bridge, trade, and HEX with the transaction shown before you sign.", href: "./" },
+  { name: "Desk", line: "Bridge, trade, and HEX with the transaction shown before you sign.", href: deskEntryHref() },
   { name: "ProveX", line: "Bank apps to PLS — Venmo, Zelle, Wise, Cash App.", href: "https://provex.com" },
   { name: "0xCoast", line: "Buy PLS, PLSX, INC, or HEX from a bank.", href: "https://app.0xcoast.com" },
   { name: "Rampnow", line: "Card or bank into Pulse.", href: "https://rampnow.io" },
@@ -35,6 +37,70 @@ const CONTRACTS = ["wpls", "plsx", "hex", "inc", "prvx"] as const;
 
 function dayCount() {
   return Math.floor((Date.now() - LAUNCH) / 86_400_000);
+}
+
+const SORT_OPTS: { id: TapeSort; label: string }[] = [
+  { id: "board", label: "Board" },
+  { id: "gainers", label: "Gainers" },
+  { id: "losers", label: "Losers" },
+  { id: "volume", label: "Vol" },
+];
+
+function MarketSortControls({
+  sort,
+  onSort,
+  layout,
+}: {
+  sort: TapeSort;
+  onSort: (s: TapeSort) => void;
+  layout: "inline" | "phone";
+}) {
+  if (layout === "phone") {
+    return (
+      <div className="ph-sort-row">
+        <div className="tape-controls" aria-label="Sort">
+          {SORT_OPTS.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              className={sort === o.id ? "on" : ""}
+              onClick={() => onSort(o.id)}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="tape-controls ph-sort-inline" aria-label="Sort">
+        {SORT_OPTS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className={sort === o.id ? "on" : ""}
+            onClick={() => onSort(o.id)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <select
+        className="ph-sort-select"
+        aria-label="Sort"
+        value={sort}
+        onChange={(e) => onSort(e.target.value as TapeSort)}
+      >
+        {SORT_OPTS.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </>
+  );
 }
 
 export function PulseHome() {
@@ -87,8 +153,7 @@ export function PulseHome() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (e.ctrlKey || e.metaKey || e.altKey || tag === "INPUT" || tag === "TEXTAREA") return;
+      if (tapeHotkeyBlocked(e)) return;
       if (e.key === "l" || e.key === "L") setDraw("line");
       if (e.key === "c" || e.key === "C") setDraw("candle");
       if (e.key === "$") setQuote("usd");
@@ -134,7 +199,7 @@ export function PulseHome() {
           <a href="#markets">Stats</a>
           <a href="./bubbles.html">Bubbles</a>
           <a href="#start">Developers</a>
-          <a href="./">Desk</a>
+          <a {...deskNavLinkProps()}>Desk</a>
         </nav>
         <div className="ph-live">
           <span>Day {dayCount().toLocaleString()}</span>
@@ -188,12 +253,7 @@ export function PulseHome() {
               <button type="button" className={quote === "usd" ? "on" : ""} onClick={() => setQuote("usd")}>$</button>
               <button type="button" className={quote === "pls" ? "on" : ""} onClick={() => setQuote("pls")}>PLS</button>
             </div>
-            <div className="tape-controls" aria-label="Sort">
-              <button type="button" className={sort === "board" ? "on" : ""} onClick={() => setSort("board")}>Board</button>
-              <button type="button" className={sort === "gainers" ? "on" : ""} onClick={() => setSort("gainers")}>Gainers</button>
-              <button type="button" className={sort === "losers" ? "on" : ""} onClick={() => setSort("losers")}>Losers</button>
-              <button type="button" className={sort === "volume" ? "on" : ""} onClick={() => setSort("volume")}>Vol</button>
-            </div>
+            <MarketSortControls sort={sort} onSort={setSort} layout="inline" />
             <input
               className="ph-filter"
               value={filter}
@@ -202,6 +262,7 @@ export function PulseHome() {
               aria-label="Filter coins"
             />
           </div>
+          <MarketSortControls sort={sort} onSort={setSort} layout="phone" />
         </div>
         <TapeBoard
           draw={draw}
@@ -260,7 +321,7 @@ export function PulseHome() {
             <h3>Trade on PulseX</h3>
             <p>Each chart’s Trade link opens its pair on DexScreener. Open the desk to compare swap quotes.</p>
             <p>The desk quotes PulseX, Piteas, and 9mm and shows the transaction before you sign.</p>
-            <a className="ph-go ghost" href="./">Open the desk</a>
+            <a className="ph-go ghost" href={deskEntryHref()} data-desk-entry>Open the desk</a>
             <a href="https://app.pulsex.com" rel="noreferrer" target="_blank">Visit PulseX ↗</a>
           </article>
           <article className="ph-card">

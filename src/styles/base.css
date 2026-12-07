@@ -25,6 +25,17 @@ body,
   stroke-width: 3 !important;
 }
 
+/* Animated money/hand edges — arrow head stays gold at min zoom (SW-1dd62f1281). */
+[data-desk-theme] .react-flow__edge.animated .react-flow__edge-path {
+  stroke: var(--pulse-gold) !important;
+}
+
+[data-desk-theme] .react-flow__arrowhead polyline,
+[data-desk-theme] .react-flow__arrowhead polygon {
+  fill: var(--pulse-gold);
+  stroke: var(--pulse-gold);
+}
+
 /* Zoom pad — RF “light” theme paints pale icons on white = invisible on desk. */
 .react-flow__controls {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);

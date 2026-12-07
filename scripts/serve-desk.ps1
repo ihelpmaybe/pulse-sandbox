@@ -86,6 +86,12 @@ function Get-RpcAllowHosts {
   foreach ($h in @(
       "127.0.0.1:8545",
       "localhost:8545",
+      "127.0.0.1:8546",
+      "localhost:8546",
+      "127.0.0.1:8555",
+      "localhost:8555",
+      "127.0.0.1:18545",
+      "localhost:18545",
       "pulsechain-rpc.publicnode.com",
       "rpc.pulsechain.com",
       "rpc.hairylabs.io",
@@ -99,6 +105,18 @@ function Get-RpcAllowHosts {
 }
 
 $script:RpcAllow = Get-RpcAllowHosts
+
+$script:MiniRpcLoopbackPorts = @(8545, 8546, 8555, 18545)
+
+function Test-LoopbackHost([string]$hostName) {
+  $h = $hostName.ToLowerInvariant()
+  return ($h -eq "localhost" -or $h -eq "127.0.0.1" -or $h -eq "::1")
+}
+
+function Test-MiniRpcLoopbackPort([string]$hostName, [int]$port) {
+  if (-not (Test-LoopbackHost $hostName)) { return $true }
+  return $script:MiniRpcLoopbackPorts -contains $port
+}
 
 function Test-LanOrLocal([string]$hostName) {
   $h = $hostName.ToLowerInvariant()
@@ -125,6 +143,10 @@ function Get-RpcUrlDenyReason([string]$url) {
     if ($script:RpcAllow.Contains($u.Authority)) { return $null }
     if ($u.Scheme -eq "http" -and -not (Test-LanOrLocal $hostName)) {
       return "custom public RPC must be https"
+    }
+    if ($u.Scheme -eq "http" -and (Test-LoopbackHost $hostName) -and
+        -not (Test-MiniRpcLoopbackPort $hostName $u.Port)) {
+      return "loopback mini RPC port not allowlisted"
     }
     return $null
   } catch {
@@ -653,6 +675,23 @@ while ($listener.IsListening -and -not $script:ShouldStop) {
       Write-JsonResponse $res 200 '{"ok":true,"stopping":true}'
       $script:ShouldStop = $true
       try { $listener.Stop() } catch { }
+      continue
+    }
+
+    if ($path -eq "/__sandbox/mcp-rpc") {
+      $origin = $req.Headers["Origin"]
+      if ($req.Headers["x-desk-selection"] -ne "1") {
+        Write-JsonResponse $res 403 '{}'
+      } elseif ($req.HttpMethod -eq "POST" -and $origin -eq $req.Url.GetLeftPart([UriPartial]::Authority)) {
+        $reader = New-Object IO.StreamReader($req.InputStream)
+        try { $selection = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if (Test-RpcUrlAllowed $selection) {
+          $script:selectedPulseRpc = $selection
+          Write-JsonResponse $res 200 '{}'
+        } else { Write-JsonResponse $res 400 '{}' }
+      } elseif ($req.HttpMethod -eq "GET" -and -not $origin -and -not $req.Headers["Sec-Fetch-Site"]) {
+        Write-JsonResponse $res 200 (ConvertTo-Json -Compress @{url=$script:selectedPulseRpc})
+      } else { Write-JsonResponse $res 403 '{}' }
       continue
     }
 

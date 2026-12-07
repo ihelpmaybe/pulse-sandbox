@@ -149,16 +149,22 @@
 
 /* Full page — PCS hero language */
 .bubbles-page {
+  --wrap: min(1480px, calc(100% - 48px));
   min-height: 100vh;
   background: #000;
   color: #fff;
   font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
+.bubbles-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
 .bubbles-hero {
   position: relative;
   text-align: center;
-  padding: 72px 24px 48px;
+  padding: 48px 24px 48px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background:
     radial-gradient(ellipse 70% 60% at 50% 30%, rgba(0, 255, 136, 0.08), transparent 60%),
@@ -198,28 +204,6 @@
   font-size: 0.8125rem;
 }
 
-.bubbles-page-nav {
-  margin-top: 22px;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-
-.bubbles-page-nav a {
-  color: rgba(255, 255, 255, 0.75);
-  text-decoration: none;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.bubbles-page-nav a:hover {
-  border-color: rgba(212, 175, 55, 0.55);
-  color: #ffd54f;
-}
-
 .bubbles-section {
   max-width: 1180px;
   margin: 0 auto;
@@ -251,8 +235,13 @@
 }
 
 @media (max-width: 720px) {
+  .bubbles-page {
+    --wrap: min(100% - 16px, 1480px);
+  }
+
   .bubbles-hero {
-    padding: 48px 16px 32px;
+    padding: 32px 16px 32px;
+    scroll-margin-top: 56px;
   }
 
   .bubbles-section .bubbles-stage {

@@ -1,6 +1,7 @@
 /** Liquid Loans Stability Pool — USDL deposit / withdraw (PLS + LOAN earn). */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type Address } from "viem";
+import { fetchLlSpDepositorFace } from "../chain/liquidLoansReads";
 import {
   LL_CONTRACTS,
   prepareLlSpClaimPlsGain,
@@ -22,7 +23,30 @@ export function LiquidLoansStabilityFold() {
   const [usdl, setUsdl] = useState("1000");
   const [hintLine, setHintLine] = useState<string | null>(null);
   const [readErr, setReadErr] = useState<string | null>(null);
+  const [spFace, setSpFace] = useState<string | null>(null);
+  const [spFaceErr, setSpFaceErr] = useState<string | null>(null);
   const [arming, setArming] = useState(false);
+
+  useEffect(() => {
+    setSpFace(null);
+    setSpFaceErr(null);
+    if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) return;
+    const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
+    let cancel = false;
+    void fetchLlSpDepositorFace(rpc, address as Address).then((r) => {
+      if (cancel) return;
+      if (r.ok) {
+        setSpFace(r.face);
+        setSpFaceErr(null);
+      } else {
+        setSpFace(null);
+        setSpFaceErr(r.error);
+      }
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [address, rpcUrl]);
 
   const arm = useCallback(async () => {
     flow.setError("");
@@ -78,6 +102,8 @@ export function LiquidLoansStabilityFold() {
         SP {LL_CONTRACTS.stabilityPool.slice(0, 8)}… · deposit USDL · earn on
         liquidations
       </div>
+      {spFace ? <div className="hint addr-live">{spFace}</div> : null}
+      {spFaceErr ? <div className="hint warn">SP read · {spFaceErr}</div> : null}
       {readErr ? <div className="hint warn">{readErr}</div> : null}
       {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
       <div className="nine-mm-lp-grid">

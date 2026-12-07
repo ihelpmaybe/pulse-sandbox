@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAddress } from "viem";
+import { ANVIL_ACCOUNT_0 as ANVIL_LAB_HD_0 } from "../lab/anvilAddress";
 import { useDesk } from "../desk/DeskContext";
 import {
   ensureInjectedChain,
@@ -29,8 +30,7 @@ import { plainConnectError } from "../trezor/plainConnectError";
 import { ReceiveQrFace } from "./ReceiveQrFace";
 
 /** Foundry / Anvil account #0 — for local test-chain practice only. */
-export const ANVIL_LAB_HD_0 =
-  "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266" as const;
+export { ANVIL_LAB_HD_0 };
 
 function normalizePaste(raw: string): string | null {
   const t = raw.trim();

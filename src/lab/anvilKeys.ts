@@ -2,11 +2,10 @@
  * Foundry Anvil account #0 — Test / demo HD only.
  * Never costume as hardware. Broadcast only via anvilSimBroadcast on :8545.
  */
-import type { Address, Hex } from "viem";
+import type { Hex } from "viem";
+import { ANVIL_ACCOUNT_0 } from "./anvilAddress";
 
-/** Anvil default mnemonic account #0 address */
-export const ANVIL_ACCOUNT_0 =
-  "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266" as const satisfies Address;
+export { ANVIL_ACCOUNT_0 };
 
 /**
  * Official Foundry Anvil #0 private key (public well-known test key).

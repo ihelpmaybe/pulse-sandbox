@@ -4,12 +4,14 @@
 import { useState } from "react";
 import type { BubblesMetric } from "../modules/bubbles";
 import { BubblesBoard } from "./BubblesBoard";
+import { TapeSiblingNav } from "./TapeSiblingNav";
 
 export function BubblesPage() {
   const [metric, setMetric] = useState<BubblesMetric>("market_cap");
 
   return (
     <div className="bubbles-page">
+      <TapeSiblingNav page="bubbles" />
       <header className="bubbles-hero">
         <p className="bubbles-hero-eyebrow">Interactive market visualization</p>
         <h1>Crypto Bubbles</h1>
@@ -20,10 +22,6 @@ export function BubblesPage() {
         <p className="bubbles-instruction">
           Drag bubbles to explore, or double-click to pop them.
         </p>
-        <nav className="bubbles-page-nav">
-          <a href="./tape.html">Tape</a>
-          <a href="./">Desk</a>
-        </nav>
       </header>
 
       <section className="bubbles-section">

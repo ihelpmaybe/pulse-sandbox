@@ -1,6 +1,22 @@
 import { ETH_RPC_ENDPOINTS } from "./ethereum-rpc-endpoints";
+import { isLoopbackHostname, MINI_RPC_LOOPBACK_PORTS, miniRpcLoopbackPortAllowed } from "../lib/rpcUrlPolicy";
 
 /** PulseChain (369) public RPC pack — HTTPS for probe; WSS listed, not POSTed. */
+
+/**
+ * Default local JSON-RPC port — **one listener only**.
+ * Lite mini compose and Anvil lab fork both default here; stop one before starting the other.
+ * To run both workflows, move Lite to another allowlisted loopback port ({@link MINI_RPC_LOOPBACK_PORTS})
+ * or use the cache proxy on {@link CACHE_PROXY_RPC_URL} (cached reads, not a full node).
+ */
+export const LOCAL_RPC_DEFAULT_PORT = 8545;
+
+/** Human-readable mutual-exclusion note (Network + Lite cards). */
+export const LOCAL_RPC_PORT_COLLISION_NOTE =
+  `Only one process on :${LOCAL_RPC_DEFAULT_PORT} — Lite mini compose OR Anvil lab fork, not both. ` +
+  `Alternate loopback ports: ${MINI_RPC_LOOPBACK_PORTS.join(", ")}.`;
+
+export { MINI_RPC_LOOPBACK_PORTS };
 
 export const PULSE_DESK_CHAIN_ID = 369;
 
@@ -26,16 +42,28 @@ export const LITE_RPC_COMPOSE_HINT =
 /** Project Pi shared lite (spare — not private). */
 export const LITE_RPC_HOSTED = "https://rpc.lite.projectpi.xyz" as const;
 
+/**
+ * Optional local cache proxy (scripts/rpc-cache-proxy.mjs).
+ * Repeated reads may hit cache; misses and freshness depend on upstream — not sovereign full.
+ */
+export const CACHE_PROXY_RPC_URL = "http://127.0.0.1:8546";
+
 export const PULSE_RPC_ENDPOINTS: RpcEndpoint[] = [
   /**
-   * Local :8545 — Anvil lab on Network · Lite mini box on Lite RPC node.
-   * Same socket; only one process. Desk never auto-starts.
+   * Local :8545 — Anvil lab (Network) · Lite mini box (Lite RPC node).
+   * {@link LOCAL_RPC_PORT_COLLISION_NOTE} Desk never auto-starts either.
    */
   {
     url: "http://127.0.0.1:8545",
     kind: "http",
-    label: "Anvil lab :8545",
+    label: "Local :8545 · Lite or Anvil (one at a time)",
     face: "both",
+  },
+  {
+    url: CACHE_PROXY_RPC_URL,
+    kind: "http",
+    label: "Cache proxy :8546",
+    face: "network",
   },
   {
     url: LITE_RPC_HOSTED,
@@ -88,6 +116,18 @@ export function isLocalRpc(url: string): boolean {
   return sameRpcUrl(url, LOCAL_RPC_URL);
 }
 
+/** Desk-attached mini / lab JSON-RPC on allowlisted loopback ports. */
+export function isAttachedMiniRpc(url: string): boolean {
+  try {
+    const u = new URL(url.trim());
+    if (!isLoopbackHostname(u.hostname)) return false;
+    const port = u.port || (u.protocol === "https:" ? "443" : "80");
+    return miniRpcLoopbackPortAllowed(u.hostname, port);
+  } catch {
+    return false;
+  }
+}
+
 /** @deprecated use isLocalRpc — Anvil and Lite share :8545 */
 export function isLabAnvilRpc(url: string): boolean {
   return isLocalRpc(url);
@@ -95,6 +135,10 @@ export function isLabAnvilRpc(url: string): boolean {
 
 export function isLiteHostedRpc(url: string): boolean {
   return sameRpcUrl(url, LITE_RPC_HOSTED);
+}
+
+export function isCacheProxyRpc(url: string): boolean {
+  return sameRpcUrl(url, CACHE_PROXY_RPC_URL);
 }
 
 /** Network node picker — public pack + Anvil lab. Lite hosted stays off this list. */
@@ -118,10 +162,10 @@ export function rpcFailoverCandidates(activeUrl: string): string[] {
     idx >= 0
       ? [...http.slice(idx + 1), ...http.slice(0, idx)]
       : http.filter((u) => u !== activeUrl);
-  if (isLocalRpc(activeUrl)) return rotated;
-  /* Failover stays on public/network faces — don't jump to shared lite. */
+  if (isLocalRpc(activeUrl) || isCacheProxyRpc(activeUrl)) return rotated;
+  /** G1 soft fail — mini/lite off: rotation stays on public network faces only. */
   return rotated.filter(
-    (u) => !isLocalRpc(u) && !isLiteHostedRpc(u),
+    (u) => !isLocalRpc(u) && !isLiteHostedRpc(u) && !isCacheProxyRpc(u),
   );
 }
 

@@ -4,6 +4,10 @@
 
 Desk **Network** RPC dropdown lists this entry first. Probes stay **down** until a process listens — the desk does **not** auto-start Anvil.
 
+## Same port as Lite mini (`:8545`)
+
+PulseChain Lite RPC compose also defaults to `http://127.0.0.1:8545`. **Mutual exclusion:** stop Lite before `-KeepAnvil`, or stop Anvil before starting Lite. The desk does not pick a winner — only one process can bind the port. If Lite moves off `:8545`, use another loopback port from `src/lib/rpcUrlPolicy.ts` (`8546`, `8555`, `18545`).
+
 ## Start (manual)
 
 From `pulse-sandbox` root:

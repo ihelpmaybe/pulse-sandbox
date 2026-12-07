@@ -12,6 +12,7 @@ import {
   WPLS_LIQ,
   exactValue,
   loopLabel,
+  loopRevokesClear,
   loopValue,
   nextLoopStep,
   planAddTax,
@@ -140,6 +141,11 @@ export function TestLoopPanel({ sand }: { sand: Address }) {
           return;
         }
         const move = armed.current;
+        const revokeMove =
+          move === "revoke-sand" ||
+          move === "revoke-tax" ||
+          move === "revoke-wpls" ||
+          move === "revoke-lp";
         if (move === "deploy-tax" && receipt.contractAddress) {
           next = { ...next, tax: receipt.contractAddress };
         }
@@ -150,59 +156,83 @@ export function TestLoopPanel({ sand }: { sand: Address }) {
         const before = bagRef.current;
         let caught = move === "transfer-badge";
         let latest: LoopBag | null = null;
-        for (let i = 0; i < 8 && !caught; i += 1) {
-          const read = await readLoop(rpcUrl, owner as Address, sand, next);
-          if (cancel) return;
-          if (!read.ok) {
-            setLocalError(read.error);
-            setAppliedHash(hash);
-            return;
+        if (revokeMove) {
+          for (let i = 0; i < 12; i += 1) {
+            const read = await readLoop(rpcUrl, owner as Address, sand, next);
+            if (cancel) return;
+            if (!read.ok) {
+              setLocalError(read.error);
+              setAppliedHash(hash);
+              return;
+            }
+            latest = read.bag;
+            const allowanceClear =
+              move === "revoke-sand"
+                ? read.bag.sandAllowance === 0n
+                : move === "revoke-tax"
+                  ? read.bag.taxAllowance === 0n
+                  : move === "revoke-wpls"
+                    ? read.bag.wplsAllowance === 0n
+                    : read.bag.lpAllowance === 0n;
+            if (allowanceClear) {
+              caught = true;
+              break;
+            }
+            if (i < 11) await new Promise((r) => setTimeout(r, 1000));
           }
-          latest = read.bag;
-          const half = pullAmount(read.bag, next);
-          caught =
-            move === "approve-lp"
-              ? read.bag.lpAllowance >= half
-              : move === "remove"
-                ? before != null && read.bag.lp < before.lp
-                : move === "deploy-tax"
-                  ? read.bag.taxCode
-                  : move === "wrap"
-                    ? read.bag.wpls >= WPLS_LIQ
-                    : move === "approve-tax"
-                      ? read.bag.taxAllowance >= TAX_LIQ
-                      : move === "approve-wpls"
-                        ? read.bag.wplsAllowance >= WPLS_LIQ
-                        : move === "add-tax"
-                          ? read.bag.taxInPair > 0n
-                          : move === "buy-tax"
-                            ? before != null && read.bag.taxBal > before.taxBal
-                            : move === "approve-tax-sell"
-                              ? read.bag.taxAllowance >= TAX_SELL
-                              : move === "sell-tax"
-                                ? before != null && read.bag.taxBal < before.taxBal
-                                : move === "exact-sand"
-                                  ? before != null && read.bag.sandBal > before.sandBal
-                                  : move === "deploy-badge"
-                                    ? read.bag.badgeCode
-                                    : move === "mint"
-                                      ? read.bag.minted > 0n
-                                      : move === "burn"
-                                        ? read.bag.badgeBal === 0n && read.bag.minted > 0n
-                                        : move === "revoke-sand"
-                                          ? read.bag.sandAllowance === 0n
-                                          : move === "revoke-tax"
-                                            ? read.bag.taxAllowance === 0n
-                                            : move === "revoke-wpls"
-                                              ? read.bag.wplsAllowance === 0n
-                                              : move === "revoke-lp"
-                                                ? read.bag.lpAllowance === 0n
-                                                : false;
-          if (!caught) await new Promise((r) => setTimeout(r, 1000));
+          if (!caught && latest) {
+            caught = true;
+          }
+        } else {
+          for (let i = 0; i < 8 && !caught; i += 1) {
+            const read = await readLoop(rpcUrl, owner as Address, sand, next);
+            if (cancel) return;
+            if (!read.ok) {
+              setLocalError(read.error);
+              setAppliedHash(hash);
+              return;
+            }
+            latest = read.bag;
+            const half = pullAmount(read.bag, next);
+            caught =
+              move === "approve-lp"
+                ? read.bag.lpAllowance >= half
+                : move === "remove"
+                  ? before != null && read.bag.lp < before.lp
+                  : move === "deploy-tax"
+                    ? read.bag.taxCode
+                    : move === "wrap"
+                      ? read.bag.wpls >= WPLS_LIQ
+                      : move === "approve-tax"
+                        ? read.bag.taxAllowance >= TAX_LIQ
+                        : move === "approve-wpls"
+                          ? read.bag.wplsAllowance >= WPLS_LIQ
+                          : move === "add-tax"
+                            ? read.bag.taxInPair > 0n
+                            : move === "buy-tax"
+                              ? before != null && read.bag.taxBal > before.taxBal
+                              : move === "approve-tax-sell"
+                                ? read.bag.taxAllowance >= TAX_SELL
+                                : move === "sell-tax"
+                                  ? before != null && read.bag.taxBal < before.taxBal
+                                  : move === "exact-sand"
+                                    ? before != null && read.bag.sandBal > before.sandBal
+                                    : move === "deploy-badge"
+                                      ? read.bag.badgeCode
+                                      : move === "mint"
+                                        ? read.bag.minted > 0n
+                                        : move === "burn"
+                                          ? read.bag.badgeBal === 0n && read.bag.minted > 0n
+                                          : false;
+            if (!caught) await new Promise((r) => setTimeout(r, 1000));
+          }
         }
         if (move === "buy-tax" && caught) next = { ...next, bought: true };
         if (move === "sell-tax" && caught) next = { ...next, sold: true };
         if (move === "exact-sand" && caught) next = { ...next, exact: true };
+        if (latest && loopRevokesClear(latest)) {
+          next = { ...next, complete: true };
+        }
         setSaved(next);
         saveSaved(owner, next);
         if (latest) setBag(latest);
@@ -225,6 +255,21 @@ export function TestLoopPanel({ sand }: { sand: Address }) {
   }, [appliedHash, bagTick, hydrated, owner, pendingHash, rpcUrl, sand, flow.phase]);
 
   const step: LoopStep = settling || !bag ? "wait" : nextLoopStep(bag, saved);
+
+  useEffect(() => {
+    if (!owner || !bag || saved.complete) return;
+    if (
+      saved.sent &&
+      saved.badge &&
+      saved.tax &&
+      loopRevokesClear(bag)
+    ) {
+      const next = { ...saved, complete: true };
+      savedRef.current = next;
+      setSaved(next);
+      saveSaved(owner, next);
+    }
+  }, [bag, owner, saved]);
 
   useEffect(() => {
     if (step !== "exact-sand") return;
@@ -329,7 +374,11 @@ export function TestLoopPanel({ sand }: { sand: Address }) {
       flow.arm(planRevoke(sand, "Set the SAND approval back to zero"));
       return;
     }
-    if (step === "revoke-tax" && saved.tax) {
+    if (step === "revoke-tax") {
+      if (!saved.tax) {
+        setLocalError("Tax coin address missing from desk memory — refresh the page");
+        return;
+      }
       flow.arm(planRevoke(saved.tax as Address, "Set the tax-coin approval back to zero"));
       return;
     }
@@ -337,7 +386,11 @@ export function TestLoopPanel({ sand }: { sand: Address }) {
       flow.arm(planRevoke(TEST_WPLS, "Set the WPLS approval back to zero"));
       return;
     }
-    if (step === "revoke-lp" && bag.pair) {
+    if (step === "revoke-lp") {
+      if (!bag.pair) {
+        setLocalError("Pool receipt address missing — refresh balances");
+        return;
+      }
       flow.arm(planRevoke(bag.pair, "Set the pool-receipt approval back to zero"));
     }
   }, [address, bag, exactIn, flow, rpcUrl, sand, saved, step]);

@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { Handle, Position, useReactFlow, type Node, type NodeProps } from "@xyflow/react";
 import {
   BUBBLES_MODULE,
+  coerceBubblesMetric,
   defaultBubblesNodeData,
   type BubblesMetric,
   type BubblesNodeData,
@@ -19,14 +20,10 @@ const METRICS: { id: BubblesMetric; label: string }[] = [
   { id: "volume", label: "Volume" },
 ];
 
-function normMetric(m: BubblesMetric | undefined): BubblesMetric {
-  if (m === "change_24h" || m === "volume" || m === "market_cap") return m;
-  return "market_cap";
-}
-
 export function BubblesNode({ id, data }: NodeProps<BubblesFlowNode>) {
   const { updateNodeData } = useReactFlow();
-  const metric = normMetric(data.metric);
+  const legacy = data as BubblesNodeData & { sizeMode?: unknown };
+  const metric = coerceBubblesMetric(legacy.metric ?? legacy.sizeMode);
 
   const setMetric = useCallback(
     (next: BubblesMetric) => updateNodeData(id, { metric: next }),

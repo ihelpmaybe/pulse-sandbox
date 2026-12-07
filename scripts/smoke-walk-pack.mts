@@ -2,6 +2,8 @@
  * Walk pack allowlist + hash stability smoke.
  */
 import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { rejects } from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
@@ -15,10 +17,17 @@ import {
 import { stableJsonStringify, walkPackDigest } from "../src/lib/packHash.ts";
 import { ROUTE_WALK_STEPS } from "../src/modules/route-walk.ts";
 import { encodeFunctionResult, multicall3Abi, toHex } from "viem";
-import { checkWalkBag } from "../src/lib/walkPackAudit.ts";
+import { checkWalkBag, spotCheckPackContractRead } from "../src/lib/walkPackAudit.ts";
+import { toFunctionSelector } from "viem";
+import { HEX_TOKEN } from "../src/chain/hexGlobal.ts";
 import { PULSE_COINS } from "../src/modules/coins.ts";
 import { portfolioReport } from "../src/desk/portfolioReport.ts";
-import { encodeWalkCode, readWalkPreview } from "../src/modules/walkPackCode.ts";
+import { encodeWalkCode, previewPastedWalk, readWalkPreview } from "../src/modules/walkPackCode.ts";
+import { expandWalk } from "../src/desk/expandWalk.ts";
+import {
+  MODULE_PACK_SIGNER_ALLOWLIST,
+  walkPackTrust,
+} from "../src/modules/signedPackAllowlist.ts";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const fixtures = path.join(root, "lab/walks/fixtures");
@@ -51,10 +60,43 @@ async function main(): Promise<void> {
   assert(validateWalkPack(JSON.parse(mislabeled)) === null, "desk snapshot rejected as walk pack");
 
   const built = builtinCexWalkPack();
+  const file = "\uFEFF" + JSON.stringify(built);
+  const digest = createHash("sha256").update(file).digest("hex");
+  const previousFetch = globalThis.fetch;
+  const directory = "https://packs.invalid/ipfs/example";
+  let served = file;
+  try {
+    globalThis.fetch = async (url, init) => {
+      assert(String(url) === `${directory}/${digest}.json` && init?.credentials === "omit", "pinned static GET");
+      return new Response(served, { headers: { "content-type": "application/json" } });
+    };
+    const preview = () => previewPastedWalk(`hotwalk:${digest}`, directory);
+    assert((await preview()).walk.id === built.walk.id, "pinned UTF-8 walk previews");
+    served += "\n";
+    await rejects(preview, /checksum mismatch/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
   const table = { title: "Research observations", columns: ["Asset", "Value", "Verified", "Note"], rows: [["PLS", 0, false, null]] };
   const tablePack = { ...built, data: { table } };
   tablePack.provenance = { ...built.provenance, sha256: await walkPackDigest(tablePack) };
   const imported = await readWalkPreview(await encodeWalkCode(tablePack));
+  const moduleIds = [...new Set(imported.walk.steps.flatMap(step => step.moduleId ? [step.moduleId] : []))];
+  const registry = moduleIds.map(id => ({ id, make: (position: { x: number; y: number }) => ({ id, position, data: {} }) }));
+  const existing = registry[0]!.make({ x: 10, y: 20 });
+  const expanded = expandWalk(imported.walk.steps, [existing], [], registry);
+  const nodes = [existing, ...expanded.addedNodes];
+  assert(nodes.length === moduleIds.length && expanded.unmapped === 0, "code expansion places each referenced module once");
+  for (const [i, step] of imported.walk.steps.entries()) {
+    const source = imported.walk.steps[i - 1]?.moduleId;
+    if (source && source !== step.moduleId) assert(expanded.addedEdges.some(edge =>
+      edge.source === source && edge.target === step.moduleId && edge.markerEnd), "adjacent modules get a directional arrow");
+  }
+  const retry = expandWalk(imported.walk.steps, nodes, expanded.addedEdges, registry);
+  assert(!retry.addedNodes.length && !retry.addedEdges.length, "repeat expansion reuses modules and arrows");
+  const first = imported.walk.steps[0]!;
+  const gap = expandWalk([first, { ...first, moduleId: undefined }, { ...first, moduleId: moduleIds[1] }], [], [], registry);
+  assert(gap.unmapped === 1 && !gap.addedEdges.length, "an unmapped step breaks adjacency");
   const markup = renderToStaticMarkup(createElement(WalkPackPosterFromV1, { pack: imported }));
   assert(markup.includes('scope="col">Verified</th>') && markup.includes("<td>PLS</td><td>0</td><td>false</td><td>—</td>"),
     "checksummed table attachment renders its headers and typed cells");
@@ -144,6 +186,44 @@ async function main(): Promise<void> {
     assert((await checkWalkBag(pack, "https://pass.invalid")).status === "pass" && reads === 6, "matching sample avoids full refresh");
   } finally {
     globalThis.fetch = originalFetch;
+  }
+
+  assert(cex !== null, "trust fixture present");
+  const unsigned = walkPackTrust(cex!);
+  assert(unsigned.level === "unsigned", "builtin cex pack is unsigned");
+  const fauxSigner = MODULE_PACK_SIGNER_ALLOWLIST[0]!;
+  const signed = walkPackTrust({
+    ...cex!,
+    provenance: { ...cex!.provenance, signer: fauxSigner, signature: "stub" },
+  });
+  assert(signed.level === "first-party", "allowlisted signer recognized");
+  const rogue = walkPackTrust({
+    ...cex!,
+    provenance: { ...cex!.provenance, signer: "rogue.example", signature: "stub" },
+  });
+  assert(rogue.level === "unknown-signer", "off-list signer flagged");
+
+  const stakePack = {
+    ...built,
+    walk: {
+      ...built.walk,
+      steps: [{ ...built.walk.steps[0], kind: "stake" as const }],
+    },
+  };
+  const readFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    if (body.method === "eth_chainId") return Response.json({ result: "0x171" });
+    assert(body.method === "eth_call", "declared read uses eth_call");
+    assert(body.params[0].to === HEX_TOKEN, "HEX token address");
+    assert(body.params[0].data === toFunctionSelector("currentDay()"), "currentDay selector");
+    return Response.json({ result: "0x" + (900n).toString(16).padStart(64, "0") });
+  };
+  try {
+    const readAudit = await spotCheckPackContractRead(stakePack, "https://read.invalid");
+    assert(readAudit.status === "pass" && readAudit.notes.includes("900"), "pack provenance contract read spot-check");
+  } finally {
+    globalThis.fetch = readFetch;
   }
 
   if (fail) process.exit(1);

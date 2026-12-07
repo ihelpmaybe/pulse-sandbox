@@ -94,6 +94,27 @@ if (fileHas("src/lab/signDeskTx.ts", "anvilSimBroadcast")) {
   fail("sign-router-lab", "Lab path missing");
 }
 
+{
+  const signDeskPath = join(root, "src/lab/signDeskTx.ts");
+  if (existsSync(signDeskPath)) {
+    const signDesk = readFileSync(signDeskPath, "utf8");
+    const labGate = signDesk.indexOf("Lab HD never routes through Connect");
+    const connectLegacy = signDesk.indexOf("return signAndBroadcastLegacy");
+    if (
+      labGate >= 0 &&
+      connectLegacy >= 0 &&
+      labGate < connectLegacy &&
+      signDesk.includes("Lab HD never routes through Connect")
+    ) {
+      ok("lab-never-connect", "lab branch before Connect legacy in signDeskTx");
+    } else {
+      fail("lab-never-connect", "signDeskTx lab/Connect order or gate comment");
+    }
+  } else {
+    fail("lab-never-connect", "signDeskTx missing");
+  }
+}
+
 if (
   fileHas("src/wallet/confirmCopy.ts", "Confirm in wallet") &&
   (fileHas("src/wallet/confirmCopy.ts", "Broadcast practice") ||
@@ -207,8 +228,9 @@ async function probe(url, label) {
 await probe("http://127.0.0.1:21328/", "trezor-node-bridge");
 await probe("http://127.0.0.1:21325/", "trezor-classic-bridge");
 await probe("http://127.0.0.1:5000/", "speculos-http");
-/* Anvil / Foundry optional — down = soft OK (skip not fail). Need Foundry for live fork. */
-await probe("http://127.0.0.1:8545/", "anvil");
+/* :8545 = Lite compose or Anvil lab (same socket). Lite hosted = shared Project Pi RPC. */
+await probe("http://127.0.0.1:8545/", "local-mini-rpc-8545-anvil-or-lite");
+await probe("https://rpc.lite.projectpi.xyz", "lite-hosted-rpc-project-pi");
 
 const failed = rows.filter((r) => !r.ok);
 console.log(

@@ -1,3 +1,4 @@
+import { canAnvilSimBroadcast } from "../lab/anvilSimBroadcast";
 import { confirmBroadcastLabel } from "../wallet/confirmCopy";
 import { useDesk } from "../desk/DeskContext";
 
@@ -29,7 +30,11 @@ export function PiteasQuoteActions({
   onClearPreview,
   onSwap,
 }: Props) {
-  const { isPulseHome } = useDesk();
+  const { isPulseHome, rpcUrl } = useDesk();
+  const anvilSim =
+    addressSource === "lab" &&
+    canBroadcast &&
+    canAnvilSimBroadcast(rpcUrl, address);
   return (
     <div className="swap-actions">
       {!isPulseHome ? (
@@ -70,7 +75,12 @@ export function PiteasQuoteActions({
           disabled={!isPulseHome || phase === "signing"}
           onClick={() => void onConfirmSign()}
         >
-          {confirmBroadcastLabel(addressSource, phase === "signing")}
+          {confirmBroadcastLabel(
+            addressSource,
+            phase === "signing",
+            undefined,
+            anvilSim,
+          )}
         </button>
       ) : null}
       {phase === "preview" ? (

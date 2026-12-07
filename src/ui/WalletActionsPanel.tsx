@@ -174,14 +174,6 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
           (369) for the Wrap tab
         </div>
       ) : null}
-      {mode === "send" ? (
-        <div className="hint law">
-          {isEthHome ? "Ethereum home" : isPulseHome ? "Pulse home" : "Off-home"}
-          {" · "}
-          poison checks on · verify the middle of To
-        </div>
-      ) : null}
-
       {mode !== "wrap" ? (
         <label className="hint">
           Token
@@ -199,47 +191,60 @@ export function WalletActionsPanel({ onDone }: { onDone?: () => void }) {
       ) : null}
 
       {mode === "send" ? (
-        <>
-          <label className="hint">
-            To
-            <input
-              value={toRaw}
-              onChange={(e) => setToRaw(e.target.value)}
-              placeholder="0x… (paste full — check the middle)"
-              spellCheck={false}
-              autoComplete="off"
-            />
-          </label>
-          {toVerify ? (
-            <div className="hint addr-live" title={toVerify.checksum}>
-              Verify middle{" "}
-              <code className="addr-verify">
-                <span className="addr-edge">{toVerify.head}</span>
-                <span className="addr-mid">{toVerify.mid}</span>
-                <span className="addr-edge">{toVerify.tail}</span>
-              </code>
+        <div className="wallet-actions-send-face">
+          <p className="hint law wallet-actions-send-law">
+            {isEthHome ? "Ethereum home" : isPulseHome ? "Pulse home" : "Off-home"}
+            {" · "}
+            poison checks on · verify the middle of To before you sign
+          </p>
+          <div className="wallet-actions-send-grid">
+            <div className="wallet-actions-send-fields">
+              <label className="hint">
+                To
+                <input
+                  value={toRaw}
+                  onChange={(e) => setToRaw(e.target.value)}
+                  placeholder="0x… (paste full — check the middle)"
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </label>
+              <label className="hint">
+                Amount
+                <input
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="0.0"
+                />
+              </label>
             </div>
-          ) : null}
-          {toLiveHints.map((h, i) => (
-            <div
-              key={`to-def-${i}`}
-              className={`hint${h.tone === "warn" ? " warn" : ""}`}
-            >
-              {h.text}
-            </div>
-          ))}
-          <label className="hint">
-            Amount
-            <input
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.0"
-            />
-          </label>
+            <aside className="wallet-actions-send-verify" aria-label="Address verify">
+              {toVerify ? (
+                <div className="hint addr-live" title={toVerify.checksum}>
+                  Verify middle{" "}
+                  <code className="addr-verify">
+                    <span className="addr-edge">{toVerify.head}</span>
+                    <span className="addr-mid">{toVerify.mid}</span>
+                    <span className="addr-edge">{toVerify.tail}</span>
+                  </code>
+                </div>
+              ) : (
+                <p className="hint">Paste a full To address to highlight the middle.</p>
+              )}
+              {toLiveHints.map((h, i) => (
+                <div
+                  key={`to-def-${i}`}
+                  className={`hint${h.tone === "warn" ? " warn" : ""}`}
+                >
+                  {h.text}
+                </div>
+              ))}
+            </aside>
+          </div>
           <button type="button" onClick={onArmSend}>
             Preview send
           </button>
-        </>
+        </div>
       ) : null}
 
       {mode === "approve" ? (

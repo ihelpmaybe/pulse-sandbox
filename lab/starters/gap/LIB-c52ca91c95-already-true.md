@@ -1,0 +1,1 @@
+The Trezor Wallet tile requests an address through Suite Connect, supports confirmation on the device, and restricts cold receive to a Trezor-sourced address. See src/TrezorWalletNode.tsx and src/trezor/suiteConnect.ts. Verified in source only.

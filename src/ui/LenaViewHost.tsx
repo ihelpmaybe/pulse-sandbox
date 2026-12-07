@@ -27,20 +27,26 @@ const Chart = loadChart ? lazy(async () => {
   }
 }) : Unavailable;
 
-export function LenaViewHost({ children, chart }: { children?: ReactNode; chart?: WalkPackChart }) {
+export function LenaViewHost({ children, chart, source = "walk-pack" }: {
+  children?: ReactNode;
+  chart?: WalkPackChart;
+  /** Optional soft host label — charting is not a desk product requirement. */
+  source?: "walk-pack" | "portfolio";
+}) {
   const [open, setOpen] = useState(false);
   const { symbol, interval, bars } = chart ?? fixture;
   return (
     <details className="nodrag" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary>Lena View</summary>
-      <section className="desk-lena" aria-label="Lena View chart">
+      <summary>{source === "portfolio" ? "Portfolio value history (optional)" : "Lena View (optional)"}</summary>
+      <section className="desk-lena" aria-label="Optional chart host">
         {children ?? (open && <>
           <p className="hint">{chart
-            ? `Pack snapshot · ${chart.symbol} · ${chart.interval} · ${chart.bars.length} bars · last close ${chart.bars[chart.bars.length - 1].close}`
-            : "Demo fixture · four one-minute OHLCV bars"}</p>
-          <button type="button" onClick={() => downloadJson(
-            { symbol, interval, bars, source: chart ? "walk-pack" : "demo-fixture" },
+            ? `${source === "portfolio" ? "Session scans" : "Pack snapshot"} · ${chart.symbol} · ${chart.interval} · ${chart.bars.length} bars · last close ${chart.bars[chart.bars.length - 1].close}`
+            : "Demo fixture · four one-minute OHLCV bars · external charts preferred"}</p>
+          <button type="button" onClick={() => void downloadJson(
+            { symbol, interval, bars, source: chart ? source : "demo-fixture" },
             "lena-bars.json",
+            { sources: ["lena-bars", chart ? source : "demo-fixture"] },
           )}>Download bars (JSON)</button>
           <Suspense fallback={<p>Loading Lena chart…</p>}><Chart {...fixture} {...chart} /></Suspense>
         </>)}

@@ -37,13 +37,53 @@ Polite RPC budget: ≤**4** in-flight + **10** calls / host / 60s — see `src/l
 - Software HD / lab wallet ≠ Trezor — label honestly (`lab/HARDWARE-HONEST.md`).
 - Keep Vite on `127.0.0.1` only (`vite.config.ts`).
 
-## Contributing a protocol module
+## Add your protocol
 
-For an external ecosystem door, reuse its catalog item or add one under `src/modules/ecosystemCatalogShelf.ts` with its destination URL and verification status. To put it on the shelf, add the same catalog ID, group, subgroup and destination notes to `src/modules/shelfProductDoors.ts`. Follow the `watch-hsi` entry in both files. The registry creates `eco-watch-hsi` with the shared door component and signing disabled. In your pull request, show how to find the door on the shelf and verify that it opens the catalog URL.
+Third-party protocols ship as **desk modules** on the same shelf, RPC budget, and clear-sign flow — not a parallel site or wallet stack.
 
-For a protocol with in-desk actions, start with a protocol definition under `src/modules/` and a node or panel that uses the existing desk context. Register its shelf entry in `src/modules/registryShelf.ts` with a stable ID, group, factory and accurate signing capability. If it introduces a new node kind, register that kind in `src/modules/registryTypes.ts` and its component in `src/desk/nodeTypes.ts`.
+### Gate before you open a PR
 
-In the pull request, identify the contract addresses, chain, external services and methods the module uses. Describe how to open it from the shelf and reproduce a read. For a write, include the clear-sign preview produced before wallet confirmation. Review the proposed revision using the checks below.
+```bash
+npm run check    # typecheck + lint (includes hygiene on src/)
+```
+
+`npm run typecheck` alone is the minimum before merge; **`check`** is the full local gate contributors should run after touching module code.
+
+### Author path (in-desk)
+
+1. **Scaffold locally:** `npm run module:new -- <slug> <group> <subgroup> "Label"` — creates `src/modules/dev-local/local-<slug>.desk.ts` (gitignored). For a send stub: `npm run module:new -- --clear-sign <slug> wallet move "Label"`.
+2. **Follow the seam:** `lab/desk/MODULE-SCAFFOLD.md` — `src/modules/<slug>.ts` constants · `*Node.tsx` · `src/ui/*Panel.tsx` · optional `src/chain/*` · registry row in `registryShelf.ts` + `registryTypes.ts` + `nodeTypes.ts`.
+3. **Ecosystem door only (external URL):** reuse or add a catalog item in `src/modules/ecosystemCatalogShelf.ts` and the matching row in `src/modules/shelfProductDoors.ts` (see `watch-hsi`). Registry uses `eco-door`, `canSign: false`. PR shows shelf path and that the link opens the declared URL.
+
+### Protocol kit (ABI-first · clear-sign)
+
+Use this when the module talks to **your** contracts on PulseChain (or another declared chain).
+
+| Step | Do | Do not |
+| --- | --- | --- |
+| Addresses | Copy from explorer / deployment record into `src/chain/` or the module `contracts[]` row. | Invent or shorten addresses in UI copy without full checks in clear-sign. |
+| ABI | Import verified ABI fragments (viem `Abi`) used by the panel encoder. Declare `protocol` + `contracts` on the shelf row when you ship writes — `moduleManifest()` hashes ABIs for audit. | Paste unknown ABI from aggregators without matching explorer source. |
+| Reads | `rpcCall` / `fetchCoinBalance` with the desk-selected RPC URL. | Hard-code a production RPC host in the module. |
+| Writes | Build calldata in the panel or `src/chain/` helper; arm **prepare-only**; route confirmation through `useClearSignFlow` and `ClearSignTxSummary` like `LiquidLoansPanel.tsx`. | Call wallet broadcast or `eth_sendRawTransaction` directly from module code. |
+
+**G8 checklist (every `canSign: true` module)** — record in the PR and in `reports/` when reviewing others:
+
+| # | Check |
+| --- | --- |
+| 1 | Clear-sign shows correct **chain**; desk blocks confirm on chain mismatch. |
+| 2 | **To** / router / vault address: full 40 hex digits visible in preview (middle characters included). |
+| 3 | **Amount** / token / decimals match the prepared calldata. |
+| 4 | **Spender** or allowance target matches manifest when the write approves. |
+| 5 | `canSign: false` modules have no hidden sign path (wallet APIs unreachable from that panel). |
+| 6 | Reality badge claim (`door` / `local` / `live`) matches what you proved (RPC read or external link). |
+| 7 | No undeclared external URLs or hosts beyond `moduleManifest` / shelf `notes`. |
+| 8 | Lab HD / injected wallet labeled honestly — not Trezor or hardware (`lab/HARDWARE-HONEST.md`). |
+
+Human audit template: `lab/desk/MODULE-AUDIT.md`. Diff two review files: `npm run module:audit-diff -- reports/previous.md reports/proposed.md`.
+
+### PR evidence
+
+Identify contract addresses, chain ID, RPC methods, and any third-party APIs. Describe shelf path → open module → reproduce one read at a named block. For a write, attach a screenshot or copy of the **clear-sign preview** before confirm (not a mainnet broadcast requirement). Use the community review table below for structured audits.
 
 ### Reading balances in a PulseChain panel
 

@@ -707,7 +707,7 @@ _Explorer: [0adbd81f](0adbd81f-d6aa-4480-adf9-49162c332846)_
 
 - [x] Close **hours-020**: hard-block “copy counterparty as To” on dust rows in `WalletWatchTxs.tsx` (not title-only)
 - [x] Close **hours-020**: if tokentx rows get a “use as To” action, refuse when `dustSuspect` (`blockscout.ts` / `moneyArrow.ts`)
-- [ ] Close **hours-021**: replace checkbox ack in `LookalikeAckGate.tsx` with typed middle-digit confirm per walk/README
+- [x] Close **hours-021**: replace checkbox ack in `LookalikeAckGate.tsx` with typed middle-digit confirm per walk/README
 - [ ] Or document checkbox ack as intentional and rewrite README/HOURS/fixer-queue **hours-021** to match code
 - [x] Unit tests for `findLookalike`, `normalizeAddr`, `readTrustedDests` in `addressDefense.ts`
 - [x] Unit tests for `isDustLikeInbound` thresholds in `blockscout.ts` (&lt;0.01 token, zero inbound)
@@ -932,7 +932,7 @@ _Explorer: [d83d825f](d83d825f-a91e-46c6-8085-fb3ae9ce07e0)_
 - [ ] `confirmCopy.ts` Lab footer matches Anvil path (“Network → Anvil :8545 + Practice money”)
 - [ ] `LabRpcChainWarn`: practice-money RPC chainId mismatch warn stays visible on wrong fork
 - [ ] Lab HD never routes through Connect / Trezor (`dont-pretend` — ENTRY-BREAK)
-- [ ] ENTRY-BREAK: first-run strip after Wallet + PulseX — Suite → Init Connect → Get address → re-Quote → Swap (Trezor)
+- [x] ENTRY-BREAK: first-run strip after Wallet + PulseX — Suite → Init Connect → Get address → re-Quote → Swap (Trezor)
 - [ ] ENTRY-BREAK: disabled Swap copy names blocker (no address vs Suite vs quoting) via `TrezorWalletNode` status
 - [ ] ENTRY-BREAK: spawn/focus Suite offset when Wallet added (Init Connect not buried under overlaps)
 - [ ] ENTRY-BREAK: optional nudge to re-Quote after Trezor address lands (gas empty if quoted early)
@@ -943,7 +943,7 @@ _Explorer: [d83d825f](d83d825f-a91e-46c6-8085-fb3ae9ce07e0)_
 - [ ] `TestMarketPanel`: gas-short hint when `bag.pls < reserve` before deploy/LP steps
 - [ ] `TestLoopPanel`: only mounts after SAND token exists — gate copy explains prerequisite round trip
 - [ ] `testLoop.ts`: `EXACT_VALUE_CAP` (0.05 PLS) blocks bad exact-out quotes — surface error in UI not silent skip
-- [ ] `TestLoopPanel`: all revoke steps (`revoke-sand/tax/wpls/lp`) reach `shipped` and show “Loop finished…” copy
+- [x] `TestLoopPanel`: all revoke steps (`revoke-sand/tax/wpls/lp`) reach `shipped` and show “Loop finished…” copy
 - [ ] `deskStripCue` / `testSessionFace`: strip shows “test market in progress” / “test loop finished” on 943
 - [ ] `RevokePanel` + `testnetRevokeWatch.ts`: scan TEST_ROUTER + deployed SAND/tax from localStorage on 943 only
 - [ ] Network “Show testnets”: 943 visible; warn that mainnet DEX cards wait (`deskStripCue` MAINNET_WAIT)

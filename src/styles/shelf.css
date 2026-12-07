@@ -10,6 +10,25 @@
   box-sizing: border-box;
 }
 
+.shelf-desk-walk-btn {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text);
+  border: 1px solid var(--pulse-gold, #c9a227);
+  border-radius: 6px;
+  background: #14120c;
+  cursor: pointer;
+}
+
+.shelf-desk-walk-btn:hover {
+  background: #1c1810;
+}
+
 .shelf-head {
   display: flex;
   align-items: center;
@@ -137,7 +156,7 @@
 }
 
 .shelf-filter-btn.on {
-  background: #161c28;
+  background: var(--surface);
   color: var(--accent);
 }
 
@@ -146,6 +165,7 @@
 }
 
 .shelf-premier {
+  container-type: inline-size;
   margin: 2px 1px 6px;
 }
 
@@ -161,8 +181,14 @@
 
 .shelf-premier-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
+}
+
+@container (min-width: 24rem) {
+  .shelf-premier-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .shelf-premier-btn {
@@ -338,18 +364,18 @@
 }
 
 .shelf-row:hover {
-  background: #161c28;
+  background: var(--surface);
 }
 
 .shelf-row.on-map {
-  background: #121c28;
+  background: var(--surface);
   color: var(--accent);
 }
 
 .shelf-row.kbd-focus {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
-  background: #1a2838;
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  background: var(--surface);
   z-index: 1;
   position: relative;
 }

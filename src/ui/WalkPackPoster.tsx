@@ -1,12 +1,13 @@
 /** Generic walk checklist grid — file/share packs, not only built-in CEX. */
 import type { RouteWalkKind, RouteWalkStep } from "../modules/route-walk";
-import type { WalkPackV1 } from "../modules/walkPack";
+import { WALK_PACK_VERSION, type WalkPackV1 } from "../modules/walkPack";
 import { formatAmt, formatUsd } from "../desk/portfolioBagCache";
 import { lazy, Suspense, useState } from "react";
 import { useOptionalDesk } from "../desk/DeskContext";
 import { auditWalkPackViewOnly, checkWalkBag, walkPreviewAuditReport } from "../lib/walkPackAudit";
-import { downloadJson } from "../desk/deskPersist";
-import { DEFAULT_RPC_URL, LOCAL_RPC_URL } from "../modules/rpc-endpoints";
+import { walkPackTrust } from "../modules/signedPackAllowlist";
+import { downloadJson } from "../lib/downloadJsonExport";
+import { LOCAL_RPC_URL } from "../modules/rpc-endpoints";
 import { rpcProxyAllowed } from "../lib/rpcUrlPolicy";
 
 const PackChartHost = lazy(() => import("./LenaViewHost").then(m => ({ default: m.LenaViewHost })));
@@ -83,25 +84,35 @@ function BagSpotCheck({ pack, children }: BagProps) {
   const [source, setSource] = useState("pack");
   const [miniUrl, setMiniUrl] = useState(LOCAL_RPC_URL);
   const validation = rpcProxyAllowed(miniUrl.trim(), []);
-  const rpcUrl = deskRpc ?? (source === "public" ? DEFAULT_RPC_URL
-    : source === "mini" && validation.ok ? miniUrl.trim() : undefined);
+  // Shared packs never auto-hammer one public RPC for every viewer (D0).
+  const rpcUrl = deskRpc
+    ?? (source === "mini" && validation.ok ? miniUrl.trim() : undefined);
   return <>
     {!deskRpc && <>
       <label>Balance source <select value={source} onChange={event => setSource(event.target.value)}>
-        <option value="pack">Saved pack</option>
-        <option value="public">Public PulseChain RPC</option>
-        <option value="mini">My mini RPC</option>
+        <option value="pack">Saved pack (no live RPC)</option>
+        <option value="mini">My mini / pasted RPC</option>
       </select></label>
+      <p className="hint">
+        Shared views use your desk or mini RPC — not one public URL baked for every viewer.
+      </p>
       {source === "mini" && <>
         <label>Mini RPC URL <input type="url" value={miniUrl} onChange={event => setMiniUrl(event.target.value)} /></label>
         {!validation.ok && <p role="status">{validation.error}</p>}
       </>}
     </>}
-    <BagBalanceCheck key={rpcUrl ?? "pack"} pack={pack} rpcUrl={rpcUrl}>{children}</BagBalanceCheck>
+    <BagBalanceCheck key={rpcUrl ?? "pack"} pack={pack} rpcUrl={rpcUrl} deskRpcUrl={deskRpc}>
+      {children}
+    </BagBalanceCheck>
   </>;
 }
 
-function BagBalanceCheck({ pack, children, rpcUrl }: BagProps & { rpcUrl?: string }) {
+function BagBalanceCheck({
+  pack,
+  children,
+  rpcUrl,
+  deskRpcUrl,
+}: BagProps & { rpcUrl?: string; deskRpcUrl?: string }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   const [failed, setFailed] = useState(pack.audit?.status === "fail");
@@ -111,7 +122,7 @@ function BagBalanceCheck({ pack, children, rpcUrl }: BagProps & { rpcUrl?: strin
     setBusy(true);
     setResult("");
     try {
-      const audit = await checkWalkBag(pack, rpcUrl, fullRefresh);
+      const audit = await checkWalkBag(pack, rpcUrl, fullRefresh, deskRpcUrl);
       if (audit.status !== "warn") setFailed(pack.audit?.status === "fail" || audit.status === "fail");
       const label = fullRefresh ? "Registered balance refresh" : `Sample ${audit.status}`;
       setResult(`${label} via ${host} · ${audit.notes}`);
@@ -133,16 +144,35 @@ function BagBalanceCheck({ pack, children, rpcUrl }: BagProps & { rpcUrl?: strin
   </>;
 }
 
+function WalkPackProvenanceFace({ pack }: { pack: WalkPackV1 }) {
+  const author = pack.provenance.author?.trim() || pack.provenance.generator;
+  const sha = pack.provenance.sha256;
+  return (
+    <dl className="walk-pack-provenance hint" aria-label="Walk pack provenance">
+      <div><dt>Author</dt><dd>{author}</dd></div>
+      <div><dt>Version</dt><dd>v{pack.v} · schema {WALK_PACK_VERSION}</dd></div>
+      {sha ? (
+        <div><dt>SHA-256</dt><dd title={sha}><code>{sha}</code></dd></div>
+      ) : (
+        <div><dt>SHA-256</dt><dd>Not stamped on this pack yet.</dd></div>
+      )}
+    </dl>
+  );
+}
+
 export function WalkPackPosterFromV1({
   pack,
   defaultOpen,
+  onExpandOnDesk,
 }: {
   pack: WalkPackV1;
   defaultOpen?: boolean;
+  onExpandOnDesk?: () => void | Promise<void>;
 }) {
   const bag = pack.data?.bag;
   const table = pack.data?.table;
   const localAudit = auditWalkPackViewOnly(pack);
+  const trust = walkPackTrust(pack);
   return (
     <WalkPackPoster
       steps={pack.walk.steps}
@@ -150,11 +180,20 @@ export function WalkPackPosterFromV1({
       packHash={pack.provenance.sha256}
       defaultOpen={defaultOpen}
     >
+      <WalkPackProvenanceFace pack={pack} />
+      {onExpandOnDesk && (
+        <button type="button" onClick={() => void onExpandOnDesk()}>
+          Expand on desk
+        </button>
+      )}
       <p>Desk preview · <strong>{localAudit.status}</strong> · {localAudit.notes}</p>
-      <button type="button" onClick={() => downloadJson(pack, "pulse-sandbox-walk.json")}>
+      <p className="hint" title="Optional later: signed pack allowlist">
+        Pack trust · <strong>{trust.level}</strong> · {trust.detail}
+      </p>
+      <button type="button" onClick={() => void downloadJson(pack, "pulse-sandbox-walk.json", { sources: ["walk-pack"], packHash: pack.provenance.sha256 })}>
         Download walk pack JSON
       </button>
-      <button type="button" onClick={() => downloadJson(walkPreviewAuditReport(pack), "walk-preview-audit.json")}>
+      <button type="button" onClick={() => void downloadJson(walkPreviewAuditReport(pack), "walk-preview-audit.json", { sources: ["walk-preview-audit"], packHash: pack.provenance.sha256 })}>
         Export preview audit JSON
       </button>
       {table && (localAudit.status === "fail" ? <p>Table withheld after failed audit.</p> : (

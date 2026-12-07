@@ -22,6 +22,11 @@ import {
 import type { TradeNodeData } from "../TradeNode";
 import { tradeModuleId } from "../modules/trade";
 import type { FeeHop } from "./types";
+import { feeHopFromEcoDeskNode } from "../modules/ecoDoor";
+import {
+  feeMapPlanningTokenFromNodes,
+  type FeeMapPlanningToken,
+} from "../desk/feeMapNodeRead";
 import {
   dexHopFromTradeDeskNode,
   libertyHopFromDesk,
@@ -110,7 +115,16 @@ function isDexTradeNode(node: Node): boolean {
   return d.venueId === "pulsex" || d.venueId === "piteas" || d.venueId === "9mm";
 }
 
-export function bridgeFeeHopFromData(data: BridgeNodeData): FeeHop {
+const BRIDGE_PLANNING_TOKEN_NOTE: Record<FeeMapPlanningToken, string> = {
+  HEX: "Fee Map HEX (8 dec) · HEX getFee slot",
+  USDC: "Fee Map USDC (6 dec) · USDC getFee slot",
+  PLS: "Fee Map PLS (18 dec) · default getFee (0x0)",
+};
+
+export function bridgeFeeHopFromData(
+  data: BridgeNodeData,
+  planningToken?: FeeMapPlanningToken,
+): FeeHop {
   const venueId = data.venueId || DEFAULT_BRIDGE_VENUE.id;
   const direction = data.bridgeDirection ?? "eth-to-pulse";
   const feePack = resolveOfficialBridgeFeePack(
@@ -121,11 +135,28 @@ export function bridgeFeeHopFromData(data: BridgeNodeData): FeeHop {
   const venue =
     BRIDGE_VENUES.find((v) => v.id === venueId) ?? DEFAULT_BRIDGE_VENUE;
   const dirTag = direction === "pulse-to-eth" ? "out" : "in";
+  const protocolLegId =
+    direction === "pulse-to-eth"
+      ? "official-out-protocol"
+      : "official-in-protocol";
+  const tokenNote = planningToken
+    ? BRIDGE_PLANNING_TOKEN_NOTE[planningToken]
+    : null;
+  const legs = feePack.legs.map((leg) => {
+    if (leg.id !== protocolLegId || !tokenNote) {
+      return { ...leg };
+    }
+    const note = leg.note?.includes("Fee Map")
+      ? leg.note
+      : [leg.note, tokenNote].filter(Boolean).join(" · ");
+    return { ...leg, note };
+  });
+  const tokenFace = planningToken ? ` · ${planningToken}` : "";
   return {
     id: `hop-bridge-${venueId}-${dirTag}`,
-    label: `${venue.label} · ${direction === "pulse-to-eth" ? "exit" : "entry"}`,
+    label: `${venue.label}${tokenFace} · ${direction === "pulse-to-eth" ? "exit" : "entry"}`,
     role: "bridge",
-    legs: feePack.legs.map((leg) => ({ ...leg })),
+    legs,
   };
 }
 
@@ -207,13 +238,16 @@ export function pullCorridorHopsFromDesk(
       notes.push(`Skipped dead eco-door · ${data.label ?? eco.id}`);
       continue;
     }
-    if (data.feeHop?.legs?.length) {
-      hops.push(cloneHop(data.feeHop));
+    const ecoHop = feeHopFromEcoDeskNode(eco);
+    if (ecoHop?.legs?.length) {
+      hops.push(cloneHop(ecoHop));
       pullMeta.push({
-        hopId: data.feeHop.id,
+        hopId: ecoHop.id,
         kind: "pack",
         detail: `eco-door · ${data.label ?? eco.id}`,
       });
+    } else {
+      notes.push(`Eco-door ${eco.id} — no catalog hop (missing catalogId?)`);
     }
   }
 
@@ -281,11 +315,16 @@ export function pullCorridorHopsFromDesk(
     }
     }
   } else if (bridge) {
-    hops.push(cloneHop(bridgeFeeHopFromData(bridge.data as BridgeNodeData)));
+    const planningToken = feeMapPlanningTokenFromNodes(nodes);
+    const bridgeHop = bridgeFeeHopFromData(
+      bridge.data as BridgeNodeData,
+      planningToken,
+    );
+    hops.push(cloneHop(bridgeHop));
     pullMeta.push({
-      hopId: "hop-bridge-official-in",
+      hopId: bridgeHop.id,
       kind: "pack",
-      detail: "Pulse bridge · official feePack",
+      detail: `Pulse bridge · official feePack · ${planningToken}`,
     });
   } else {
     notes.push("No bridge or ProveX node on desk");

@@ -2,7 +2,7 @@
  * Walk + optional data pack envelope — separate from DeskPersistV1 (G2 allowlist).
  */
 import type { DeskBagSnapshot } from "../desk/portfolioBagCache";
-import { EXPECT_DESK_CHAIN_ID } from "../desk/deskPersist";
+import { PULSE_DESK_CHAIN_ID } from "./rpc-endpoints";
 import {
   ROUTE_WALK_ID,
   ROUTE_WALK_STEPS,
@@ -28,12 +28,22 @@ export const WALK_KIND_ALLOWLIST: readonly RouteWalkKind[] = [
 
 const KIND_SET = new Set<string>(WALK_KIND_ALLOWLIST);
 
+/** Ordered walk schema v1 — every step `kind` must be in this list. */
+export function walkSchemaKindAllowlist(): readonly RouteWalkKind[] {
+  return WALK_KIND_ALLOWLIST;
+}
+
 export type WalkPackProvenance = {
   generatedAt: string;
   generator: string;
+  /** Human publisher label when distinct from generator id. */
+  author?: string;
   chainId: number;
   sources: string[];
   sha256?: string;
+  /** When true, pack audit jobs prefer {@link packAuditRpc} or live desk mini RPC. */
+  preferAttachedMiniRpc?: boolean;
+  packAuditRpc?: string;
 };
 
 export type WalkPackAudit = {
@@ -152,8 +162,8 @@ export function walkPackChainRejectReason(
   pack: WalkPackV1,
 ): string | null {
   const cid = pack.provenance.chainId;
-  if (cid !== EXPECT_DESK_CHAIN_ID) {
-    return `This walk pack is for chain ${cid}, not PulseChain (${EXPECT_DESK_CHAIN_ID}). Import cancelled.`;
+  if (cid !== PULSE_DESK_CHAIN_ID) {
+    return `This walk pack is for chain ${cid}, not PulseChain (${PULSE_DESK_CHAIN_ID}). Import cancelled.`;
   }
   return null;
 }
@@ -213,6 +223,13 @@ export function validateWalkPack(data: unknown): WalkPackV1 | null {
     sources: provRaw.sources.filter((x): x is string => typeof x === "string"),
   };
   if (typeof provRaw.sha256 === "string") provenance.sha256 = provRaw.sha256;
+  if (typeof provRaw.author === "string" && provRaw.author.trim()) {
+    provenance.author = provRaw.author.trim();
+  }
+  if (provRaw.preferAttachedMiniRpc === true) provenance.preferAttachedMiniRpc = true;
+  if (typeof provRaw.packAuditRpc === "string" && provRaw.packAuditRpc.trim()) {
+    provenance.packAuditRpc = provRaw.packAuditRpc.trim();
+  }
 
   const pack: WalkPackV1 = {
     v: WALK_PACK_VERSION,
@@ -269,7 +286,7 @@ export function builtinCexWalkPack(provenanceSha256?: string): WalkPackV1 {
     provenance: {
       generatedAt: new Date().toISOString(),
       generator: "pulse-sandbox",
-      chainId: EXPECT_DESK_CHAIN_ID,
+      chainId: PULSE_DESK_CHAIN_ID,
       sources: ["builtin:route-walk-cex"],
       sha256: provenanceSha256,
     },

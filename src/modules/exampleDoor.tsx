@@ -1,5 +1,6 @@
 import type { NodeProps } from "@xyflow/react";
 import type { ShelfModuleRow } from "./registryTypes";
+import type { ShelfGroup, ShelfSubgroup } from "./shelf";
 
 export function ExampleDoor({ data }: NodeProps) {
   const guideUrl = new URL("../../lab/desk/MODULE-SCAFFOLD.md", import.meta.url).href;
@@ -14,10 +15,10 @@ export function ExampleDoor({ data }: NodeProps) {
   );
 }
 
-export function exampleDoor(id: string, label: string): ShelfModuleRow {
+export function exampleDoor(id: string, label: string, group: ShelfGroup = "plan", subgroup: ShelfSubgroup = "reference"): ShelfModuleRow {
   return {
     id, label, kind: "example-door", locked: false, canSign: false,
-    group: "plan", subgroup: "reference", notes: "Module authoring guide",
+    group, subgroup, notes: "Module authoring guide",
     make: (position) => ({ id, type: "example-door", position, data: { label } }),
   };
 }

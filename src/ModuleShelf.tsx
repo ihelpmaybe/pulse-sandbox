@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchWorkerHealth } from "./lib/workerClient";
+import { probeResearchWorkerReality } from "./lib/researchWorkerProbe";
+import { subscribeResearchWorkerGate } from "./lib/researchWorkerGate";
 import { DeskCommunityAudit } from "./ui/DeskCommunityAudit";
 import {
   SHELF_GROUP_LABELS,
@@ -10,6 +11,7 @@ import {
   type ModuleDef,
   type ShelfGroup,
 } from "./modules/registry";
+import { EQUAL_DATA_FACE } from "./modules/operatorEquality";
 import {
   realityBadgeTitle,
   REALITY_LABELS,
@@ -26,12 +28,16 @@ import {
   ShelfRow,
   buildShelfTree,
   moduleMatchesFilter,
+  shelfSource,
+  type ShelfSource,
 } from "./ui/shelfTree";
 
 type Props = {
   onMap: Set<string>;
   onAdd: (mod: ModuleDef) => void;
   onRemove: (id: string) => void;
+  /** Export ordered walk JSON from current map + arrows (no calldata). */
+  onSaveDeskAsWalk?: () => void;
   /** After fitView+select on add — scroll shelf row when on-map filter is on (#64). */
   deskFocusModuleId?: string | null;
 };
@@ -50,31 +56,49 @@ export function ModuleShelf({
   onMap,
   onAdd,
   onRemove,
+  onSaveDeskAsWalk,
   deskFocusModuleId = null,
 }: Props) {
   const [filter, setFilter] = useState<ShelfRealityFilter>("all");
   const [onMapOnly, setOnMapOnly] = useState(false);
   const [query, setQuery] = useState("");
+  const [source, setSource] = useState<ShelfSource | "All">("All");
   const [auditId, setAuditId] = useState("");
   const [workerStatus, setWorkerStatus] = useState("");
   const audited = MODULE_REGISTRY.find((module) => module.id === auditId);
   const [realityRevision, bumpReality] = useState(0);
   const [realityKeyOpen, setRealityKeyOpen] = useState(readRealityKeyOpen);
   useEffect(() => subscribeReality(() => bumpReality((n) => n + 1)), []);
+  useEffect(() => subscribeResearchWorkerGate(() => bumpReality((n) => n + 1)), []);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const probe = await probeResearchWorkerReality();
+      if (cancelled) return;
+      setWorkerStatus(
+        probe.up
+          ? `Online · v${probe.version ?? "?"}`
+          : "Offline — research shelf stays local.",
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const tree = useMemo(
-    () => buildShelfTree(filter, onMapOnly, onMap, query),
-    [filter, onMapOnly, onMap, query, realityRevision],
+    () => buildShelfTree(filter, onMapOnly, onMap, query, source),
+    [filter, onMapOnly, onMap, query, source, realityRevision],
   );
   const premier = useMemo(() => {
     const out: ModuleDef[] = [];
     for (const id of PREMIER_IDS) {
       const m = MODULE_REGISTRY.find((row) => row.id === id);
       if (!m) continue;
-      if (!moduleMatchesFilter(m, filter, onMapOnly, onMap, query)) continue;
+      if (!moduleMatchesFilter(m, filter, onMapOnly, onMap, query, source)) continue;
       out.push(m);
     }
     return out;
-  }, [filter, onMapOnly, onMap, query, realityRevision]);
+  }, [filter, onMapOnly, onMap, query, source, realityRevision]);
   /** Trees stay shut. Front door is the four buttons above, not an open catalog. */
   const [openGroup, setOpenGroup] = useState<ShelfGroup | null>(null);
   const [openSub, setOpenSub] = useState<string | null>("buy:fiat");
@@ -138,7 +162,7 @@ export function ModuleShelf({
   }, [deskFocusModuleId]);
   useEffect(() => {
     setKbdFocusId(null);
-  }, [filter, onMapOnly, query, openGroup, openSub]);
+  }, [filter, onMapOnly, query, source, openGroup, openSub]);
   const onMapCount = useMemo(() => {
     let n = 0;
     for (const m of SHELF_MODULES) {
@@ -172,12 +196,34 @@ export function ModuleShelf({
           Collapse
         </button>
       </div>
+      {onSaveDeskAsWalk ? (
+        <button
+          type="button"
+          className="shelf-desk-walk-btn"
+          title="Ordered steps from on-map modules · arrow path in provenance · param hints only"
+          onClick={onSaveDeskAsWalk}
+        >
+          Save desk as walk
+        </button>
+      ) : null}
+      <p className="hint shelf-equal-data" title="Operator equality — data is not a paid unlock">
+        {EQUAL_DATA_FACE}
+      </p>
       <details className="shelf-reality-key">
         <summary>Local research worker</summary>
+        <p className="hint">
+          Equal install for every user: from the repo root run{" "}
+          <code>uv run --project worker pulse-worker</code>
+          {" "}(see worker README). Desk works without it.
+        </p>
         <button type="button" disabled={workerStatus === "Checking…"} onClick={async () => {
           setWorkerStatus("Checking…");
-          const health = await fetchWorkerHealth();
-          setWorkerStatus(health ? `Online · v${health.version}` : "Research worker offline. Continue using the desk.");
+          const probe = await probeResearchWorkerReality();
+          setWorkerStatus(
+            probe.up
+              ? `Online · v${probe.version ?? "?"}`
+              : "Research worker offline. Continue using the desk.",
+          );
         }}>Check health</button>
         <span role="status">{workerStatus}</span>
       </details>
@@ -198,6 +244,13 @@ export function ModuleShelf({
         )}
       </details>
       <DeskCommunityAudit registry={MODULE_REGISTRY} onMap={onMap} />
+      <label>Module source{" "}
+        <select value={source} onChange={event => setSource(event.target.value as ShelfSource | "All")}>
+          <option>All</option>
+          <option>First-party</option>
+          <option>Community</option>
+        </select>
+      </label>
       <input
         type="search"
         className="shelf-search"
@@ -286,7 +339,7 @@ export function ModuleShelf({
                   <span className={`shelf-reality r-${grade}`} title={gradeTitle}>
                     {REALITY_LABELS[grade]}
                   </span>
-                  <span className="shelf-premier-label-text">{m.label}</span>
+                  <span className="shelf-premier-label-text">{m.label} · {shelfSource(m)}</span>
                 </button>
               );
             })}

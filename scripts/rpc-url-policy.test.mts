@@ -2,7 +2,9 @@
  * rpcUrlPolicy smoke — no network.
  */
 import {
+  customRpcPasteAllowed,
   isLanOrLocal,
+  miniRpcLoopbackPortAllowed,
   rpcProxyAllowed,
 } from "../src/lib/rpcUrlPolicy.ts";
 
@@ -33,6 +35,14 @@ ok(
   "local http ok",
 );
 ok(
+  rpcProxyAllowed("http://127.0.0.1:8546", catalog).ok,
+  "alt mini RPC port ok",
+);
+ok(miniRpcLoopbackPortAllowed("127.0.0.1", "8545"), "mini port 8545");
+ok(!miniRpcLoopbackPortAllowed("127.0.0.1", "9999"), "random loopback port blocked");
+const badLoopback = rpcProxyAllowed("http://127.0.0.1:9999", catalog);
+ok(!badLoopback.ok && "error" in badLoopback, "loopback RPC off allowlist rejected");
+ok(
   rpcProxyAllowed("http://192.168.0.5:8545", catalog).ok,
   "LAN http ok",
 );
@@ -56,6 +66,15 @@ ok(
 
 const customHttps = rpcProxyAllowed("https://custom.example.com/rpc", catalog);
 ok(customHttps.ok, "custom https outside catalog ok");
+
+const customPasteHttp = customRpcPasteAllowed("http://evil.example.com/rpc");
+ok(
+  !customPasteHttp.ok &&
+    "error" in customPasteHttp &&
+    customPasteHttp.error.includes("https"),
+  "custom paste public http must be https",
+);
+ok(customRpcPasteAllowed("https://custom.example.com/rpc").ok, "custom paste https ok");
 
 if (fail) {
   console.error(`rpc-url-policy.test: ${fail} fail(s)`);

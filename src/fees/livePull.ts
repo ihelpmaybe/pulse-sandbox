@@ -7,51 +7,28 @@ import { libertyFeeHopFromData } from "../modules/liberty";
 import { onrampFeeHopFromData, type OnrampNodeData } from "../modules/onramp";
 import type { TradeNodeData } from "../TradeNode";
 import { buildPulsexSwapFeeHop } from "./pulsexHop";
-import type { FeeHop, FeeLeg, HopLiveStamp } from "./types";
+import type { FeeHop, HopLiveStamp } from "./types";
 import { quoteForVenue } from "./quoteForVenue";
+import {
+  changenowImpliedNoteLeg,
+  cloneHop,
+  foreignStampDetail,
+  markQuoteLegs,
+  normalizeHumanOrWeiAmountIn,
+  normalizeOutWei,
+  pulsexPackOnly,
+  readTradeLastQuote,
+  weiStamp,
+} from "./livePullInternals";
+import type { HopPullNote, LivePullKind } from "./livePullTypes";
 
-export type LivePullKind = "live" | "pack" | "mixed";
-
-export type HopPullNote = {
-  hopId: string;
-  kind: LivePullKind;
-  detail: string;
-};
-
-function cloneHop(hop: FeeHop): FeeHop {
-  return {
-    ...hop,
-    legs: hop.legs.map((leg) => ({ ...leg })),
-    liveStamp: hop.liveStamp ? { ...hop.liveStamp } : hop.liveStamp,
-  };
-}
-
-function weiStamp(
-  amountInWei: string | undefined,
-  amountOutWei: string | undefined,
-  label: string,
-  at?: number,
-): HopLiveStamp | null {
-  if (!amountInWei || !amountOutWei) return null;
-  if (!/^\d+$/.test(amountInWei.trim()) || !/^\d+$/.test(amountOutWei.trim())) {
-    return null;
-  }
-  try {
-    if (BigInt(amountInWei) <= 0n || BigInt(amountOutWei) < 0n) return null;
-  } catch {
-    return null;
-  }
-  return { amountInWei: amountInWei.trim(), amountOutWei: amountOutWei.trim(), at, label };
-}
-
-function markQuoteLegs(legs: FeeLeg[], live: boolean): FeeLeg[] {
-  if (!live) return legs.map((leg) => ({ ...leg }));
-  return legs.map((leg) =>
-    leg.kind === "pct" || leg.kind === "slippage"
-      ? { ...leg, source: leg.source === "manual" ? ("quote" as const) : leg.source }
-      : { ...leg },
-  );
-}
+export type { HopPullNote, LivePullKind, TradeDeskLastQuote } from "./livePullTypes";
+export {
+  onrampHonestyPullHint,
+  stampsAppliedHint,
+  summarizeHopPullNotes,
+  venueMismatchPullHint,
+} from "./livePullNotes";
 
 /** Liberty — live feePack stamp from Quote panel + optional in/out wei stamp. */
 export function libertyHopFromDesk(data: LibertyNodeData): {
@@ -146,78 +123,6 @@ export function onrampHopFromDesk(data: OnrampNodeData): {
   return { hop, note: { hopId: hop.id, kind, detail } };
 }
 
-function normalizeOutWei(raw: string, venueId: OnrampNodeData["venueId"]): string | null {
-  const t = raw.trim();
-  if (!/^\d+$/.test(t)) {
-    if (venueId === "changenow") return null;
-    return null;
-  }
-  return t;
-}
-
-function changenowImpliedNoteLeg(
-  amountIn: string | undefined,
-  destAmount: string | undefined,
-): FeeLeg {
-  const inTxt = amountIn?.trim() || "?";
-  const outTxt = destAmount?.trim() || "?";
-  return {
-    id: "changenow-rate-note",
-    label: "ChangeNOW all-in rate",
-    kind: "pct",
-    bps: 0,
-    source: "quote",
-    note: `quoted ${inTxt} → ${outTxt} (fee in rate; no API % — not modeled as bps)`,
-  };
-}
-
-/**
- * On-ramp quote amount may be human (Rubic) or API string (ChangeNOW).
- * Returns wei string only when input is already integer wei — no invented conversion.
- */
-function normalizeHumanOrWeiAmountIn(
-  raw: string,
-  venueId: OnrampNodeData["venueId"],
-): string | null {
-  const t = raw.trim();
-  if (/^\d+$/.test(t)) return t;
-  if (venueId === "rubic" && /^\d+(\.\d+)?$/.test(t)) {
-    return null;
-  }
-  return null;
-}
-
-export type TradeDeskLastQuote = {
-  amountInWei: string;
-  amountOutWei: string;
-  at: number;
-  venueId?: "pulsex" | "piteas" | "9mm";
-  router?: string;
-};
-
-function readTradeLastQuote(
-  node: Node,
-  nodeVenue?: "pulsex" | "piteas" | "9mm",
-): TradeDeskLastQuote | null {
-  const lq = (node.data as { lastQuote?: TradeDeskLastQuote | null }).lastQuote;
-  if (!lq?.amountInWei || !lq?.amountOutWei) return null;
-  if (!/^\d+$/.test(lq.amountInWei) || !/^\d+$/.test(lq.amountOutWei)) return null;
-  // Foreign venue stamp — ignore (venue switch / bad persist)
-  if (lq.venueId && nodeVenue && lq.venueId !== nodeVenue) return null;
-  return lq;
-}
-
-/** PulseX / Piteas / 9mm trade nodes — stamp when `data.lastQuote` exists. */
-function foreignStampDetail(
-  node: Node,
-  nodeVenue: "pulsex" | "piteas" | "9mm",
-): string | null {
-  const raw = (node.data as { lastQuote?: TradeDeskLastQuote | null }).lastQuote;
-  if (!raw?.venueId || raw.venueId === nodeVenue) return null;
-  if (!raw.amountInWei || !raw.amountOutWei) return null;
-  return `ignored lastQuote · stamp venue ${raw.venueId} ≠ node ${nodeVenue}`;
-}
-
 export function dexHopFromTradeDeskNode(node: Node): {
   hop: FeeHop;
   note: HopPullNote;
@@ -226,7 +131,6 @@ export function dexHopFromTradeDeskNode(node: Node): {
   const venue = data.venueId ?? "pulsex";
   const lq = readTradeLastQuote(node, venue);
   const foreign = foreignStampDetail(node, venue);
-  // Prefer stamp venue id when present (Fee Map pull filter)
   const stampVenue = lq?.venueId ?? venue;
 
   if (lq) {
@@ -247,12 +151,6 @@ export function dexHopFromTradeDeskNode(node: Node): {
           ? "9mm"
           : "PulseX";
     hop.role = "dex";
-    /*
-     * Keep pool pack bps for Fee Map $ scoring.
-     * Do NOT impliedFeeBps(amountInWei, amountOutWei) — cross-asset quotes
-     * (PLS→HEX) compare different units and read as ~100% fee → keep $0.
-     * liveStamp still carries exact in/out for Route Opt / stamp match.
-     */
     hop.liveStamp = {
       amountInWei: lq.amountInWei,
       amountOutWei: lq.amountOutWei,
@@ -291,66 +189,9 @@ export function dexHopFromTradeDeskNode(node: Node): {
   };
 }
 
-function pulsexPackOnly(node: Node): { hop: FeeHop } {
-  void node;
-  const hop = buildPulsexSwapFeeHop({ amountIn: 0n, quoteOut: 0n });
-  return { hop };
-}
-
 /** Implied fee bps from quoted in/out (same units); null if not computable. */
 export function impliedFeeBps(amountIn: bigint, amountOut: bigint): number | null {
   if (amountIn <= 0n || amountOut < 0n || amountOut > amountIn) return null;
   const num = (amountIn - amountOut) * 10_000n;
   return Number(num / amountIn);
-}
-
-export function summarizeHopPullNotes(notes: HopPullNote[]): string[] {
-  return notes.map((n) => `${n.kind}: ${n.detail}`);
-}
-
-/** Face hint: which hops got live / mixed stamps on pull. */
-export function stampsAppliedHint(notes: HopPullNote[] | undefined): string | null {
-  if (!notes?.length) return null;
-  const stamped = notes.filter((n) => n.kind === "live" || n.kind === "mixed");
-  const story = notes.filter((n) => n.kind === "pack");
-  if (!stamped.length) {
-    if (story.length) {
-      /** hours-008 — ProveX/CEX doors with no chain read stay story, not invented live */
-      return `story only · ${story.length} pack hop(s) · no live DEX stamp`;
-    }
-    return "nothing live on desk";
-  }
-  const liveBit = stamped.map((n) => `${n.detail} (${n.kind})`).join(" · ");
-  const storyBit =
-    story.length > 0 ? ` · story pack ${story.length}` : "";
-  return `live: ${liveBit}${storyBit}`;
-}
-
-/** WAVE-600 #155 — toast when stamp venueId ≠ trade node venue. */
-export function venueMismatchPullHint(
-  notes: HopPullNote[] | undefined,
-): string | null {
-  if (!notes?.length) return null;
-  const hits = notes.filter(
-    (n) =>
-      n.detail.includes("ignored lastQuote") ||
-      n.detail.includes("stamp venue"),
-  );
-  if (!hits.length) return null;
-  return hits.map((n) => n.detail).join(" · ");
-}
-
-/** Rubic human amountIn / ChangeNOW no-% — face banner from pull notes. */
-export function onrampHonestyPullHint(
-  notes: HopPullNote[] | undefined,
-): string | null {
-  if (!notes?.length) return null;
-  const hits = notes.filter(
-    (n) =>
-      n.detail.includes("Rubic amountIn is human") ||
-      n.detail.includes("fee in rate; no % breakdown") ||
-      n.detail.includes("no implied bps"),
-  );
-  if (!hits.length) return null;
-  return hits.map((n) => n.detail).join(" · ");
 }

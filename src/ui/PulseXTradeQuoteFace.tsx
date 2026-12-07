@@ -15,6 +15,7 @@ import {
 import { signerSourceLabel } from "../wallet/signerLabel";
 import { TxRiskStrip } from "./TxRiskStrip";
 import { useDesk } from "../desk/DeskContext";
+import { canAnvilSimBroadcast } from "../lab/anvilSimBroadcast";
 import {
   deskBroadcastHint,
   type DeskAddressSource,
@@ -81,6 +82,10 @@ export function PulseXTradeQuoteFace({
   onSwap,
 }: Props) {
   const { isPulseHome, rpcUrl } = useDesk();
+  const anvilSim =
+    addressSource === "lab" &&
+    canBroadcast &&
+    canAnvilSimBroadcast(rpcUrl, address);
   const broadcastFooter = deskBroadcastHint({
     addressSource: (addressSource ?? null) as DeskAddressSource,
     rpcUrl,
@@ -252,7 +257,12 @@ export function PulseXTradeQuoteFace({
             title={!quoteFresh ? "Quote again — this preview is stale" : undefined}
             onClick={() => void onConfirmSign()}
           >
-            {confirmBroadcastLabel(addressSource, phase === "signing")}
+            {confirmBroadcastLabel(
+              addressSource,
+              phase === "signing",
+              undefined,
+              anvilSim,
+            )}
           </button>
         ) : null}
         {phase === "preview" ? (

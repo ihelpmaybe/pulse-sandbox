@@ -1,4 +1,5 @@
 import type { RegisteredShelfRow, ShelfModuleRow } from "./registryTypes";
+import { dataProTierViolation } from "./operatorEquality";
 
 // Desk-maintained approvals. Record the exact module version after review.
 const reviewedVersions = new Map<string, string>();
@@ -11,6 +12,11 @@ export function registerLocalModules(builtins: ShelfModuleRow[], local: ShelfMod
   for (const row of local) {
     if (!row?.id || typeof row.make !== "function" || typeof row.canSign !== "boolean" || candidates.has(row.id)) {
       console.warn("Skipped invalid or duplicate local desk module", row?.id);
+      continue;
+    }
+    const proTier = dataProTierViolation(row as ShelfModuleRow & Record<string, unknown>);
+    if (proTier) {
+      console.warn("Skipped local desk module with data Pro tier", row.id, proTier);
       continue;
     }
     candidates.set(row.id, row);

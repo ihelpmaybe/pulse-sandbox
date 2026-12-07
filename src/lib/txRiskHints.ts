@@ -3,7 +3,7 @@
  * Not an audit.
  */
 import { PULSE_COINS } from "../modules/coins";
-import { addressDefenseHints } from "./addressDefense";
+import { addressDefenseHints, findLookalike } from "./addressDefense";
 import { fetchDexQuote } from "./dexscreener";
 
 export type TxRiskHint = {
@@ -37,9 +37,12 @@ export function syncTxRiskHints(args: {
   }
   const tok = args.tokenAddress?.trim().toLowerCase() ?? "";
   if (tok && isAddr(tok) && !KNOWN.has(tok)) {
+    const match = findLookalike(tok, Array.from(KNOWN.keys()));
     out.push({
       tone: "warn",
-      text: "Token not in desk core catalog — verify address",
+      text: match
+        ? `Token contract resembles ${KNOWN.get(match.trusted)}. Check digit ${match.firstDifferentDigit} after 0x against the catalog address.`
+        : "Token not in desk core catalog — verify address",
     });
   } else if (tok && KNOWN.has(tok)) {
     out.push({

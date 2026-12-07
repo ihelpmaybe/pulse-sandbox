@@ -15,6 +15,7 @@ import {
   deskBroadcastHint,
   type DeskAddressSource,
 } from "../lab/signDeskTx";
+import { ClearSignBalanceDeltaStrip } from "./ClearSignBalanceDeltaStrip";
 
 export type ClearSignTxLine = {
   chainId?: number;
@@ -303,6 +304,7 @@ export function ClearSignTxSummary({
           </div>
         );
       })}
+      <ClearSignBalanceDeltaStrip lines={lines} />
       {foot ? <div className="hint law">{foot}</div> : null}
     </div>
   );

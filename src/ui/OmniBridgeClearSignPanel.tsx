@@ -21,6 +21,11 @@ import { PULSECHAIN } from "../modules/pulsechain";
 import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { OmniBridgeClaimClearSignSection } from "./OmniBridgeClaimClearSignSection";
+import {
+  omniBroadcastChainId,
+  omniEthToPulseDeskLine,
+  omniWrongChainBlock,
+} from "../chain/omniBridgeDeskGate";
 
 const BRIDGEABLE = PULSE_COINS.filter(
   (c) =>
@@ -49,7 +54,7 @@ export function OmniBridgeClearSignPanel({
   const deskOnPulse = chainId === PULSECHAIN.chainId;
 
   const inbound = direction === "eth-to-pulse";
-  const sourceChain = inbound ? ETH_MAINNET_CHAIN_ID : PULSECHAIN.chainId;
+  const sourceChain = omniBroadcastChainId(direction);
   const sourceLabel = inbound ? "Ethereum" : "PulseChain";
   const [pendingArm, setPendingArm] = useState(false);
   const [armFailure, setArmFailure] = useState<{
@@ -93,6 +98,11 @@ export function OmniBridgeClearSignPanel({
   }, [direction, flow.txHashes]);
 
   const onArm = useCallback(() => {
+    const wrongChain = omniWrongChainBlock(direction, chainId);
+    if (wrongChain) {
+      flow.setError(wrongChain);
+      return;
+    }
     if (!token?.address) {
       flow.setError("pick a bridged token");
       return;
@@ -115,7 +125,7 @@ export function OmniBridgeClearSignPanel({
       return;
     }
     flow.arm(plan);
-  }, [address, amount, direction, flow, receiverRaw, token]);
+  }, [address, amount, chainId, direction, flow, receiverRaw, token]);
 
   return (
     <>
@@ -126,11 +136,26 @@ export function OmniBridgeClearSignPanel({
           : "Pulse→ETH burn · clear-sign"}
       </summary>
       <div className="hint law">{OMNI_ETH_CHAIN_NOTE}</div>
-      <div className={feeFace && feeFace !== "fee unknown" ? "hint addr-live" : "hint warn"}>
-        {feeFace && feeFace !== "fee unknown"
-          ? `Fee before send · ${feeFace} of ${token?.symbol ?? "asset"}`
-          : "Fee unknown — not zero. Recheck on-chain getFee before send."}
-      </div>
+      {inbound ? (
+        <div
+          className={
+            omniWrongChainBlock(direction, chainId)
+              ? "hint warn"
+              : feeFace && feeFace !== "fee unknown"
+                ? "hint addr-live"
+                : "hint warn"
+          }
+          role="status"
+        >
+          {omniEthToPulseDeskLine(feeFace, chainId)}
+        </div>
+      ) : (
+        <div className={feeFace && feeFace !== "fee unknown" ? "hint addr-live" : "hint warn"}>
+          {feeFace && feeFace !== "fee unknown"
+            ? `Fee before send · ${feeFace} of ${token?.symbol ?? "asset"}`
+            : "Fee unknown — not zero. Recheck on-chain getFee before send."}
+        </div>
+      )}
       {chainId !== sourceChain || armHint || pendingArm ? (
         <div className="hint warn" role="status">
           {pendingArm
@@ -184,7 +209,20 @@ export function OmniBridgeClearSignPanel({
           spellCheck={false}
         />
       </label>
-      <button type="button" onClick={onArm}>
+      <button
+        type="button"
+        onClick={onArm}
+        disabled={
+          pendingArm ||
+          Boolean(armHint) ||
+          chainId !== sourceChain
+        }
+        title={
+          chainId !== sourceChain
+            ? omniWrongChainBlock(direction, chainId) ?? undefined
+            : undefined
+        }
+      >
         Preview relay
       </button>
       {flow.preview ? (

@@ -146,7 +146,7 @@ Priority: **D0 desk → D1 desk rails → M0 modules**. Full order in `ROI-PLAN.
 
 ## 11 · Charts · Lena View
 
-- **Lena View** (`tradingview-clone` → npm name `lena-view`) = modular TradingView-shaped chart you own (MIT · LW Charts under the hood)
+- **Lena View** (`lena-view`) = modular local chart package you own (MIT · Lightweight Charts under the hood)
 - Pulse Sandbox **consumes** Lena — feeds + desk chrome stay Sandbox; candles/draw/indicators stay Lena
 - BarFeed adapters: tape, Dex/Gecko, hexchart UDF, share-pack OHLCV → Lena bars
 - HEX / pair full charts migrate to `<LenaChart />` (or `lena-view/chart`); tiles may stay sparkline-light

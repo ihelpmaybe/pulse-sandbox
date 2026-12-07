@@ -16,7 +16,8 @@ export function EcoDoorNode({ data }: NodeProps<EcoDoorFlowNode>) {
   const item = ecoById(data.catalogId);
   const namesModule = item?.id === "plan-pns" ? item.moduleId : undefined;
   const namesGrade = namesModule && realityForModule(namesModule);
-  const label = (namesModule && item?.label) || data.label || ECO_DOOR_MODULE.label;
+  const isCdpDoor = item?.id === "earn-vault369" || item?.id === "earn-incprinter";
+  const label = ((namesModule || isCdpDoor) && item?.label) || data.label || ECO_DOOR_MODULE.label;
   const status = data.status === "dead" ? "dead" : item?.status ?? data.status;
   const catalogUrl = item?.url;
   const destinationMatches = Boolean(catalogUrl) && origin === catalogUrl;
@@ -38,6 +39,7 @@ export function EcoDoorNode({ data }: NodeProps<EcoDoorFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{label}</div>
+        {isCdpDoor && <span className="eco-status-pill">CDP door</span>}
         {namesModule && namesGrade && (
           <span className="eco-status-pill" title={realityBadgeTitle(namesModule, namesGrade)}>
             {namesGrade}
@@ -58,7 +60,8 @@ export function EcoDoorNode({ data }: NodeProps<EcoDoorFlowNode>) {
           destinationMatches ? `Open ${label} in new tab` : "Destination missing from catalog or changed"}
       </button>
       <div className="meta">
-        External door · {data.feeNote || "See site for fees"}
+        {isCdpDoor ? `View borrowing terms and fees on ${label}.` :
+          `External door · ${data.feeNote || "See site for fees"}`}
       </div>
       {origin && (
         <div className="hint truncate" title={origin}>

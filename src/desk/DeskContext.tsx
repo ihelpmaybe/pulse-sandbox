@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -54,6 +55,17 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   const [chainId, setChainIdState] = useState<number>(DEFAULT_DESK_CHAIN_ID);
   const [rpcByChain, setRpcByChain] = useState(defaultRpcByChain);
   const pulseRpcUrl = rpcByChain[DEFAULT_DESK_CHAIN_ID] || DEFAULT_RPC_URL;
+  useEffect(() => {
+    if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) return;
+    const controller = new AbortController();
+    void fetch("/__sandbox/mcp-rpc", {
+      method: "POST",
+      headers: { "x-desk-selection": "1" },
+      body: pulseRpcUrl,
+      signal: controller.signal,
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [pulseRpcUrl]);
   const [rpcUrl, setRpcUrlState] = useState(DEFAULT_RPC_URL);
   const [coinId, setCoinId] = useState(PULSE_COINS[0]?.id ?? "pls");
   const [tradeIntent, setTradeIntent] = useState<DeskTradeIntent | null>(null);

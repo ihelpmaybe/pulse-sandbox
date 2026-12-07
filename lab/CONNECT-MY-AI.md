@@ -31,6 +31,13 @@ makes its own RPC calls needs its own local endpoint setting.
 
 Read `GET /tables/shared-schemas` and resolve each row's `path` against the worker base URL to fetch its versioned JSON Schema. For example, `GET /schemas/worker-table-v1.schema.json` describes the tables returned by `read_table`.
 
+## Agent policy URL
+
+`GET /agent-policy.json` on the desk origin (same host as the canvas) returns the
+machine-readable signing policy (`human-only`), MCP tool allowlist, and how
+PulseChain RPC selection works (`desk-ui-only` — agents read the selection;
+they cannot substitute a remote URL without you pasting it in the desk).
+
 ## Policy (G11)
 
 - The local worker lists its commands at `GET /commands`. The list contains

@@ -19,7 +19,7 @@ import { rpcCall } from "./lib/rpcCall";
 import { readExplorerReceipt } from "./lib/explorerReceipt";
 import { PULSE_EXPLORER } from "./modules/explorer";
 import { isAddress, type Address } from "viem";
-import { fetchHexStakeSummary } from "./chain/hexStakes";
+import { runHexStakesDeskPreset } from "./chain/hexStakes";
 
 export type ExplorerNodeData = {
   label: string;
@@ -57,15 +57,23 @@ function ReceiptRead({ rpcUrl, hash }: { rpcUrl: string; hash: string }) {
   );
 }
 
-function WalletStakeRead({ address, rpcUrl }: { address: Address; rpcUrl: string }) {
+function WalletStakeRead({
+  address,
+  rpcUrl,
+  chainId,
+}: {
+  address: Address;
+  rpcUrl: string;
+  chainId: number;
+}) {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   async function read() {
     setBusy(true);
     setResult("");
     try {
-      const stakes = await fetchHexStakeSummary(rpcUrl, address);
-      setResult(stakes.ok ? `${stakes.stakeCount} open HEX stakes` : stakes.error);
+      const stakes = await runHexStakesDeskPreset(rpcUrl, address, chainId);
+      setResult(stakes.ok ? stakes.label : stakes.error);
     } catch {
       setResult("Could not read HEX stakes from the desk RPC.");
     } finally {
@@ -352,7 +360,12 @@ export function ExplorerNode({ data }: NodeProps<ExplorerFlowNode>) {
           ) : null}
           {deskScanHint ? <div className="hint">{deskScanHint}</div> : null}
           {chainId === PULSE_EXPLORER.chainId && isAddress(address) && (
-            <WalletStakeRead key={`${rpcUrl}:${address}`} address={address} rpcUrl={rpcUrl} />
+            <WalletStakeRead
+              key={`${rpcUrl}:${address}`}
+              address={address}
+              rpcUrl={rpcUrl}
+              chainId={chainId}
+            />
           )}
         </>
       ) : (

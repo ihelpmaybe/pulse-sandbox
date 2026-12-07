@@ -34,6 +34,12 @@ export function isStampTradeModule(id: string): id is StampTradeModuleId {
 }
 
 /** Panel mounts → register; unmount → unregister. */
+/** Fire one registered Quote runner (e.g. ENTRY-BREAK re-quote after Trezor address). */
+export function requestDeskQuote(moduleId: StampTradeModuleId): void {
+  const run = runners.get(moduleId);
+  if (run) void run();
+}
+
 export function registerDeskQuote(
   moduleId: string,
   run: DeskQuoteRunner,

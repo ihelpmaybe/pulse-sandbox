@@ -17,6 +17,12 @@ import { DeskDonateChip } from "./DeskDonateChip";
 import { DeskSignerMenu } from "./DeskSignerMenu";
 import { RpcCorner } from "./RpcCorner";
 import { DeskUpdateChip } from "./DeskUpdateChip";
+import { isPublicDemoHost } from "../lib/deskNav";
+import { ResearchAiOfflineBanner } from "./ResearchAiOfflineBanner";
+import {
+  DESK_MIN_ZOOM,
+  deskDefaultEdgeOptions,
+} from "../desk/deskEdgeDefaults";
 
 const nodeTypes = deskNodeTypes;
 
@@ -29,7 +35,7 @@ function loadViewport(): Viewport | undefined {
     if (!localStorage.getItem(DESK_STORAGE_KEY)) return;
     const v = JSON.parse(localStorage.getItem(viewportKey) ?? "null");
     if (v && Number.isFinite(v.x) && Number.isFinite(v.y) &&
-        Number.isFinite(v.zoom) && v.zoom >= 0.12 && v.zoom <= 2) {
+        Number.isFinite(v.zoom) && v.zoom >= DESK_MIN_ZOOM && v.zoom <= 2) {
       return { x: v.x, y: v.y, zoom: v.zoom };
     }
   } catch { /* Storage unavailable or malformed. */ }
@@ -61,15 +67,14 @@ export function DeskAppShell(props: DeskAppShellProps) {
     saveDesk,
     loadDesk,
     exportDesk,
+    exportDeskWalk,
     openImport,
     onImportFile,
     importInputRef,
     onNodesDelete,
   } = props;
 
-  const publicDemo =
-    typeof window !== "undefined" &&
-    window.location.hostname.endsWith("github.io");
+  const publicDemo = isPublicDemoHost();
 
   useEffect(() => {
     if (!publicDemo) return;
@@ -115,6 +120,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
           />
         </div>
         <div className="topbar-row topbar-status">
+          <ResearchAiOfflineBanner />
           <DeskStrip nodes={nodes} saveFlash={saveFlash} />
         </div>
         <p className="desk-phone-hint">
@@ -127,6 +133,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
             onMap={onMap}
             onAdd={addModule}
             onRemove={removeModule}
+            onSaveDeskAsWalk={exportDeskWalk}
             deskFocusModuleId={shelfDeskFocusId}
           />
         ) : null}
@@ -149,19 +156,8 @@ export function DeskAppShell(props: DeskAppShellProps) {
             }}
             defaultViewport={initialViewport}
             nodeTypes={nodeTypes}
-            defaultEdgeOptions={{
-              type: "smoothstep",
-              animated: false,
-              interactionWidth: 40,
-              style: { stroke: "#e0b84a", strokeWidth: 3 },
-              markerEnd: {
-                type: "arrowclosed",
-                color: "#e0b84a",
-                width: 18,
-                height: 18,
-              },
-            }}
-            minZoom={0.12}
+            defaultEdgeOptions={deskDefaultEdgeOptions}
+            minZoom={DESK_MIN_ZOOM}
             maxZoom={2}
             fitView={!initialViewport}
             deleteKeyCode={["Backspace", "Delete"]}

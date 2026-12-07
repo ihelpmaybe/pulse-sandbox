@@ -1,0 +1,27 @@
+{
+  "contract": 1,
+  "signing": "human-only",
+  "canBroadcast": false,
+  "tools": [
+    "read_table",
+    "abi_face",
+    "contract_read",
+    "erc20_balance",
+    "audit_module",
+    "audit_desk_community",
+    "write_report_md",
+    "list_reports",
+    "read_report",
+    "list_allowlisted_tools"
+  ],
+  "rpc": {
+    "selection": "desk-ui-only",
+    "readPath": "/__sandbox/mcp-rpc",
+    "proxyPath": "/rpc-proxy",
+    "note": "PulseChain reads use the RPC URL selected in the desk UI (mini node when attached). MCP clients cannot set a remote URL without the operator pasting it in the desk."
+  },
+  "worker": {
+    "base": "http://127.0.0.1:8766",
+    "healthPath": "/health"
+  }
+}

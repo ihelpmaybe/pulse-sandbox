@@ -1,4 +1,5 @@
 import type { ReactFlowInstance } from "@xyflow/react";
+import { DESK_MIN_ZOOM } from "./deskEdgeDefaults";
 
 const DEBOUNCE_MS = 180;
 const FIT_DURATION_MS = 220;
@@ -45,7 +46,7 @@ export function scheduleFitNewNodes(
           duration: FIT_DURATION_MS,
           /* Stay above the absolute floor so Zoom Out stays usable after Tidy. */
           maxZoom: 1.15,
-          minZoom: 0.4,
+          minZoom: DESK_MIN_ZOOM,
         })
         .then(() => {
           const last = ids[ids.length - 1];

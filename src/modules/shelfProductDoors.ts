@@ -47,7 +47,13 @@ export const SHELF_PRODUCT_DOORS: readonly ShelfProductDoor[] = [
     catalogId: "earn-icosa",
     group: "earn",
     subgroup: "stake",
-    notes: "Icosa · HEX lane door",
+    notes: "Icosa · site door · live module hex-icosa on shelf",
+  },
+  {
+    catalogId: "earn-hedron",
+    group: "earn",
+    subgroup: "stake",
+    notes: "Hedron · site door · live module hex-hedron on shelf",
   },
   {
     catalogId: "earn-actuator",

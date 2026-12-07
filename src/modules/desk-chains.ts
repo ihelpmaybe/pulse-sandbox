@@ -1,7 +1,7 @@
 /**
  * Desk multi-chain — wrap viem/chains (don’t invent a registry).
- * Pulse (369) = product focus. Ethereum (1) = peer home. Any EVM id selectable;
- * we don’t deep-smoke every chain — arm + RPC + inject switch is the bar.
+ * Pulse (369) = product focus. Ethereum (1) = exit / peer home.
+ * Full EVM catalog stays for paste/arm, but day-one UI is not every-L2 sprawl (B21).
  */
 import type { Chain } from "viem";
 import * as viemChains from "viem/chains";
@@ -16,6 +16,7 @@ import {
   networkHttpRpcs,
   type RpcEndpoint,
 } from "./rpc-endpoints";
+import { PULSE_TEST_CHAIN_ID } from "../chain/testMarket";
 import { PULSECHAIN } from "./pulsechain";
 
 export type DeskChainProfile = {
@@ -137,6 +138,19 @@ export const DESK_CHAINS: readonly DeskChainProfile[] = buildCatalog();
 
 const BY_ID = new Map(DESK_CHAINS.map((c) => [c.chainId, c]));
 
+/** Day-one product arms — Pulse home + Ethereum exit. Not every L2. */
+export const DESK_FOCUS_CHAIN_IDS = [
+  PULSECHAIN.chainId,
+  ETH_MAINNET_CHAIN_ID,
+] as const;
+
+/** Product lab chain — visible with “Show testnets”, not full EVM catalog sprawl. */
+export const DESK_LAB_TESTNET_CHAIN_IDS = [PULSE_TEST_CHAIN_ID] as const;
+
+export function isDeskFocusChain(chainId: number): boolean {
+  return (DESK_FOCUS_CHAIN_IDS as readonly number[]).includes(chainId);
+}
+
 export const DEFAULT_DESK_CHAIN_ID: number = PULSECHAIN.chainId;
 
 export function deskChainProfile(chainId: number): DeskChainProfile {
@@ -182,12 +196,25 @@ export function defaultRpcByChain(): Record<number, string> {
 
 export function filterDeskChains(
   query: string,
-  opts?: { includeTestnets?: boolean; limit?: number },
+  opts?: {
+    includeTestnets?: boolean;
+    /** When true (default), only Pulse + Ethereum unless fullCatalog. */
+    focusOnly?: boolean;
+    /** Opt-in every-EVM list — not the day-one product face. */
+    fullCatalog?: boolean;
+    limit?: number;
+  },
 ): DeskChainProfile[] {
   const q = query.trim().toLowerCase();
   const includeTestnets = opts?.includeTestnets ?? false;
+  const fullCatalog = opts?.fullCatalog ?? false;
+  const focusOnly = opts?.focusOnly ?? !fullCatalog;
   const limit = opts?.limit ?? 80;
   const rows = DESK_CHAINS.filter((c) => {
+    const labTestnet =
+      includeTestnets &&
+      (DESK_LAB_TESTNET_CHAIN_IDS as readonly number[]).includes(c.chainId);
+    if (focusOnly && !isDeskFocusChain(c.chainId) && !labTestnet) return false;
     if (!includeTestnets && c.testnet && !c.home) return false;
     if (!q) return true;
     return (

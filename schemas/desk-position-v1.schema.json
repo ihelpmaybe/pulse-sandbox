@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pulse-sandbox/desk-position-v1",
+  "title": "Desk position row (portfolio plug)",
+  "type": "object",
+  "required": ["v", "kind", "protocol", "id", "wallet", "observedAt", "summary"],
+  "properties": {
+    "v": { "const": 1 },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "hex-stake",
+        "liquid-loans-vault",
+        "phiat-lending",
+        "powercity-trove",
+        "pulsex-lp",
+        "pulsex-farm"
+      ]
+    },
+    "protocol": { "type": "string", "minLength": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "wallet": { "type": "string", "pattern": "^0x[a-fA-F0-9]{40}$" },
+    "observedAt": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "minLength": 1 },
+    "collateral": {
+      "type": "object",
+      "required": ["asset", "amountRaw"],
+      "properties": {
+        "asset": { "type": "string" },
+        "amountRaw": { "type": "string" }
+      }
+    },
+    "debt": {
+      "type": "object",
+      "required": ["asset", "amountRaw"],
+      "properties": {
+        "asset": { "type": "string" },
+        "amountRaw": { "type": "string" }
+      }
+    },
+    "health": { "type": "string" },
+    "extras": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean", "null"]
+      }
+    }
+  }
+}

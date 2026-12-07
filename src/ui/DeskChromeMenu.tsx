@@ -3,6 +3,7 @@ import { InstallPwa } from "./InstallPwa";
 import { LocalServeBeat } from "./LocalServeBeat";
 import { TxHistoryBar } from "./TxHistoryBar";
 import { LenaViewHost } from "./LenaViewHost";
+import { DeskApiKeysFold } from "./DeskApiKeysFold";
 
 type Props = {
   onSave: () => void;
@@ -127,6 +128,7 @@ export function DeskChromeMenu({
           </div>
 
           <div className="topbar-more-section topbar-more-meta">
+            <DeskApiKeysFold />
             <InstallPwa />
             <LocalServeBeat />
           </div>

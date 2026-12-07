@@ -5,13 +5,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDesk } from "../desk/DeskContext";
 import { pingHttpRpcWithFailover } from "../lib/rpcPing";
-import { rpcProxyAllowed } from "../lib/rpcUrlPolicy";
+import { customRpcPasteAllowed } from "../lib/rpcUrlPolicy";
+import {
+  SOVEREIGN_READ_BADGE,
+  sovereignReadFromCornerPing,
+} from "../lib/sovereignRead";
 import { deskChainProfile } from "../modules/desk-chains";
 import {
   isPublicRpcReachDown,
   subscribeReality,
 } from "../modules/reality";
 import {
+  isCacheProxyRpc,
   isLocalRpc,
   isLiteHostedRpc,
   LAB_ANVIL_SCRIPT,
@@ -31,6 +36,9 @@ function shortHost(url: string): string {
 
 function optionLabel(url: string, source: "Public" | "Custom", label?: string): string {
   if (isLocalRpc(url)) return "Local :8545 · your mini RPC or Anvil lab fork";
+  if (isCacheProxyRpc(url)) {
+    return "Cache proxy :8546 · upstream cache, not sovereign full node";
+  }
   if (isLiteHostedRpc(url)) return `Shared Lite RPC · ${shortHost(url)}`;
   return `${source} RPC · ${label ?? shortHost(url)}`;
 }
@@ -44,7 +52,7 @@ function readCustom(): string[] {
     const seen = new Set<string>();
     const out: string[] = [];
     for (const u of urls) {
-      if (seen.has(u) || !rpcProxyAllowed(u, []).ok) continue;
+      if (seen.has(u) || !customRpcPasteAllowed(u).ok) continue;
       seen.add(u);
       out.push(u);
       if (out.length >= CUSTOM_CAP) break;
@@ -57,6 +65,9 @@ function readCustom(): string[] {
 
 /** hours-090 — keep pasted RPCs, cap, no duplicate row */
 function rememberCustom(url: string, customs: string[]) {
+  if (!customRpcPasteAllowed(url).ok) {
+    return { urls: customs, saved: false };
+  }
   const next = [...new Set([url, ...customs, ...readCustom()])].slice(0, CUSTOM_CAP);
   try {
     localStorage.setItem(CUSTOM_KEY, JSON.stringify(next));
@@ -82,19 +93,6 @@ export function RpcCorner() {
     [profile.httpRpcs],
   );
   const optionUrls = useMemo(() => options.map((o) => o.url), [options]);
-  const catalogHosts = useMemo(
-    () =>
-      options
-        .map((o) => {
-          try {
-            return new URL(o.url).host;
-          } catch {
-            return "";
-          }
-        })
-        .filter(Boolean),
-    [options],
-  );
   const [customs, setCustoms] = useState<string[]>(() => readCustom());
   const [draft, setDraft] = useState("");
   const [draftErr, setDraftErr] = useState<string | null>(null);
@@ -103,6 +101,7 @@ export function RpcCorner() {
   const [retry, setRetry] = useState(0);
   const [failover, setFailover] = useState<{ url: string; from: string; chainId: number } | null>(null);
   const [reachPipeDown, setReachPipeDown] = useState(false);
+  const [anvilCopyHint, setAnvilCopyHint] = useState<string | null>(null);
   const customsKey = customs.join("|");
 
   useEffect(() => {
@@ -117,7 +116,7 @@ export function RpcCorner() {
     setPing(null);
     void (async () => {
       const candidates = [...optionUrls, ...customs].filter(
-        (u) => u && u !== selected,
+        (u) => u && u !== selected && !isLocalRpc(u) && !isLiteHostedRpc(u),
       );
       const result = await pingHttpRpcWithFailover(
         selected,
@@ -199,7 +198,7 @@ export function RpcCorner() {
       setDraftErr("http or https only");
       return;
     }
-    const gate = rpcProxyAllowed(url.toString(), catalogHosts);
+    const gate = customRpcPasteAllowed(url.toString());
     if (!gate.ok) {
       setDraftErr(gate.error);
       return;
@@ -216,12 +215,23 @@ export function RpcCorner() {
 
   const known = new Set(options.map((o) => o.url));
   const extra = customs.filter((u) => !known.has(u));
+  const sovereignRead =
+  profile.home &&
+  sovereignReadFromCornerPing(selected, chainId, ping);
 
   return (
     <div className="rpc-corner nodrag" title={`${selected}\n${detail}`}>
       {profile.testnet && (
         <span className="rpc-corner-detail">Lab · desk set to {profile.label}</span>
       )}
+      {sovereignRead ? (
+        <span
+          className="rpc-corner-detail rpc-corner-sovereign"
+          title="Optional — desk runs fine on public RPC without your mini box"
+        >
+          {SOVEREIGN_READ_BADGE}
+        </span>
+      ) : null}
       <span role="status" className={`rpc-corner-state rpc-corner-${state}`}>{label}</span>
       <span
         className={`rpc-corner-detail${ping?.kind === "mismatch" ? " rpc-corner-mismatch" : ""}${ping?.kind === "up" && ping.failover ? " rpc-corner-failover" : ""}`}
@@ -233,7 +243,7 @@ export function RpcCorner() {
           Retry RPC
         </button>
       )}
-      {profile.home && ping?.kind === "down" && isLocalRpc(selected) && (
+      {profile.home && ping && ping.kind !== "up" && isLocalRpc(selected) && (
         <button
           type="button"
           title={profile.defaultRpcUrl}
@@ -302,7 +312,7 @@ export function RpcCorner() {
               setDraftErr("http or https only");
               return;
             }
-            const gate = rpcProxyAllowed(u.toString(), catalogHosts);
+            const gate = customRpcPasteAllowed(u.toString());
             setDraftErr(gate.ok ? null : gate.error);
           } catch {
             setDraftErr("bad url");
@@ -324,11 +334,33 @@ export function RpcCorner() {
         </span>
       )}
       {ping?.kind === "down" && isLocalRpc(selected) ? (
-        <span
-          className="rpc-corner-draft-err"
-          title={`:8545 = Lite compose or ${LAB_ANVIL_SCRIPT} -KeepAnvil · npm run smoke:anvil-clearsign`}
-        >
-          :8545 down · Lite or Anvil · smoke:anvil-clearsign
+        <span className="rpc-corner-anvil-down nodrag">
+          <span
+            className="rpc-corner-draft-err"
+            title={`:8545 = Lite compose or ${LAB_ANVIL_SCRIPT} -KeepAnvil · npm run smoke:anvil-clearsign`}
+          >
+            :8545 down · start Lite or Anvil lab
+          </span>
+          <button
+            type="button"
+            title={`Copy ${LAB_ANVIL_SCRIPT} · run with -KeepAnvil from repo root`}
+            onClick={() => {
+              void navigator.clipboard.writeText(LAB_ANVIL_SCRIPT).then(
+                () => {
+                  setAnvilCopyHint("Anvil script path copied");
+                  window.setTimeout(() => setAnvilCopyHint(null), 2500);
+                },
+                () => setAnvilCopyHint("Copy failed — select manually"),
+              );
+            }}
+          >
+            Copy Anvil script
+          </button>
+          {anvilCopyHint ? (
+            <span className="rpc-corner-detail" role="status">
+              {anvilCopyHint}
+            </span>
+          ) : null}
         </span>
       ) : null}
       {reachPipeDown && ping?.kind === "up" ? (

@@ -1,28 +1,24 @@
 import type { Edge, Node } from "@xyflow/react";
-import { deskExportInfo } from "../lib/exportNotice";
 import type { AddressSource } from "./DeskContext";
 import { MODULE_REGISTRY, lockedDeskNodes } from "../modules/registry";
 import { placeNearDeskAnchor } from "./placeNearFlow";
 import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
+import { reviveAtlasPersistedNodes } from "./deskAtlasPersist";
+import { deskSnapshotField } from "./deskSnapshotField";
+export { downloadJson } from "../lib/downloadJsonExport";
 
 /**
  * localStorage key for desk snapshot.
  * Schema `v: 1` — bump version + add migrate branch in `validatePersist` when shape changes.
  */
-export const DESK_STORAGE_KEY = "pulse-sandbox-desk";
-const BLANK_START_KEY = "pulse-sandbox-blank-start-v3";
+import { DESK_STORAGE_KEY } from "./blankStart";
+import { normalizeBubblesNodeData } from "../modules/bubbles";
 
-/** Once: drop the old saved pile so the desk opens empty. */
-export function takeBlankStart(): boolean {
-  try {
-    if (localStorage.getItem(BLANK_START_KEY) === "1") return false;
-    localStorage.setItem(BLANK_START_KEY, "1");
-    localStorage.removeItem(DESK_STORAGE_KEY);
-    return true;
-  } catch {
-    return false;
-  }
-}
+export {
+  BLANK_START_KEY,
+  DESK_STORAGE_KEY,
+  takeBlankStart,
+} from "./blankStart";
 
 export type DeskPersistStrip = {
   rpcUrl: string;
@@ -32,6 +28,8 @@ export type DeskPersistStrip = {
   addressSource?: AddressSource;
   /** Desk chain mode (369 Pulse · 1 ETH). Legacy snaps omit → Pulse. */
   chainId?: number;
+  /** Pack spot-checks prefer attached mini RPC when desk export carries this flag. */
+  preferMiniRpcForPackAudit?: boolean;
 };
 
 export type DeskPersistV1 = {
@@ -117,8 +115,21 @@ function reviveLiteRpcMode(node: Node): Node {
   return { ...node, data: { ...node.data, mode: null } };
 }
 
+/** Map legacy BubblesWindow / BubblesSizeMode into BubblesMetric on load. */
+function reviveBubblesNode(node: Node): Node {
+  if (node.type !== "bubbles") return node;
+  if (!isRecord(node.data)) {
+    return { ...node, data: normalizeBubblesNodeData({}) };
+  }
+  return { ...node, data: normalizeBubblesNodeData(node.data) };
+}
+
 export function normalizePersistedNodes(nodes: Node[]): Node[] {
-  return nodes.map((n) => reviveLiteRpcMode(reviveNodeLastQuote(n)));
+  return reviveAtlasPersistedNodes(
+    nodes.map((n) =>
+      reviveBubblesNode(reviveLiteRpcMode(reviveNodeLastQuote(n))),
+    ),
+  );
 }
 
 function dropEdgesToMissing(nodes: Node[], edges: Edge[]): Edge[] {
@@ -152,6 +163,7 @@ function parseDeskStrip(raw: unknown): DeskPersistStrip | undefined {
       typeof raw.derivationPath === "string" ? raw.derivationPath : null,
     addressSource,
     chainId: typeof raw.chainId === "number" ? raw.chainId : undefined,
+    preferMiniRpcForPackAudit: raw.preferMiniRpcForPackAudit === true ? true : undefined,
   };
 }
 
@@ -249,7 +261,7 @@ function migrateLegacyRpc(nodes: Node[], edges: Edge[]): {
 /** Canvas modules retired — Fee Map / Route Opt live in the topbar now. */
 const TOPBAR_FEE_TYPES = new Set(["fee-map", "route-opt"]);
 
-/** Ensures locked network-pulsechain exists (RPC lives on that node). */
+/** Restore missing registry cores and enforce their lock on saved nodes. */
 export function ensureLockedCore(
   nodes: Node[],
   edges: Edge[],
@@ -257,12 +269,14 @@ export function ensureLockedCore(
   const migrated = migrateLegacyRpc(nodes, edges);
   const coreNodes = lockedDeskNodes();
 
-  let nextNodes = migrated.nodes.filter(
+  const pending = new Map(coreNodes.map((node) => [node.id, node]));
+  const nextNodes = migrated.nodes.filter(
     (n) => !TOPBAR_FEE_TYPES.has(n.type ?? ""),
-  );
-  if (!nextNodes.some((n) => n.id === NETWORK_ID)) {
-    nextNodes = [...nextNodes, coreNodes[0]!];
-  }
+  ).map((node) => {
+    if (!pending.delete(node.id)) return node;
+    return { ...node, deletable: false };
+  });
+  nextNodes.push(...pending.values());
 
   const keepIds = new Set(nextNodes.map((n) => n.id));
   const nextEdges = migrated.edges.filter(
@@ -337,28 +351,9 @@ export function buildSnapshot(
   return { v: 1, nodes: normalizePersistedNodes(nodes), edges, desk };
 }
 
-/** Node and edge extensions may carry nested credentials from imported desks. */
-function snapshotField(key: string, value: unknown): unknown {
-  const field = key.replace(/[-_\s]/g, "").toLowerCase();
-  if (/^((extended)?privatekeys?|[xt]prv|secretkeys?|mnemonic(phrase)?|seed(phrase)?|recoveryphrase|apikey|accesstoken|refreshtoken|authorization|password)$/.test(field)) {
-    return undefined;
-  }
-  if (typeof value === "string" && /^https?:\/\//i.test(value)) {
-    try {
-      const url = new URL(value);
-      if (url.username || url.password ||
-          Array.from(url.searchParams.keys()).some(k => /key|token|secret|password|signature/i.test(k)) ||
-          /\/(v[23]|api-key)\/[a-z\d_-]{16,}\/?$/i.test(url.pathname)) {
-        return field === "rpcurl" ? DEFAULT_RPC_URL : undefined;
-      }
-    } catch { /* Preserve ordinary non-URL text. */ }
-  }
-  return value;
-}
-
 export function saveToLocalStorage(snapshot: DeskPersistV1): void {
   try {
-    localStorage.setItem(DESK_STORAGE_KEY, JSON.stringify(snapshot, snapshotField));
+    localStorage.setItem(DESK_STORAGE_KEY, JSON.stringify(snapshot, deskSnapshotField));
   } catch {
     /* quota / private mode */
   }
@@ -368,7 +363,7 @@ export function loadFromLocalStorage(): DeskPersistV1 | null {
   try {
     const raw = localStorage.getItem(DESK_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = validatePersist(JSON.parse(raw) as unknown);
+    const parsed = validatePersist(JSON.parse(raw, deskSnapshotField) as unknown);
     if (!parsed) return null;
     const revived = normalizePersistedNodes(parsed.nodes);
     const core =
@@ -385,27 +380,6 @@ export function loadFromLocalStorage(): DeskPersistV1 | null {
   }
 }
 
-export function downloadJson(
-  data: unknown,
-  filename = "pulse-sandbox-desk.json",
-): void {
-  const replacer = isRecord(data) && data.v === 1 && Array.isArray(data.nodes)
-    && Array.isArray(data.edges) ? snapshotField : undefined;
-  const payload = isRecord(data) ? {
-    ...data,
-    exportInfo: deskExportInfo(),
-  } : data;
-  const blob = new Blob([JSON.stringify(payload, replacer, 2)], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 /**
  * Import JSON export — same path as load: validate → revive lastQuote on nodes →
  * `migrateLegacyRpc` via `ensureLockedCore` (fold legacy rpc-pulsechain into network).
@@ -417,7 +391,7 @@ export async function parseImportFile(
 ): Promise<DeskPersistV1 | null> {
   try {
     const text = await file.text();
-    const raw = JSON.parse(text, snapshotField) as unknown;
+    const raw = JSON.parse(text, deskSnapshotField) as unknown;
     const versionNotice = importDeskVersionNotice(raw);
     if (versionNotice?.includes("cancelled")) {
       if (typeof window !== "undefined" && typeof window.alert === "function") {

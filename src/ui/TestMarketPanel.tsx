@@ -26,7 +26,7 @@ import {
 import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { deskChainProfile } from "../modules/desk-chains";
-import { confirmBroadcastLabel } from "../wallet/confirmCopy";
+import { confirmBroadcastLabel, missingSignerHint } from "../wallet/confirmCopy";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { TestLoopPanel } from "./TestLoopPanel";
 
@@ -239,7 +239,7 @@ export function TestMarketPanel() {
   const onArm = useCallback(async () => {
     setLocalError(null);
     if (!address) {
-      setLocalError("Connect the Trezor first");
+      setLocalError(missingSignerHint());
       return;
     }
     if (!token && step !== "deploy") {

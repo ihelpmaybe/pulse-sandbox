@@ -23,6 +23,8 @@ export type WorkerTableColumn = {
 };
 
 export type WorkerTable = {
+  /** Present when served by worker HTTP/MCP — matches schemas/worker-table-v1. */
+  schemaId?: "worker-table-v1";
   id: string;
   title: string;
   columns: WorkerTableColumn[];

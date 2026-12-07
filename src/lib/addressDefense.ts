@@ -74,6 +74,7 @@ export type LookalikeHit = {
   tail: string;
   /** One-based hex digit position, excluding the 0x prefix. */
   firstDifferentDigit: number;
+  edgesMatch: boolean;
 };
 
 /**
@@ -91,11 +92,12 @@ export function findLookalike(
   for (const tRaw of trusted) {
     const t = normalizeAddr(tRaw);
     if (!t || t === c) continue;
-    if (t.slice(2, 2 + EDGE) === head && t.slice(-EDGE) === tail) {
-      const digits = c.slice(2);
-      const trustedDigits = t.slice(2);
-      const firstDifference = Array.from(digits).findIndex((digit, i) => digit !== trustedDigits[i]);
-      return { trusted: t, head, tail, firstDifferentDigit: firstDifference + 1 };
+    const digits = c.slice(2);
+    const trustedDigits = t.slice(2);
+    const firstDifference = Array.from(digits).findIndex((digit, i) => digit !== trustedDigits[i]);
+    const edgesMatch = t.slice(2, 2 + EDGE) === head && t.slice(-EDGE) === tail;
+    if (edgesMatch || digits.slice(firstDifference + 1) === trustedDigits.slice(firstDifference + 1)) {
+      return { trusted: t, head, tail, edgesMatch, firstDifferentDigit: firstDifference + 1 };
     }
   }
   return null;
@@ -129,7 +131,9 @@ export function addressDefenseHints(args: {
   if (hit) {
     out.push({
       tone: "warn",
-      text: `Lookalike address — start ${hit.head}… and end …${hit.tail} match a known address. The first difference is at digit ${hit.firstDifferentDigit} after 0x. Verify the middle against your intended destination.`,
+      text: hit.edgesMatch
+        ? `Lookalike address — start ${hit.head}… and end …${hit.tail} match a known address. The first difference is at digit ${hit.firstDifferentDigit} after 0x. Verify the middle against your intended destination.`
+        : `One digit differs from a known address at position ${hit.firstDifferentDigit} after 0x. Verify the full address against your intended destination.`,
     });
   } else if (history.some((entry) => entry.address === nTo)) {
     out.push({

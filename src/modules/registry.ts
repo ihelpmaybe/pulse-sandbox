@@ -2,7 +2,6 @@
  * Module registry — locked core vs shelf (user adds to the map).
  */
 import type { Edge, Node } from "@xyflow/react";
-import { makePulseNetworkNode } from "../NetworkNode";
 import { MODULE_REGISTRY } from "./registryShelf";
 
 export type { ModuleDef, ModuleKind } from "./registryTypes";
@@ -36,7 +35,10 @@ export const SHELF_MODULES = MODULE_REGISTRY.filter(
 );
 
 export function lockedDeskNodes(): Node[] {
-  return [makePulseNetworkNode({ x: 80, y: 160 })];
+  return LOCKED_MODULES.map((module, index) => ({
+    ...module.make({ x: 80 + index * 320, y: 160 }),
+    deletable: false,
+  }));
 }
 
 /** No core edge — network node owns RPC dropdown. */

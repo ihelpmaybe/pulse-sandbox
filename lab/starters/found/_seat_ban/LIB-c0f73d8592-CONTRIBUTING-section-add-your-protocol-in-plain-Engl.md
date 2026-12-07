@@ -29,3 +29,4 @@ See `lab/ROI-PLAN.md` (D0 → D1 → M0).
 - No second desk / parallel wallet stack
 - No Origin; no secrets in commits
 - One starter per turn — then move this file to `lab/starters/_done/`
+Parked because the requested CONTRIBUTING section changes documentation only.

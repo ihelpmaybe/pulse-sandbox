@@ -19,7 +19,11 @@ import {
 } from "../src/chain/pulsexPath.ts";
 import { PULSE_COINS } from "../src/modules/coins.ts";
 import { ANVIL_ACCOUNT_0 } from "../src/lab/anvilKeys.ts";
-import { canAnvilSimBroadcast } from "../src/lab/anvilSimBroadcast.ts";
+import {
+  canAnvilSimBroadcast,
+  canAnvilSimBroadcastWithPeer,
+  isAnvilForkClientVersion,
+} from "../src/lab/anvilSimBroadcast.ts";
 import {
   HEX_STAKE_DAYS_MAX,
   HEX_STAKE_DAYS_MIN,
@@ -146,6 +150,13 @@ function runFootguns(iters: number, seed: number): Bucket[] {
   };
   const gate: Bucket = {
     name: "anvilSim.gateRejectsForeign",
+    iters: 0,
+    pass: 0,
+    fail: 0,
+    samples: [],
+  };
+  const litePeer: Bucket = {
+    name: "anvilSim.liteOn8545NoLabBroadcast",
     iters: 0,
     pass: 0,
     fail: 0,
@@ -414,6 +425,33 @@ function runFootguns(iters: number, seed: number): Bucket[] {
     }
 
     {
+      const versions = [
+        "anvil/0.2.0/f9214b0",
+        "Anvil/v1.0.0",
+        "Geth/v1.13.14-linux-amd64",
+        "reth/v1.0.3",
+        "pulsechain-lite-rpc",
+        "bor/v1.0.0",
+      ] as const;
+      const ver = pick(rng, versions);
+      const isAnvil = isAnvilForkClientVersion(ver);
+      const syncOk = canAnvilSimBroadcast("http://127.0.0.1:8545", ANVIL_ACCOUNT_0);
+      const withPeer = canAnvilSimBroadcastWithPeer(
+        "http://127.0.0.1:8545",
+        ANVIL_ACCOUNT_0,
+        ver,
+      );
+      const expectPeer = syncOk && isAnvil;
+      let ok = withPeer === expectPeer && isAnvil === /^anvil/i.test(ver);
+      let why = `ver=${ver.slice(0, 16)} peer=${withPeer}`;
+      if (!isAnvil && withPeer) {
+        ok = false;
+        why = `Lite peer unlocked lab sim · ${ver}`;
+      }
+      record(litePeer, ok, why);
+    }
+
+    {
       const full = rng() < 0.4;
       if (rng() < 0.5) {
         const a = pick(rng, [...badAmounts, ...zeroish]);
@@ -546,6 +584,7 @@ function runFootguns(iters: number, seed: number): Bucket[] {
     swap,
     hex,
     gate,
+    litePeer,
     llRepay,
     pcOpen,
     phuxExit,

@@ -34,6 +34,7 @@ export const MODULE_REALITY: Record<string, RealityGrade> = {
   "pulse-bubbles": "live",
   "entry-liberty": "live",
   "desk-reach": "live",
+  research: "local",
   "ecosystem-atlas": "local",
   "ecosystem-stats": "live",
 
@@ -66,6 +67,17 @@ export const MODULE_REALITY: Record<string, RealityGrade> = {
   "trezor-wallet": "local",
   "pulse-perch": "local",
 };
+
+/** Blockscout desk reach — both must pass; getabi alone ≠ live shelf path. */
+export const BLOCKSCOUT_REACH_PROBE_IDS = ["api-scan", "api-scan-getabi"] as const;
+
+const PULSE_EXPLORER_MODULE_ID = "pulse-explorer";
+
+/** True only when eth_blockNumber + verified getabi probes both succeeded. */
+export function blockscoutReachOk(rows: ReachProbeRow[]): boolean {
+  const byId = new Map(rows.map((r) => [r.id, r.ok]));
+  return BLOCKSCOUT_REACH_PROBE_IDS.every((id) => byId.get(id) === true);
+}
 
 /** Desk Reach HTTP probe → module id (door/local down only; never live promote). */
 export const DESK_REACH_PROBE_TO_MODULE: Record<string, string> = {
@@ -106,6 +118,8 @@ export function reachClaimEvidence(row: ReachProbeRow): string {
 
 /** Runtime promote door → live when on-chain fee eth_call succeeds. */
 const ON_CHAIN_LIVE = new Set<string>();
+/** Local optional services (research worker) → live only while health OK. */
+const LOCAL_SERVICE_LIVE = new Set<string>();
 /** HTTP reach overlay — never stores `live`. */
 const REACH_OVERLAY: Partial<Record<string, RealityGrade>> = {};
 /** Live-path pipe rows (RPC publicnode / hosted lite) — for RpcCorner degraded. */
@@ -139,6 +153,9 @@ export function realityBadgeTitle(id: string, grade: RealityGrade): string {
   if (isOnChainLive(id) && grade === "live") {
     return "live — verified contract read · HTTP up alone is not live";
   }
+  if (LOCAL_SERVICE_LIVE.has(id) && grade === "live") {
+    return "live — local research worker health OK";
+  }
   const titles: Record<RealityGrade, string> = {
     live: "live — real desk path (RPC, swap, or wired module)",
     door: "door — origin bookmark / fee pack only; HTTP up ≠ product live",
@@ -165,6 +182,13 @@ export function publishOnChainReality(moduleId: string, live: boolean): void {
   for (const fn of realityListeners) fn();
 }
 
+/** Research worker (and similar): local while down, live while /health OK. */
+export function publishLocalServiceReality(moduleId: string, up: boolean): void {
+  if (up) LOCAL_SERVICE_LIVE.add(moduleId);
+  else LOCAL_SERVICE_LIVE.delete(moduleId);
+  for (const fn of realityListeners) fn();
+}
+
 /**
  * Merge Desk Reach reprobe into shelf badges.
  * HTTP up ≠ live — only door→down, local up/down, down→door on recovery.
@@ -179,9 +203,28 @@ export function isLiteHostedReachUp(): boolean {
   return REACH_PIPE["lite-rpc-hosted"] === true;
 }
 
+function applyBlockscoutExplorerOverlay(rows: ReachProbeRow[]): boolean {
+  if (ON_CHAIN_LIVE.has(PULSE_EXPLORER_MODULE_ID)) return false;
+  const scanOk = blockscoutReachOk(rows);
+  let changed = false;
+  if (!scanOk) {
+    if (REACH_OVERLAY[PULSE_EXPLORER_MODULE_ID] !== "down") {
+      REACH_OVERLAY[PULSE_EXPLORER_MODULE_ID] = "down";
+      changed = true;
+    }
+  } else if (REACH_OVERLAY[PULSE_EXPLORER_MODULE_ID] !== undefined) {
+    delete REACH_OVERLAY[PULSE_EXPLORER_MODULE_ID];
+    changed = true;
+  }
+  return changed;
+}
+
 export function publishDeskReachOverlay(rows: ReachProbeRow[]): void {
   let changed = false;
   for (const row of rows) {
+    if ((BLOCKSCOUT_REACH_PROBE_IDS as readonly string[]).includes(row.id)) {
+      continue;
+    }
     if (
       row.id === "rpc-publicnode" ||
       row.id === "lite-rpc-hosted" ||
@@ -223,6 +266,7 @@ export function publishDeskReachOverlay(rows: ReachProbeRow[]): void {
       changed = true;
     }
   }
+  if (applyBlockscoutExplorerOverlay(rows)) changed = true;
   if (changed) for (const fn of realityListeners) fn();
 }
 
@@ -241,6 +285,7 @@ export function reachOverlayActiveCount(): number {
 
 export function realityForModule(id: string): RealityGrade {
   if (ON_CHAIN_LIVE.has(id)) return "live";
+  if (LOCAL_SERVICE_LIVE.has(id)) return "live";
   const base = staticReality(id);
   const overlay = REACH_OVERLAY[id];
   if (overlay) return overlay;

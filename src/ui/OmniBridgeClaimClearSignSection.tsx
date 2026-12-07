@@ -16,12 +16,17 @@ import {
 } from "../modules/rpc-endpoints";
 import { pingHttpRpc } from "../lib/rpcPing";
 import { estimateGasViaRpc } from "../fees/pulsexHop";
-import { ClearSignTxSummary } from "./ClearSignTxSummary";
+import { ClearSignTxSummary, type ClearSignTxLine } from "./ClearSignTxSummary";
 import { DeskChainRpcHelper } from "./DeskChainRpcHelper";
 import {
   useOmniClaimCorridor,
   type OmniCorridorStep,
 } from "./useOmniClaimCorridor";
+import { omniPendingStore } from "../lib/omniPendingMessages";
+import {
+  notifyOmniPendingListChanged,
+  OmniPendingMessagesList,
+} from "./OmniPendingMessagesList";
 
 const STEPS: { id: OmniCorridorStep; label: string }[] = [
   { id: "burn", label: "Burn hash" },
@@ -80,8 +85,11 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
     signatures: string;
   } | null>(null);
   const [ethRpcOk, setEthRpcOk] = useState(false);
-  const [claimGas, setClaimGas] = useState<string | null>(null);
-  const [claimGasErr, setClaimGasErr] = useState<string | null>(null);
+  const [estimate, setEstimate] = useState<{
+    line: ClearSignTxLine;
+    sender: string;
+    gas: bigint | null;
+  } | null>(null);
 
   useEffect(() => {
     if (burnTxSeed.trim()) setBurnTx(burnTxSeed.trim());
@@ -96,6 +104,23 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
     setSignatures,
   });
 
+  useEffect(() => {
+    const hash = burnTx.trim();
+    if (!/^0x[a-fA-F0-9]{64}$/.test(hash)) return;
+    omniPendingStore.upsert({
+      burnTx: hash,
+      phase: corridor.phase === "idle" ? "loading-msg" : corridor.phase,
+      message,
+    });
+    notifyOmniPendingListChanged();
+  }, [burnTx, corridor.phase, message]);
+
+  useEffect(() => {
+    if (flow.txHashes.length === 0 || !burnTx.trim()) return;
+    omniPendingStore.upsert({ burnTx: burnTx.trim(), phase: "claimed", message });
+    notifyOmniPendingListChanged();
+  }, [burnTx, flow.txHashes.length, message]);
+
   const onArm = useCallback(() => {
     const plan = prepareOmniClaimEth({ message, signatures });
     if ("error" in plan) {
@@ -104,23 +129,7 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
     }
     if (!flow.arm(plan)) return;
     setReviewedClaim({ burnTx, message, signatures });
-    setClaimGas(null);
-    setClaimGasErr(null);
-    const step = plan.steps[0];
-    if (step?.to && address) {
-      void estimateGasViaRpc(DEFAULT_ETH_RPC_URL, address as `0x${string}`, {
-        to: step.to,
-        data: step.data,
-        value: step.value,
-      }).then((g) => {
-        if (g == null) {
-          setClaimGasErr("gas estimate failed — message still readable");
-          return;
-        }
-        setClaimGas(`${g.toString()} gas`);
-      });
-    }
-  }, [address, burnTx, flow, message, signatures]);
+  }, [burnTx, flow, message, signatures]);
 
   const canPreview =
     corridor.phase === "ready" &&
@@ -133,6 +142,23 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
     reviewedClaim.signatures === signatures
       ? flow.preview
       : null;
+
+  const claimLine = currentPreview?.[0];
+  useEffect(() => {
+    if (!address || !claimLine?.to) return;
+    let active = true;
+    const finish = (gas: bigint | null) => {
+      if (active) setEstimate({ line: claimLine, sender: address, gas });
+    };
+    void estimateGasViaRpc(DEFAULT_ETH_RPC_URL, address as `0x${string}`, {
+      to: claimLine.to as `0x${string}`,
+      data: claimLine.data,
+      value: claimLine.valueWei,
+    }).then(finish, () => finish(null));
+    return () => { active = false; };
+  }, [address, claimLine]);
+  const currentEstimate = estimate?.line === claimLine && estimate?.sender === address
+    ? estimate : null;
 
   const canConfirmEth =
     currentPreview &&
@@ -149,6 +175,11 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
         hand-pasting signatures). Paste boxes stay under Advanced.
       </div>
       <div className="hint">{OMNI_CLAIM_FETCH_HINT}</div>
+
+      <OmniPendingMessagesList
+        activeBurnTx={burnTx}
+        onSelect={(hash) => setBurnTx(hash)}
+      />
 
       <div
         className="title-row omni-corridor-steps"
@@ -285,10 +316,12 @@ export function OmniBridgeClaimClearSignSection({ burnTxSeed = "" }: Props) {
             <p className="hint">The signed bridge message determines the token, amount, and recipient.</p>
             <code style={{ overflowWrap: "anywhere" }}>{currentPreview[0]?.data}</code>
           </details>
-          {claimGas ? (
-            <div className="hint addr-live">Claim gas · {claimGas}</div>
-          ) : claimGasErr ? (
-            <div className="hint warn">{claimGasErr}</div>
+          {!address ? (
+            <div className="hint">Select a sender address to estimate claim gas.</div>
+          ) : currentEstimate?.gas != null ? (
+            <div className="hint addr-live">Claim gas · {currentEstimate.gas.toString()} gas</div>
+          ) : currentEstimate || !claimLine?.to ? (
+            <div className="hint warn">Claim gas estimate unavailable</div>
           ) : (
             <div className="hint">Claim gas · estimating…</div>
           )}

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Position, type Edge, type Node } from "@xyflow/react";
 import { corridorEdgeBpsLabel } from "./corridorEdgeLabels";
+import { deskEdgeMarkerEnd, deskEdgeStrokeStyle } from "./deskEdgeDefaults";
 import { edgeFlowSymbol } from "./moneyArrow";
 
 const THIN_LABEL = {
@@ -63,6 +64,8 @@ export function useCorridorFlowEdges(
         /* hours-105 — hit area wide enough for the gold line */
         interactionWidth: 40,
         reconnectable: true,
+        style: { ...deskEdgeStrokeStyle, ...(e.style as object | undefined) },
+        markerEnd: e.markerEnd ?? deskEdgeMarkerEnd,
       };
       if (!showCorridorLabels && e.label) {
         const { label: _l, labelStyle: _ls, labelBgStyle: _lb, ...rest } =

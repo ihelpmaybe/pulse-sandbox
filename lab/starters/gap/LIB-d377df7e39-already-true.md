@@ -1,0 +1,1 @@
+Corridor edges already ship in src/fees/corridorEdges.ts. The desk chooses the CEX bridge fallback only when Ethereum is absent and renders the resulting routes through src/desk/useCorridorFlowEdges.ts.

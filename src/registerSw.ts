@@ -58,6 +58,11 @@ function noteWaiting(worker: ServiceWorker) {
   window.dispatchEvent(new Event(UPDATE_EVENT));
 }
 
+/** Lab smoke — bind waiting worker without a real install/update cycle. */
+export function bindWaitingWorkerForSmoke(worker: ServiceWorker): void {
+  noteWaiting(worker);
+}
+
 export function registerSw() {
   if (typeof window === "undefined") return;
   if (!("serviceWorker" in navigator)) return;

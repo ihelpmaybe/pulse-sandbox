@@ -20,8 +20,8 @@ export function LabRpcChainWarn() {
     setDeskChain,
   } = useDesk();
   const desk = deskChainProfile(chainId);
-  const [rpcChain, setRpcChain] = useState<number | null>(null);
-  const [rpcDown, setRpcDown] = useState(false);
+  const [liveChain, setLiveChain] = useState<number | null>(null);
+  const [rpcUnreachable, setRpcUnreachable] = useState(false);
   const [probing, setProbing] = useState(false);
   const [armHint, setArmHint] = useState<string | null>(null);
   const [copyHint, setCopyHint] = useState<string | null>(null);
@@ -44,25 +44,31 @@ export function LabRpcChainWarn() {
 
   useEffect(() => {
     if (!rpcUrl || (addressSource !== "lab" && isPulseHome)) {
-      setRpcChain(null);
-      setRpcDown(false);
+      setLiveChain(null);
+      setRpcUnreachable(false);
       setProbing(false);
       return;
     }
     if (addressSource !== "lab") {
-      setRpcChain(null);
-      setRpcDown(false);
+      setLiveChain(null);
+      setRpcUnreachable(false);
       setProbing(false);
       return;
     }
     let cancelled = false;
     setProbing(true);
-    setRpcChain(null);
-    setRpcDown(false);
     void pingHttpRpc(rpcUrl, chainId).then((r) => {
       if (cancelled) return;
-      setRpcDown(!r.ok);
-      setRpcChain(typeof r.chainId === "number" ? r.chainId : null);
+      const reported =
+        typeof r.chainId === "number" ? r.chainId : null;
+      if (reported != null) {
+        setLiveChain(reported);
+        setRpcUnreachable(false);
+      } else if (!r.ok) {
+        setRpcUnreachable(true);
+      } else {
+        setRpcUnreachable(false);
+      }
       setProbing(false);
     });
     return () => {
@@ -79,6 +85,23 @@ export function LabRpcChainWarn() {
       () => setCopyHint("copy failed"),
     );
   };
+
+  const chainMismatch =
+    liveChain != null && liveChain !== chainId;
+
+  const mismatchBanner = chainMismatch ? (
+    <div className="hint warn">
+      Practice money · live network is {deskChainProfile(liveChain).label} (
+      {liveChain}) but desk is armed for {desk.label} ({chainId}) — quotes may
+      be wrong
+      {probing ? (
+        <span className="hint" title="Rechecking endpoint">
+          {" "}
+          · rechecking…
+        </span>
+      ) : null}
+    </div>
+  ) : null;
 
   if (!isPulseHome) {
     const onTest = chainId === PULSE_TEST_CHAIN_ID;
@@ -104,7 +127,11 @@ export function LabRpcChainWarn() {
     return null;
   }
 
-  if (probing) {
+  if (chainMismatch) {
+    return mismatchBanner;
+  }
+
+  if (probing && liveChain == null && !rpcUnreachable) {
     return (
       <div
         className="hint"
@@ -115,7 +142,7 @@ export function LabRpcChainWarn() {
     );
   }
 
-  if (rpcDown && isLocalRpc(rpcUrl)) {
+  if (rpcUnreachable && isLocalRpc(rpcUrl)) {
     return (
       <div className="hint warn">
         :8545 down — start Lite compose <strong>or</strong>{" "}
@@ -132,15 +159,5 @@ export function LabRpcChainWarn() {
     );
   }
 
-  if (rpcChain == null || rpcChain === chainId) {
-    return null;
-  }
-
-  const live = deskChainProfile(rpcChain);
-  return (
-    <div className="hint warn">
-      Practice money · live network is {live.label} ({rpcChain}) but desk is
-      armed for {desk.label} ({chainId}) — quotes may be wrong
-    </div>
-  );
+  return null;
 }

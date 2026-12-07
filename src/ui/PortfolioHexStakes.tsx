@@ -37,13 +37,13 @@ export function PortfolioHexStakes({ rpcUrl, address }: Props) {
       if (!globalRead.ok) throw new Error(globalRead.error);
       const stakeRead = await fetchHexStakeSummary(rpcUrl, address);
       if (!stakeRead.ok) throw new Error(stakeRead.error);
-      downloadJson({
+      await downloadJson({
         chainId, address, contract: HEX_TOKEN, collectedAt: new Date().toISOString(),
         globals: globalRead,
         stakes: { ...stakeRead, rows: stakeRead.rows.map(row => ({
           ...row, hearts: row.hearts.toString(), stakeShares: row.stakeShares.toString(),
         })) },
-      }, `hex-research-${chainId}-${address}.json`);
+      }, `hex-research-${chainId}-${address}.json`, { chainId, sources: ["hex-research", "pulse-rpc"] });
     } catch (error) {
       setExportError(error instanceof Error ? error.message : "Export failed");
     } finally {

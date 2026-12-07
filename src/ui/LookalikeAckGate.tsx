@@ -42,9 +42,9 @@ export function LookalikeAckGate({
   }, [recipient, hit?.trusted]);
 
   const lookalike = Boolean(hit);
-  const midOk =
-    Boolean(parts?.mid) &&
-    typedMid.trim().toLowerCase() === (parts?.mid ?? "").toLowerCase();
+  const fullAddress = hit?.edgesMatch === false;
+  const expected = fullAddress ? parts?.checksum : parts?.mid;
+  const midOk = Boolean(expected) && typedMid.trim().toLowerCase() === expected?.toLowerCase();
   const blocked = lookalike && !midOk;
   const tip = lookalike
     ? addressDefenseHints({
@@ -57,10 +57,12 @@ export function LookalikeAckGate({
   return (
     <>
       {lookalike && parts ? (
-        <div className="hint warn lookalike-ack nodrag">
+        <div
+          className="hint warn lookalike-ack nodrag"
+          data-lookalike-gate="typed-middle"
+        >
           <div>
-            Lookalike To — type the <strong>middle</strong> digits to unlock
-            confirm
+            Lookalike To — enter the <strong>{fullAddress ? "full address" : "middle digits"}</strong> from your intended destination to unlock confirm
             {tip ? ` — ${tip.text}` : ""}
           </div>
           <div className="lookalike-mid-row" aria-hidden>
@@ -71,19 +73,19 @@ export function LookalikeAckGate({
             <span className="lookalike-edge">{parts.tail}</span>
           </div>
           <label className="lookalike-mid-label">
-            Middle
+            {fullAddress ? "Full address" : "Middle"}
             <input
               className="lookalike-mid-input"
               type="text"
               autoComplete="off"
               spellCheck={false}
               value={typedMid}
-              placeholder="paste or type middle hex"
+              placeholder={fullAddress ? "0x…" : "paste or type middle hex"}
               onChange={(e) => setTypedMid(e.target.value.replace(/\s+/g, ""))}
             />
           </label>
           {typedMid && !midOk ? (
-            <div className="lookalike-mid-miss">Middle does not match yet</div>
+            <div className="lookalike-mid-miss">{fullAddress ? "Address" : "Middle"} does not match yet</div>
           ) : null}
         </div>
       ) : null}

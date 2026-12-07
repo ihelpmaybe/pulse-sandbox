@@ -15,6 +15,19 @@ export const LITE_RPC_MODULE = {
   law: "Your mini JSON-RPC · DevJuyoung compose · desk never auto-starts · shared Pi URL is spare only",
 } as const;
 
+/** Relative to pulsechain-lite-rpc repo root — not auto-pulled by desk. */
+export const LITE_RPC_IMAGE_LOCK = "deploy/lite-rpc.images.lock.yml" as const;
+
+const composeBase = `docker compose -f ${LITE_RPC_COMPOSE_HINT}`;
+
+/** Run once inside the Lite RPC clone to record digests (no silent :latest float). */
+export const LITE_RPC_PIN_IMAGES_CMD =
+  `${composeBase} config --lock-image-digests -o ${LITE_RPC_IMAGE_LOCK}` as const;
+
+/** Start only pinned images — rebuild only when you intentionally upgrade the lock file. */
+export const LITE_RPC_START_PINNED_CMD =
+  `${composeBase} -f ${LITE_RPC_IMAGE_LOCK} up -d --no-build` as const;
+
 export {
   LITE_RPC_COMPOSE_HINT,
   LITE_RPC_GITLAB,

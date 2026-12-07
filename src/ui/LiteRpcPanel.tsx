@@ -9,6 +9,7 @@ import { pingHttpRpc } from "../lib/rpcPing";
 import { allowNow } from "../lib/polite";
 import {
   LAB_ANVIL_SCRIPT,
+  LOCAL_RPC_PORT_COLLISION_NOTE,
   LITE_RPC_COMPOSE_HINT,
   LITE_RPC_GITLAB,
   LITE_RPC_HOSTED,
@@ -16,14 +17,18 @@ import {
   isLiteHostedRpc,
   isLocalRpc,
 } from "../modules/rpc-endpoints";
+import { SOVEREIGN_READ_BADGE } from "../lib/sovereignRead";
+import { rpcHealthLabel, useRpcHealth } from "../lib/useRpcHealth";
+import {
+  LITE_RPC_PIN_IMAGES_CMD,
+  LITE_RPC_START_PINNED_CMD,
+} from "../modules/lite-rpc";
 import { isLiteHostedReachUp, subscribeReality } from "../modules/reality";
 import { PULSECHAIN } from "../modules/pulsechain";
 
 const NETWORK_ID = "network-pulsechain";
-const composeBase = `docker compose -f ${LITE_RPC_COMPOSE_HINT}`;
-const imageLock = "deploy/lite-rpc.images.lock.yml";
-const pinImagesCommand = `${composeBase} config --lock-image-digests -o ${imageLock}`;
-const startPinnedCommand = `${composeBase} -f ${imageLock} up -d --no-build`;
+const pinImagesCommand = LITE_RPC_PIN_IMAGES_CMD;
+const startPinnedCommand = LITE_RPC_START_PINNED_CMD;
 
 type Props = {
   nodeId: string;
@@ -58,6 +63,13 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   const deskEndpoint = (rpcUrl && rpcUrl.trim()) || LOCAL_RPC_URL;
   const activeLocal = chainId === PULSECHAIN.chainId && isLocalRpc(deskEndpoint);
   const activeHosted = chainId === PULSECHAIN.chainId && isLiteHostedRpc(deskEndpoint);
+  const localHealth = useRpcHealth(
+    activeLocal ? LOCAL_RPC_URL : null,
+    PULSECHAIN.chainId,
+    "lite-rpc-sovereign",
+  );
+  const sovereignOn =
+    activeLocal && localHealth.kind === "up";
 
   const armDesk = useCallback(
     async (url: string, nextMode: "local" | "hosted") => {
@@ -144,10 +156,22 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   return (
     <div className="lite-rpc-panel nodrag">
       <p className="hint">
-        To read through your own PulseChain node, start the Lite RPC compose on
-        this computer. Choose Probe local to check its chain and block height,
-        then Use local :8545 to switch the desk.
+        Optional — the desk works on public RPC without your mini box. To read
+        through your own PulseChain node, start the Lite RPC compose on this
+        computer. Choose Probe local to check its chain and block height, then
+        Use local :8545 to switch the desk.
       </p>
+      <p className="hint law" title={LOCAL_RPC_PORT_COLLISION_NOTE}>
+        {LOCAL_RPC_PORT_COLLISION_NOTE}
+      </p>
+      {sovereignOn ? (
+        <div
+          className="hint lite-rpc-sovereign-badge"
+          title="Local mini probe up on Pulse 369 — not required for the rest of the desk"
+        >
+          {SOVEREIGN_READ_BADGE} · {rpcHealthLabel(localHealth, PULSECHAIN.chainId)}
+        </div>
+      ) : null}
       <div className="hint law" title={deskEndpoint}>
         Desk RPC · {shortRpcHost(deskEndpoint)}
         {mode && !activeLocal && !activeHosted ? ` · card mode ${mode}` : ""}

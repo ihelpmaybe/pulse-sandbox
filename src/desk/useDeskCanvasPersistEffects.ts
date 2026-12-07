@@ -26,6 +26,9 @@ import { mergeCorridorEdges } from "../fees/corridorEdges";
 import { discoverEip6963Wallets } from "../wallet/eip6963";
 import { setPreferredInjectedProvider } from "../wallet/eip1193";
 import { readInjectRdns } from "../wallet/injectSession";
+import { buildWalkPackFromDesk } from "./deskWalkAuthor";
+import { walkPackDigest } from "../lib/packHash";
+import { isAttachedMiniRpc } from "../modules/rpc-endpoints";
 
 /** After reload, rebind EIP-6963 provider from remembered rdns (address alone is not enough). */
 function rebindInjectedProvider(): void {
@@ -85,6 +88,7 @@ export function useDeskCanvasPersistEffects({
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const makeSnapshot = useCallback((): DeskPersistV1 => {
+    const preferMiniRpcForPackAudit = isAttachedMiniRpc(rpcUrl);
     return buildSnapshot(nodes, edges, {
       rpcUrl,
       coinId,
@@ -92,6 +96,7 @@ export function useDeskCanvasPersistEffects({
       derivationPath,
       addressSource,
       chainId,
+      ...(preferMiniRpcForPackAudit ? { preferMiniRpcForPackAudit: true as const } : {}),
     });
   }, [
     nodes,
@@ -155,8 +160,30 @@ export function useDeskCanvasPersistEffects({
   }, [applySnapshot]);
 
   const exportDesk = useCallback(() => {
-    downloadJson(makeSnapshot());
+    void downloadJson(makeSnapshot(), undefined, { sources: ["desk-snapshot"] });
   }, [makeSnapshot]);
+
+  const exportDeskWalk = useCallback(() => {
+    void (async () => {
+      const preferMini = isAttachedMiniRpc(rpcUrl);
+      const pack = buildWalkPackFromDesk(nodes, {
+        edges,
+        deskRpcUrl: rpcUrl,
+        preferMiniRpcForPackAudit: preferMini,
+      });
+      if (!pack.walk.steps.length) return;
+      const sha256 = await walkPackDigest(pack);
+      const checked = {
+        ...pack,
+        provenance: { ...pack.provenance, sha256 },
+      };
+      const fileStem = pack.walk.id.replace(/[^\w-]+/g, "-").slice(0, 48) || "desk-walk";
+      await downloadJson(checked, `${fileStem}.json`, {
+        sources: ["walk-pack", ...pack.provenance.sources],
+        packHash: sha256,
+      });
+    })();
+  }, [edges, nodes]);
 
   const openImport = useCallback(() => {
     importInputRef.current?.click();
@@ -230,6 +257,7 @@ export function useDeskCanvasPersistEffects({
     saveDesk,
     loadDesk,
     exportDesk,
+    exportDeskWalk,
     openImport,
     onImportFile,
     importInputRef,

@@ -52,7 +52,7 @@ export const MODULE_REGISTRY_BUY: ShelfModuleRow[] = [
     kind: "liberty",
     label: LIBERTY_MODULE.label,
     locked: false,
-    canSign: false,
+    canSign: true,
     group: "bridge",
     subgroup: "bridge",
     notes: "Request a USDC bridge quote on the desk · complete the transfer on Liberty Swap",

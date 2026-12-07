@@ -200,13 +200,25 @@ export function TradeNode({ data, id }: NodeProps<TradeFlowNode>) {
         <summary>Optional · open their site</summary>
         <button type="button" className="nodrag ghost-link" onClick={open}>
           {isPulseX
-            ? "app.pulsex.com"
+            ? "app.pulsex.com (V2)"
             : isPiteas
               ? "app.piteas.io"
               : isNineMm
                 ? "9mm.pro"
                 : venue.origin.replace(/^https:\/\//, "")}
         </button>
+        {isPulseX ? (
+          <button
+            type="button"
+            className="nodrag ghost-link"
+            onClick={() =>
+              window.open("https://v1.pulsex.com", "_blank", "noopener,noreferrer")
+            }
+            title="External V1 pools — never the desk Router02 path"
+          >
+            v1.pulsex.com (V1 · not this router)
+          </button>
+        ) : null}
       </details>
 
       <Handle type="source" position={Position.Right} id="out" />

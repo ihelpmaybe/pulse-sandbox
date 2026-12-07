@@ -29,6 +29,9 @@ export function FarmPoolPicker({ pools, pair, pid, onPick }: Props) {
           onClick={() => onPick(row)}>
           <span className="hint" style={{ display: "block", margin: 0 }}>pid {row.pid}</span>
           <span style={{ fontSize: "0.85em" }}>{row.label}</span>
+          <span className="hint" style={{ display: "block", margin: 0 }}>
+            Allocation points: {row.allocPoint.toString()}
+          </span>
         </button>
       ))}
     </div>

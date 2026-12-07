@@ -88,6 +88,11 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
     [rowKey, rows, selected],
   );
 
+  const unlimitedSelected = useMemo(
+    () => selectedRows.filter((r) => r.allowance === maxUint256),
+    [selectedRows],
+  );
+
   const cancel = flow.cancel;
   useEffect(() => {
     setRows([]);
@@ -213,6 +218,17 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
       ) : null}
       {flow.preview ? (
         <>
+          {unlimitedSelected.length ? (
+            <div className="hint law clear-sign-unlimited-revoke">
+              Prior allowance
+              {unlimitedSelected.length === 1 ? "" : "s"}{" "}
+              <strong>unlimited</strong>
+              {unlimitedSelected.length === 1
+                ? ` (${unlimitedSelected[0]!.symbol} → ${unlimitedSelected[0]!.spenderLabel})`
+                : ` · ${unlimitedSelected.length} spenders`}{" "}
+              — confirm sets each approval to 0.
+            </div>
+          ) : null}
           <ClearSignTxSummary
             lines={flow.preview}
             addressSource={flow.addressSource}

@@ -13,8 +13,10 @@ import {
   filterDeskChains,
 } from "./modules/desk-chains";
 
-import { PULSECHAIN } from "./modules/pulsechain";
+import { PULSE_TEST_CHAIN_ID } from "./chain/testMarket";
+import { deskMainnetDexWaitHint } from "./desk/deskStripCue";
 import { armDeskChain } from "./desk/armDeskChain";
+import { PULSECHAIN } from "./modules/pulsechain";
 import { ValidatorDepositFold } from "./ui/ValidatorDepositFold";
 
 export type NetworkNodeData = {
@@ -41,16 +43,24 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
   const selected = rpcUrl || profile.defaultRpcUrl;
   const [chainQuery, setChainQuery] = useState("");
   const [showTestnets, setShowTestnets] = useState(false);
+  const [fullCatalog, setFullCatalog] = useState(false);
   const [homeHint, setHomeHint] = useState<string | null>(null);
 
   const chainChoices = useMemo(
     () =>
       filterDeskChains(chainQuery, {
         includeTestnets: showTestnets,
-        limit: 100,
+        fullCatalog,
+        limit: fullCatalog ? 100 : 8,
       }),
-    [chainQuery, showTestnets],
+    [chainQuery, showTestnets, fullCatalog],
   );
+
+  const pulseTestInList = chainChoices.some(
+    (c) => c.chainId === PULSE_TEST_CHAIN_ID,
+  );
+  const showMainnetDexWait =
+    chainId === PULSE_TEST_CHAIN_ID || (showTestnets && pulseTestInList);
 
   useEffect(() => {
     updateNodeData(id, {
@@ -108,7 +118,9 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
 
       <div className="net-rpc nodrag">
         <span className="net-rpc-label">
-          Networks · {DESK_CHAINS.length} in catalog
+          {fullCatalog
+            ? `Full EVM catalog · ${DESK_CHAINS.length} (not day-one product)`
+            : "Pulse + Ethereum · no every-L2 sprawl"}
         </span>
         <input
           type="text"
@@ -148,6 +160,28 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
         />
         Show testnets
       </label>
+      {showMainnetDexWait ? (
+        <p
+          className="hint warn"
+          role="status"
+          title={deskMainnetDexWaitHint.title}
+        >
+          {deskMainnetDexWaitHint.text}
+        </p>
+      ) : null}
+      <label className="hint nodrag" style={{ display: "flex", gap: 6 }}>
+        <input
+          type="checkbox"
+          checked={fullCatalog}
+          onChange={(e) => setFullCatalog(e.target.checked)}
+        />
+        Show full EVM catalog (advanced)
+      </label>
+      {!fullCatalog ? (
+        <p className="hint">
+          Day-one arms are Pulse home and Ethereum exit. Other L2s stay opt-in.
+        </p>
+      ) : null}
 
       <div className="meta">
         chainId <strong>{chainId}</strong> · {profile.currency}

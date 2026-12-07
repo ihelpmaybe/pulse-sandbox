@@ -56,16 +56,25 @@ export type HexGlobalFace =
 async function hexEthCall(
   rpcUrl: string,
   data: Hex,
+  opts?: { bypassCache: boolean },
 ): Promise<{ ok: true; result: Hex } | { ok: false; error: string }> {
   const r = await rpcCall<Hex>(rpcUrl, "eth_call", [
     { to: HEX_TOKEN, data },
     "latest",
-  ]);
+  ], opts);
   if (!r.ok) return r;
   if (!r.result || r.result === "0x") {
     return { ok: false, error: "empty eth_call" };
   }
   return { ok: true, result: r.result };
+}
+
+/** Manual shelf audit samples the declared read at latest, under the usual RPC budget. */
+export async function readHexAuditDay(rpcUrl: string): Promise<bigint> {
+  const call = { abi: HEX_GLOBAL_ABI, functionName: "currentDay" } as const;
+  const read = await hexEthCall(rpcUrl, encodeFunctionData(call), { bypassCache: true });
+  if (!read.ok) throw new Error(read.error);
+  return decodeFunctionResult({ ...call, data: read.result });
 }
 
 export async function fetchHexGlobalFace(

@@ -85,6 +85,8 @@ export async function signAndBroadcastDesk(args: {
   if (!matchesReview) {
     return { ok: false, error: "Transaction changed. Rebuild the preview and review it again." };
   }
+
+  /** Lab HD never routes through Connect / Trezor (`dont-pretend`). */
   if (args.addressSource === "lab") {
     if (!canAnvilSimBroadcast(args.rpcUrl, args.from)) {
       return {
@@ -124,6 +126,7 @@ export async function signAndBroadcastDesk(args: {
   if (!args.derivationPath?.trim()) {
     return { ok: false, error: "Get the Trezor account address again before signing." };
   }
+  /** Connect legacy path — only when desk source is explicitly trezor (never lab). */
   logBroadcastPath("trezor", { from: args.from, chainId: args.tx.chainId });
   return signAndBroadcastLegacy({
     rpcUrl: args.rpcUrl,

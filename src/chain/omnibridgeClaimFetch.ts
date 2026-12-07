@@ -237,7 +237,10 @@ export async function fetchOmniClaimMessageFromBurnTx(
   );
   if (!receipt.ok) return { ok: false, error: receipt.error };
   if (!receipt.result) {
-    return { ok: false, error: "no receipt (tx pending or unknown)" };
+    return { ok: false, error: "No burn receipt yet. Check the Pulse transaction hash and retry after inclusion." };
+  }
+  if (receipt.result.status === "0x0") {
+    return { ok: false, error: "The burn transaction reverted. It produced no bridge message to claim." };
   }
   const logs = receipt.result.logs ?? [];
 
@@ -279,6 +282,6 @@ export async function fetchOmniClaimMessageFromBurnTx(
 
   return {
     ok: false,
-    error: "no UserRequestForSignature log from Home AMB on this tx",
+    error: "No bridge message found in this receipt. Check that the hash belongs to the Pulse outbound bridge transaction.",
   };
 }

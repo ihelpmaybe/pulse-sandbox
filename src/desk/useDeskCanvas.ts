@@ -48,9 +48,11 @@ import {
 import { LOCKED_DESK_IDS } from "./deskLockedIds";
 import { useCorridorFlowEdges } from "./useCorridorFlowEdges";
 import { useMoneyArrows } from "./useMoneyArrows";
+import { deskHandEdgeFields } from "./deskEdgeDefaults";
 import { useDeskCanvasPersistEffects } from "./useDeskCanvasPersistEffects";
 import { useDeskCanvasStripHandlers } from "./useDeskCanvasStripHandlers";
 import { TAPE_PAIRS } from "../modules/tapePairs";
+import { routeWalkModuleIdsForDeskStamp } from "../modules/route-walk";
 import { makeTapeNode } from "../TapeNode";
 
 export type DeskCanvasApi = {
@@ -82,6 +84,7 @@ export type DeskCanvasApi = {
   saveDesk: () => void;
   loadDesk: () => void;
   exportDesk: () => void;
+  exportDeskWalk: () => void;
   openImport: () => void;
   onImportFile: (e: ChangeEvent<HTMLInputElement>) => Promise<void>;
   importInputRef: React.RefObject<HTMLInputElement | null>;
@@ -141,7 +144,10 @@ export function useDeskCanvas(): DeskCanvasApi {
       /* hours-108 — same card is not an arrow */
       if (connection.source === connection.target) return;
       setEdges((eds) =>
-        addEdge({ ...connection, animated: true, data: { hand: true } }, eds),
+        addEdge(
+          { ...connection, ...deskHandEdgeFields(), data: { hand: true } },
+          eds,
+        ),
       );
     },
     [setEdges],
@@ -302,20 +308,19 @@ export function useDeskCanvas(): DeskCanvasApi {
   }, [setNodes]);
 
   const tidyDesk = useCallback(() => {
-    setNodes((nds) => {
-      const wired = tidyAndWireDesk(nds, edges);
-      setEdges(wired.edges);
-      return wired.nodes.map((n) =>
-        n.selected ? { ...n, selected: false } : n,
-      );
-    });
+    const wired = tidyAndWireDesk(nodes, edges);
+    const nextNodes = wired.nodes.map((n) =>
+      n.selected ? { ...n, selected: false } : n,
+    );
+    setNodes(nextNodes);
+    setEdges(wired.edges);
+    const ids = nextNodes.map((n) => n.id);
     window.setTimeout(() => {
-      const ids = (rfRef.current?.getNodes() ?? []).map((n) => n.id);
       if (ids.length > 0) {
         scheduleFitNewNodes(() => rfRef.current, ids, { selectMode: "none" });
       }
     }, 40);
-  }, [edges, setEdges, setNodes]);
+  }, [edges, nodes, setEdges, setNodes]);
 
   const ensureLocked = useCallback(() => {
     const starter = ensureStarterDesk(nodes, edges);
@@ -332,11 +337,7 @@ export function useDeskCanvas(): DeskCanvasApi {
   const stampCexWalk = useCallback(() => {
     /* Walk lives inside Coinbase door — not a separate map module. */
     const stamped = applyDeskModules(nodes, edges, [
-      "onramp-coinbase",
-      "network-ethereum",
-      "pulse-bridge",
-      "trade-pulsex",
-      "trezor-wallet",
+      ...routeWalkModuleIdsForDeskStamp(),
     ]);
     setNodes(
       stamped.nodes.map((n) => {
@@ -369,6 +370,7 @@ export function useDeskCanvas(): DeskCanvasApi {
     saveDesk,
     loadDesk,
     exportDesk,
+    exportDeskWalk,
     openImport,
     onImportFile,
     importInputRef,
@@ -450,6 +452,7 @@ export function useDeskCanvas(): DeskCanvasApi {
     saveDesk,
     loadDesk,
     exportDesk,
+    exportDeskWalk,
     openImport,
     onImportFile,
     importInputRef,

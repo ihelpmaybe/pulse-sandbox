@@ -9,6 +9,13 @@ import type { DeskFeeTally } from "./deskFeeTallyTypes";
 
 const MAINNET_WAIT = "mainnet cards wait for PulseChain";
 
+/** Network node + strip — PulseX / Piteas / 9mm stay on mainnet (369). */
+export const deskMainnetDexWaitHint = {
+  text: MAINNET_WAIT,
+  title:
+    "PulseX, Piteas, and 9mm quote Pulse mainnet. They stay off until the desk is on PulseChain.",
+} as const;
+
 function readJson(key: string): unknown {
   if (typeof localStorage === "undefined") return null;
   try {
@@ -29,6 +36,9 @@ export function testSessionFace(
   const loop = readJson(`${TEST_LOOP_STORE}:${owner}`);
   if (loop && typeof loop === "object") {
     const saved = loop as Partial<LoopSaved>;
+    if (saved.complete) {
+      return "test loop finished · both pools stay open";
+    }
     if (
       saved.tax &&
       saved.badge &&
@@ -37,7 +47,7 @@ export function testSessionFace(
       saved.exact &&
       saved.sent
     ) {
-      return "test loop finished · both pools stay open";
+      return "test loop · revoke approvals to finish";
     }
     if (saved.lpStart || saved.tax) return "test loop in progress";
   }

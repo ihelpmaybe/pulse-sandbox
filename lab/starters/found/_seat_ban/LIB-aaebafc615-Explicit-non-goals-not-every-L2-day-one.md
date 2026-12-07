@@ -1,16 +1,16 @@
 ﻿---
-id: LIB-b3e90f9e8d
-sev: P2
+id: LIB-aaebafc615
+sev: P1
 lane: found
-section: B22 · Operator equality kit
-hours: 1-2
+section: G5 · Universal vs Pulse-first (scope without lying)
+hours: 1-3
 ---
 
 # JOB
-How-to-add-module docs
+Explicit non-goals: not every L2 day one
 
 # CONTEXT
-Foundation spine from `lab/TODO-LIBRARY.md` · section **B22 · Operator equality kit**.
+Foundation spine from `lab/TODO-LIBRARY.md` · section **G5 · Universal vs Pulse-first (scope without lying)**.
 Desk-first: strengthen the shell / contract before inventing a parallel app.
 See `lab/ROI-PLAN.md` (D0 → D1 → M0).
 
@@ -29,3 +29,5 @@ See `lab/ROI-PLAN.md` (D0 → D1 → M0).
 - No second desk / parallel wallet stack
 - No Origin; no secrets in commits
 - One starter per turn — then move this file to `lab/starters/_done/`
+
+Parked by desk: this scope statement only asks for documentation of day-one L2 non-goals.

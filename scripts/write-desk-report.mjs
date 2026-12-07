@@ -1,4 +1,5 @@
 import { open, readFile, realpath } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -31,13 +32,13 @@ function protocolSection(schema) {
   return "## " + title + "\n\n" + fields.join("\n");
 }
 
-function renderTemplate(id, extraSections = []) {
+function renderTemplate(id, extraSections = [], packHash = "[enter hash if available]") {
   const template = templates.get(id);
   if (!template) throw new Error("Choose a report template: " + [...templates.keys()].join(", "));
   const [title, ...sections] = template;
   return [
     "# " + title,
-    "## Provenance\n\n- Source: [enter source]\n- Observed at (UTC): [enter time]\n- Chain ID: [enter chain]\n- Pack hash: [enter hash if available]",
+    "## Provenance\n\n- Source: [enter source]\n- Observed at (UTC): [enter time]\n- Chain ID: [enter chain]\n- Pack hash: " + packHash,
     ...sections.map(section => "## " + section + "\n\n[Enter observations from the source.]"),
     ...extraSections,
   ].join("\n\n") + "\n";
@@ -67,11 +68,23 @@ export async function writeDeskReport(name, markdown) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   if (process.argv[2] === "--template") {
     const options = process.argv.slice(5);
-    if (!process.argv[4] || (options.length && (options.length !== 2 || options[0] !== "--protocol-schema"))) {
-      throw new Error("Usage: node scripts/write-desk-report.mjs --template <template-id> <filename.md> [--protocol-schema <local-schema.json>]");
+    const files = new Map();
+    for (let i = 0; i < options.length; i += 2) {
+      const flag = options[i];
+      if (!["--pack", "--protocol-schema"].includes(flag) || files.has(flag) || !options[i + 1] || options[i + 1].startsWith("--")) {
+        throw new Error("Supply each of --pack and --protocol-schema at most once with a local JSON filename.");
+      }
+      files.set(flag, options[i + 1]);
     }
-    const sections = options.length ? [protocolSection(JSON.parse(await readFile(options[1], "utf8")))] : [];
-    console.log(await writeDeskReport(process.argv[4], renderTemplate(process.argv[3], sections)));
+    const sections = files.has("--protocol-schema")
+      ? [protocolSection(JSON.parse(await readFile(files.get("--protocol-schema"), "utf8")))] : [];
+    let packHash;
+    if (files.has("--pack")) {
+      const bytes = await readFile(files.get("--pack"));
+      JSON.parse(bytes.toString("utf8"));
+      packHash = "sha256:" + createHash("sha256").update(bytes).digest("hex");
+    }
+    console.log(await writeDeskReport(process.argv[4], renderTemplate(process.argv[3], sections, packHash)));
   } else {
     const chunks = [];
     let bytes = 0;

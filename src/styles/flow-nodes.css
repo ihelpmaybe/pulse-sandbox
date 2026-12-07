@@ -114,6 +114,7 @@
 .react-flow__node-trezor-suite,
 .react-flow__node-wallet-watch,
 .react-flow__node-desk-reach,
+.react-flow__node-research,
 .react-flow__node-eco-door,
 .react-flow__node-ecosystem-stats,
 .react-flow__node-bubbles,
@@ -165,6 +166,64 @@
   min-width: 280px;
   max-width: 520px;
   border-color: #6a8a6a;
+}
+
+.react-flow__node-research {
+  min-width: 300px;
+  max-width: 560px;
+  border-color: #5a8a9a;
+}
+
+.research-panel-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.research-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  text-transform: lowercase;
+}
+
+.research-badge-local {
+  background: #2a3a44;
+  color: #9ab;
+}
+
+.research-badge-live {
+  background: #1a3a2a;
+  color: #8dcb9a;
+}
+
+.research-table-pick {
+  display: block;
+  margin: 6px 0;
+}
+
+.research-table-wrap {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+
+.research-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.research-table th,
+.research-table td {
+  border: 1px solid #2a3a44;
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.research-table th {
+  background: #152028;
 }
 
 .react-flow__node-bridge {

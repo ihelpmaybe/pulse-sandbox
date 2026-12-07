@@ -64,7 +64,7 @@ export const MODULE_REGISTRY_EXTRAS: ShelfModuleRow[] = [
     kind: "provex",
     label: "ProveX",
     locked: false,
-    canSign: false,
+    canSign: true,
     group: "buy",
     subgroup: "p2p",
     notes:

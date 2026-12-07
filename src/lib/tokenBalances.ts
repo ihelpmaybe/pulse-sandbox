@@ -1,7 +1,7 @@
 /** ERC-20 balanceOf via allowlisted RPC proxy + viem encode/decode. */
 
-import { decodeFunctionResult, encodeFunctionData, erc20Abi, multicall3Abi, type Address, type Hex } from "viem";
-import { pulsechain } from "viem/chains";
+import { encodeFunctionData, erc20Abi, multicall3Abi, type Address } from "viem";
+import { aggregate3, PULSE_MULTICALL3 } from "./multicall3";
 import { mapLimit, POLITE } from "./polite";
 import { formatUnits } from "../chain/pulsex";
 import { decodeUint256 } from "../chain/decodeUint256";
@@ -17,32 +17,36 @@ export async function fetchCoinBalances<C extends { id: string; address: string;
   owner: string,
 ) {
   if (coins.length === 0) return [];
-  const multicall = pulsechain.contracts.multicall3.address;
   try {
     const calls = coins.map((coin) => {
       const native = coin.id === "pls" || isNativeCoin(coin.address);
       return {
-        target: native ? multicall : coin.address as Address,
+        target: native ? PULSE_MULTICALL3 : (coin.address as Address),
         allowFailure: true,
         callData: native
-          ? encodeFunctionData({ abi: multicall3Abi, functionName: "getEthBalance", args: [owner as Address] })
-          : encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [owner as Address] }),
+          ? encodeFunctionData({
+              abi: multicall3Abi,
+              functionName: "getEthBalance",
+              args: [owner as Address],
+            })
+          : encodeFunctionData({
+              abi: erc20Abi,
+              functionName: "balanceOf",
+              args: [owner as Address],
+            }),
       };
     });
-    const data = encodeFunctionData({ abi: multicall3Abi, functionName: "aggregate3", args: [calls] });
-    const response = await rpcCall<Hex>(rpcUrl, "eth_call", [{ to: multicall, data }, "latest"]);
-    if (response.ok) {
-      const rows = decodeFunctionResult({ abi: multicall3Abi, functionName: "aggregate3", data: response.result });
-      if (rows.length === coins.length) {
-        return coins.map((coin, index) => {
-          const row = rows[index]!;
-          const raw = row.success ? decodeUint256(row.returnData) : null;
-          const r = raw !== null
+    const batch = await aggregate3(rpcUrl, calls);
+    if (batch.ok) {
+      return coins.map((coin, index) => {
+        const row = batch.rows[index]!;
+        const raw = row.success ? decodeUint256(row.returnData) : null;
+        const r =
+          raw !== null
             ? { ok: true as const, raw }
             : { ok: false as const, error: "Balance unavailable" };
-          return { coin, r };
-        });
-      }
+        return { coin, r };
+      });
     }
   } catch {
     // Some RPCs have no Multicall3 deployment.

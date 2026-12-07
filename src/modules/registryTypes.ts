@@ -1,6 +1,7 @@
 import type { RealityGrade } from "./reality";
 import type { EcoStatus } from "./ecosystemCatalogTypes";
 import type { Node } from "@xyflow/react";
+import type { Abi, Address } from "viem";
 import type { ShelfGroup, ShelfSubgroup } from "./shelf";
 
 export type ModuleKind =
@@ -38,6 +39,7 @@ export type ModuleKind =
   | "trezor-wallet"
   | "hw-peer"
   | "desk-reach"
+  | "research"
   | "wallet-watch"
   | "trezor-hop"
   | "wallet-send"
@@ -57,7 +59,11 @@ export type ShelfModuleRow = {
   id: string;
   /** Author-declared revision of the module, independent of the manifest format. */
   moduleVersion?: string;
+  protocol?: string;
+  contracts?: readonly { chainId: number; address: Address; abi: Abi }[];
   killIf?: string;
+  /** Subject-specific reason to consider another chain in roadmap planning. */
+  multiChainRoadmapReason?: string;
   kind: ModuleKind;
   label: string;
   /** Locked on every desk — cannot remove from shelf as “optional”. */
@@ -73,6 +79,8 @@ export type ShelfModuleRow = {
   requires?: string[];
   /** Hidden from Modules shelf — reachable somewhere else (History lives in ⋯). */
   shelfHide?: boolean;
+  /** G1 — hidden from shelf while loopback research worker is down. */
+  researchExtra?: boolean;
   make: (position: { x: number; y: number }) => Node;
 };
 /**

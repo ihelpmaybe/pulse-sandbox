@@ -27,6 +27,7 @@ import { PHUX_MODULE } from "../modules/phux";
 import { PHAME_MODULE } from "../modules/phame";
 import { TREZOR_FROM_ID, TREZOR_TO_ID } from "../modules/trezor-hop";
 import { WALLET_SEND_ID } from "../modules/wallet-send";
+import { deskCorridorEdgeFields } from "../desk/deskEdgeDefaults";
 
 const PRIORITY_ENTRY_IDS = [
   LIBERTY_MODULE.id,
@@ -306,15 +307,7 @@ function ruleToEdge(rule: CorridorEdgeRule): Edge {
     target: rule.target,
     sourceHandle: "out",
     targetHandle: "in",
-    type: "smoothstep",
-    animated: false,
-    style: { stroke: "#e0b84a", strokeWidth: 3 },
-    markerEnd: {
-      type: "arrowclosed" as const,
-      color: "#e0b84a",
-      width: 18,
-      height: 18,
-    },
+    ...deskCorridorEdgeFields(),
   };
 }
 

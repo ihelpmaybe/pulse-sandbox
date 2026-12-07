@@ -1,7 +1,9 @@
 import type { AddressSource } from "../desk/DeskContext";
 import {
+  attachSignerTitle,
   confirmBroadcastLabel,
   lawBroadcastLine,
+  lpBuildPreviewButtonLabel,
 } from "../wallet/confirmCopy";
 import { ClearSignTxSummary, type ClearSignTxLine } from "./ClearSignTxSummary";
 
@@ -77,23 +79,11 @@ export function PulseXLpAddPlsActions({
         className={phase !== "preview" ? "primary" : undefined}
         disabled={!address || phase === "signing"}
         onClick={onBuildPreview}
-        title={
-          !address
-            ? "Connect a browser wallet or Get address on Trezor first"
-            : undefined
-        }
+        title={!address ? attachSignerTitle(addressSource) : undefined}
       >
         {phase === "signing"
           ? confirmBroadcastLabel(addressSource, true)
-          : phase === "done"
-            ? "Add again"
-            : !address
-              ? "Connect wallet first"
-              : addressSource === "lab"
-                ? "Preview LP calldata"
-                : phase === "preview"
-                  ? "Rebuild preview"
-                  : "Build LP preview"}
+          : lpBuildPreviewButtonLabel(addressSource, phase, Boolean(address))}
       </button>
     </>
   );

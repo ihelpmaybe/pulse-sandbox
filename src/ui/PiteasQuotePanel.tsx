@@ -19,6 +19,7 @@ import {
   deskCanBroadcast,
   signAndBroadcastDesk,
 } from "../lab/signDeskTx";
+import { quoteFlowLawHint } from "../wallet/confirmCopy";
 import { plainConnectError } from "../trezor/plainConnectError";
 import { type ClearSignTxLine } from "./ClearSignTxSummary";
 import { PiteasQuoteFace } from "./PiteasQuoteFace";
@@ -356,17 +357,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
   ]);
 
   const quoted = quoteOut !== null && lastQuote !== null;
-  const lawHint = quoted
-    ? canBroadcast && addressSource === "lab"
-      ? "quoted · Anvil sim ready"
-      : addressSource === "lab"
-        ? "quoted · Practice money preview path"
-        : "quoted · build preview before sign"
-    : canBroadcast && addressSource === "lab"
-      ? "quote first · Anvil sim can broadcast"
-      : addressSource === "lab"
-        ? "quote first · preview calldata (Anvil :8545 + #0 to send)"
-        : "quote first · preview then sign on device";
+  const lawHint = quoteFlowLawHint(addressSource, quoted, canBroadcast);
 
   return (
     <div className="pulsex-trade nodrag">

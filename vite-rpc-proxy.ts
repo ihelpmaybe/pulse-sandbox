@@ -12,6 +12,7 @@ import {
 } from "./src/chain/hyperlane";
 import { DESK_REACH_TARGETS } from "./src/lib/deskReachTargets";
 import { portfolioVenueById } from "./src/modules/portfolio";
+import { PULSE_BLOCKSCOUT_API } from "./src/lib/blockscout";
 import { POLITE, RPC_HOST_MAX_PER_WINDOW, RPC_HOST_WINDOW_MS } from "./src/lib/polite";
 import { isLanOrLocal, rpcProxyAllowed } from "./src/lib/rpcUrlPolicy";
 import { deskChainRpcHosts } from "./src/modules/desk-chains";
@@ -21,6 +22,28 @@ import { RPC_ALLOW_HOSTS as PULSE_ETH_RPC_HOSTS } from "./src/modules/rpc-endpoi
 const RPC_ALLOW_HOSTS = [
   ...new Set([...PULSE_ETH_RPC_HOSTS, ...deskChainRpcHosts()]),
 ];
+
+const PULSE_BLOCKSCOUT_API_HOST = new URL(PULSE_BLOCKSCOUT_API).hostname
+  .toLowerCase()
+  .replace(/\.$/, "");
+
+/** JSON-RPC budget host — scan REST API (getabi, balance, …) is not rpcCall. */
+function rpcProxyBudgetHost(target: string): string {
+  try {
+    return new URL(target).host;
+  } catch {
+    return target;
+  }
+}
+
+function isPulseBlockscoutRestTarget(target: string): boolean {
+  try {
+    const host = new URL(target).hostname.toLowerCase().replace(/\.$/, "");
+    return host === PULSE_BLOCKSCOUT_API_HOST;
+  } catch {
+    return false;
+  }
+}
 
 const ETH_PUBLIC_RPC = "https://ethereum-rpc.publicnode.com";
 
@@ -244,6 +267,35 @@ async function probeOne(target: (typeof DESK_REACH_TARGETS)[number]) {
       ok = false;
       if (upstream.status === 401) note = "x-api-key required";
     }
+    const text = await upstream.text();
+    if (target.id === "api-scan" || target.id === "api-scan-getabi") {
+      ok = upstream.ok;
+      try {
+        const j = JSON.parse(text) as {
+          status?: string;
+          message?: string;
+          result?: unknown;
+        };
+        if (j.status !== "1") {
+          ok = false;
+          note = (j.message ?? "status≠1").slice(0, 80);
+        } else if (target.id === "api-scan-getabi") {
+          const abi =
+            typeof j.result === "string" ? j.result.trim() : "";
+          if (
+            !abi ||
+            abi === "Contract source code not verified" ||
+            !abi.startsWith("[")
+          ) {
+            ok = false;
+            note = "no verified ABI envelope";
+          }
+        }
+      } catch {
+        ok = false;
+        note = "bad Blockscout JSON";
+      }
+    }
     return {
       id: target.id,
       label: target.label,
@@ -268,7 +320,7 @@ async function probeOne(target: (typeof DESK_REACH_TARGETS)[number]) {
 
 /**
  * Dev middlewares:
- * - POST /rpc-proxy?url=<https-rpc> — allowlisted Pulse RPC forward
+ * - POST /rpc-proxy?url=<https-rpc> — rpcUrlPolicy (+ mini-RPC loopback ports)
  * - GET /desk-reach — parallel origin probes (live ≠ HTTP 200) · writes lab/desk-reach-raw.json
  * - GET /kraken-ticker?pair=XETHZUSD — Kraken public ticker (planning only)
  * - GET /trezor-suite — Suite Desktop (:21335) — tries /status then /
@@ -283,12 +335,34 @@ export function pulseRpcProxy(): Plugin {
   return {
     name: "pulse-rpc-proxy",
     configureServer(server) {
-      const publicCallTimes: number[] = [];
+      let selectedPulseRpc: string | undefined;
+      const publicCallTimesByHost = new Map<string, number[]>();
       const quoteCache = process.env.DESK_QUOTE_READ_CACHE === "1"
         ? createHyperlaneReadCache()
         : null;
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split("?")[0] ?? "";
+        if (path === "/__sandbox/mcp-rpc") {
+          const host = req.headers.host ?? "";
+          res.setHeader("cache-control", "no-store");
+          if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host) ||
+              !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") ||
+              req.headers["x-desk-selection"] !== "1") {
+            res.statusCode = 403;
+          } else if (req.method === "POST" && req.headers.origin === `http://${host}`) {
+            const url = (await readReqBody(req)).toString("utf8");
+            if (rpcProxyAllowed(url, RPC_ALLOW_HOSTS).ok) selectedPulseRpc = url;
+            else res.statusCode = 400;
+          } else if (req.method === "GET" && !req.headers.origin && !req.headers["sec-fetch-site"]) {
+            res.setHeader("content-type", "application/json");
+            res.end(JSON.stringify({ url: selectedPulseRpc ?? null }));
+            return;
+          } else {
+            res.statusCode = 403;
+          }
+          res.end();
+          return;
+        }
 
         if (path === "/desk-reach" && req.method === "GET") {
           const full = new URL(req.url || "/", "http://127.0.0.1");
@@ -680,6 +754,16 @@ export function pulseRpcProxy(): Plugin {
             res.end(JSON.stringify({ error: allowed.error }));
             return;
           }
+          if (isPulseBlockscoutRestTarget(target)) {
+            res.statusCode = 403;
+            res.end(
+              JSON.stringify({
+                error:
+                  "Blockscout scan API is not JSON-RPC — use desk Blockscout fetch, not /rpc-proxy",
+              }),
+            );
+            return;
+          }
 
           const body = await readReqBody(req);
 
@@ -698,19 +782,20 @@ export function pulseRpcProxy(): Plugin {
               res.end(JSON.stringify({ error: `RPC batch exceeds ${RPC_HOST_MAX_PER_WINDOW} calls` }));
               return;
             }
+            const budgetHost = rpcProxyBudgetHost(target);
             const now = Date.now();
-            while (publicCallTimes.length && publicCallTimes[0]! <= now - RPC_HOST_WINDOW_MS) {
-              publicCallTimes.shift();
-            }
-            const excess = publicCallTimes.length + cost - RPC_HOST_MAX_PER_WINDOW;
+            let hostTimes = publicCallTimesByHost.get(budgetHost) ?? [];
+            hostTimes = hostTimes.filter((t) => now - t < RPC_HOST_WINDOW_MS);
+            const excess = hostTimes.length + cost - RPC_HOST_MAX_PER_WINDOW;
             if (excess > 0) {
-              const waitMs = publicCallTimes[excess - 1]! + RPC_HOST_WINDOW_MS - now;
+              const waitMs = hostTimes[excess - 1]! + RPC_HOST_WINDOW_MS - now;
               res.statusCode = 429;
               res.setHeader("retry-after", Math.ceil(waitMs / 1000));
               res.end(JSON.stringify({ error: "Desk public RPC budget exhausted" }));
               return;
             }
-            for (let i = 0; i < cost; i++) publicCallTimes.push(now);
+            for (let i = 0; i < cost; i++) hostTimes.push(now);
+            publicCallTimesByHost.set(budgetHost, hostTimes);
           }
 
           const upstream = await fetch(target, {

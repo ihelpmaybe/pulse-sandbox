@@ -287,3 +287,50 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
     ? nodes
     : packed;
 }
+
+function deskLiveNodes(nodes: Node[]): { byLane: Map<Lane, Node[]>; walletHop: Node[] } {
+  const live = nodes.filter(
+    (n) =>
+      n.id !== TX_HISTORY_ID &&
+      n.type !== "tx-history" &&
+      n.id !== ROUTE_WALK_ID &&
+      n.type !== "route-walk",
+  );
+  const byLane = new Map<Lane, Node[]>();
+  const walletHop: Node[] = [];
+  for (const n of live) {
+    const lane = laneFor(n);
+    if (lane === "wallet-hop") {
+      walletHop.push(n);
+      continue;
+    }
+    const list = byLane.get(lane) ?? [];
+    list.push(n);
+    byLane.set(lane, list);
+  }
+  return { byLane, walletHop };
+}
+
+/** Corridor order for walk authoring — lanes left→right, no map positions in file. */
+export function deskNodesInWalkOrder(nodes: Node[]): Node[] {
+  const { byLane, walletHop } = deskLiveNodes(nodes);
+  const ordered: Node[] = [];
+  ordered.push(...sortLane(byLane.get(0) ?? [], 0));
+  for (const lane of [1, 2, 3, 4, 5] as Lane[]) {
+    ordered.push(...sortLane(byLane.get(lane) ?? [], lane));
+  }
+  if (walletHop.length) {
+    const hopOrder: string[] = [TREZOR_FROM_ID, WALLET_SEND_ID, TREZOR_TO_ID];
+    ordered.push(
+      ...[...walletHop].sort((a, b) => {
+        const ia = hopOrder.indexOf(a.id);
+        const ib = hopOrder.indexOf(b.id);
+        if (ia >= 0 && ib >= 0) return ia - ib;
+        if (ia >= 0) return -1;
+        if (ib >= 0) return 1;
+        return a.id.localeCompare(b.id);
+      }),
+    );
+  }
+  return ordered;
+}

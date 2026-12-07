@@ -1,23 +1,34 @@
 /**
- * Thin fetch client for localhost research worker — never calls arbitrary hosts.
+ * Thin fetch client for localhost research worker — loopback only, never LAN/public hosts.
  */
-import { isLanOrLocal } from "./rpcUrlPolicy";
 import { WORKER_CONTRACT_VERSION } from "./workerContract";
 import type {
   WorkerHealth,
   WorkerListCommands,
   WorkerTable,
 } from "./workerContract";
+import { parseWorkerTableEnvelope } from "./workerTableSchema";
 
 export const DEFAULT_WORKER_PORT = 8766;
 export const DEFAULT_WORKER_BASE = `http://127.0.0.1:${DEFAULT_WORKER_PORT}`;
+
+/** Research worker may only talk to this machine (C1 thin client). */
+export function isWorkerLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "[::1]"
+  );
+}
 
 export function workerBaseAllowed(base: string): boolean {
   try {
     const url = new URL(base);
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
     if (url.username || url.password) return false;
-    return isLanOrLocal(url.hostname);
+    return isWorkerLoopbackHost(url.hostname);
   } catch {
     return false;
   }
@@ -63,14 +74,24 @@ export async function fetchWorkerCommands(
   ) ? catalog : null;
 }
 
+export async function fetchWorkerTableIds(
+  base = DEFAULT_WORKER_BASE,
+): Promise<string[] | null> {
+  const body = await workerGet<{ tables?: unknown }>(base, "/tables");
+  if (!body || !Array.isArray(body.tables)) return null;
+  const ids = body.tables.filter(
+    (id): id is string => typeof id === "string" && id.trim().length > 0,
+  );
+  return ids.length === body.tables.length ? ids : null;
+}
+
 export async function fetchWorkerTable(
   base: string,
   tableId: string,
 ): Promise<(WorkerTable & { provenance: { readKind: "offchain-research" } }) | null> {
-  const table = await workerGet<WorkerTable>(base, `/tables/${encodeURIComponent(tableId)}`);
-  if (!table || table.id !== tableId || !Array.isArray(table.rows) || !Array.isArray(table.columns)) {
-    return null;
-  }
+  const raw = await workerGet<unknown>(base, `/tables/${encodeURIComponent(tableId)}`);
+  const table = parseWorkerTableEnvelope(raw);
+  if (!table || table.id !== tableId) return null;
   return {
     ...table,
     provenance: {

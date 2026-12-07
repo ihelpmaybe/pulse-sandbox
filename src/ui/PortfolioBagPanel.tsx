@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   faceSymbol,
   formatAmt,
@@ -13,6 +13,8 @@ import {
 import { buildDegradedBagSnapshot } from "../lib/deskBagDegraded";
 import { downloadJson } from "../desk/deskPersist";
 import { portfolioReport } from "../desk/portfolioReport";
+import { LenaViewHost } from "./LenaViewHost";
+import type { WalkPackBar } from "../modules/walkPack";
 import {
   PORTFOLIO_VENUES,
   portfolioOpenUrl,
@@ -106,6 +108,8 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
   const [snap, setSnap] = useState<DeskBagSnapshot | null>(null);
   const [showDust, setShowDust] = useState(false);
   const [selectedKind, setSelectedKind] = useState("");
+  const [includeChart, setIncludeChart] = useState(false);
+  const [bars, setBars] = useState<WalkPackBar[]>([]);
 
   useEffect(() => {
     setShowDust(false);
@@ -136,6 +140,15 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
     setErr(null);
     try {
       const next = await loadBagSnapshot(address, oursUp, rpcUrl);
+      const time = Math.floor(Date.parse(next.at) / 1000);
+      if (next.source === "ours" && Number.isFinite(time) && Number.isFinite(next.pricedUsd)
+        && next.holdings.some(h => h.priced)) {
+        const value = next.pricedUsd;
+        setBars(previous => [
+          ...previous.filter(bar => bar.time !== time),
+          { time, open: value, high: value, low: value, close: value, volume: 0 },
+        ].sort((a, b) => a.time - b.time).slice(-256));
+      }
       writeBagSnapshot(next);
       setSnap(next);
       setSelectedKind((kind) => next.holdings.some((h) => h.kind === kind) ? kind : "");
@@ -146,6 +159,17 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
       setErr(e instanceof Error ? e.message : "bag failed");
     }
   }, [address, oursUp, rpcUrl]);
+
+  /** Scanner optional — cold open loads core coins from desk RPC when :3131 is down. */
+  const autoDegraded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!address || oursUp) return;
+    if (readBagSnapshot(address)) return;
+    const key = address.toLowerCase();
+    if (autoDegraded.current === key) return;
+    autoDegraded.current = key;
+    void refresh();
+  }, [address, oursUp, refresh]);
 
   const holdings = snap?.holdings ?? [];
   const kinds = [...new Set(holdings.map((h) => h.kind))].sort();
@@ -189,10 +213,14 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
         </button>
         {snap && address && snap.address.toLowerCase() === address.toLowerCase() && (
           <>
-          <button type="button" onClick={() => downloadJson(snap, `portfolio-${snap.address}.json`)}>
+          <button type="button" onClick={() => void downloadJson(snap, `portfolio-${snap.address}.json`, { sources: ["pulse-portfolio"] })}>
             Export holdings JSON
           </button>
-          <button type="button" onClick={() => downloadJson(portfolioReport(snap), `portfolio-report-${snap.address}.json`)}>
+          <label>
+            <input type="checkbox" checked={includeChart} onChange={e => setIncludeChart(e.target.checked)} />
+            Include pricing coverage chart (SVG)
+          </label>
+          <button type="button" onClick={() => void downloadJson(portfolioReport(snap, includeChart), `portfolio-report-${snap.address}.json`, { sources: ["pulse-portfolio", "portfolio-report"] })}>
             Export report bundle
           </button>
           </>
@@ -231,6 +259,9 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
         </div>
       ) : null}
       {err ? <div className="hint warn">{err}</div> : null}
+      {bars.length > 0 && (
+        <LenaViewHost source="portfolio" chart={{ symbol: "USD", interval: "per scan", bars }} />
+      )}
       {kinds.length > 1 && (
         <label>
           Position kind{" "}

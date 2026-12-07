@@ -1,0 +1,1 @@
+DeskChromeMenu in src/ui/DeskAppShell.tsx already connects Save to local snapshot storage, Export to JSON download, Import to snapshot parsing and application (src/desk/useDeskCanvasPersistEffects.ts), and Tidy to canvas layout and viewport fit (src/desk/useDeskCanvas.ts).

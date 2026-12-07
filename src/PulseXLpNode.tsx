@@ -19,7 +19,7 @@ export function PulseXLpNode({ data }: NodeProps<PulseXLpFlowNode>) {
         <div className="title">{data.label || PULSEX_LP_MODULE.label}</div>
         <FeeFaceBadge face={DEX_POOL_FEE_FACE} title="LP pool fee planning" />
       </div>
-      <div className="meta">PulseX v2 · liquidity</div>
+      <div className="meta">PulseX V2 · liquidity · not V1</div>
       <PulseXLpPanel />
       <div className="hint">{data.law || PULSEX_LP_MODULE.notes}</div>
       <Handle type="source" position={Position.Right} id="out" />

@@ -1,16 +1,16 @@
 ﻿---
-id: LIB-c8e85be01a
+id: LIB-b3e90f9e8d
 sev: P2
 lane: found
-section: E4 · Hard boundaries
+section: B22 · Operator equality kit
 hours: 1-2
 ---
 
 # JOB
-No secret institutional feed that retail installs lack
+How-to-add-module docs
 
 # CONTEXT
-Foundation spine from `lab/TODO-LIBRARY.md` · section **E4 · Hard boundaries**.
+Foundation spine from `lab/TODO-LIBRARY.md` · section **B22 · Operator equality kit**.
 Desk-first: strengthen the shell / contract before inventing a parallel app.
 See `lab/ROI-PLAN.md` (D0 → D1 → M0).
 
@@ -29,3 +29,5 @@ See `lab/ROI-PLAN.md` (D0 → D1 → M0).
 - No second desk / parallel wallet stack
 - No Origin; no secrets in commits
 - One starter per turn — then move this file to `lab/starters/_done/`
+
+Parked: documentation-only starter with no observable Desk behavior.

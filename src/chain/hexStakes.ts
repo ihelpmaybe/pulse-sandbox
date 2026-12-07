@@ -8,10 +8,11 @@ import {
   type Address,
   type Hex,
 } from "viem";
+import { batchPinnedEthCalls, pinnedEthCall } from "../lib/ethCallReads";
 import { coalesce, POLITE } from "../lib/polite";
-import { rpcCall } from "../lib/rpcCall";
+import { PULSE_DESK_CHAIN_ID } from "../modules/rpc-endpoints";
 
-const HEX =
+export const HEX =
   "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39" as const satisfies Address;
 
 const HEX_STAKE_ABI = [
@@ -45,6 +46,14 @@ const HEX_STAKE_ABI = [
 /** Face cap — HexStakePanel mirrors WalletWatchHex “+N more on-chain”. */
 export const HEX_STAKE_FACE_LIMIT = 12;
 
+/** Desk Reach / Explorer one-click — read stakes for the connected wallet. */
+export const HEX_STAKES_DESK_PRESET = {
+  id: "hex-stakes-connected",
+  label: "Read HEX stakes for connected address",
+  contract: HEX,
+  explorerNote: "Uses desk address as staker · HEX stakeCount + stakeLists",
+} as const;
+
 export type HexStakeRow = {
   index: number;
   stakeId: number;
@@ -68,40 +77,58 @@ export type HexStakeSummary =
     }
   | { ok: false; error: string };
 
-async function ethCall(
+/** Abi-face / Explorer preset runner — same read path as portfolio. */
+export async function runHexStakesDeskPreset(
+  rpcUrl: string,
+  staker: Address,
+  chainId = PULSE_DESK_CHAIN_ID,
+): Promise<{ ok: true; label: string } | { ok: false; error: string }> {
+  const summary = await fetchHexStakeSummary(rpcUrl, staker, chainId);
+  if (!summary.ok) return summary;
+  if (summary.stakeCount === 0) {
+    return { ok: true, label: "0 open HEX stakes at desk address" };
+  }
+  const more = summary.truncated
+    ? ` · +${summary.stakeCount - summary.shown} more on-chain`
+    : "";
+  return {
+    ok: true,
+    label: `${summary.stakeCount} HEX stakes · shown ${summary.shown} · ≈${summary.totalFormatted} HEX staked${more}`,
+  };
+}
+
+async function ethCallHex(
   rpcUrl: string,
   data: Hex,
 ): Promise<{ ok: true; result: Hex } | { ok: false; error: string }> {
-  const r = await rpcCall<Hex>(rpcUrl, "eth_call", [
-    { to: HEX, data },
-    "latest",
-  ]);
+  const r = await pinnedEthCall(rpcUrl, HEX, data);
   if (!r.ok) return r;
-  if (!r.result) return { ok: false, error: "empty eth_call" };
-  return { ok: true, result: r.result };
+  return { ok: true, result: r.data };
 }
 
 export async function fetchHexStakeSummary(
   rpcUrl: string,
   staker: Address,
+  chainId = PULSE_DESK_CHAIN_ID,
 ): Promise<HexStakeSummary> {
   return coalesce(
     `hex-stakes:${rpcUrl}:${staker.toLowerCase()}`,
     POLITE.watchPollMs,
-    () => fetchHexStakeSummaryUncached(rpcUrl, staker),
+    () => fetchHexStakeSummaryUncached(rpcUrl, staker, chainId),
   );
 }
 
 async function fetchHexStakeSummaryUncached(
   rpcUrl: string,
   staker: Address,
+  chainId: number,
 ): Promise<HexStakeSummary> {
   const countData = encodeFunctionData({
     abi: HEX_STAKE_ABI,
     functionName: "stakeCount",
     args: [staker],
   });
-  const countCall = await ethCall(rpcUrl, countData);
+  const countCall = await ethCallHex(rpcUrl, countData);
   if (!countCall.ok) return countCall;
 
   let stakeCount = 0;
@@ -128,16 +155,23 @@ async function fetchHexStakeSummaryUncached(
   }
 
   const take = Math.min(stakeCount, HEX_STAKE_FACE_LIMIT);
+  const listCalls = Array.from({ length: take }, (_, i) => ({
+    target: HEX,
+    data: encodeFunctionData({
+      abi: HEX_STAKE_ABI,
+      functionName: "stakeLists",
+      args: [staker, BigInt(i)],
+    }),
+    label: `stakeLists[${i}]`,
+  }));
+
+  const listResults = await batchPinnedEthCalls(rpcUrl, chainId, listCalls);
+
   const rows: HexStakeRow[] = [];
   let totalHearts = 0n;
 
   for (let i = 0; i < take; i++) {
-    const listData = encodeFunctionData({
-      abi: HEX_STAKE_ABI,
-      functionName: "stakeLists",
-      args: [staker, BigInt(i)],
-    });
-    const listCall = await ethCall(rpcUrl, listData);
+    const listCall = listResults[i]!;
     if (!listCall.ok) {
       return { ok: false, error: listCall.error };
     }
@@ -145,7 +179,7 @@ async function fetchHexStakeSummaryUncached(
       const decoded = decodeFunctionResult({
         abi: HEX_STAKE_ABI,
         functionName: "stakeLists",
-        data: listCall.result,
+        data: listCall.data,
       }) as unknown as readonly [
         bigint | number,
         bigint,

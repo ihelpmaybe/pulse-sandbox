@@ -62,11 +62,13 @@ import {
 import { makeWalletSendNode } from "../WalletSendNode";
 import { makeTxHistoryNode } from "../TxHistoryNode";
 import { makeDeskReachNode } from "../DeskReachNode";
+import { makeResearchNode } from "../ResearchNode";
 import { WALLET_WATCH_MODULE } from "./wallet-watch";
 import { TREZOR_FROM_ID, TREZOR_TO_ID } from "./trezor-hop";
 import { WALLET_SEND_ID, WALLET_SEND_MODULE } from "./wallet-send";
 import { TX_HISTORY_ID, TX_HISTORY_MODULE } from "./tx-history";
 import { DESK_REACH_MODULE } from "./desk-reach";
+import { RESEARCH_MODULE } from "./research";
 import { MODULE_REGISTRY_BUY } from "./registryShelfBuy";
 import { MODULE_REGISTRY_EXTRAS } from "./registryShelfExtras";
 import type { ModuleDef, ShelfModuleRow } from "./registryTypes";
@@ -78,7 +80,7 @@ const rows: ShelfModuleRow[] = [
     group: "network",
     label: "PulseChain",
     locked: true,
-    canSign: false,
+    canSign: true,
     notes: "chainId 369 · Pulse RPC · always on",
     make: (p) => makePulseNetworkNode(p),
   },
@@ -108,8 +110,9 @@ const rows: ShelfModuleRow[] = [
     id: "pulse-bridge",
     kind: "bridge",
     label: "Official Bridge",
+    multiChainRoadmapReason: "Consider another chain when a bridge route needs an endpoint there. The current route connects Ethereum and PulseChain.",
     locked: false,
-    canSign: false,
+    canSign: true,
     group: "bridge",
     subgroup: "bridge",
     notes: "official OmniBridge · ETH ↔ Pulse · after CEX buy · fee pack",
@@ -211,7 +214,7 @@ const rows: ShelfModuleRow[] = [
     kind: "portfolio",
     label: "My bag",
     locked: false,
-    canSign: false,
+    canSign: true,
     group: "plan",
     subgroup: "bag",
     notes: "your bag via Ours · Load/Refresh · peers optional",
@@ -319,6 +322,8 @@ const rows: ShelfModuleRow[] = [
     make: (p) => makePowercityNode(p),
   },  {
     id: PHUX_MODULE.id,
+    protocol: PHUX_MODULE.protocol,
+    contracts: PHUX_MODULE.contracts,
     kind: "phux",
     label: PHUX_MODULE.label,
     locked: false,
@@ -353,12 +358,13 @@ const rows: ShelfModuleRow[] = [
   {
     id: "trade-pulsex",
     kind: "trade",
-    label: "PulseX",
+    label: "PulseX V2",
     locked: false,
     canSign: true,
     group: "trade",
     subgroup: "dex",
-    notes: "Router02 quotes · preview and sign exact-input or exact-output swaps",
+    notes:
+      "V2 Router02 quotes · preview and sign exact-input or exact-output · V1 is atlas link only",
     make: (p) => makePulseXNode(p),
   },
   {
@@ -386,12 +392,12 @@ const rows: ShelfModuleRow[] = [
   {
     id: "trade-pulsex-lp",
     kind: "pulsex-lp",
-    label: "PulseX LP",
+    label: "PulseX LP V2",
     locked: false,
     canSign: true,
     group: "trade",
     subgroup: "lp",
-    notes: "addLiquidityETH · separate from swap",
+    notes: "V2 Router02 addLiquidityETH · separate from swap · not V1 pools",
     make: (p) => makePulseXLpNode(p),
   },
   {
@@ -471,6 +477,18 @@ const rows: ShelfModuleRow[] = [
     subgroup: "rpc",
     notes: "Check HTTP reachability, response time and rate limits for desk endpoints",
     make: (p) => makeDeskReachNode(p),
+  },
+  {
+    id: RESEARCH_MODULE.id,
+    kind: "research",
+    label: RESEARCH_MODULE.label,
+    locked: false,
+    canSign: false,
+    researchExtra: true,
+    group: "plan",
+    subgroup: "reference",
+    notes: "Loopback research worker tables · soft-off when down · never signs",
+    make: (p) => makeResearchNode(p),
   },
   ...MODULE_REGISTRY_BUY,
   exampleDoor("entry-module-example", "Example module"),

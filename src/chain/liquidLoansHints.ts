@@ -6,7 +6,7 @@ import {
   encodeFunctionData,
   type Address,
 } from "viem";
-import { rpcCall } from "../lib/rpcCall";
+import { pinnedEthCall } from "../lib/ethCallReads";
 import { LL_CONTRACTS } from "./liquidLoans";
 
 const NICR_PRECISION = 10n ** 20n;
@@ -80,15 +80,7 @@ async function ethCall(
   to: Address,
   data: `0x${string}`,
 ): Promise<{ ok: true; data: `0x${string}` } | { ok: false; error: string }> {
-  const call = await rpcCall<string>(rpcUrl, "eth_call", [
-    { to, data },
-    "latest",
-  ]);
-  if (!call.ok) return call;
-  if (!call.result || call.result === "0x") {
-    return { ok: false, error: "empty eth_call" };
-  }
-  return { ok: true, data: call.result as `0x${string}` };
+  return pinnedEthCall(rpcUrl, to, data);
 }
 
 function nominalIcr(collWei: bigint, debtWei: bigint): bigint | { error: string } {

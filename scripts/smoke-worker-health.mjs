@@ -61,6 +61,22 @@ async function liveProbe() {
     assert(health.contract === 1, "contract");
     const cmds = await fetchJson(base + "/commands");
     assert(Array.isArray(cmds.commands), "commands");
+    const listed = await fetchJson(base + "/tables");
+    assert(Array.isArray(listed.tables) && listed.tables.includes("shared-schemas"), "tables list");
+    const table = await fetchJson(base + "/tables/shared-schemas");
+    assert(table.id === "shared-schemas", "table id");
+    assert(Array.isArray(table.rows) && table.rows.length > 0, "table rows");
+    assert(table.provenance?.readKind === "offchain-research", "table provenance");
+    assert(table.schemaId === "worker-table-v1", "table schemaId");
+    assert(listed.tables.includes("bridge-dex-quotes"), "bridge-dex-quotes listed");
+    const quotes = await fetchJson(base + "/tables/bridge-dex-quotes");
+    assert(quotes.id === "bridge-dex-quotes", "bridge table id");
+    assert(Array.isArray(quotes.rows) && quotes.rows.length > 0, "bridge rows");
+    const healthProviders = health.providers;
+    assert(
+      Array.isArray(healthProviders) && healthProviders.length > 0,
+      "openbb provider advertised",
+    );
   } finally {
     child.kill();
   }
@@ -68,7 +84,9 @@ async function liveProbe() {
 
 async function main() {
   assert(workerBaseAllowed("http://127.0.0.1:8766"), "localhost allowed");
+  assert(workerBaseAllowed("http://localhost:8766"), "localhost hostname allowed");
   assert(!workerBaseAllowed("https://evil.example/health"), "public https blocked");
+  assert(!workerBaseAllowed("http://192.168.1.10:8766"), "LAN http blocked for research client");
 
   try {
     await liveProbe();

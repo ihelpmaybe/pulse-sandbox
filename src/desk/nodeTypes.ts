@@ -27,6 +27,7 @@ import { TrezorWalletNode } from "../TrezorWalletNode";
 import { HwPeerNode } from "../HwPeerNode";
 import { WalletWatchNode } from "../WalletWatchNode";
 import { DeskReachNode } from "../DeskReachNode";
+import { ResearchNode } from "../ResearchNode";
 import { EcoDoorNode } from "../EcoDoorNode";
 import { EcosystemAtlasNode } from "../EcosystemAtlasNode";
 import { EcosystemStatsNode } from "../EcosystemStatsNode";
@@ -80,6 +81,7 @@ export const deskNodeTypes = {
   "hw-peer": face(HwPeerNode),
   "wallet-watch": face(WalletWatchNode),
   "desk-reach": face(DeskReachNode),
+  research: face(ResearchNode),
   "eco-door": face(EcoDoorNode),
   "ecosystem-atlas": face(EcosystemAtlasNode),
   "ecosystem-stats": face(EcosystemStatsNode),

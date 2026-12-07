@@ -455,6 +455,45 @@
   border-radius: 2px;
 }
 
+.wallet-actions-send-face {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wallet-actions-send-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wallet-actions-send-verify {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wallet-actions-send-verify .addr-live {
+  margin: 0;
+}
+
+@media (min-width: 480px) {
+  .wallet-actions-send-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(168px, 42%);
+    gap: 8px 10px;
+    align-items: start;
+  }
+
+  .wallet-actions-send-verify {
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+}
+
 .wallet-actions-fold,
 .wallet-allowances,
 .vouch-stake {

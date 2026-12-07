@@ -114,12 +114,8 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
     (nextId: string) => {
       updateNodeData(nodeId, { portfolioVenueId: nextId });
       writeLastPortfolioVenueId(nextId);
-      const portfolio = getNodes().find((n) => n.id === PULSE_PORTFOLIO.id);
-      if (portfolio) {
-        updateNodeData(PULSE_PORTFOLIO.id, { venueId: nextId });
-      }
     },
-    [getNodes, nodeId, updateNodeData],
+    [nodeId, updateNodeData],
   );
 
   const ensurePortfolioOnDesk = useCallback(() => {
@@ -136,7 +132,7 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
         data: {
           label: PULSE_PORTFOLIO.label,
           law: PULSE_PORTFOLIO.law,
-          venueId,
+          venueId: DEFAULT_PORTFOLIO_VENUE.id,
         },
         deletable: true,
       },
@@ -155,10 +151,10 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
         },
       ];
     });
-  }, [getNodes, nodeId, setEdges, setNodes, venueId]);
+  }, [getNodes, nodeId, setEdges, setNodes]);
 
   const openAttached = useCallback(() => {
-    ensurePortfolioOnDesk();
+    if (venue.kind === "local") ensurePortfolioOnDesk();
     const url = portfolioOpenUrl(venue, watchAddr);
     window.open(url, "_blank", "noopener,noreferrer");
   }, [ensurePortfolioOnDesk, venue, watchAddr]);

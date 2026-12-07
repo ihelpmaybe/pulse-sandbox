@@ -127,7 +127,7 @@ export const PULSE_PORTFOLIO = {
   id: "pulse-portfolio",
   type: "portfolio" as const,
   label: "My bag",
-  law: "your bag via Ours · Load/Refresh · peers optional under Open in…",
+  law: "Core balances via desk network · deep scan (:3131) optional · peers under Open in…",
 } as const;
 
 export function portfolioVenueById(id: string): PortfolioVenue {

@@ -24,6 +24,8 @@ import {
 import { BridgeFeePanel } from "./ui/BridgeFeePanel";
 import { BridgeOnChainFeePanel } from "./ui/BridgeOnChainFeePanel";
 import { FeeFaceBadge } from "./ui/FeeFaceBadge";
+import { ENTRY_KRAKEN } from "./modules/entries";
+import { ONRAMP_COINBASE_ORIGIN, ONRAMP_MODULE } from "./modules/onramp";
 import { OmniBridgeClearSignPanel } from "./ui/OmniBridgeClearSignPanel";
 
 export type BridgeLastOnChainFee = {
@@ -127,6 +129,19 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
       </button>
       <BridgeOnChainFeePanel nodeId={id} data={data} />
       <BridgeFeePanel nodeId={id} data={data} />
+      {data.bridgeDirection === "pulse-to-eth" && (
+        <details className="nodrag">
+          <summary>Exit via Ethereum</summary>
+          <p>Bridge eligible assets to your Ethereum wallet. Once claimed, check
+            that your exchange accepts the exact token on Ethereum.</p>
+          <div>
+            Exchange doors ·{" "}
+            <a href={ONRAMP_COINBASE_ORIGIN} target="_blank" rel="noopener noreferrer">{ONRAMP_MODULE.label}</a>
+            {" · "}
+            <a href={ENTRY_KRAKEN.origin} target="_blank" rel="noopener noreferrer">{ENTRY_KRAKEN.venueLabel}</a>
+          </div>
+        </details>
+      )}
       <OmniBridgeClearSignPanel
         key={data.bridgeDirection ?? "eth-to-pulse"}
         direction={data.bridgeDirection ?? "eth-to-pulse"}
