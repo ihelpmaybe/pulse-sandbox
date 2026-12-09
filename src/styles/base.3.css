@@ -133,10 +133,13 @@
   padding: 4px 8px;
   font-size: 12px;
   line-height: 1.35;
-  color: var(--fg, #e8e8e8);
-  background: color-mix(in srgb, var(--warn, #c9a227) 18%, transparent);
+  color: #f0ece4;
+  background: #2a2410;
   border: 1px solid color-mix(in srgb, var(--warn, #c9a227) 45%, transparent);
   border-radius: 4px;
+}
+.desk-ai-offline-banner code {
+  color: #f0ece4;
 }
 
 .topbar h1 {
