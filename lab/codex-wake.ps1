@@ -62,10 +62,16 @@ if ($stop) {
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
   [System.Environment]::GetEnvironmentVariable("Path", "User")
 
-$exe = "C:\Users\user\AppData\Local\Microsoft\WinGet\Packages\OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe\codex-x86_64-pc-windows-msvc.exe"
-if (-not (Test-Path $exe)) {
+$exe = $env:CODEX_EXE
+if (-not $exe -or -not (Test-Path $exe)) {
+  $wingetHit = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages") -Filter "codex-*.exe" -Recurse -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like "codex-*windows*.exe" } |
+    Select-Object -First 1 -ExpandProperty FullName
+  if ($wingetHit) { $exe = $wingetHit }
+}
+if (-not $exe -or -not (Test-Path $exe)) {
   $cmd = Get-Command codex -EA SilentlyContinue
-  if ($cmd) { $exe = $cmd.Source } else { throw "codex CLI not found" }
+  if ($cmd) { $exe = $cmd.Source } else { throw "codex CLI not found — set CODEX_EXE or install codex on PATH" }
 }
 
 $promptPath = Join-Path $PSScriptRoot "_codex-prompt.txt"

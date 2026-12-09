@@ -8,8 +8,8 @@
 
 | Item | Value |
 |------|--------|
-| Anvil | `C:\Users\user\.foundry\bin\anvil.exe` |
-| Cast | `C:\Users\user\.foundry\bin\cast.exe` |
+| Anvil | `anvil` on PATH (Foundry install) |
+| Cast | `cast` on PATH (Foundry install) |
 | Fork RPC | `https://pulsechain-rpc.publicnode.com` |
 | Chain ID | `369` |
 | Local RPC | `http://127.0.0.1:8545` |
@@ -111,7 +111,7 @@ Lab used `amountOutMin = 0`. Build must compute min from quote (when reads work)
 ## Reference cast (replay)
 
 ```powershell
-$cast = "C:\Users\user\.foundry\bin\cast.exe"
+$cast = "cast"
 $rpc = "http://127.0.0.1:8545"
 $router = "0x165C3410fC91EF562C50559f7d2289fEbed552d9"
 $wpls = "0xA1077a294dDE1B09bB078844df40758a5D0f9a27"

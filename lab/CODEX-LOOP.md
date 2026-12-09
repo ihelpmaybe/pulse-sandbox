@@ -8,7 +8,7 @@ Working directory = this repo root.
 
 | Role | Path |
 |------|------|
-| Repo root | `C:\Users\user\Desktop\windows-clone\pulse-sandbox` |
+| Repo root | this repo (clone root; run from here) |
 | **Primary queue** | `lab\BURN-ORDER.md` → `lab\starters\desk\` `burn_order` |
 | How it works | `lab\starters\README.md` · `lab\SEATS.md` |
 | Build order | `lab\BURN-ORDER.md` · `lab\ROI-PLAN.md` (desk first) |

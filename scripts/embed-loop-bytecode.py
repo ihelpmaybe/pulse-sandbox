@@ -2,8 +2,13 @@
 import subprocess
 import pathlib
 
-solc = r"C:\Users\user\AppData\Local\Programs\Python\Python312\Scripts\solc.exe"
-root = pathlib.Path(r"c:\Users\user\Desktop\windows-clone\pulse-sandbox")
+import os
+import shutil
+
+root = pathlib.Path(__file__).resolve().parents[1]
+solc = os.environ.get("SOLC") or shutil.which("solc")
+if not solc:
+    raise SystemExit("solc not found — set SOLC or put solc on PATH")
 out = subprocess.check_output(
     [
         solc,

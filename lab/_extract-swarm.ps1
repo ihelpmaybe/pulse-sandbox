@@ -1,12 +1,24 @@
-$dir = 'C:\Users\user\.cursor\projects\c-Users-user-Desktop-windows-clone\agent-transcripts\43db1b66-d626-44ca-bdfc-4187ae00a873\subagents'
-$out = 'c:\Users\user\Desktop\windows-clone\pulse-sandbox\lab\_swarm-raw'
-New-Item -ItemType Directory -Force -Path $out | Out-Null
+# One-shot extract of Swarm sections from agent transcript jsonl.
+# Set AGENT_TRANSCRIPTS_DIR to the subagents folder, or pass -Dir.
+param(
+  [string]$Dir = $env:AGENT_TRANSCRIPTS_DIR,
+  [string]$Out = (Join-Path $PSScriptRoot "_swarm-raw")
+)
+
+if (-not $Dir) {
+  throw "Set AGENT_TRANSCRIPTS_DIR or pass -Dir to the transcript subagents folder."
+}
+if (-not (Test-Path -LiteralPath $Dir)) {
+  throw "Transcript dir not found: $Dir"
+}
+
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $n = 0
-Get-ChildItem $dir -Filter '*.jsonl' | ForEach-Object {
+Get-ChildItem -LiteralPath $Dir -Filter '*.jsonl' | ForEach-Object {
   $base = $_.BaseName.Substring(0, 8)
   $all = Get-Content -LiteralPath $_.FullName -Raw
-  $destOk = Join-Path $out ($base + '.txt')
-  $destMiss = Join-Path $out ($base + '-miss.txt')
+  $destOk = Join-Path $Out ($base + '.txt')
+  $destMiss = Join-Path $Out ($base + '-miss.txt')
   if ($all -match '## Swarm') {
     $idx = $all.LastIndexOf('## Swarm')
     $chunk = $all.Substring($idx)
@@ -19,4 +31,4 @@ Get-ChildItem $dir -Filter '*.jsonl' | ForEach-Object {
   }
 }
 Write-Output ('extracted=' + $n)
-Get-ChildItem $out | Select-Object Name, Length
+Get-ChildItem $Out | Select-Object Name, Length

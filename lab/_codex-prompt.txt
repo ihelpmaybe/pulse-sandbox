@@ -1,4 +1,4 @@
-You are Codex on Pulse Sandbox DESK only. WORKDIR C:\Users\user\Desktop\windows-clone\pulse-sandbox
+You are Codex on Pulse Sandbox DESK only. WORKDIR = this repo root (pulse-sandbox clone).
 READ lab/SEATS.md then lab/BURN-ORDER.md then lab/starters/README.md.
 
 HARD BAN (other AI owns these - do not cross; do not "fix" their files):
