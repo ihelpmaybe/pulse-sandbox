@@ -8,17 +8,22 @@
   padding: 4px 10px 2px;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
-  overflow: visible;
+  overflow-x: clip;
+  overflow-y: visible;
   flex-shrink: 0;
   isolation: isolate;
 }
 
 .topbar-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -35,15 +40,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .rpc-corner {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  flex: 0 0 auto;
+  max-width: 100%;
+  flex: 1 1 12rem;
 }
 
 .rpc-corner-state {
@@ -101,14 +110,17 @@
 }
 
 .rpc-corner-select {
-  flex: 0 1 200px;
-  width: 200px;
-  max-width: 200px;
+  flex: 1 1 8rem;
+  width: min(200px, 100%);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .rpc-corner-custom {
-  flex: 0 0 200px;
-  width: 200px;
+  flex: 1 1 8rem;
+  width: min(200px, 100%);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .topbar-tools {
@@ -116,7 +128,30 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 720px) {
+  .rpc-corner-detail,
+  .rpc-corner-failover,
+  .gas-strip {
+    display: none;
+  }
+
+  .topbar-brand {
+    flex: 1 1 100%;
+  }
+
+  .rpc-corner {
+    flex: 1 1 100%;
+  }
+
+  .topbar-tools {
+    flex: 1 1 auto;
+    margin-left: auto;
+  }
 }
 
 .topbar-status {

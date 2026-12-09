@@ -27,4 +27,15 @@
 .app.with-shelf .module-shelf {
   width: 100%;
   max-width: var(--shelf-col);
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .app {
+    --shelf-col: min(11rem, 42vw);
+  }
+
+  .app.with-shelf .workspace {
+    grid-template-columns: minmax(0, var(--shelf-col)) minmax(0, 1fr);
+  }
 }

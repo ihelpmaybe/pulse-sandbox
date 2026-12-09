@@ -9,9 +9,24 @@ body,
 #root {
   margin: 0;
   height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial, sans-serif;
+}
+
+.app {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.workspace,
+.canvas {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 /* Corridor map lines — bold on dark grid (default RF grey is invisible). */
