@@ -1,4 +1,4 @@
-@import "./tokens.css";
+﻿@import "./tokens.css";
 
 * {
   box-sizing: border-box;
@@ -68,4 +68,14 @@ body,
 
 .react-flow__controls-button:disabled svg {
   fill: var(--muted) !important;
+}
+
+/* Attribution link must meet contrast on dark desk */
+.react-flow__attribution,
+.react-flow__attribution a {
+  color: #c8c4bc !important;
+  background: rgba(0, 0, 0, 0.72) !important;
+}
+.react-flow__attribution a:hover {
+  color: #f0ece4 !important;
 }

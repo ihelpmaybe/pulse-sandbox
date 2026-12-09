@@ -127,7 +127,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
           Use a desktop to arrange cards and connect them with arrows.
         </p>
       </header>
-      <div className="workspace">
+      <main className="workspace">
         {shelfOpen ? (
           <ModuleShelf
             onMap={onMap}
@@ -175,7 +175,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
             />
           </ReactFlow>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
