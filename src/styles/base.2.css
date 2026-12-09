@@ -17,6 +17,7 @@
   display: grid;
   grid-template-columns: 1fr;
   min-height: 0;
+  height: 100%;
 }
 
 /* Shelf rail width == --shelf-col; canvas starts at shelf right (no overlap). */
@@ -31,11 +32,31 @@
 }
 
 @media (max-width: 720px) {
+  /* Side-by-side shelf on phone clips labels — stack full width, scroll inside each pane. */
   .app {
-    --shelf-col: min(11rem, 42vw);
+    --shelf-col: 100%;
   }
 
   .app.with-shelf .workspace {
-    grid-template-columns: minmax(0, var(--shelf-col)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    /* Keep canvas usable; shelf scrolls inside its pane. */
+    grid-template-rows: minmax(0, 30vh) minmax(0, 1fr);
+  }
+
+  .app.with-shelf .module-shelf {
+    max-width: none;
+    width: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    z-index: 1;
+  }
+
+  .app.with-shelf .canvas {
+    min-height: 0;
+    max-height: 100%;
   }
 }

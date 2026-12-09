@@ -215,6 +215,29 @@
   white-space: nowrap;
 }
 
+@media (max-width: 720px) {
+  .shelf-premier-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  }
+
+  .shelf-premier-label-text {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    line-height: 1.25;
+  }
+
+  .shelf-premier-guide,
+  .hint.shelf-premier-guide {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .shelf-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  }
+}
+
 .shelf-premier-btn.on-map {
   border-color: #3a8a7a;
   background: #12261c;
