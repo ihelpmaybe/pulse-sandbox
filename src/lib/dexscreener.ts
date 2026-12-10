@@ -51,6 +51,8 @@ type DexPair = {
   pairAddress?: string;
   dexId?: string;
   priceUsd?: string;
+  /** Quote tokens per one base — used to invert USD when our token is the quote. */
+  priceNative?: string;
   priceChange?: { h24?: number; h6?: number; h1?: number; m5?: number };
   liquidity?: { usd?: number };
   baseToken?: { address?: string; symbol?: string };
@@ -155,15 +157,25 @@ export async function fetchDexQuote(
     for (const p of body.pairs ?? []) {
       if (!isPulseChain(p.chainId)) continue;
       const base = (p.baseToken?.address ?? "").toLowerCase();
-      if (base !== a) continue;
-      const usd = Number(p.priceUsd);
-      if (!Number.isFinite(usd) || usd <= 0) continue;
+      const quote = (p.quoteToken?.address ?? "").toLowerCase();
+      if (base !== a && quote !== a) continue;
+      const raw = Number(p.priceUsd);
+      if (!Number.isFinite(raw) || raw <= 0) continue;
+      // DexScreener priceUsd is always the *base* token.
+      let usd = raw;
+      const isBase = base === a;
+      if (!isBase) {
+        const native = Number(p.priceNative);
+        if (!Number.isFinite(native) || native <= 0) continue;
+        usd = raw / native;
+      }
       const liq = Number(p.liquidity?.usd) || 0;
       const ch = Number(p.priceChange?.h24);
       const candidate: DexScreenerQuote = {
         priceUsd: usd,
         liquidityUsd: liq,
-        change24hPct: Number.isFinite(ch) ? ch : null,
+        // 24h % is a base-token field — do not paste onto quote side.
+        change24hPct: isBase && Number.isFinite(ch) ? ch : null,
         pairAddress: p.pairAddress ?? null,
         dexId: p.dexId ?? null,
         quoteSymbol: p.quoteToken?.symbol ?? null,
