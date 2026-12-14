@@ -13,7 +13,6 @@ import type { DeskCanvasApi } from "../desk/useDeskCanvas";
 import { DESK_STORAGE_KEY } from "../desk/deskPersist";
 import { ModuleShelf } from "../ModuleShelf";
 import { DeskChromeMenu } from "./DeskChromeMenu";
-import { DeskDonateChip } from "./DeskDonateChip";
 import { DeskSignerMenu } from "./DeskSignerMenu";
 import { RpcCorner } from "./RpcCorner";
 import { DeskUpdateChip } from "./DeskUpdateChip";
@@ -92,7 +91,6 @@ export function DeskAppShell(props: DeskAppShellProps) {
                 {publicDemo ? "demo" : "alpha"}
               </span>
             </h1>
-            <DeskDonateChip />
             <DeskUpdateChip />
           </div>
           <DeskSignerMenu />
