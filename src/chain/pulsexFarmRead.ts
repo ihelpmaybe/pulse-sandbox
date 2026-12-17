@@ -79,19 +79,25 @@ async function labelLpToken(
       data: encodeFunctionData({ abi: pairAbi, functionName: name }),
     })),
   );
-  if (!t0Call.ok || !t1Call.ok) {
+  if (!t0Call?.ok || !t1Call?.ok) {
     return lp.slice(0, 10) + "…";
   }
-  const token0 = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "token0",
-    data: t0Call.data,
-  }) as Address;
-  const token1 = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "token1",
-    data: t1Call.data,
-  }) as Address;
+  let token0: Address;
+  let token1: Address;
+  try {
+    token0 = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "token0",
+      data: t0Call.data,
+    }) as Address;
+    token1 = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "token1",
+      data: t1Call.data,
+    }) as Address;
+  } catch {
+    return lp.slice(0, 10) + "…";
+  }
   const [s0, s1] = await Promise.all([
     readErc20Symbol(rpcUrl, token0),
     readErc20Symbol(rpcUrl, token1),
@@ -119,19 +125,25 @@ export async function readPulsexFarmPoolCatalog(
   const lenCall = await ethCall(rpcUrl, PULSEX_MASTERCHEF, lenData);
   if (!lenCall.ok) return { ok: false, error: lenCall.error };
 
-  const poolLength = Number(
-    decodeFunctionResult({
-      abi: poolLengthAbi,
-      functionName: "poolLength",
-      data: lenCall.data,
-    }) as bigint,
-  );
+  let poolLength: number;
+  try {
+    poolLength = Number(
+      decodeFunctionResult({
+        abi: poolLengthAbi,
+        functionName: "poolLength",
+        data: lenCall.data,
+      }) as bigint,
+    );
+  } catch {
+    return { ok: false, error: "MasterChef poolLength decode failed" };
+  }
   if (!Number.isFinite(poolLength) || poolLength <= 0) {
     return { ok: false, error: "MasterChef poolLength invalid" };
   }
 
+  const maxPools = Math.min(poolLength, 256);
   const pools: PulsexFarmPoolRow[] = [];
-  for (let pid = 0; pid < poolLength; pid++) {
+  for (let pid = 0; pid < maxPools; pid++) {
     const infoData = encodeFunctionData({
       abi: poolLengthAbi,
       functionName: "poolInfo",
@@ -140,11 +152,17 @@ export async function readPulsexFarmPoolCatalog(
     const infoCall = await ethCall(rpcUrl, PULSEX_MASTERCHEF, infoData);
     if (!infoCall.ok) continue;
 
-    const [lpToken, allocPoint] = decodeFunctionResult({
-      abi: poolLengthAbi,
-      functionName: "poolInfo",
-      data: infoCall.data,
-    }) as [Address, bigint, bigint, bigint];
+    let lpToken: Address;
+    let allocPoint: bigint;
+    try {
+      [lpToken, allocPoint] = decodeFunctionResult({
+        abi: poolLengthAbi,
+        functionName: "poolInfo",
+        data: infoCall.data,
+      }) as [Address, bigint, bigint, bigint];
+    } catch {
+      continue;
+    }
 
     const label = await labelLpToken(rpcUrl, lpToken);
     pools.push({ pid, lpToken, allocPoint, label });

@@ -1,4 +1,4 @@
-# Pulse Sandbox — swarm TODO (20 explorers)
+﻿# Pulse Sandbox — swarm TODO (20 explorers)
 
 > **Agents:** do **not** pick work from this table. Queue = `lab/starters/` (see that README). This file is mint source for `scripts/mint-starters.ps1` → `lab/starters/swarm/`.
 
@@ -449,7 +449,7 @@ _Explorer: [5dd4ead6](5dd4ead6-d031-417c-b50d-7b8be4524442)_
 - [x] Non–Pulse home: `armPulseForBag` + warn on `PortfolioBagPanel` when `!isPulseHome`
 - [x] `PortfolioHexStakes` loads for same `address` as bag; stake face does not block bag grid
 - [x] Bag grid uses `repeat(auto-fill…)` in `flow-nodes.2.css` — no tall single column on wide desk (`ui-real-estate`)
-- [ ] `WalletWatchPanel.tsx` (~438 LOC): extract one more slice before `walk-audit` god-file warn at 500
+- [x] `WalletWatchPanel.tsx` (~438 LOC): extract one more slice before `walk-audit` god-file warn at 500
 - [ ] **hours-014** manual walk: Load bag then Watch Refresh — compare PLS + core ERC-20 amounts
 - [x] Watch **hide zero** persists via `walletWatchHideZero.ts` session + node `hideZeroBalances`
 - [x] `pricesOnRefreshOnly`: poll tick updates balances/scan; USD stays stale until manual Refresh (verify hint strings)
@@ -472,7 +472,7 @@ _Explorer: [5dd4ead6](5dd4ead6-d031-417c-b50d-7b8be4524442)_
 - [x] Testnet: `testnetRevokeWatch` supplies deployed test router + tokens; mainnet unchanged
 - [x] `ww-allow-grid` in `watch.2.css`: multi-column on wide panel, compact card face
 - [x] `CoinsNode`: live bal from `fetchCoinBalance` matches Watch row for selected core coin + desk address
-- [ ] **hours-081 area**: Coins list hidden or empty when desk not Pulse (`registryShelf` / desk chain gate) — verify or wire
+- [x] **hours-081 area**: Coins list hidden or empty when desk not Pulse (`registryShelf` / desk chain gate) — verify or wire
 - [x] `TxHistoryNode`: resolve override → Trezor from → desk signer (`resolveWatchAddress`); refresh polite `allowNow` 8s
 - [x] Tx history notes: `getTxDeskNote` / `setTxDeskNote` local only; explorer link per row
 - [ ] Dedupe story: Watch embeds recent txs/xfers; Tx History card adds desk notes — cross-link or scope copy
@@ -488,13 +488,13 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 
 ## Swarm 09 · Fees routes gas
 
-- [ ] `FeeMapPanel.tsx` (403 ln) — peel planning/pull block before walk-audit godfile band (`scripts/walk-audit.mjs`)
-- [ ] `RouteOptPanel.tsx` (395 ln) — peel rank/pull session slice per `lab/HYGIENE.md` (target &lt;350)
+- [x] `FeeMapPanel.tsx` (403 ln) — peel planning/pull block before walk-audit godfile band (`scripts/walk-audit.mjs`)
+- [x] `RouteOptPanel.tsx` (395 ln) — peel rank/pull session slice per `lab/HYGIENE.md` (target &lt;350)
 - [ ] `livePull.ts` (327 ln) — split note builders when next touched (`lab/WAVE-600.md` #10)
 - [x] `FeeMapLegRow.tsx` — gas legs: optional `flatWei`/`flatUsd` inputs (note-only → `computeLegs` “gas missing flatWei / flatUsd”)
 - [x] `FeeMapPanel.tsx` — Gas hint: one-line PLS + USD + `source` on face after `applyGasHintToCorridor` (`lab/WAVE-600.md` #162)
 - [x] `gasHintApply.ts` — skip patching gas legs that already have `flatUsd` (`lab/WAVE-600.md` #161)
-- [ ] `feeFace.ts` — gas face shows wei/USD when present, not only `+gas`
+- [x] `feeFace.ts` — gas face shows wei/USD when present, not only `+gas`
 - [x] `livePull.ts` — 9mm: persist `data.lastQuote` on stamp so Route Opt B / Fee Map pull aren’t pack-only (`lab/fees/LIVE-PULL.md` blocker)
 - [x] `livePull.ts` — Rubic human `amountIn`: wei stamp path or honest pull banner on Fee Map face
 - [x] `livePull.ts` — ChangeNOW: keep rate note leg; document no implied bps in pull notes UI
@@ -505,13 +505,13 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 - [x] `RouteOptCompareStrip.tsx` — Liberty↔Rubic advisory when both `lastQuote` (`deskQuoteScan`)
 - [x] `RouteOptPanel.tsx` — quote freshness age on face (`scanDeskQuoteFreshness`)
 - [x] `modules/route-opt.ts` — Pull B explicit alt DEX when `listDeskDexVenues().length > 2`
-- [ ] `corridorEdges.ts` — regression test: `e-provex-feemap` when `bridge-provex` + `fee-map` on desk
-- [ ] `corridorEdges.ts` — CEX+ETH: confirm no `e-*-bridge` fallback edges when Ethereum present
+- [x] `corridorEdges.ts` — regression test: `e-provex-feemap` when `bridge-provex` + `fee-map` on desk
+- [x] `corridorEdges.ts` — CEX+ETH: confirm no `e-*-bridge` fallback edges when Ethereum present
 - [ ] `useCorridorFlowEdges.ts` + `corridorEdgeLabels.ts` — edge bps labels sane at zoom ≥0.55, hidden multi-select
-- [ ] `mergeCorridorEdges` — hand-dragged rule edges keep custom `source`/`target` after module drop
+- [x] `mergeCorridorEdges` — hand-dragged rule edges keep custom `source`/`target` after module drop
 - [x] `GasStrip.tsx` — POLITE_DEBUG cache age already wired; add title when not in debug
 - [x] `GasStrip.tsx` — heavy-send warning contrast in `watch.css` on wide strip
-- [ ] `deskFeeTally.ts` — expose `totalBps` or drop dead field in `DeskFeeTally`
+- [x] `deskFeeTally.ts` — expose `totalBps` or drop dead field in `DeskFeeTally`
 - [ ] `deskFeeTallyHelpers.ts` — ProveX selected rail on strip face when ProveX wins entry (`lab/walks/2026-11-28-provex-p2p-todos.md` P0)
 - [ ] `userRoundTrip.ts` + `provexFeeHopFromData` — rail label in scored hops, not only node meta
 - [ ] `deskFeeTallyHelpers.ts` — Suggest priority: Stamp-all before Add ProveX+DEX when quotes empty (`cex-coast` walk P1)
@@ -520,10 +520,10 @@ _Explorer: [84c595d6](84c595d6-a730-494b-90dc-b828dfcd6bb4)_
 - [ ] `deskFeeTallyHelpers.ts` — capital-set: confirm Umbra in `capitalWant` vs atlas filter (`atlas-capital` P1)
 - [ ] `DeskStrip.tsx` — Stamp-all per-venue fail/timeout on fee-face, not only panel Quoting (`cex-coast` P1)
 - [ ] `deskStripCue.ts` — Add Fee Map on desk → CTA in strip when tally empty (`WAVE-600` #272 hold)
-- [ ] `FeeStripHint.tsx` — remove dead topbar stub or wire WAVE #80 hints via `feeMapNodeRead`
+- [x] `FeeStripHint.tsx` — remove dead topbar stub or wire WAVE #80 hints via `feeMapNodeRead`
 - [ ] `ProveXNode.tsx` — portal/raise Open ProveX above overlapping Fee Map (`lab/entries/PROVEX-BREAK.md` #3)
 - [ ] `ProveXFeePanel.tsx` — door fee strip (not `pulsex-trade` class); collapse packNote (`PROVEX-BREAK` #4)
-- [ ] `EntryDoorNode.tsx` / `ecosystemCatalog.ts` — Peer face explicit ≠ ProveX (`provex-p2p` P1)
+- [x] `EntryDoorNode.tsx` / `ecosystemCatalog.ts` — Peer face explicit ≠ ProveX (`provex-p2p` P1)
 - [ ] `OmniBridge` fee hop — planning token from Fee Map decimals (`WAVE-600` #179–180)
 - [ ] `inboundQuoteCompare.ts` — hide stale inbound rows &gt;10m + show hidden count (`WAVE-600` #159)
 - [ ] `FeeMapCorridorChrome.tsx` — corridor rename UX distinct from overwrite save confirm
@@ -552,12 +552,12 @@ _Explorer: [2b80ed99](2b80ed99-4e88-4308-a815-c1d8aabcaf69)_
 - [x] `importChainIdRejectReason` — ETH desk imports; confirm message cites Pulse **369**
 - [x] Import/load: `TOPBAR_FEE_TYPES` strips legacy `fee-map` / `route-opt` nodes — export UX note if user had them on map
 - [x] Autosave snapshot: confirm `buildSnapshot` runs `normalizePersistedNodes` so `compareProviders` never lands in `localStorage`
-- [ ] `tidyDesk` — `setEdges` inside `setNodes` updater; check stale `edges` when rapid Tidy + add (`useDeskCanvas.ts` ~296)
+- [x] `tidyDesk` — `setEdges` inside `setNodes` updater; check stale `edges` when rapid Tidy + add (`useDeskCanvas.ts` ~296)
 - [ ] After Tidy, `scheduleFitNewNodes` 40ms timeout — verify fitView when corridor taller than viewport
 - [x] `tidyDeskNodes` drops `tx-history` + `route-walk` — History still reachable via `DeskChromeMenu` / `TxHistoryBar`
-- [ ] `LANE_ORDER` lane 5 still lists retired `rpc-pulsechain` — align with `migrateLegacyRpc` (`tidyDeskLayout.ts`)
-- [ ] `laneFor`: `node.type === "entry"` vs shelf `entry-door` type — spot orphan lane-5 drops
-- [ ] New entry modules (`entries.ts`) — add to `ENTRY_IDS` / `LANE_ORDER[0]` or accept lane-5 pile
+- [x] `LANE_ORDER` lane 5 still lists retired `rpc-pulsechain` — align with `migrateLegacyRpc` (`tidyDeskLayout.ts`)
+- [x] `laneFor`: `node.type === "entry"` vs shelf `entry-door` type — spot orphan lane-5 drops
+- [x] New entry modules (`entries.ts`) — add to `ENTRY_IDS` / `LANE_ORDER[0]` or accept lane-5 pile
 - [ ] `stackGap` for tall cards (trade 520, atlas 360) — regression when new DEX/LP faces ship
 - [ ] Monte Carlo god-file watch: `tidyDeskLayout.ts` in `scripts/montecarlo-footguns.mts` — keep under warn LOC
 - [x] `tidyAndWireDesk` + `mergeCorridorEdges` — corridor ids preserved; user `data.hand` on corridor rules kept (`corridorEdges.ts` ~315)
@@ -1143,3 +1143,13 @@ _Explorer: [c5b3d257](c5b3d257-23eb-405a-9f4d-8711e74c784c)_
 ## Count
 
 Checkbox lines: **969** across 20/20 swarms.
+
+
+
+
+
+
+
+
+
+

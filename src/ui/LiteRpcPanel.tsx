@@ -1,7 +1,7 @@
 /**
  * Lite RPC node face — own mini box, not Network dropdown chrome.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useDesk } from "../desk/DeskContext";
 import { armDeskChain } from "../desk/armDeskChain";
@@ -52,6 +52,20 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
   const [armErr, setArmErr] = useState<string | null>(null);
   const [copyHint, setCopyHint] = useState<string | null>(null);
   const [hostedReachUp, setHostedReachUp] = useState(false);
+  const mountedRef = useRef(true);
+  const opSeqRef = useRef(0);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const sync = () => setHostedReachUp(isLiteHostedReachUp());
@@ -59,7 +73,7 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
     return subscribeReality(sync);
   }, []);
 
-  /** hours-009 — one desk endpoint (corner paste / Network); lite card does not keep a second */
+  /** Single desk endpoint from Network / corner paste; this card does not keep a separate URL. */
   const deskEndpoint = (rpcUrl && rpcUrl.trim()) || LOCAL_RPC_URL;
   const activeLocal = chainId === PULSECHAIN.chainId && isLocalRpc(deskEndpoint);
   const activeHosted = chainId === PULSECHAIN.chainId && isLiteHostedRpc(deskEndpoint);
@@ -73,80 +87,113 @@ export function LiteRpcPanel({ nodeId, mode }: Props) {
 
   const armDesk = useCallback(
     async (url: string, nextMode: "local" | "hosted") => {
+      const seq = ++opSeqRef.current;
       setArmErr(null);
       setProbing(true);
-      const r = await pingHttpRpc(url, PULSECHAIN.chainId);
-      if (r.chainId != null && r.chainId !== PULSECHAIN.chainId) {
-        setProbing(false);
-        setLocalHint(null);
-        setArmErr(`wrong chain ${r.chainId} · need ${PULSECHAIN.chainId}`);
-        setLine(`wrong chain · got ${r.chainId}`);
-        return;
-      }
-      if (!r.ok) {
-        setProbing(false);
-        if (isLocalRpc(url)) {
-          setLocalHint(
-            ":8545 = Anvil or your Lite box — desk never auto-starts. Start one, then arm.",
-          );
+      try {
+        const r = await pingHttpRpc(url, PULSECHAIN.chainId);
+        if (!mountedRef.current || opSeqRef.current !== seq) return;
+        if (r.chainId != null && r.chainId !== PULSECHAIN.chainId) {
+          setLocalHint(null);
+          setArmErr(`wrong chain ${r.chainId} · need ${PULSECHAIN.chainId}`);
+          setLine(`wrong chain · got ${r.chainId}`);
+          return;
         }
-        setArmErr(r.error ?? "unreachable");
-        setLine(`unreachable · ${r.error ?? "fail"}`);
-        return;
+        if (!r.ok) {
+          if (isLocalRpc(url)) {
+            setLocalHint(
+              ":8545 = Anvil or your Lite box — desk never auto-starts. Start one, then arm.",
+            );
+          }
+          setArmErr(r.error ?? "unreachable");
+          setLine(`unreachable · ${r.error ?? "fail"}`);
+          return;
+        }
+        if (r.chainId == null) {
+          setArmErr("RPC did not report its chain ID.");
+          return;
+        }
+        setLocalHint(null);
+        const result = await armDeskChain({
+          chainId: PULSECHAIN.chainId, rpcUrl: url, setDeskChain, setRpcUrl, addressSource,
+        });
+        if (!mountedRef.current || opSeqRef.current !== seq) return;
+        updateNodeData(nodeId, { mode: nextMode });
+        updateNodeData(NETWORK_ID, { selectedUrl: url });
+        setLine(
+          `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${nextMode} · ${result.hint ?? "PulseChain"}`,
+        );
+      } catch (e) {
+        if (!mountedRef.current || opSeqRef.current !== seq) return;
+        const msg = e instanceof Error ? e.message : "arm failed";
+        setArmErr(msg);
+        setLine(`arm failed · ${msg}`);
+      } finally {
+        if (mountedRef.current && opSeqRef.current === seq) {
+          setProbing(false);
+        }
       }
-      if (r.chainId == null) {
-        setProbing(false);
-        setArmErr("RPC did not report its chain ID.");
-        return;
-      }
-      setLocalHint(null);
-      const result = await armDeskChain({
-        chainId: PULSECHAIN.chainId, rpcUrl: url, setDeskChain, setRpcUrl, addressSource,
-      });
-      setProbing(false);
-      updateNodeData(nodeId, { mode: nextMode });
-      updateNodeData(NETWORK_ID, { selectedUrl: url });
-      setLine(
-        `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${nextMode} · ${result.hint ?? "PulseChain"}`,
-      );
     },
     [addressSource, nodeId, setDeskChain, setRpcUrl, updateNodeData],
   );
 
+  const scheduleClearCopyHint = useCallback(() => {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      copyTimerRef.current = null;
+      if (mountedRef.current) setCopyHint(null);
+    }, 2000);
+  }, []);
+
   const copy = useCallback(async (text: string, ok: string) => {
     try {
       await navigator.clipboard.writeText(text);
+      if (!mountedRef.current) return;
       setCopyHint(ok);
-      window.setTimeout(() => setCopyHint(null), 2000);
+      scheduleClearCopyHint();
     } catch {
+      if (!mountedRef.current) return;
       setCopyHint("copy failed");
+      scheduleClearCopyHint();
     }
-  }, []);
+  }, [scheduleClearCopyHint]);
 
   const probe = useCallback(async (url: string, force = false) => {
     if (!force && !allowNow(`lite-rpc-ping:${url}`, 12_000)) return;
+    const seq = ++opSeqRef.current;
     setProbing(true);
-    const r = await pingHttpRpc(url, PULSECHAIN.chainId);
-    const kind = isLocalRpc(url)
-      ? "local"
-      : isLiteHostedRpc(url)
-        ? "hosted"
-        : "desk";
-    if (!r.ok && isLocalRpc(url)) {
-      setLocalHint(
-        ":8545 = Anvil or your Lite box — desk never auto-starts. Start one, then probe.",
+    try {
+      const r = await pingHttpRpc(url, PULSECHAIN.chainId);
+      if (!mountedRef.current || opSeqRef.current !== seq) return;
+      const kind = isLocalRpc(url)
+        ? "local"
+        : isLiteHostedRpc(url)
+          ? "hosted"
+          : "desk";
+      if (!r.ok && isLocalRpc(url)) {
+        setLocalHint(
+          ":8545 = Anvil or your Lite box — desk never auto-starts. Start one, then probe.",
+        );
+      } else if (r.ok && isLocalRpc(url)) {
+        setLocalHint(null);
+      }
+      setLine(
+        r.ok
+          ? `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${kind}`
+          : r.chainId != null && r.chainId !== PULSECHAIN.chainId
+            ? `wrong chain · got ${r.chainId}`
+            : `unreachable · ${r.error ?? "fail"}`,
       );
-    } else if (r.ok && isLocalRpc(url)) {
-      setLocalHint(null);
+    } catch (e) {
+      if (!mountedRef.current || opSeqRef.current !== seq) return;
+      setLine(`unreachable · ${e instanceof Error ? e.message : "fail"}`);
+    } finally {
+      if (mountedRef.current && opSeqRef.current === seq) {
+        setProbing(false);
+      }
     }
-    setLine(
-      r.ok
-        ? `${r.latencyMs}ms · #${r.height?.toLocaleString() ?? "?"} · ${kind}`
-        : r.chainId != null && r.chainId !== PULSECHAIN.chainId
-          ? `wrong chain · got ${r.chainId}`
-          : `unreachable · ${r.error ?? "fail"}`,
-    );
-    setProbing(false);
   }, []);
 
   useEffect(() => {

@@ -54,6 +54,23 @@ function rgbToRgba(rgb: string, alpha: number): string {
   return `rgba(${m[1]}, ${m[2]}, ${m[3]}, ${alpha})`;
 }
 
+function withAlpha(cssColor: string, alpha: number): string {
+  if (cssColor.startsWith("rgb(")) return rgbToRgba(cssColor, alpha);
+  if (cssColor.startsWith("#") && cssColor.length >= 7) return hexToRgba(cssColor, alpha);
+  return cssColor;
+}
+
+function visibleCoins(coins: BubbleCoin[], popped: Set<string>): BubbleCoin[] {
+  const seen = new Set<string>();
+  const out: BubbleCoin[] = [];
+  for (const c of coins) {
+    if (!c?.id || popped.has(c.id) || seen.has(c.id)) continue;
+    seen.add(c.id);
+    out.push(c);
+  }
+  return out;
+}
+
 function drawFittedText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -96,14 +113,21 @@ export function BubblesStage({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const simRef = useRef(new BubbleSim());
   const coinsRef = useRef(coins);
+  const coinByIdRef = useRef(new Map<string, BubbleCoin>());
   const metricRef = useRef(metric);
+  const prevMetricRef = useRef(metric);
+  const onHoverRef = useRef(onHover);
+  const poppedIdsRef = useRef(new Set<string>());
   const catRef = useRef(new Map<string, SizeCategory>());
+  const syncItemsRef = useRef<((preserve: boolean) => void) | null>(null);
   const hoverIdRef = useRef<string | null>(null);
   const lastClickRef = useRef<{ id: string; at: number } | null>(null);
   const dragMoved = useRef(false);
 
   coinsRef.current = coins;
   metricRef.current = metric;
+  onHoverRef.current = onHover;
+  coinByIdRef.current = new Map(coins.map((c) => [c.id, c]));
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -118,29 +142,46 @@ export function BubblesStage({
     let w = 0;
     let h = height;
     let dpr = 1;
+    let clickTimer: number | null = null;
+    let downPos = { x: 0, y: 0 };
+
+    const clearClickTimer = () => {
+      if (clickTimer != null) {
+        window.clearTimeout(clickTimer);
+        clickTimer = null;
+      }
+    };
 
     const syncItems = (preserve: boolean) => {
-      const list = coinsRef.current;
+      const list = visibleCoins(coinsRef.current, poppedIdsRef.current);
       const cats = sizeCategoriesFor(list, metricRef.current);
       catRef.current = cats;
       const rawR = list.map((c) =>
         radiusForCategory(cats.get(c.id) ?? "small", w),
       );
       const fitted = fitRadii(rawR, w, h);
+      const maxR = Math.max(8, Math.min(w, h) * 0.45);
       sim.setBubbles(
-        list.map((c, i) => ({ id: c.id, r: fitted[i] })),
+        list.map((c, i) => {
+          const r = fitted[i];
+          return {
+            id: c.id,
+            r: Number.isFinite(r) ? Math.max(8, Math.min(r, maxR)) : 18,
+          };
+        }),
         { keepMotion: preserve },
       );
       // Kick logo loads (no crossOrigin — CDNs omit ACAO).
       for (const c of list) getBubbleLogo(c.imageUrl);
     };
+    syncItemsRef.current = syncItems;
 
     const syncSize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(40, Math.floor(wrap.clientWidth));
       h = fill
         ? Math.max(40, Math.floor(wrap.clientHeight))
-        : Math.max(40, height);
+        : Math.max(40, Number.isFinite(height) ? height : 640);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       canvas.style.width = `${w}px`;
@@ -159,12 +200,23 @@ export function BubblesStage({
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const byId = new Map(coinsRef.current.map((c) => [c.id, c]));
+      const byId = coinByIdRef.current;
 
       for (const n of sim.nodes) {
+        if (
+          !Number.isFinite(n.x) ||
+          !Number.isFinite(n.y) ||
+          !Number.isFinite(n.r) ||
+          n.r <= 1
+        ) {
+          continue;
+        }
         const coin = byId.get(n.id);
         if (!coin) continue;
-        const change = coin.changePct ?? 0;
+        const change =
+          coin.changePct != null && Number.isFinite(coin.changePct)
+            ? coin.changePct
+            : 0;
         const color = change >= 0 ? GREEN : RED;
         const cat = catRef.current.get(n.id) ?? "small";
 
@@ -175,22 +227,13 @@ export function BubblesStage({
 
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
-        let base = color;
         let center = color;
-        let isRgb = false;
         if (cat === "small") {
           const lit = lighten(color, 0.3);
-          if (lit && !lit.includes("NaN")) {
-            base = lit;
-            isRgb = true;
-          }
-        }
-        if (cat === "large" || cat === "medium") {
-          const lit = lighten(base, 0.4);
-          if (lit && !lit.includes("NaN")) {
-            center = lit;
-            isRgb = true;
-          }
+          if (lit && !lit.includes("NaN")) center = lit;
+        } else {
+          const lit = lighten(color, 0.4);
+          if (lit && !lit.includes("NaN")) center = lit;
         }
         const g = ctx.createRadialGradient(
           n.x,
@@ -200,11 +243,8 @@ export function BubblesStage({
           n.y,
           n.r,
         );
-        const dark = darken(base.startsWith("#") ? base : color, 0.5);
-        g.addColorStop(
-          0,
-          isRgb ? rgbToRgba(center, 0.3) : hexToRgba(center, 0.3),
-        );
+        const dark = darken(color, 0.5);
+        g.addColorStop(0, withAlpha(center, 0.3));
         g.addColorStop(0.5, rgbToRgba(dark, 0.3));
         g.addColorStop(1, rgbToRgba(dark, 0.6));
         ctx.fillStyle = g;
@@ -215,10 +255,10 @@ export function BubblesStage({
 
         ctx.save();
         ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r - 1, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, Math.max(1, n.r - 1), 0, Math.PI * 2);
         ctx.clip();
 
-        const logoSize = n.r * 0.3;
+        const logoSize = Math.max(2, n.r * 0.3);
         const logoY = n.y - n.r * 0.5;
         const logo = getBubbleLogo(coin.imageUrl);
         if (logo && logo.naturalWidth > 0) {
@@ -273,9 +313,10 @@ export function BubblesStage({
     const frame = (now: number) => {
       const dt = last ? now - last : 16.67;
       last = now;
-      const ids = new Set(coinsRef.current.map((c) => c.id));
+      const expected = visibleCoins(coinsRef.current, poppedIdsRef.current);
+      const ids = new Set(expected.map((c) => c.id));
       if (
-        sim.nodes.length !== coinsRef.current.length ||
+        sim.nodes.length !== expected.length ||
         sim.nodes.some((n) => !ids.has(n.id))
       ) {
         syncItems(false);
@@ -291,6 +332,15 @@ export function BubblesStage({
       return { x: e.clientX - rect.left, y: e.clientY - rect.top };
     };
 
+    const popBubble = (id: string) => {
+      clearClickTimer();
+      poppedIdsRef.current.add(id);
+      sim.pop(id);
+      lastClickRef.current = null;
+      if (hoverIdRef.current === id) hoverIdRef.current = null;
+      onHoverRef.current?.(null);
+    };
+
     const onDown = (e: PointerEvent) => {
       const { x, y } = local(e);
       const hit = sim.hitTest(x, y);
@@ -298,22 +348,28 @@ export function BubblesStage({
       const now = Date.now();
       const prev = lastClickRef.current;
       if (prev && prev.id === hit.id && now - prev.at < 320) {
-        sim.pop(hit.id);
-        lastClickRef.current = null;
-        onHover?.(null);
+        popBubble(hit.id);
         return;
       }
+      clearClickTimer();
       lastClickRef.current = { id: hit.id, at: now };
+      downPos = { x, y };
       dragMoved.current = false;
       sim.startDrag(hit.id, x, y);
-      canvas.setPointerCapture(e.pointerId);
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore synthetic pointer events */
+      }
       hoverIdRef.current = hit.id;
-      onHover?.(coinsRef.current.find((c) => c.id === hit.id) ?? null);
+      onHoverRef.current?.(coinByIdRef.current.get(hit.id) ?? null);
     };
     const onMove = (e: PointerEvent) => {
       const { x, y } = local(e);
       if (sim.dragId) {
-        dragMoved.current = true;
+        if (Math.hypot(x - downPos.x, y - downPos.y) > 4) {
+          dragMoved.current = true;
+        }
         sim.moveDrag(x, y);
         return;
       }
@@ -321,10 +377,8 @@ export function BubblesStage({
       const id = hit?.id ?? null;
       if (id !== hoverIdRef.current) {
         hoverIdRef.current = id;
-        onHover?.(
-          hit
-            ? (coinsRef.current.find((c) => c.id === hit.id) ?? null)
-            : null,
+        onHoverRef.current?.(
+          hit ? (coinByIdRef.current.get(hit.id) ?? null) : null,
         );
       }
       canvas.style.cursor = hit ? "grab" : "default";
@@ -334,13 +388,18 @@ export function BubblesStage({
       const moved = dragMoved.current;
       sim.endDrag();
       if (id && !moved) {
-        const coin = coinsRef.current.find((c) => c.id === id);
+        const coin = coinByIdRef.current.get(id);
+        clearClickTimer();
         // Wait out double-click window before opening chart
-        window.setTimeout(() => {
-          const last = lastClickRef.current;
-          if (!last || last.id !== id) return;
-          if (Date.now() - last.at < 280) return;
-          if (coin) window.open(coin.dexUrl, "_blank", "noopener,noreferrer");
+        clickTimer = window.setTimeout(() => {
+          clickTimer = null;
+          const prev = lastClickRef.current;
+          if (!prev || prev.id !== id) return;
+          if (poppedIdsRef.current.has(id)) return;
+          if (Date.now() - prev.at < 280) return;
+          if (coin && /^https?:\/\//i.test(coin.dexUrl)) {
+            window.open(coin.dexUrl, "_blank", "noopener,noreferrer");
+          }
         }, 300);
       }
       try {
@@ -353,15 +412,7 @@ export function BubblesStage({
     const onLeave = () => {
       if (!sim.dragId) {
         hoverIdRef.current = null;
-        onHover?.(null);
-      }
-    };
-    const onDbl = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const hit = sim.hitTest(e.clientX - rect.left, e.clientY - rect.top);
-      if (hit) {
-        sim.pop(hit.id);
-        onHover?.(null);
+        onHoverRef.current?.(null);
       }
     };
 
@@ -370,41 +421,37 @@ export function BubblesStage({
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onUp);
     canvas.addEventListener("pointerleave", onLeave);
-    canvas.addEventListener("dblclick", onDbl);
 
     return () => {
+      clearClickTimer();
       cancelAnimationFrame(raf);
       ro.disconnect();
+      syncItemsRef.current = null;
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
       canvas.removeEventListener("pointerleave", onLeave);
-      canvas.removeEventListener("dblclick", onDbl);
     };
-  }, [fill, height, onHover]);
+  }, [fill, height]);
 
   useEffect(() => {
-    const sim = simRef.current;
-    const cats = sizeCategoriesFor(coins, metric);
-    catRef.current = cats;
-    const w = sim.width || 800;
-    const h = sim.height || 600;
-    const rawR = coins.map((c) =>
-      radiusForCategory(cats.get(c.id) ?? "small", w),
-    );
-    const fitted = fitRadii(rawR, w, h);
-    sim.setBubbles(
-      coins.map((c, i) => ({ id: c.id, r: fitted[i] })),
-      { keepMotion: true },
-    );
+    if (prevMetricRef.current !== metric) {
+      prevMetricRef.current = metric;
+      poppedIdsRef.current.clear();
+    }
+    syncItemsRef.current?.(true);
   }, [coins, metric]);
 
   return (
     <div
       className={`bubbles-stage${fill ? " bubbles-stage-fill" : ""}`}
       ref={wrapRef}
-      style={fill ? { flex: 1, minHeight: 0 } : { height }}
+      style={
+        fill
+          ? { flex: 1, minHeight: 0, background: "#000" }
+          : { height, background: "#000" }
+      }
     >
       <canvas ref={canvasRef} className="bubbles-canvas" />
     </div>

@@ -1,5 +1,5 @@
 /** Phiat LendingPool / WETHGateway clear-sign. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatEther, type Address } from "viem";
 import {
   fetchPhiatAccount,
@@ -35,11 +35,13 @@ const ASSETS = PULSE_COINS.filter(
 export function PhiatPanel() {
   const { address, rpcUrl } = useDesk();
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const [posLine, setPosLine] = useState<string | null>(null);
   const [posErr, setPosErr] = useState<string | null>(null);
   const [op, setOp] = useState<Op>("deposit");
   const [tokenId, setTokenId] = useState("pls");
   const [amount, setAmount] = useState("");
+  const prevRpcRef = useRef(rpcUrl);
 
   const token = useMemo(
     () => ASSETS.find((c) => c.id === tokenId) ?? ASSETS[0],
@@ -47,28 +49,38 @@ export function PhiatPanel() {
   );
 
   useEffect(() => {
+    if (prevRpcRef.current === rpcUrl) return;
+    prevRpcRef.current = rpcUrl;
+    cancelFlow();
+  }, [rpcUrl, cancelFlow]);
+
+  useEffect(() => {
     setPosLine(null);
     setPosErr(null);
-    if (!address) {
+    if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
       return;
     }
     let cancel = false;
-    void fetchPhiatAccount(rpcUrl, address as Address).then((r) => {
-      if (cancel) return;
-      if (!r.ok) {
-        setPosLine(null);
-        setPosErr(r.error);
-        return;
-      }
-      setPosErr(null);
-      const hf =
-        r.healthFactor === (1n << 256n) - 1n
-          ? "∞"
-          : formatEther(r.healthFactor);
-      setPosLine(
-        `Pool reference units · collateral ${formatEther(r.collWei)} · debt ${formatEther(r.debtWei)} · available to borrow ${formatEther(r.availableBorrowsWei)} · health factor ${hf}`,
-      );
-    });
+    void fetchPhiatAccount(rpcUrl, address as Address)
+      .then((r) => {
+        if (cancel) return;
+        if (!r.ok) {
+          setPosLine(null);
+          setPosErr(r.error);
+          return;
+        }
+        setPosErr(null);
+        const hf =
+          r.healthFactor === (1n << 256n) - 1n
+            ? "∞"
+            : formatEther(r.healthFactor);
+        setPosLine(
+          `Pool reference units · collateral ${formatEther(r.collWei)} · debt ${formatEther(r.debtWei)} · available to borrow ${formatEther(r.availableBorrowsWei)} · health factor ${hf}`,
+        );
+      })
+      .catch(() => {
+        if (!cancel) setPosErr("Position read failed. Check the desk RPC.");
+      });
     return () => {
       cancel = true;
     };
@@ -171,10 +183,14 @@ export function PhiatPanel() {
       </div>
       <label className="hint">
         Operation
-        <select value={op} onChange={(e) => {
-          flow.cancel();
-          setOp(e.target.value as Op);
-        }}>
+        <select
+          value={op}
+          disabled={flow.phase === "signing"}
+          onChange={(e) => {
+            if (flow.phase !== "signing") flow.cancel();
+            setOp(e.target.value as Op);
+          }}
+        >
           <option value="deposit">Deposit</option>
           <option value="withdraw">Withdraw</option>
           <option value="borrow">Borrow</option>
@@ -183,10 +199,14 @@ export function PhiatPanel() {
       </label>
       <label className="hint">
         Asset
-        <select value={tokenId} onChange={(e) => {
-          flow.cancel();
-          setTokenId(e.target.value);
-        }}>
+        <select
+          value={tokenId}
+          disabled={flow.phase === "signing"}
+          onChange={(e) => {
+            if (flow.phase !== "signing") flow.cancel();
+            setTokenId(e.target.value);
+          }}
+        >
           {ASSETS.map((c) => (
             <option key={c.id} value={c.id}>
               {c.symbol}
@@ -198,14 +218,15 @@ export function PhiatPanel() {
         Amount
         <input
           value={amount}
+          disabled={flow.phase === "signing"}
           onChange={(e) => {
-            flow.cancel();
+            if (flow.phase !== "signing") flow.cancel();
             setAmount(e.target.value);
           }}
           placeholder="0.0"
         />
       </label>
-      <button type="button" onClick={arm}>
+      <button type="button" disabled={flow.phase === "signing"} onClick={arm}>
         Preview {op}
       </button>
       {flow.preview ? (
@@ -231,7 +252,11 @@ export function PhiatPanel() {
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button
+              type="button"
+              disabled={flow.phase === "signing"}
+              onClick={flow.cancel}
+            >
               Cancel
             </button>
           </div>

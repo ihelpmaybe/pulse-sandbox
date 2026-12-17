@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Handle,
   Position,
@@ -50,12 +50,16 @@ export type BridgeFlowNode = Node<BridgeNodeData, "bridge">;
 
 type Status = "checking" | "up" | "down";
 
+const PROBE_TIMEOUT_MS = 12_000;
+
 export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
   const venue = DEFAULT_BRIDGE_VENUE;
   const [status, setStatus] = useState<Status>("checking");
   const [grade, setGrade] = useState<RealityGrade>(() =>
     realityForModule("pulse-bridge"),
   );
+  const probeAbortRef = useRef<AbortController | null>(null);
+  const probeReqRef = useRef(0);
   const feeFace = useMemo(() => {
     if (data.lastOnChainFee) {
       const dir = data.bridgeDirection ?? "eth-to-pulse";
@@ -63,10 +67,12 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
         dir === "pulse-to-eth"
           ? data.lastOnChainFee.homeToForeignBps
           : data.lastOnChainFee.foreignToHomeBps;
-      return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}% · last default fee`;
+      if (Number.isFinite(bps)) {
+        return `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}% · last default fee`;
+      }
     }
     const pack = feeFaceFromLegs(data.feePack?.legs);
-    /** hours-049 — missing fee is unknown, never a fake 0 */
+    /* Missing fee is unknown, never a fake 0. */
     return pack ?? "fee unknown";
   }, [data.bridgeDirection, data.feePack?.legs, data.lastOnChainFee]);
 
@@ -76,20 +82,37 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
   );
 
   const recheck = useCallback(async () => {
+    probeAbortRef.current?.abort();
+    const controller = new AbortController();
+    probeAbortRef.current = controller;
+    const req = ++probeReqRef.current;
     setStatus("checking");
+    const timeoutId = window.setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
     try {
       const r = await fetch(
         `/bridge-probe?venue=${encodeURIComponent(venue.id)}`,
-        { method: "GET" },
+        { method: "GET", signal: controller.signal },
       );
+      if (controller.signal.aborted || req !== probeReqRef.current) return;
       setStatus(r.ok ? "up" : "down");
     } catch {
+      if (req !== probeReqRef.current) return;
       setStatus("down");
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (probeAbortRef.current === controller) {
+        probeAbortRef.current = null;
+      }
     }
   }, [venue.id]);
 
   useEffect(() => {
     void recheck();
+    return () => {
+      probeReqRef.current += 1;
+      probeAbortRef.current?.abort();
+      probeAbortRef.current = null;
+    };
   }, [recheck]);
 
   const open = useCallback(() => {
@@ -108,7 +131,7 @@ export function BridgeNode({ data, id }: NodeProps<BridgeFlowNode>) {
       <Handle type="target" position={Position.Left} id="in" />
       <div className="title-row">
         <div className="title">{data.label}</div>
-        <FeeFaceBadge face={feeFace} title={data.lastOnChainFee
+        <FeeFaceBadge face={feeFace} title={data.lastOnChainFee && Number.isFinite(data.lastOnChainFee.at)
           ? `Default token fee read ${new Date(data.lastOnChainFee.at).toLocaleString()}`
           : "OmniBridge planning fee pack"} />
         <button type="button" className="nodrag" disabled={status === "checking"} onClick={() => void recheck()}>

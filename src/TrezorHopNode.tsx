@@ -5,6 +5,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
 } from "react";
@@ -66,10 +67,18 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
   const { updateNodeData } = useReactFlow();
   const { address, addressSource, derivationPath, setAddress } = useDesk();
   const finish = colorFor(data.colorId);
-  const name = data.deviceName?.trim() || data.label || "My Trezor";
   const law = data.law || TREZOR_FROM_MODULE.law;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     /** Desk signer is source of truth for from-card — avoid stale hop after reconnect. */
@@ -83,11 +92,14 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
     addressSource === "trezor" && address ? address : "";
 
   const getAddress = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
       if (!isSuiteConnectInited()) {
         const warm = await warmSuiteModule();
+        if (!mountedRef.current) return;
         if (!warm.ok) {
           setError(plainConnectError(warm.error) || "warm Suite Connect failed");
           return;
@@ -100,6 +112,7 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
         if (m) accountIndex = Number(m[1]) || 0;
       }
       const r = await exportAddressFromGesture(accountIndex);
+      if (!mountedRef.current) return;
       if (!r.ok) {
         setError(plainConnectError(r.error) || "address export failed");
         return;
@@ -107,12 +120,14 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
       setAddress(r.address, r.derivationPath);
       updateNodeData(id, { address: r.address });
     } catch (e) {
+      if (!mountedRef.current) return;
       setError(
         plainConnectError(e instanceof Error ? e.message : String(e)) ||
           "address export failed",
       );
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      if (mountedRef.current) setBusy(false);
     }
   }, [addressSource, derivationPath, id, setAddress, updateNodeData]);
 
@@ -137,7 +152,9 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
           <div className="trezor-screen">
             <input
               className="trezor-name nodrag"
-              value={name}
+              value={data.deviceName ?? ""}
+              placeholder="My Trezor"
+              maxLength={24}
               onChange={(e) =>
                 updateNodeData(id, { deviceName: e.target.value })
               }
@@ -207,7 +224,7 @@ function TrezorFromFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
 
 function ReceiveAddressFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
   const { updateNodeData } = useReactFlow();
-  const { rpcUrl } = useDesk();
+  const { chainId, rpcUrl } = useDesk();
   const addr = data.address || "";
   const kind: ReceiveDestKind = data.destKind ?? "eoa";
   const needsCtx = receiveNeedsExtraContext(kind);
@@ -215,6 +232,17 @@ function ReceiveAddressFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
   const [probing, setProbing] = useState(false);
   const [showReceive, setShowReceive] = useState(false);
   const verify = addr ? splitAddrForVerify(addr) : null;
+  const mountedRef = useRef(true);
+  const probeSeqRef = useRef(0);
+  const kindRef = useRef(kind);
+  kindRef.current = kind;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const probeCode = useCallback(async () => {
     const parsed = parseDeskAddress(addr);
@@ -222,31 +250,35 @@ function ReceiveAddressFace({ data, id }: NodeProps<TrezorHopFlowNode>) {
       setProbeLine("need a valid 0x to probe");
       return;
     }
-    if (!allowNow(`recv-code:${parsed}`, 12_000)) return;
+    if (!allowNow(`recv-code:${chainId}:${parsed}`, 12_000)) return;
+    const seq = ++probeSeqRef.current;
     setProbing(true);
     const r = await rpcCall<string>(rpcUrl, "eth_getCode", [parsed, "latest"]);
+    if (!mountedRef.current || probeSeqRef.current !== seq) return;
     setProbing(false);
     if (!r.ok) {
       setProbeLine(r.error || "probe failed");
       return;
     }
     const code = (r.result || "0x").replace(/^0x/i, "");
-    if (code.length > 0) {
+    if (code.length >= 2) {
       setProbeLine("has code · contract (or vault) — pick kind");
-      if (kind === "eoa") {
+      if (kindRef.current === "eoa") {
         updateNodeData(id, { destKind: "contract" });
       }
     } else {
       setProbeLine("no code · EOA");
-      if (kind !== "eoa") {
+      if (kindRef.current !== "eoa") {
         updateNodeData(id, { destKind: "eoa" });
       }
     }
-  }, [addr, id, kind, rpcUrl, updateNodeData]);
+  }, [addr, chainId, id, rpcUrl, updateNodeData]);
 
   useEffect(() => {
     const parsed = parseDeskAddress(addr);
     if (!parsed) {
+      probeSeqRef.current += 1;
+      setProbing(false);
       setProbeLine(null);
       return;
     }

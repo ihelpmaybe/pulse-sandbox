@@ -74,29 +74,65 @@ export type WalkPackChart = { symbol: string; interval: string; bars: WalkPackBa
 type TableCell = string | number | boolean | null;
 export type WalkPackTable = { title: string; columns: string[]; rows: TableCell[][] };
 
+const MAX_WALK_STEPS = 256;
+const MAX_CHART_BARS = 5000;
+const MAX_JSON_DEPTH = 32;
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isPlainRecord(x: unknown): x is Record<string, unknown> {
+  if (typeof x !== "object" || x === null || Array.isArray(x)) return false;
+  const proto = Object.getPrototypeOf(x);
+  return proto === Object.prototype || proto === null;
+}
+
+function hasForbiddenKeys(rec: Record<string, unknown>): boolean {
+  for (const key of Object.keys(rec)) {
+    if (FORBIDDEN_KEYS.has(key)) return true;
+  }
+  return false;
+}
+
+function isSafeJsonTree(value: unknown, depth = 0): boolean {
+  if (depth > MAX_JSON_DEPTH) return false;
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every((item) => isSafeJsonTree(item, depth + 1));
+  if (!isPlainRecord(value)) return false;
+  for (const key of Object.keys(value)) {
+    if (FORBIDDEN_KEYS.has(key)) return false;
+    const entry = value[key];
+    if (entry !== undefined && !isSafeJsonTree(entry, depth + 1)) return false;
+  }
+  return true;
+}
+
 function isTableCell(value: unknown): value is TableCell {
   return value === null || typeof value === "string" || typeof value === "boolean" ||
     (typeof value === "number" && Number.isFinite(value));
 }
 
 function parseTable(raw: unknown): WalkPackTable | null {
-  if (!isRecord(raw) || typeof raw.title !== "string" || !raw.title.trim()) return null;
+  if (!isPlainRecord(raw) || hasForbiddenKeys(raw) || typeof raw.title !== "string" || !raw.title.trim()) return null;
   const { columns, rows } = raw;
   if (!Array.isArray(columns) || !columns.length || columns.length > 32 ||
       !columns.every(column => typeof column === "string" && column.trim())) return null;
   if (!Array.isArray(rows) || rows.length > 1000 ||
       !rows.every(row => Array.isArray(row) && row.length === columns.length && row.every(isTableCell))) return null;
-  return { title: raw.title, columns, rows };
+  return {
+    title: raw.title,
+    columns: [...columns],
+    rows: rows.map(row => [...row]),
+  };
 }
 
 function parseChart(raw: unknown): WalkPackChart | null {
-  if (!isRecord(raw) || typeof raw.symbol !== "string" || !raw.symbol.trim() ||
+  if (!isPlainRecord(raw) || hasForbiddenKeys(raw) || typeof raw.symbol !== "string" || !raw.symbol.trim() ||
       typeof raw.interval !== "string" || !raw.interval.trim() ||
-      !Array.isArray(raw.bars) || !raw.bars.length) return null;
+      !Array.isArray(raw.bars) || !raw.bars.length || raw.bars.length > MAX_CHART_BARS) return null;
   const bars: WalkPackBar[] = [];
   let previousTime = -1;
   for (const row of raw.bars) {
-    if (!isRecord(row)) return null;
+    if (!isPlainRecord(row) || hasForbiddenKeys(row)) return null;
     const { time, open, high, low, close, volume } = row;
     if (typeof time !== "number" || !Number.isSafeInteger(time) || time <= previousTime ||
         typeof open !== "number" || typeof high !== "number" || typeof low !== "number" ||
@@ -123,10 +159,6 @@ export type WalkPackV1 = {
   audit?: WalkPackAudit;
 };
 
-function isRecord(x: unknown): x is Record<string, unknown> {
-  return typeof x === "object" && x !== null && !Array.isArray(x);
-}
-
 export function rejectUnknownWalkKinds(
   steps: readonly RouteWalkStep[],
 ): string | null {
@@ -139,7 +171,7 @@ export function rejectUnknownWalkKinds(
 }
 
 export function importWalkVersionNotice(data: unknown): string | null {
-  if (!isRecord(data)) return null;
+  if (!isPlainRecord(data)) return null;
   if (data.v === undefined) {
     return "Walk pack has no version (v) field — importing as current format (v1).";
   }
@@ -151,7 +183,7 @@ export function importWalkVersionNotice(data: unknown): string | null {
 
 /** Reject raw desk snapshots masquerading as walk packs. */
 export function isDeskPersistMislabeledAsWalk(data: unknown): boolean {
-  if (!isRecord(data)) return false;
+  if (!isPlainRecord(data)) return false;
   if (!("walk" in data) && Array.isArray(data.nodes) && Array.isArray(data.edges)) {
     return true;
   }
@@ -169,7 +201,7 @@ export function walkPackChainRejectReason(
 }
 
 function parseStep(raw: unknown): RouteWalkStep | null {
-  if (!isRecord(raw)) return null;
+  if (!isPlainRecord(raw) || hasForbiddenKeys(raw)) return null;
   if (typeof raw.id !== "string" || typeof raw.label !== "string") return null;
   if (typeof raw.detail !== "string") return null;
   if (typeof raw.kind !== "string" || !KIND_SET.has(raw.kind)) return null;
@@ -180,9 +212,11 @@ function parseStep(raw: unknown): RouteWalkStep | null {
     kind: raw.kind as RouteWalkKind,
   };
   if (typeof raw.moduleId === "string") step.moduleId = raw.moduleId;
-  if (isRecord(raw.params)) {
+  if (raw.params !== undefined) {
+    if (!isPlainRecord(raw.params) || hasForbiddenKeys(raw.params)) return null;
     const params: Record<string, string | number | boolean> = Object.create(null);
     for (const [k, v] of Object.entries(raw.params)) {
+      if (typeof v === "number" && !Number.isFinite(v)) return null;
       if (
         typeof v === "string" ||
         typeof v === "number" ||
@@ -197,12 +231,12 @@ function parseStep(raw: unknown): RouteWalkStep | null {
 }
 
 export function validateWalkPack(data: unknown): WalkPackV1 | null {
-  if (!isRecord(data)) return null;
+  if (!isPlainRecord(data) || hasForbiddenKeys(data)) return null;
   if (data.v !== undefined && data.v !== WALK_PACK_VERSION) return null;
   if (isDeskPersistMislabeledAsWalk(data)) return null;
   const walkRaw = data.walk;
-  if (!isRecord(walkRaw) || typeof walkRaw.id !== "string") return null;
-  if (!Array.isArray(walkRaw.steps)) return null;
+  if (!isPlainRecord(walkRaw) || hasForbiddenKeys(walkRaw) || typeof walkRaw.id !== "string" || !walkRaw.id.trim()) return null;
+  if (!Array.isArray(walkRaw.steps) || walkRaw.steps.length > MAX_WALK_STEPS) return null;
   const steps: RouteWalkStep[] = [];
   for (const s of walkRaw.steps) {
     const step = parseStep(s);
@@ -211,18 +245,21 @@ export function validateWalkPack(data: unknown): WalkPackV1 | null {
   }
   if (rejectUnknownWalkKinds(steps)) return null;
   const provRaw = data.provenance;
-  if (!isRecord(provRaw)) return null;
-  if (typeof provRaw.generatedAt !== "string") return null;
-  if (typeof provRaw.generator !== "string") return null;
-  if (typeof provRaw.chainId !== "number") return null;
-  if (!Array.isArray(provRaw.sources)) return null;
+  if (!isPlainRecord(provRaw) || hasForbiddenKeys(provRaw)) return null;
+  if (typeof provRaw.generatedAt !== "string" || !provRaw.generatedAt.trim()) return null;
+  if (typeof provRaw.generator !== "string" || !provRaw.generator.trim()) return null;
+  if (typeof provRaw.chainId !== "number" || !Number.isSafeInteger(provRaw.chainId) || provRaw.chainId <= 0) return null;
+  if (!Array.isArray(provRaw.sources) || !provRaw.sources.every((x): x is string => typeof x === "string")) return null;
   const provenance: WalkPackProvenance = {
     generatedAt: provRaw.generatedAt,
     generator: provRaw.generator,
     chainId: provRaw.chainId,
-    sources: provRaw.sources.filter((x): x is string => typeof x === "string"),
+    sources: [...provRaw.sources],
   };
-  if (typeof provRaw.sha256 === "string") provenance.sha256 = provRaw.sha256;
+  if (provRaw.sha256 !== undefined) {
+    if (typeof provRaw.sha256 !== "string") return null;
+    provenance.sha256 = provRaw.sha256;
+  }
   if (typeof provRaw.author === "string" && provRaw.author.trim()) {
     provenance.author = provRaw.author.trim();
   }
@@ -241,34 +278,41 @@ export function validateWalkPack(data: unknown): WalkPackV1 | null {
     provenance,
   };
 
-  if (isRecord(data.data)) {
+  if (data.data !== undefined) {
+    if (!isPlainRecord(data.data) || hasForbiddenKeys(data.data)) return null;
     const dataBlock: WalkPackData = {};
-    if ("table" in data.data) {
+    if (data.data.table !== undefined) {
       const table = parseTable(data.data.table);
       if (!table) return null;
       dataBlock.table = table;
     }
-    if ("chart" in data.data) {
+    if (data.data.chart !== undefined) {
       const chart = parseChart(data.data.chart);
       if (!chart) return null;
       dataBlock.chart = chart;
     }
-    if (isRecord(data.data.bag) && data.data.bag.v === 1) {
+    if (data.data.bag !== undefined) {
+      if (!isPlainRecord(data.data.bag) || data.data.bag.v !== 1 || !isSafeJsonTree(data.data.bag)) return null;
       dataBlock.bag = data.data.bag as DeskBagSnapshot;
     }
-    if ("corridor" in data.data) dataBlock.corridor = data.data.corridor;
+    if (data.data.corridor !== undefined) {
+      if (!isSafeJsonTree(data.data.corridor)) return null;
+      dataBlock.corridor = data.data.corridor;
+    }
     if (Object.keys(dataBlock).length) pack.data = dataBlock;
   }
 
-  if (isRecord(data.audit) && typeof data.audit.status === "string") {
-    const st = data.audit.status;
-    if (st === "pass" || st === "warn" || st === "fail") {
-      pack.audit = {
-        status: st,
-        notes: typeof data.audit.notes === "string" ? data.audit.notes : undefined,
-        at: typeof data.audit.at === "string" ? data.audit.at : undefined,
-      };
+  if (data.audit !== undefined) {
+    if (!isPlainRecord(data.audit) || hasForbiddenKeys(data.audit) || typeof data.audit.status !== "string") {
+      return null;
     }
+    const st = data.audit.status;
+    if (st !== "pass" && st !== "warn" && st !== "fail") return null;
+    pack.audit = {
+      status: st,
+      notes: typeof data.audit.notes === "string" ? data.audit.notes : undefined,
+      at: typeof data.audit.at === "string" ? data.audit.at : undefined,
+    };
   }
 
   return pack;

@@ -1,7 +1,7 @@
 /**
  * In-desk HEX stakeStart / stakeEnd — clear-sign, same Connect spine as PulseX.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
 import type { HexStakeRow } from "../chain/hexStakes";
@@ -66,17 +66,27 @@ export function HexStakePanel({
   const [phase, setPhase] = useState<Phase>("idle");
   const [preview, setPreview] = useState<ClearSignTxLine[] | null>(null);
   const [pending, setPending] = useState<PreparedHexTx | null>(null);
+  const [previewAmount, setPreviewAmount] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const clearPreview = useCallback(() => {
     setPreview(null);
     setPending(null);
+    setPreviewAmount(null);
     setPhase((p) => (p === "preview" || p === "signing" ? "idle" : p));
   }, []);
 
   const armTx = useCallback(
-    (tx: PreparedHexTx) => {
+    (tx: PreparedHexTx, riskAmountHuman: string | null) => {
       setError(null);
       setTxHash(null);
       if (!address) {
@@ -93,6 +103,7 @@ export function HexStakePanel({
         },
       ]);
       setPending(tx);
+      setPreviewAmount(riskAmountHuman);
       setPhase("preview");
     },
     [address, chainId],
@@ -137,7 +148,7 @@ export function HexStakePanel({
       );
       return;
     }
-    armTx(prepareStakeStart(hearts, d));
+    armTx(prepareStakeStart(hearts, d), amount);
   }, [amount, armTx, bagHearts, balLabel, days]);
 
   const onEnd = useCallback(
@@ -150,17 +161,17 @@ export function HexStakePanel({
           formattedHex: row.formattedHex,
           mature,
         }),
+        row.formattedHex,
       );
     },
     [armTx, currentDay],
   );
 
   useEffect(() => {
-    if (address) return;
     clearPreview();
     setError(null);
     setTxHash(null);
-  }, [address, clearPreview]);
+  }, [address, chainId, clearPreview]);
 
   const onGoodAccounting = useCallback(
     (row: HexStakeRow) => {
@@ -182,12 +193,15 @@ export function HexStakePanel({
         setError("empty goodAccounting plan");
         return;
       }
-      armTx({
-        to: step.to,
-        data: step.data,
-        value: step.value,
-        label: step.label,
-      });
+      armTx(
+        {
+          to: step.to,
+          data: step.data,
+          value: step.value,
+          label: step.label,
+        },
+        null,
+      );
     },
     [address, armTx],
   );
@@ -218,6 +232,7 @@ export function HexStakePanel({
         chainId,
       },
     });
+    if (!mountedRef.current) return;
     if (!r.ok) {
       if (isConnectUserAbort(r.error)) {
         setError(plainConnectError(r.error));
@@ -235,6 +250,7 @@ export function HexStakePanel({
     setTxHash(r.hash);
     setPreview(null);
     setPending(null);
+    setPreviewAmount(null);
     setPhase("done");
     onRefresh();
   }, [
@@ -423,7 +439,7 @@ export function HexStakePanel({
           >
             Network gas applies. Ending a stake early can reduce the payout.
           </div>
-          <TxRiskStrip tokenAddress={HEX_TOKEN} amountHuman={amount} />
+          <TxRiskStrip tokenAddress={HEX_TOKEN} amountHuman={previewAmount} />
           <div className="hex-stake-actions">
             {canBroadcast ? (
               <button
@@ -442,7 +458,11 @@ export function HexStakePanel({
                 })}
               </div>
             )}
-            <button type="button" onClick={clearPreview}>
+            <button
+              type="button"
+              disabled={phase === "signing"}
+              onClick={clearPreview}
+            >
               Cancel
             </button>
           </div>

@@ -1,4 +1,12 @@
-import { useCallback, useMemo } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import type { Address, Hex } from "viem";
 import {
   NINE_MM_V2_ROUTER,
@@ -7,10 +15,15 @@ import {
   prepareNineMmV2ExactInSwap,
   prepareNineMmV3ExactInSwap,
   quoteNineMm,
+  quoteNineMmV2ExactOut,
   type NineMmQuoteOk,
+  type NineMmV2ExactOutOk,
   type PreparedSwap,
 } from "../chain/nineMm";
+import { prepareNineMmV2ExactOutPlan } from "../chain/actions/nineMmSwap";
+import { maxExactOutInput } from "../chain/pulsexExactOut";
 import { readAllowance } from "../chain/pulsex";
+import { raceMs } from "../lib/raceMs";
 import type { CoinDef } from "../modules/coins";
 import {
   deskBroadcastHint,
@@ -21,7 +34,11 @@ import {
 import { plainConnectError } from "../trezor/plainConnectError";
 import type { ClearSignTxLine } from "./ClearSignTxSummary";
 
+export type NineMmSwapMode = "exactIn" | "exactOut";
+
 type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
+
+const NINE_MM_PREVIEW_QUOTE_MS = 20_000;
 
 type Params = {
   rpcUrl: string;
@@ -29,20 +46,16 @@ type Params = {
   addressSource: DeskAddressSource;
   derivationPath: string | null;
   chainId: number;
+  swapMode: NineMmSwapMode;
   amountHuman: string;
   tokenIn: CoinDef;
   tokenOut: CoinDef;
   slippageBps: number;
-  stampQuote: (amountIn: bigint, q: NineMmQuoteOk) => void;
-  clearPreview: () => void;
-  pendingSwap: PreparedSwap | null;
-  pendingAmountIn: bigint | null;
+  invalidateQuote: () => void;
+  stampExactInQuote: (amountIn: bigint, q: NineMmQuoteOk) => void;
+  stampExactOutQuote: (amountOut: bigint, q: NineMmV2ExactOutOk) => void;
   setError: (e: string | null) => void;
-  setPhase: (p: Phase) => void;
-  signPreview: ClearSignTxLine[] | null;
-  setSignPreview: (lines: ClearSignTxLine[] | null) => void;
-  setPendingSwap: (s: PreparedSwap | null) => void;
-  setPendingAmountIn: (n: bigint | null) => void;
+  setPhase: Dispatch<SetStateAction<Phase>>;
   setTxHash: (h: string | null) => void;
 };
 
@@ -53,22 +66,33 @@ export function useNineMmSwapSign(params: Params) {
     addressSource,
     derivationPath,
     chainId,
+    swapMode,
     amountHuman,
     tokenIn,
     tokenOut,
     slippageBps,
-    stampQuote,
-    clearPreview,
-    pendingSwap,
-    pendingAmountIn,
+    invalidateQuote,
+    stampExactInQuote,
+    stampExactOutQuote,
     setError,
     setPhase,
-    signPreview,
-    setSignPreview,
-    setPendingSwap,
-    setPendingAmountIn,
     setTxHash,
   } = params;
+
+  const [signPreview, setSignPreview] = useState<ClearSignTxLine[] | null>(
+    null,
+  );
+  const [pendingSwap, setPendingSwap] = useState<PreparedSwap | null>(null);
+  const [pendingSpendCap, setPendingSpendCap] = useState<bigint | null>(null);
+  const mountedRef = useRef(true);
+  const reqIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const canBroadcast = useMemo(
     () =>
@@ -80,8 +104,20 @@ export function useNineMmSwapSign(params: Params) {
     [address, addressSource, rpcUrl],
   );
 
+  const clearPreview = useCallback(() => {
+    reqIdRef.current += 1;
+    setSignPreview(null);
+    setPendingSwap(null);
+    setPendingSpendCap(null);
+    setPhase((p) =>
+      p === "preview" || p === "signing" || p === "quoting" ? "idle" : p,
+    );
+  }, [setPhase]);
+
   const runBuildPreview = useCallback(async () => {
     setError(null);
+    setTxHash(null);
+    invalidateQuote();
     clearPreview();
     if (!rpcUrl) {
       setError("desk network endpoint missing");
@@ -91,115 +127,194 @@ export function useNineMmSwapSign(params: Params) {
       setError("Set a signer — Practice money (top bar) or Wallet module export");
       return;
     }
-    const amountIn = parseAmount(amountHuman, tokenIn.decimals);
-    if (amountIn === null) {
-      setError("bad amount");
-      return;
-    }
 
-    setPhase("quoting");
-    const q = await quoteNineMm(rpcUrl, tokenIn, tokenOut, amountIn);
-    if (!q.ok) {
-      setPhase("idle");
-      setError(q.error);
-      return;
-    }
-    stampQuote(amountIn, q);
+    const reqId = ++reqIdRef.current;
+    const isCurrent = () => mountedRef.current && reqIdRef.current === reqId;
 
-    const spender =
-      q.route === "v3" ? NINE_MM_V3_SWAP_ROUTER : NINE_MM_V2_ROUTER;
-    const prepared =
-      q.route === "v3"
-        ? q.v3PathHex
-          ? prepareNineMmV3ExactInSwap({
-              tokenIn,
-              tokenOut,
-              amountIn,
-              amountOut: q.amountOut,
-              recipient: address as Address,
-              slippageBps,
-              v3PathHex: q.v3PathHex,
-            })
-          : null
-        : prepareNineMmV2ExactInSwap({
-            tokenIn,
-            tokenOut,
-            amountIn,
-            amountOut: q.amountOut,
-            recipient: address as Address,
-            slippageBps,
-          });
-    if (!prepared) {
-      setPhase("idle");
-      setError("best route was V3 but path bytes missing — re-quote");
-      return;
-    }
+    try {
+      let prepared: PreparedSwap;
+      let spendCap: bigint;
+      let approveLabel: string;
+      let swapLabel: string;
+      let approvalSpender: Address;
 
-    const routeLabel = q.route === "v3" ? "9mm V3" : "9mm V2";
-    const approvalSpender = prepared.approvalSpender ?? spender;
+      if (swapMode === "exactOut") {
+        const amountOut = parseAmount(amountHuman, tokenOut.decimals);
+        if (amountOut === null || amountOut <= 0n) {
+          setError("bad amount");
+          return;
+        }
+        setPhase("quoting");
+        const q = await raceMs(
+          quoteNineMmV2ExactOut(rpcUrl, tokenIn, tokenOut, amountOut),
+          NINE_MM_PREVIEW_QUOTE_MS,
+          "9mm V2 exact-out quote timed out — RPC busy; retry",
+        );
+        if (!isCurrent()) return;
+        if (!q.ok) {
+          setPhase("idle");
+          setError(q.error);
+          return;
+        }
+        stampExactOutQuote(amountOut, q);
 
-    const lines: ClearSignTxLine[] = [];
-    if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
-      const allow = await readAllowance(
-        rpcUrl,
-        prepared.approveTo,
-        address as Address,
-        approvalSpender,
-      );
-      if (!allow.ok) {
-        setPhase("idle");
-        setError(allow.error);
-        return;
-      }
-      if (allow.allowance < amountIn) {
-        lines.push({
-          chainId,
-          label: `Approve ${tokenIn.symbol} for ${routeLabel}`,
-          to: prepared.approveTo,
-          valueWei: 0n,
-          data: prepared.approveData,
+        const plan = prepareNineMmV2ExactOutPlan({
+          tokenIn,
+          tokenOut,
+          amountOutHuman: amountHuman,
+          amountIn: q.amountIn,
+          recipient: address as Address,
+          slippageBps,
         });
-      }
-    }
-    lines.push({
-      chainId,
-      label: `Swap ${tokenIn.symbol} → ${tokenOut.symbol} (${routeLabel})`,
-      to: prepared.to,
-      valueWei: prepared.value,
-      data: prepared.data as Hex,
-    });
+        if ("error" in plan) {
+          setPhase("idle");
+          setError(plan.error);
+          return;
+        }
+        const approveStep = plan.steps.length > 1 ? plan.steps[0] : undefined;
+        const swapStep = plan.steps[plan.steps.length - 1];
+        if (!swapStep?.to) {
+          setPhase("idle");
+          setError("empty 9mm V2 exact-out swap plan");
+          return;
+        }
+        const approveTo = approveStep?.to;
+        const amountInMax = maxExactOutInput(q.amountIn, slippageBps);
+        prepared = {
+          to: swapStep.to,
+          data: swapStep.data,
+          value: swapStep.value,
+          path: q.pathV2,
+          amountOutMin: 0n,
+          amountInMax,
+          needsApprove: Boolean(approveStep && approveTo),
+          approveTo,
+          approveData: approveStep?.data,
+          tokenInAddress: approveTo,
+          approvalSpender: NINE_MM_V2_ROUTER,
+          route: "v2",
+        };
+        spendCap = amountInMax;
+        approveLabel = approveStep?.label ?? `Approve ${tokenIn.symbol} for 9mm V2`;
+        swapLabel = `9mm V2 · ${swapStep.label}`;
+        approvalSpender = NINE_MM_V2_ROUTER;
+      } else {
+        const amountIn = parseAmount(amountHuman, tokenIn.decimals);
+        if (amountIn === null || amountIn <= 0n) {
+          setError("bad amount");
+          return;
+        }
+        setPhase("quoting");
+        const q = await raceMs(
+          quoteNineMm(rpcUrl, tokenIn, tokenOut, amountIn),
+          NINE_MM_PREVIEW_QUOTE_MS,
+          "9mm quote timed out — RPC busy; retry",
+        );
+        if (!isCurrent()) return;
+        if (!q.ok) {
+          setPhase("idle");
+          setError(q.error);
+          return;
+        }
+        stampExactInQuote(amountIn, q);
 
-    setSignPreview(lines);
-    setPendingSwap(prepared);
-    setPendingAmountIn(amountIn);
-    setPhase("preview");
+        const spender =
+          q.route === "v3" ? NINE_MM_V3_SWAP_ROUTER : NINE_MM_V2_ROUTER;
+        const built =
+          q.route === "v3"
+            ? q.v3PathHex
+              ? prepareNineMmV3ExactInSwap({
+                  tokenIn,
+                  tokenOut,
+                  amountIn,
+                  amountOut: q.amountOut,
+                  recipient: address as Address,
+                  slippageBps,
+                  v3PathHex: q.v3PathHex,
+                })
+              : null
+            : prepareNineMmV2ExactInSwap({
+                tokenIn,
+                tokenOut,
+                amountIn,
+                amountOut: q.amountOut,
+                recipient: address as Address,
+                slippageBps,
+              });
+        if (!built) {
+          setPhase("idle");
+          setError("best route was V3 but path bytes missing — re-quote");
+          return;
+        }
+        const routeLabel = q.route === "v3" ? "9mm V3" : "9mm V2";
+        prepared = built;
+        spendCap = amountIn;
+        approveLabel = `Approve ${tokenIn.symbol} for ${routeLabel}`;
+        swapLabel = `Swap ${tokenIn.symbol} → ${tokenOut.symbol} (${routeLabel})`;
+        approvalSpender = built.approvalSpender ?? spender;
+      }
+
+      const lines: ClearSignTxLine[] = [];
+      if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
+        const allow = await readAllowance(
+          rpcUrl,
+          prepared.approveTo,
+          address as Address,
+          approvalSpender,
+        );
+        if (!isCurrent()) return;
+        if (!allow.ok) {
+          setPhase("idle");
+          setError(allow.error);
+          return;
+        }
+        if (allow.allowance < spendCap) {
+          lines.push({
+            chainId,
+            label: approveLabel,
+            to: prepared.approveTo,
+            valueWei: 0n,
+            data: prepared.approveData,
+          });
+        }
+      }
+      lines.push({
+        chainId,
+        label: swapLabel,
+        to: prepared.to,
+        valueWei: prepared.value,
+        data: prepared.data as Hex,
+      });
+
+      setSignPreview(lines);
+      setPendingSwap(prepared);
+      setPendingSpendCap(spendCap);
+      setPhase("preview");
+    } catch (e) {
+      if (!isCurrent()) return;
+      setPhase("idle");
+      setError(e instanceof Error ? e.message : "preview failed");
+    }
   }, [
-    chainId,
-    address,
-    amountHuman,
-    clearPreview,
-    rpcUrl,
-    slippageBps,
-    stampQuote,
-    setError,
-    setPendingAmountIn,
-    setPendingSwap,
-    setPhase,
-    setSignPreview,
-    tokenIn,
-    tokenOut,
+    address, amountHuman, chainId, clearPreview, invalidateQuote, rpcUrl,
+    setError, setPhase, setTxHash, slippageBps, stampExactInQuote,
+    stampExactOutQuote, swapMode, tokenIn, tokenOut,
   ]);
 
   const runConfirmSign = useCallback(async () => {
-    if (!pendingSwap || pendingAmountIn === null || !address) return;
+    if (!pendingSwap || pendingSpendCap === null || !address) return;
     if (!canBroadcast) {
       setError(deskBroadcastHint({ addressSource, rpcUrl, from: address }));
       return;
     }
 
+    const reqId = ++reqIdRef.current;
+    const isCurrent = () => mountedRef.current && reqIdRef.current === reqId;
+
     setPhase("signing");
     const prepared = pendingSwap;
-    const amountIn = pendingAmountIn;
+    const spendCap = pendingSpendCap;
+    const reviewed = signPreview;
     const errOf = (e: string) =>
       addressSource === "trezor" ? plainConnectError(e) : e;
 
@@ -207,82 +322,96 @@ export function useNineMmSwapSign(params: Params) {
       prepared.approvalSpender ??
       (prepared.route === "v3" ? NINE_MM_V3_SWAP_ROUTER : NINE_MM_V2_ROUTER);
 
-    if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
-      const allow = await readAllowance(
-        rpcUrl,
-        prepared.approveTo,
-        address as Address,
-        approvalSpender,
-      );
-      if (!allow.ok) {
-        setPhase("preview");
-        setError(allow.error);
-        return;
-      }
-      if (allow.allowance < amountIn) {
-        const appr = await signAndBroadcastDesk({
-          reviewed: signPreview,
+    try {
+      if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
+        const allow = await readAllowance(
           rpcUrl,
-          from: address as Address,
-          addressSource,
-          derivationPath,
-          tx: {
-            to: prepared.approveTo,
-            data: prepared.approveData,
-            value: 0n,
-            chainId,
-          },
-        });
-        if (!appr.ok) {
-          setError(`approve: ${errOf(appr.error)}`);
+          prepared.approveTo,
+          address as Address,
+          approvalSpender,
+        );
+        if (!isCurrent()) return;
+        if (!allow.ok) {
           setPhase("preview");
+          setError(allow.error);
           return;
         }
+        if (allow.allowance < spendCap) {
+          const appr = await signAndBroadcastDesk({
+            reviewed,
+            rpcUrl,
+            from: address as Address,
+            addressSource,
+            derivationPath,
+            tx: {
+              to: prepared.approveTo,
+              data: prepared.approveData,
+              value: 0n,
+              chainId,
+            },
+          });
+          if (!isCurrent()) return;
+          if (!appr.ok) {
+            setError(`approve: ${errOf(appr.error)}`);
+            setPhase("preview");
+            return;
+          }
+        }
       }
-    }
 
-    const swap = await signAndBroadcastDesk({
-      reviewed: signPreview,
-      rpcUrl,
-      from: address as Address,
-      addressSource,
-      derivationPath,
-      tx: {
-        to: prepared.to,
-        data: prepared.data as Hex,
-        value: prepared.value,
-        chainId,
-      },
-    });
+      if (!isCurrent()) return;
+      const swap = await signAndBroadcastDesk({
+        reviewed,
+        rpcUrl,
+        from: address as Address,
+        addressSource,
+        derivationPath,
+        tx: {
+          to: prepared.to,
+          data: prepared.data as Hex,
+          value: prepared.value,
+          chainId,
+        },
+      });
 
-    if (!swap.ok) {
-      setError(errOf(swap.error));
+      if (!mountedRef.current) return;
+      if (!swap.ok) {
+        if (!isCurrent()) return;
+        setError(errOf(swap.error));
+        setPhase("preview");
+        return;
+      }
+
+      setTxHash(swap.hash);
+      setSignPreview(null);
+      setPendingSwap(null);
+      setPendingSpendCap(null);
+      setPhase("done");
+    } catch (e) {
+      if (!isCurrent()) return;
+      setError(errOf(e instanceof Error ? e.message : "sign failed"));
       setPhase("preview");
-      return;
     }
-
-    setTxHash(swap.hash);
-    setSignPreview(null);
-    setPendingSwap(null);
-    setPendingAmountIn(null);
-    setPhase("done");
   }, [
-    signPreview,
     address,
     addressSource,
     canBroadcast,
     chainId,
     derivationPath,
-    pendingAmountIn,
+    pendingSpendCap,
     pendingSwap,
     rpcUrl,
     setError,
-    setPendingAmountIn,
-    setPendingSwap,
     setPhase,
-    setSignPreview,
     setTxHash,
+    signPreview,
   ]);
 
-  return { canBroadcast, runBuildPreview, runConfirmSign };
+  return {
+    signPreview,
+    canBroadcast,
+    clearPreview,
+    runBuildPreview,
+    runConfirmSign,
+  };
 }

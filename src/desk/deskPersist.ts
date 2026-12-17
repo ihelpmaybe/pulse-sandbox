@@ -3,16 +3,26 @@ import type { AddressSource } from "./DeskContext";
 import { MODULE_REGISTRY, lockedDeskNodes } from "../modules/registry";
 import { placeNearDeskAnchor } from "./placeNearFlow";
 import { DEFAULT_RPC_URL } from "../modules/rpc-endpoints";
-import { reviveAtlasPersistedNodes } from "./deskAtlasPersist";
 import { deskSnapshotField } from "./deskSnapshotField";
 export { downloadJson } from "../lib/downloadJsonExport";
+import {
+  dropEdgesToMissing,
+  normalizePersistedNodes,
+  sanitizePersistedEdges,
+  sanitizePersistedNodes,
+} from "./deskPersistSanitize";
+export {
+  LAST_QUOTE_MAX_BYTES,
+  normalizePersistedNodes,
+  stripHugeLastQuote,
+  stripPersistLastQuote,
+} from "./deskPersistSanitize";
 
 /**
  * localStorage key for desk snapshot.
  * Schema `v: 1` — bump version + add migrate branch in `validatePersist` when shape changes.
  */
 import { DESK_STORAGE_KEY } from "./blankStart";
-import { normalizeBubblesNodeData } from "../modules/bubbles";
 
 export {
   BLANK_START_KEY,
@@ -43,107 +53,6 @@ function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null;
 }
 
-/** Drop bloated lastQuote payloads from localStorage / export (keep wei + at). */
-/** WAVE-300 #81 — strip when serialized blob exceeds 8KB. */
-export const LAST_QUOTE_MAX_BYTES = 8 * 1024;
-
-const LAST_QUOTE_KEEP_KEYS = [
-  "amountInWei",
-  "amountOutWei",
-  "destAmountWei",
-  "at",
-  "venue",
-  "venueId",
-  "router",
-] as const;
-
-function slimLastQuote(lq: Record<string, unknown>): Record<string, unknown> {
-  const slim: Record<string, unknown> = {};
-  for (const key of LAST_QUOTE_KEEP_KEYS) {
-    if (key in lq) slim[key] = lq[key];
-  }
-  return slim;
-}
-
-/** If serialized lastQuote exceeds N bytes, keep wei + at (+ venue id) only. */
-export function stripHugeLastQuote(
-  lq: Record<string, unknown>,
-  maxBytes = LAST_QUOTE_MAX_BYTES,
-): Record<string, unknown> {
-  try {
-    if (JSON.stringify(lq).length <= maxBytes) return lq;
-  } catch {
-    return slimLastQuote(lq);
-  }
-  return slimLastQuote(lq);
-}
-
-/** Persist/export: drop Rubic compare rows (re-fetch on open; keeps JSON small). */
-export function stripPersistLastQuote(
-  lq: Record<string, unknown>,
-): Record<string, unknown> {
-  const next = stripHugeLastQuote(lq);
-  if (!("compareProviders" in next)) return next;
-  const { compareProviders: _, ...rest } = next;
-  return rest;
-}
-
-/** Preserve quote stamps on shelf nodes; strip huge blobs on persist. */
-function reviveNodeLastQuote(node: Node): Node {
-  if (!isRecord(node.data)) return node;
-  const data = node.data;
-  const lq = data.lastQuote;
-  if (lq === undefined) return node;
-  if (lq === null) return node;
-  if (!isRecord(lq)) {
-    const { lastQuote: _, ...rest } = data;
-    return { ...node, data: rest };
-  }
-  const next = stripPersistLastQuote(lq);
-  if (next === lq) return node;
-  return { ...node, data: { ...data, lastQuote: next } };
-}
-
-/** Lite RPC mode rides on node.data next to desk.rpcUrl — revive legacy null/missing. */
-function reviveLiteRpcMode(node: Node): Node {
-  if (node.id !== "lite-rpc" && node.type !== "lite-rpc") return node;
-  if (!isRecord(node.data)) {
-    return { ...node, data: { mode: null } };
-  }
-  const mode = node.data.mode;
-  if (mode === "local" || mode === "hosted" || mode === null) return node;
-  return { ...node, data: { ...node.data, mode: null } };
-}
-
-/** Map legacy BubblesWindow / BubblesSizeMode into BubblesMetric on load. */
-function reviveBubblesNode(node: Node): Node {
-  if (node.type !== "bubbles") return node;
-  if (!isRecord(node.data)) {
-    return { ...node, data: normalizeBubblesNodeData({}) };
-  }
-  return { ...node, data: normalizeBubblesNodeData(node.data) };
-}
-
-export function normalizePersistedNodes(nodes: Node[]): Node[] {
-  return reviveAtlasPersistedNodes(
-    nodes.map((n) =>
-      reviveBubblesNode(reviveLiteRpcMode(reviveNodeLastQuote(n))),
-    ),
-  );
-}
-
-function dropEdgesToMissing(nodes: Node[], edges: Edge[]): Edge[] {
-  const ids = new Set(nodes.map((n) => n.id));
-  /* Keep handles — dragged ends round-trip through save / export / import. */
-  return edges
-    .filter((e) => ids.has(e.source) && ids.has(e.target))
-    .map((e) => ({
-      ...e,
-      sourceHandle: e.sourceHandle,
-      targetHandle: e.targetHandle,
-    }));
-}
-
 function parseDeskStrip(raw: unknown): DeskPersistStrip | undefined {
   if (!isRecord(raw)) return undefined;
   if (typeof raw.rpcUrl !== "string" || typeof raw.coinId !== "string") {
@@ -162,7 +71,10 @@ function parseDeskStrip(raw: unknown): DeskPersistStrip | undefined {
     derivationPath:
       typeof raw.derivationPath === "string" ? raw.derivationPath : null,
     addressSource,
-    chainId: typeof raw.chainId === "number" ? raw.chainId : undefined,
+    chainId:
+      typeof raw.chainId === "number" && Number.isFinite(raw.chainId) && raw.chainId > 0
+        ? Math.floor(raw.chainId)
+        : undefined,
     preferMiniRpcForPackAudit: raw.preferMiniRpcForPackAudit === true ? true : undefined,
   };
 }
@@ -359,26 +271,42 @@ export function saveToLocalStorage(snapshot: DeskPersistV1): void {
   }
 }
 
+function clearCorruptLocalStorage(): void {
+  try {
+    localStorage.removeItem(DESK_STORAGE_KEY);
+  } catch {
+    /* quota / private mode */
+  }
+}
+
 export function loadFromLocalStorage(): DeskPersistV1 | null {
   try {
     const raw = localStorage.getItem(DESK_STORAGE_KEY);
     if (!raw) return null;
     const parsed = validatePersist(JSON.parse(raw, deskSnapshotField) as unknown);
-    if (!parsed) return null;
-    const revived = normalizePersistedNodes(parsed.nodes);
+    if (!parsed) {
+      clearCorruptLocalStorage();
+      return null;
+    }
+    const safeNodes = sanitizePersistedNodes(parsed.nodes);
+    const safeEdges = sanitizePersistedEdges(parsed.edges);
+    const revived = normalizePersistedNodes(safeNodes);
     const core =
       revived.length === 0
         ? { nodes: [] as Node[], edges: [] as Edge[] }
-        : ensureLockedCore(revived, parsed.edges);
+        : ensureLockedCore(revived, safeEdges);
     return dropCannedExtraTrades({
       ...parsed,
       nodes: core.nodes,
       edges: dropEdgesToMissing(core.nodes, core.edges),
     });
   } catch {
+    clearCorruptLocalStorage();
     return null;
   }
 }
+
+const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024;
 
 /**
  * Import JSON export — same path as load: validate → revive lastQuote on nodes →
@@ -390,6 +318,12 @@ export async function parseImportFile(
   nodeTypes: Readonly<Record<string, unknown>>,
 ): Promise<DeskPersistV1 | null> {
   try {
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      if (typeof window !== "undefined" && typeof window.alert === "function") {
+        window.alert("Import cancelled. Desk file exceeds the 10 MB limit.");
+      }
+      return null;
+    }
     const text = await file.text();
     const raw = JSON.parse(text, deskSnapshotField) as unknown;
     const versionNotice = importDeskVersionNotice(raw);
@@ -403,8 +337,7 @@ export async function parseImportFile(
       console.warn(versionNotice);
       if (
         typeof window !== "undefined" &&
-        typeof window.alert === "function" &&
-        !versionNotice.includes("cancelled")
+        typeof window.alert === "function"
       ) {
         window.alert(versionNotice);
       }

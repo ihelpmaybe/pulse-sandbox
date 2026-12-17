@@ -4,6 +4,7 @@
  * No soft seed. Device transport owned by Suite.
  */
 import TrezorConnectImport from "@trezor/connect-web";
+import { isAddress } from "viem";
 import { probeSuiteHttp, suiteHttpPresent } from "./trezorProbes";
 
 type ConnectApi = typeof TrezorConnectImport & {
@@ -32,12 +33,14 @@ const TrezorConnect = unwrapConnect(TrezorConnectImport);
 
 let initDone = false;
 let initPromise: Promise<void> | null = null;
+let initEpoch = 0;
 
 export function isSuiteConnectInited(): boolean {
   return initDone;
 }
 
 export function resetSuiteConnect(): void {
+  initEpoch += 1;
   initDone = false;
   initPromise = null;
   try {
@@ -52,6 +55,9 @@ export async function probeSuiteDesktop(): Promise<"ok" | "missing" | "unknown">
   const http = await probeSuiteHttp();
   if (suiteHttpPresent(http)) return "ok";
   if (http.state === "down") return "missing";
+  if (typeof window === "undefined" || typeof WebSocket === "undefined") {
+    return "unknown";
+  }
 
   try {
     const ws = new WebSocket("ws://127.0.0.1:21335/connect-ws");
@@ -72,6 +78,7 @@ export async function probeSuiteDesktop(): Promise<"ok" | "missing" | "unknown">
       const kill = window.setTimeout(() => done("missing"), 2500);
       ws.addEventListener("open", () => done("ok"));
       ws.addEventListener("error", () => done("missing"));
+      ws.addEventListener("close", () => done("missing"));
     });
   } catch {
     return "unknown";
@@ -82,7 +89,8 @@ export async function ensureSuiteConnect(appName = "Pulse Sandbox"): Promise<voi
   if (initDone) return;
   if (initPromise) return initPromise;
 
-  initPromise = (async () => {
+  const epoch = initEpoch;
+  const pending = (async () => {
     try {
       const origin =
         typeof window !== "undefined"
@@ -97,8 +105,12 @@ export async function ensureSuiteConnect(appName = "Pulse Sandbox"): Promise<voi
           email: "pulse-sandbox@localhost",
         },
       });
+      if (epoch !== initEpoch) {
+        throw new Error("Connect session reset during initialization");
+      }
       initDone = true;
     } catch (e) {
+      if (epoch !== initEpoch) throw e;
       const msg = e instanceof Error ? e.message : String(e);
       if (/already\s*initialized/i.test(msg)) {
         initDone = true;
@@ -108,8 +120,9 @@ export async function ensureSuiteConnect(appName = "Pulse Sandbox"): Promise<voi
       throw e;
     }
   })();
+  initPromise = pending;
 
-  return initPromise;
+  return pending;
 }
 
 export type SuiteWarmResult =
@@ -135,7 +148,9 @@ export async function warmSuiteModule(): Promise<SuiteWarmResult> {
 
 /** Suite Ethereum account path. */
 export function ethAddressPath(accountIndex = 0): string {
-  const i = Math.max(0, Math.floor(accountIndex));
+  const i = Number.isFinite(accountIndex)
+    ? Math.max(0, Math.floor(accountIndex))
+    : 0;
   return `m/44'/60'/0'/0/${i}`;
 }
 
@@ -160,7 +175,9 @@ export async function exportAddressFromGesture(
   accountIndex = 0,
   opts?: { showOnTrezor?: boolean },
 ): Promise<ExportAddressResult> {
-  const derivationIndex = Math.max(0, Math.floor(accountIndex));
+  const derivationIndex = Number.isFinite(accountIndex)
+    ? Math.max(0, Math.floor(accountIndex))
+    : 0;
   const derivationPath = ethAddressPath(derivationIndex);
   const showOnTrezor = Boolean(opts?.showOnTrezor);
 
@@ -187,9 +204,9 @@ export async function exportAddressFromGesture(
         "Trezor address export failed";
       return { ok: false, error: String(err) };
     }
-    const address = res.payload?.address;
-    if (!address) {
-      return { ok: false, error: "Trezor returned no address" };
+    const address = res.payload?.address?.trim();
+    if (!address || !isAddress(address, { strict: false })) {
+      return { ok: false, error: "Trezor returned no valid address" };
     }
     return { ok: true, address, derivationPath, derivationIndex };
   } catch (e) {

@@ -1,5 +1,5 @@
 /** POWERCITY TroveManager — liquidate underwater troves. */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type PowercityCdpProduct,
   powercityProduct,
@@ -8,6 +8,7 @@ import {
   preparePcLiquidate,
   preparePcLiquidateTroves,
 } from "../chain/powercityLiquidate";
+import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
@@ -16,13 +17,28 @@ type LiqOp = "one" | "batch";
 type Props = { product: PowercityCdpProduct };
 
 export function PowercityLiquidateFold({ product }: Props) {
+  const { rpcUrl } = useDesk();
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const pc = powercityProduct(product);
   const [op, setOp] = useState<LiqOp>("one");
   const [borrower, setBorrower] = useState("");
   const [batchN, setBatchN] = useState("1");
+  const prevContextRef = useRef({ rpcUrl, product });
+
+  useEffect(() => {
+    if (
+      prevContextRef.current.rpcUrl === rpcUrl &&
+      prevContextRef.current.product === product
+    ) {
+      return;
+    }
+    prevContextRef.current = { rpcUrl, product };
+    cancelFlow();
+  }, [rpcUrl, product, cancelFlow]);
 
   const arm = useCallback(() => {
+    if (flow.phase === "signing") return;
     flow.setError("");
     const plan =
       op === "one"
@@ -35,6 +51,8 @@ export function PowercityLiquidateFold({ product }: Props) {
     flow.arm(plan);
   }, [batchN, borrower, flow, op, product]);
 
+  const signing = flow.phase === "signing";
+
   return (
     <details className="powercity-liquidate nodrag">
       <summary>TroveManager · liquidate</summary>
@@ -44,7 +62,14 @@ export function PowercityLiquidateFold({ product }: Props) {
       </div>
       <label className="hint">
         Op
-        <select value={op} onChange={(e) => setOp(e.target.value as LiqOp)}>
+        <select
+          value={op}
+          disabled={signing}
+          onChange={(e) => {
+            if (!signing) cancelFlow();
+            setOp(e.target.value as LiqOp);
+          }}
+        >
           <option value="one">liquidate(borrower)</option>
           <option value="batch">liquidateTroves(n)</option>
         </select>
@@ -54,17 +79,28 @@ export function PowercityLiquidateFold({ product }: Props) {
           Borrower
           <input
             value={borrower}
-            onChange={(e) => setBorrower(e.target.value)}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setBorrower(e.target.value);
+            }}
             placeholder="0x…"
           />
         </label>
       ) : (
         <label className="hint">
           Trove count n
-          <input value={batchN} onChange={(e) => setBatchN(e.target.value)} />
+          <input
+            value={batchN}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setBatchN(e.target.value);
+            }}
+          />
         </label>
       )}
-      <button type="button" onClick={arm}>
+      <button type="button" disabled={signing} onClick={arm}>
         Preview liquidate
       </button>
       {op === "one" && borrower.trim() && flow.preview ? (
@@ -80,14 +116,14 @@ export function PowercityLiquidateFold({ product }: Props) {
           <div className="title-row" style={{ gap: 6 }}>
             <button
               type="button"
-              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              disabled={!flow.canBroadcast || signing}
               onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
-              {flow.phase === "signing"
+              {signing
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button type="button" disabled={signing} onClick={flow.cancel}>
               Cancel
             </button>
           </div>

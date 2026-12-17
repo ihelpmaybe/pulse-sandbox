@@ -1,6 +1,5 @@
 /**
- * Tail of MODULE_REGISTRY — entry doors + shelf product doors + late tools/wallets.
- * Keeps registryShelf.ts under hygiene LOC warn.
+ * Tail of MODULE_REGISTRY — entry doors, shelf product doors, and wallet/tool rows.
  */
 import { makeEntryDoorNode } from "../EntryDoorNode";
 import { makeProveXNode } from "../ProveXNode";

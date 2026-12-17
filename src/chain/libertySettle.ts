@@ -94,7 +94,9 @@ export function prepareLibertySettleFromQuote(
   settle: LibertyQuoteSettle,
 ): ClearSignPlan | { error: string } {
   if (!isAddress(settle.routerTo)) return { error: "bad router" };
-  if (!isHex(settle.calldata)) return { error: "bad calldata" };
+  if (!isHex(settle.calldata) || settle.calldata.length % 2 !== 0) {
+    return { error: "bad calldata" };
+  }
 
   let value = 0n;
   try {
@@ -102,10 +104,17 @@ export function prepareLibertySettleFromQuote(
   } catch {
     return { error: "bad value" };
   }
+  if (value < 0n) return { error: "bad value" };
 
   const steps: ClearSignPlan["steps"] = [];
   if (settle.approval) {
     if (!isAddress(settle.approval.token)) return { error: "bad approval token" };
+    if (
+      !isHex(settle.approval.calldata) ||
+      settle.approval.calldata.length % 2 !== 0
+    ) {
+      return { error: "bad approval calldata" };
+    }
     steps.push({
       label: `Approve · ${libertySettleChainLabel(settle.srcChain)}`,
       to: settle.approval.token as Address,
@@ -139,7 +148,7 @@ export function prepareLibertySettleRaw(args: {
   if (!isAddress(args.routerTo)) return { error: "router address" };
   let data = args.calldata.trim();
   if (!data.startsWith("0x")) data = `0x${data}`;
-  if (!isHex(data)) return { error: "calldata hex" };
+  if (!isHex(data) || data.length % 2 !== 0) return { error: "calldata hex" };
 
   let value = 0n;
   if (args.valueWei?.trim()) {
@@ -148,6 +157,7 @@ export function prepareLibertySettleRaw(args: {
     } catch {
       return { error: "value wei" };
     }
+    if (value < 0n) return { error: "value wei" };
   }
 
   const prepared: Parameters<typeof preparedToPlan>[2] = {
@@ -160,7 +170,7 @@ export function prepareLibertySettleRaw(args: {
     if (!isAddress(args.approvalToken)) return { error: "approval token" };
     let ad = args.approvalCalldata.trim();
     if (!ad.startsWith("0x")) ad = `0x${ad}`;
-    if (!isHex(ad)) return { error: "approval calldata" };
+    if (!isHex(ad) || ad.length % 2 !== 0) return { error: "approval calldata" };
     prepared.needsApprove = true;
     prepared.approveTo = getAddress(args.approvalToken);
     prepared.approveData = ad as Hex;

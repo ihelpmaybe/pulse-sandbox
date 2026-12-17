@@ -142,7 +142,7 @@ function resolveLogo(
 
 async function fetchPoolBundle(): Promise<CacheEntry> {
   const now = Date.now();
-  if (cache && now - cache.at < TTL_MS) return cache;
+  if (cache && now >= cache.at && now - cache.at < TTL_MS) return cache;
   if (flight) return flight;
 
   flight = (async () => {
@@ -154,6 +154,7 @@ async function fetchPoolBundle(): Promise<CacheEntry> {
           `?page=${page}&include=base_token&sort=h24_volume_usd_desc`;
         const res = await politeFetch(url, {
           headers: { accept: "application/json" },
+          signal: AbortSignal.timeout(15_000),
         });
         if (!res.ok) throw new Error(`pool feed ${res.status}`);
         return (await res.json()) as {

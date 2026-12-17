@@ -47,7 +47,6 @@ Drag an arrow by its tip and drop it on a dot. That move stays.
 ## 3. How to stay safe
 
 - **Clear-sign** previews = read before you confirm. Check the **middle** of addresses.
-- **Donate** in the top bar is the tip jar — not your receive address.
 - **Update available** is optional. Nothing silently swaps the app under you ([lab/UPDATES.md](./lab/UPDATES.md)).
 - Practice money = fake local test only.
 

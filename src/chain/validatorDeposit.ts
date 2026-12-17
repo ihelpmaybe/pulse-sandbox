@@ -36,7 +36,7 @@ function parseBytesField(raw: string, label: string): Hex | { error: string } {
   let s = raw.trim();
   if (!s) return { error: `${label} required` };
   if (!s.startsWith("0x")) s = `0x${s}`;
-  if (!isHex(s)) return { error: `${label}: invalid hex` };
+  if (!isHex(s) || s.length % 2 !== 0) return { error: `${label}: invalid hex` };
   if (s.length < 4) return { error: `${label}: empty bytes` };
   return s as Hex;
 }

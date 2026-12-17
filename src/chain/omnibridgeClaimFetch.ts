@@ -11,6 +11,7 @@ import {
   hexToBytes,
   isHex,
   keccak256,
+  toHex,
   type Address,
   type Hex,
 } from "viem";
@@ -90,14 +91,20 @@ async function ethCallHomeAmb(
   return { ok: true, result: call.result };
 }
 
+const AMB_PROCESSED_BIT = 1n << 255n;
+const AMB_COUNT_MASK = AMB_PROCESSED_BIT - 1n;
+
 async function readNumMessagesSigned(
   rpcUrl: string,
-  messageId: Hex,
-): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  messageHash: Hex,
+): Promise<
+  | { ok: true; count: number; processed: boolean }
+  | { ok: false; error: string }
+> {
   const data = encodeFunctionData({
     abi: homeAmbReadAbi,
     functionName: "numMessagesSigned",
-    args: [messageId],
+    args: [messageHash],
   });
   const call = await ethCallHomeAmb(rpcUrl, data);
   if (!call.ok) return call;
@@ -107,11 +114,13 @@ async function readNumMessagesSigned(
       functionName: "numMessagesSigned",
       data: call.result,
     }) as bigint;
-    const count = Number(n);
-    if (!Number.isFinite(count) || count < 0) {
+    const processed = (n & AMB_PROCESSED_BIT) !== 0n;
+    const rawCount = n & AMB_COUNT_MASK;
+    if (rawCount > 255n) {
       return { ok: false, error: "invalid numMessagesSigned" };
     }
-    return { ok: true, count };
+    const count = Number(rawCount);
+    return { ok: true, count, processed };
   } catch (e) {
     return {
       ok: false,
@@ -163,10 +172,10 @@ export async function fetchHomeAmbSignaturesBlob(
   const msg = parseMessageHex(messageRaw);
   if ("error" in msg) return { ok: false, error: msg.error };
 
-  const messageId = messageIdFromData(msg.ok);
-  const n = await readNumMessagesSigned(rpcUrl, messageId);
+  const messageHash = messageIdFromData(msg.ok);
+  const n = await readNumMessagesSigned(rpcUrl, messageHash);
   if (!n.ok) return n;
-  if (n.count === 0) {
+  if (!n.processed || n.count === 0) {
     return { ok: false, error: OMNI_SIGS_PENDING_ERROR };
   }
 
@@ -174,19 +183,29 @@ export async function fetchHomeAmbSignaturesBlob(
   const sigs = await mapLimit(
     indices,
     POLITE.balanceConcurrency,
-  async (i) => readSignatureAt(rpcUrl, messageId, i),
+    async (i) => readSignatureAt(rpcUrl, messageHash, i),
   );
 
-  const parts: Hex[] = [];
+  /** Pack as Gnosis AMBBridgeHelper format: [uint8 count, v[], r[], s[]]. */
+  const vs: Hex[] = [];
+  const rs: Hex[] = [];
+  const ss: Hex[] = [];
   for (let i = 0; i < sigs.length; i++) {
     const row = sigs[i];
     if (!row?.ok) {
       return { ok: false, error: row?.error ?? `signature[${i}] failed` };
     }
-    parts.push(row.sig);
+    const raw = row.sig;
+    if (raw.length !== 132) {
+      return { ok: false, error: `signature[${i}] unexpected length` };
+    }
+    rs.push(`0x${raw.slice(2, 66)}` as Hex);
+    ss.push(`0x${raw.slice(66, 130)}` as Hex);
+    vs.push(`0x${raw.slice(130, 132)}` as Hex);
   }
 
-  return { ok: true, signatures: concat(parts), count: n.count };
+  const packed = concat([toHex(n.count, { size: 1 }), ...vs, ...rs, ...ss]);
+  return { ok: true, signatures: packed, count: n.count };
 }
 
 type ReceiptLog = {
@@ -264,14 +283,13 @@ export async function fetchOmniClaimMessageFromBurnTx(
 
       const encodedData = decoded.args.encodedData as Hex;
       const messageId = decoded.args.messageId as Hex;
-      if (!encodedData || encodedData === "0x") {
+      if (!encodedData || encodedData === "0x" || encodedData.length < 66) {
         return { ok: false, error: "UserRequestForSignature had empty encodedData" };
       }
-      const fromHash = messageIdFromData(encodedData);
-      if (fromHash !== messageId) {
+      if (encodedData.slice(0, 66).toLowerCase() !== messageId.toLowerCase()) {
         return {
           ok: false,
-          error: "messageId mismatch vs keccak256(encodedData)",
+          error: "messageId mismatch vs encodedData header",
         };
       }
       return { ok: true, message: encodedData, messageId };

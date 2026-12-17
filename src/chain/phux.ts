@@ -3,24 +3,28 @@
  * Vault 0x7F51AC3…473c · no pool catalog here — paste poolId + userData from phux.io / scan.
  */
 import {
-  decodeAbiParameters,
   encodeFunctionData,
   erc20Abi,
-  formatUnits,
-  getAddress,
-  isAddress,
-  isHex,
   maxUint256,
-  parseUnits,
   type Address,
   type Hex,
 } from "viem";
-import { HEX_TOKEN } from "./hexGlobal";
-import { WPLS } from "./pulsex";
 import type { ClearSignPlan } from "../lab/clearSignFlow";
 import { fetchContractFace, formatWriteFace, type ContractFace } from "./abiFace";
 import { preparedToPlan } from "./actions/preparedToPlan";
 import { PHUX_ETH_SENTINEL, PHUX_VAULT } from "./phuxAddresses";
+import {
+  exitPoolSignLine,
+  isParseErr,
+  joinPoolSignLine,
+  parseAddr,
+  parseAddressList,
+  parseBytes,
+  parseBytes32,
+  parseUint,
+  parseUintList,
+  vaultApproveIfErc20,
+} from "./phuxParse";
 import {
   vaultExitAbi,
   vaultJoinAbi,
@@ -58,76 +62,6 @@ export function phuxVaultWriteSummary(): string {
   return PHUX_VAULT_WRITES.join(", ");
 }
 
-const EUSDC =
-  "0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07" as const satisfies Address;
-
-function tokenSignTag(asset: Address, amount: bigint): string {
-  const a = asset.toLowerCase();
-  if (a === WPLS.toLowerCase() || a === PHUX_ETH_SENTINEL.toLowerCase()) {
-    return `${formatUnits(amount, 18)} WPLS`;
-  }
-  if (a === EUSDC.toLowerCase()) {
-    return `${formatUnits(amount, 6)} eUSDC`;
-  }
-  if (a === HEX_TOKEN.toLowerCase()) {
-    return `${formatUnits(amount, 8)} HEX`;
-  }
-  return `${formatUnits(amount, 18)} ${asset.slice(0, 8)}…`;
-}
-
-function bptInFromUserData(userData: Hex): string | null {
-  try {
-    const parts = decodeAbiParameters(
-      [{ type: "uint256" }, { type: "uint256" }],
-      userData,
-    );
-    return `${formatUnits(parts[1], 18)} BPT`;
-  } catch {
-    try {
-      const parts = decodeAbiParameters(
-        [{ type: "uint256" }, { type: "uint256" }, { type: "uint256" }],
-        userData,
-      );
-      return `${formatUnits(parts[1], 18)} BPT`;
-    } catch {
-      return null;
-    }
-  }
-}
-
-function exitPoolSignLine(
-  poolId: Hex,
-  assets: Address[],
-  minAmountsOut: bigint[],
-  userData: Hex,
-): string {
-  const outs = assets
-    .map((a, i) => tokenSignTag(a, minAmountsOut[i] ?? 0n))
-    .join(" + ");
-  const lp = bptInFromUserData(userData);
-  const poolName = `pool ${poolId.slice(0, 10)}…`;
-  return lp
-    ? `exitPool · ${poolName} · in ${lp} · min out ${outs}`
-    : `exitPool · ${poolName} · min out ${outs}`;
-}
-
-function joinPoolSignLine(
-  poolId: Hex,
-  assets: Address[],
-  maxAmountsIn: bigint[],
-): string {
-  const parts = assets.map((a, i) => tokenSignTag(a, maxAmountsIn[i] ?? 0n));
-  const named = parts.join(" + ");
-  const hasUsdc = assets.some((a) => a.toLowerCase() === EUSDC.toLowerCase());
-  const hasWpls = assets.some(
-    (a) =>
-      a.toLowerCase() === WPLS.toLowerCase() ||
-      a.toLowerCase() === PHUX_ETH_SENTINEL.toLowerCase(),
-  );
-  const poolName = hasUsdc && hasWpls ? "USDC/WPLS" : `pool ${poolId.slice(0, 10)}…`;
-  return `joinPool · ${poolName} · ${named}`;
-}
-
 export async function digPhuxVaultFace(): Promise<ContractFace | { error: string }> {
   const r = await fetchContractFace(PHUX_VAULT);
   if (!r.ok) return { error: r.error };
@@ -136,95 +70,6 @@ export async function digPhuxVaultFace(): Promise<ContractFace | { error: string
 
 export function formatPhuxDigFace(face: ContractFace): string {
   return formatWriteFace(face, 32);
-}
-
-function parseBytes32(raw: string, label: string): Hex | { error: string } {
-  let s = raw.trim();
-  if (!s) return { error: `${label} required` };
-  if (!s.startsWith("0x")) s = `0x${s}`;
-  if (!isHex(s)) return { error: `${label}: invalid hex` };
-  if (s.length !== 66) return { error: `${label}: must be 32 bytes (0x + 64 hex)` };
-  return s as Hex;
-}
-
-function parseBytes(raw: string, label: string): Hex | { error: string } {
-  let s = raw.trim();
-  if (!s) return "0x" as Hex;
-  if (!s.startsWith("0x")) s = `0x${s}`;
-  if (!isHex(s)) return { error: `${label}: invalid hex` };
-  return s as Hex;
-}
-
-function parseAddr(raw: string, label: string): Address | { error: string } {
-  const s = raw.trim();
-  if (!s) return { error: `${label} required` };
-  if (!isAddress(s)) return { error: `${label}: bad address` };
-  return getAddress(s);
-}
-
-function parseUint(raw: string, label: string): bigint | { error: string } {
-  const s = raw.trim();
-  if (!s) return { error: `${label} required` };
-  try {
-    if (s.includes(".") && !s.includes("e")) {
-      return parseUnits(s, 18);
-    }
-    if (s.startsWith("0x")) return BigInt(s);
-    return BigInt(s);
-  } catch {
-    return { error: `${label}: bad number` };
-  }
-}
-
-function parseAddressList(raw: string): Address[] | { error: string } {
-  const parts = raw
-    .split(/[\s,]+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length === 0) return { error: "assets list required" };
-  const out: Address[] = [];
-  for (const p of parts) {
-    if (!isAddress(p)) return { error: `bad asset address: ${p}` };
-    out.push(getAddress(p));
-  }
-  return out;
-}
-
-function parseUintList(raw: string, n: number): bigint[] | { error: string } {
-  const parts = raw
-    .split(/[\s,]+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length !== n) {
-    return { error: `expected ${n} amounts, got ${parts.length}` };
-  }
-  const out: bigint[] = [];
-  for (const p of parts) {
-    const v = parseUint(p, "amount");
-    if (typeof v === "object" && "error" in v) return v;
-    out.push(v);
-  }
-  return out;
-}
-
-function isParseErr<T>(v: T | { error: string }): v is { error: string } {
-  return typeof v === "object" && v !== null && "error" in v && !Array.isArray(v);
-}
-
-function vaultApproveIfErc20(assetIn: Address) {
-  if (assetIn.toLowerCase() === PHUX_ETH_SENTINEL.toLowerCase()) {
-    return { needsApprove: false as const };
-  }
-  const approveData = encodeFunctionData({
-    abi: erc20Abi,
-    functionName: "approve",
-    args: [PHUX_VAULT, maxUint256],
-  });
-  return {
-    needsApprove: true as const,
-    approveTo: assetIn,
-    approveData: approveData as Hex,
-  };
 }
 
 /** Raw single swap — poolId + userData pasted from PHUX UI / tenderly trace. */
@@ -245,31 +90,31 @@ export function preparePhuxVaultSwapRaw(args: {
   valueWei?: string;
 }): ClearSignPlan | { error: string } {
   const poolId = parseBytes32(args.poolId, "poolId");
-  if (typeof poolId === "object") return poolId;
+  if (isParseErr(poolId)) return poolId;
   const kind = parseUint(args.kind || "0", "swap kind");
-  if (typeof kind === "object") return kind;
+  if (isParseErr(kind)) return kind;
   if (kind > 1n) return { error: "kind: 0=GIVEN_IN · 1=GIVEN_OUT" };
   const assetIn = parseAddr(args.assetIn, "assetIn");
-  if (typeof assetIn === "object") return assetIn;
+  if (isParseErr(assetIn)) return assetIn;
   const assetOut = parseAddr(args.assetOut, "assetOut");
-  if (typeof assetOut === "object") return assetOut;
+  if (isParseErr(assetOut)) return assetOut;
   const amount = parseUint(args.amount, "amount");
-  if (typeof amount === "object") return amount;
+  if (isParseErr(amount)) return amount;
   const userData = parseBytes(args.userData, "userData");
-  if (typeof userData === "object") return userData;
+  if (isParseErr(userData)) return userData;
   const limit = parseUint(args.limit, "limit");
-  if (typeof limit === "object") return limit;
+  if (isParseErr(limit)) return limit;
   const deadline = parseUint(args.deadline, "deadline");
-  if (typeof deadline === "object") return deadline;
+  if (isParseErr(deadline)) return deadline;
   const sender = parseAddr(args.sender, "sender");
-  if (typeof sender === "object") return sender;
+  if (isParseErr(sender)) return sender;
   const recipient = parseAddr(args.recipient, "recipient");
-  if (typeof recipient === "object") return recipient;
+  if (isParseErr(recipient)) return recipient;
 
   let value = 0n;
   if (args.valueWei?.trim()) {
     const v = parseUint(args.valueWei, "value");
-    if (typeof v === "object") return v;
+    if (isParseErr(v)) return v;
     value = v;
   } else if (
     kind === 0n &&
@@ -302,8 +147,7 @@ export function preparePhuxVaultSwapRaw(args: {
   });
 
   const appr = vaultApproveIfErc20(assetIn);
-  const needApprove =
-    appr.needsApprove && kind === 0n && !args.fromInternalBalance;
+  const needApprove = appr.needsApprove && !args.fromInternalBalance;
 
   return preparedToPlan(
     "dex.phux.swapRaw",
@@ -352,7 +196,7 @@ export function preparePhuxVaultJoinRaw(args: {
   let value = 0n;
   if (args.valueWei?.trim()) {
     const v = parseUint(args.valueWei, "value");
-    if (typeof v === "object") return v;
+    if (isParseErr(v)) return v;
     value = v;
   }
 
@@ -378,10 +222,13 @@ export function preparePhuxVaultJoinRaw(args: {
     data: Hex;
   }[] = [];
   if (!args.fromInternalBalance) {
+    const seen = new Set<string>();
     for (let i = 0; i < assets.length; i++) {
       if (maxAmountsIn[i] <= 0n) continue;
       const a = assets[i]!;
-      if (a.toLowerCase() === PHUX_ETH_SENTINEL.toLowerCase()) continue;
+      const lower = a.toLowerCase();
+      if (lower === PHUX_ETH_SENTINEL.toLowerCase() || seen.has(lower)) continue;
+      seen.add(lower);
       approveSteps.push({
         label: `Approve ${a.slice(0, 8)}… for Vault`,
         to: a,

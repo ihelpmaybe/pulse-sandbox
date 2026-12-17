@@ -74,6 +74,8 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   const [addressSource, setAddressSource] = useState<AddressSource>(null);
   const chainRef = useRef(chainId);
   chainRef.current = chainId;
+  const rpcByChainRef = useRef(rpcByChain);
+  rpcByChainRef.current = rpcByChain;
 
   const setRpcUrl = useCallback((url: string) => {
     setRpcUrlState(url);
@@ -85,13 +87,13 @@ export function DeskProvider({ children }: { children: ReactNode }) {
     const id = Number.isFinite(next) && next > 0 ? Math.floor(next) : DEFAULT_DESK_CHAIN_ID;
     setChainIdState(id);
     chainRef.current = id;
-    setRpcByChain((prev) => {
-      const profile = deskChainProfile(id);
-      const remembered =
-        prev[id] || profile.defaultRpcUrl || DEFAULT_RPC_URL;
-      setRpcUrlState(remembered);
-      return prev[id] ? prev : { ...prev, [id]: remembered };
-    });
+    const existing = rpcByChainRef.current[id];
+    const profile = deskChainProfile(id);
+    const remembered = existing || profile.defaultRpcUrl || DEFAULT_RPC_URL;
+    setRpcUrlState(remembered);
+    if (!existing) {
+      setRpcByChain((prev) => (prev[id] ? prev : { ...prev, [id]: remembered }));
+    }
   }, []);
 
   const setAddress = useCallback(

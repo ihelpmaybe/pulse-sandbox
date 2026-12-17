@@ -14,6 +14,7 @@ export function applyDeskModules(
   moduleIds: string[],
 ): { nodes: Node[]; edges: Edge[]; addedIds: string[] } {
   let next = nodes;
+  const existingIds = new Set(next.map((n) => n.id));
   const addedIds: string[] = [];
   let dropIndex = next.length;
 
@@ -23,18 +24,20 @@ export function applyDeskModules(
     const reqs = mod.requires ?? [];
     for (let i = 0; i < reqs.length; i += 1) {
       const depId = reqs[i]!;
-      if (next.some((n) => n.id === depId)) continue;
+      if (existingIds.has(depId)) continue;
       const dep = MODULE_REGISTRY.find((m) => m.id === depId);
       if (!dep) continue;
       dropIndex += 1;
+      existingIds.add(depId);
       next = [
         ...next,
         dep.make(placeNearDeskAnchor(next, dropIndex)),
       ];
       addedIds.push(depId);
     }
-    if (next.some((n) => n.id === mod.id)) continue;
+    if (existingIds.has(mod.id)) continue;
     dropIndex += 1;
+    existingIds.add(mod.id);
     next = [...next, mod.make(placeNearDeskAnchor(next, dropIndex))];
     addedIds.push(mod.id);
   }

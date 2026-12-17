@@ -53,6 +53,22 @@ export function hasSavedCorridorName(name: string): boolean {
   return loadSavedCorridors().some((s) => s.name === trimmed);
 }
 
+const VALID_LEG_KINDS: ReadonlySet<string> = new Set([
+  "pct",
+  "flat",
+  "gas",
+  "slippage",
+]);
+
+function writeSavedCorridors(next: SavedCorridor[]): boolean {
+  try {
+    localStorage.setItem(FEE_CORRIDOR_STORAGE_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function saveNamedCorridor(name: string, corridor: Corridor): SavedCorridor[] {
   const trimmed = name.trim();
   if (!trimmed) return loadSavedCorridors();
@@ -66,7 +82,7 @@ export function saveNamedCorridor(name: string, corridor: Corridor): SavedCorrid
   };
   const existing = loadSavedCorridors().filter((s) => s.name !== trimmed);
   const next = [...existing, snap].sort((a, b) => b.savedAt - a.savedAt).slice(0, 24);
-  localStorage.setItem(FEE_CORRIDOR_STORAGE_KEY, JSON.stringify(next));
+  writeSavedCorridors(next);
   return next;
 }
 
@@ -84,7 +100,7 @@ export function corridorExportPayload(corridor: Corridor, name?: string) {
 
 export function deleteSavedCorridor(name: string): SavedCorridor[] {
   const next = loadSavedCorridors().filter((s) => s.name !== name);
-  localStorage.setItem(FEE_CORRIDOR_STORAGE_KEY, JSON.stringify(next));
+  writeSavedCorridors(next);
   return next;
 }
 
@@ -112,12 +128,29 @@ export function renameSavedCorridor(
   const next = [...list.filter((s) => s.name !== from), snap].sort(
     (a, b) => b.savedAt - a.savedAt,
   );
-  localStorage.setItem(FEE_CORRIDOR_STORAGE_KEY, JSON.stringify(next));
+  if (!writeSavedCorridors(next)) {
+    return { saved: list, ok: false, reason: "Storage unavailable — could not save rename" };
+  }
   return { saved: next, ok: true };
 }
 
 function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null;
+}
+
+function isValidLeg(leg: unknown): boolean {
+  return (
+    isRecord(leg) &&
+    typeof leg.id === "string" &&
+    typeof leg.label === "string" &&
+    typeof leg.kind === "string" &&
+    VALID_LEG_KINDS.has(leg.kind)
+  );
+}
+
+function isValidPhase(phase: unknown): boolean {
+  if (phase === undefined) return true;
+  return isRecord(phase) && Array.isArray(phase.legs) && phase.legs.every(isValidLeg);
 }
 
 /** Parse export JSON (or bare corridor) for Fee Map import. */
@@ -134,10 +167,21 @@ export function parseCorridorImportPayload(raw: unknown): Corridor | null {
       isRecord(h) &&
       typeof h.id === "string" &&
       typeof h.label === "string" &&
-      Array.isArray(h.legs),
+      Array.isArray(h.legs) &&
+      h.legs.every(isValidLeg),
   );
   if (!hopsOk) return null;
-  return cloneCorridor(inner as Corridor);
+  if (!isValidPhase(inner.entry) || !isValidPhase(inner.exit)) return null;
+  const cloned = cloneCorridor(inner as Corridor);
+  if (
+    cloned.amountInDecimals !== undefined &&
+    (!Number.isInteger(cloned.amountInDecimals) ||
+      cloned.amountInDecimals < 0 ||
+      cloned.amountInDecimals > 36)
+  ) {
+    cloned.amountInDecimals = 18;
+  }
+  return cloned;
 }
 
 /** Plain-English reason when `parseCorridorImportPayload` returns null. */

@@ -40,7 +40,7 @@ export function dependsOnUnboundSigner(edge: Edge, unbound: ReadonlySet<string>)
     (unbound.has(edge.source) || unbound.has(edge.target));
 }
 
-/** hours-015 — corridor/path lines keep path labels; never money-flip */
+/** Corridor and path lines keep path labels; never flipped by chain reads. */
 function isPathEdge(edge: Edge, byId: Map<string, Node>): boolean {
   if (corridorEdgeBpsLabel(edge.id)) return true;
   const source = byId.get(edge.source);
@@ -57,22 +57,28 @@ export function useMoneyArrows(
   deskAddress: string | null,
 ): void {
   useEffect(() => {
-    if (deskAddress) return;
-    const unbound = new Set(nodes
-      .filter((node) => isSignerCardId(node.id) && !nodeMoneyAddress(node, null))
-      .map((node) => node.id));
+    const unbound = new Set(
+      nodes
+        .filter((node) => isSignerCardId(node.id) && !nodeMoneyAddress(node, deskAddress))
+        .map((node) => node.id),
+    );
+    if (unbound.size === 0) return;
     const dependsOnSigner = (edge: Edge) => dependsOnUnboundSigner(edge, unbound);
     if (edges.some(dependsOnSigner)) {
-      setEdges((current) => current.filter((edge) => !dependsOnSigner(edge)));
+      setEdges((current) => {
+        const next = current.filter((edge) => !dependsOnSigner(edge));
+        return next.length === current.length ? current : next;
+      });
     }
   }, [deskAddress, nodes, edges, setEdges]);
 
   const missing = useMemo(() => {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
     return missingSignerProtocolEdges(nodes, edges, {
       isSigner: isSignerCardId,
       isProtocol: isProtocolContractId,
       hasAddress: (id) => {
-        const node = nodes.find((n) => n.id === id);
+        const node = byId.get(id);
         return Boolean(node && nodeMoneyAddress(node, deskAddress));
       },
     });
@@ -151,7 +157,13 @@ export function useMoneyArrows(
   }, [nodes, edges, deskAddress]);
 
   const jobKey = jobs
-    .map((j) => `${j.edgeId}:${j.sourceAddr}:${j.targetAddr}`)
+    .map((j) => {
+      const pair =
+        j.sourceId < j.targetId
+          ? `${j.sourceId}~${j.targetId}`
+          : `${j.targetId}~${j.sourceId}`;
+      return `${j.edgeId}:${pair}:${j.query}:${j.other}`;
+    })
     .join("|");
   const jobsRef = useRef(jobs);
   jobsRef.current = jobs;
@@ -169,7 +181,11 @@ export function useMoneyArrows(
       for (const job of jobs) {
         let rows = cache.get(job.query);
         if (!rows) {
-          rows = await fetchBlockscoutTokenTransfers(job.query, 40);
+          try {
+            rows = await fetchBlockscoutTokenTransfers(job.query, 40);
+          } catch {
+            continue;
+          }
           cache.set(job.query, rows);
         }
         if (cancel) return;
@@ -193,6 +209,10 @@ export function useMoneyArrows(
         const next = eds.map((edge) => {
           const plan = plans.get(edge.id);
           if (!plan || edgeHandMoved(edge.data)) return edge;
+          const samePair =
+            (edge.source === plan.source && edge.target === plan.target) ||
+            (edge.source === plan.target && edge.target === plan.source);
+          if (!samePair) return edge;
           const flow = edgeFlowSymbol(edge.data);
           if (
             edge.source === plan.source &&

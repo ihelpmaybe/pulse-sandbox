@@ -1,5 +1,5 @@
 /** POWERCITY EARN / FLEX — BorrowerOperations clear-sign (≠ Liquid Loans). */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatUnits, type Address } from "viem";
 import {
   type PowercityCdpProduct,
@@ -26,6 +26,7 @@ type Op = "open" | "add" | "draw" | "repay" | "close";
 
 export function PowercityCdpPanel() {
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const { address, rpcUrl } = useDesk();
   const [spRows, setSpRows] = useState<PcSpBalanceRow[]>([]);
   const [spErr, setSpErr] = useState<string | null>(null);
@@ -35,55 +36,71 @@ export function PowercityCdpPanel() {
   const [stable, setStable] = useState("2000");
   const [troveFace, setTroveFace] = useState<string | null>(null);
   const [troveErr, setTroveErr] = useState<string | null>(null);
+  const prevRpcRef = useRef(rpcUrl);
 
   const pc = product === "earn" ? PC_EARN : PC_FLEX;
 
   useEffect(() => {
+    if (prevRpcRef.current === rpcUrl) return;
+    prevRpcRef.current = rpcUrl;
+    cancelFlow();
+  }, [rpcUrl, cancelFlow]);
+
+  useEffect(() => {
+    setTroveFace(null);
+    setTroveErr(null);
     if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
-      setTroveFace(null);
-      setTroveErr(null);
       return;
     }
     const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
     let cancel = false;
-    void fetchPcTroveFace(rpc, address as Address, product).then((r) => {
-      if (cancel) return;
-      if ("error" in r) {
-        setTroveFace(null);
-        setTroveErr(r.error);
-        return;
-      }
-      setTroveErr(null);
-      setTroveFace(r.line);
-    });
+    void fetchPcTroveFace(rpc, address as Address, product)
+      .then((r) => {
+        if (cancel) return;
+        if ("error" in r) {
+          setTroveFace(null);
+          setTroveErr(r.error);
+          return;
+        }
+        setTroveErr(null);
+        setTroveFace(r.line);
+      })
+      .catch(() => {
+        if (!cancel) setTroveErr("Trove read failed. Check the desk RPC.");
+      });
     return () => {
       cancel = true;
     };
   }, [address, rpcUrl, product]);
 
   useEffect(() => {
-    if (!address) {
-      setSpRows([]);
-      setSpErr(null);
+    setSpRows([]);
+    setSpErr(null);
+    if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
       return;
     }
     let cancel = false;
-    void fetchPcSpFaceBalances(rpcUrl, address as Address).then((r) => {
-      if (cancel) return;
-      if (!r.ok) {
-        setSpRows([]);
-        setSpErr(r.error);
-        return;
-      }
-      setSpErr(null);
-      setSpRows(r.rows);
-    });
+    void fetchPcSpFaceBalances(rpcUrl, address as Address)
+      .then((r) => {
+        if (cancel) return;
+        if (!r.ok) {
+          setSpRows([]);
+          setSpErr(r.error);
+          return;
+        }
+        setSpErr(null);
+        setSpRows(r.rows);
+      })
+      .catch(() => {
+        if (!cancel) setSpErr("SP balance read failed. Check the desk RPC.");
+      });
     return () => {
       cancel = true;
     };
   }, [address, rpcUrl]);
 
   const arm = useCallback(() => {
+    if (flow.phase === "signing") return;
     let plan;
     if (op === "open") {
       plan = preparePcOpenTrove({
@@ -107,6 +124,8 @@ export function PowercityCdpPanel() {
     flow.arm(plan);
   }, [coll, flow, op, product, stable]);
 
+  const signing = flow.phase === "signing";
+
   return (
     <div className="powercity-cdp nodrag">
       <div className="venue-picks nodrag">
@@ -114,8 +133,9 @@ export function PowercityCdpPanel() {
           type="button"
           className={product === "earn" ? "selected" : ""}
           aria-pressed={product === "earn"}
+          disabled={signing}
           onClick={() => {
-            flow.cancel();
+            if (!signing) cancelFlow();
             setProduct("earn");
           }}
         >
@@ -125,8 +145,9 @@ export function PowercityCdpPanel() {
           type="button"
           className={product === "flex" ? "selected" : ""}
           aria-pressed={product === "flex"}
+          disabled={signing}
           onClick={() => {
-            flow.cancel();
+            if (!signing) cancelFlow();
             setProduct("flex");
           }}
         >
@@ -170,10 +191,14 @@ export function PowercityCdpPanel() {
       </div>
       <label className="hint">
         Operation
-        <select value={op} onChange={(e) => {
-          flow.cancel();
-          setOp(e.target.value as Op);
-        }}>
+        <select
+          value={op}
+          disabled={signing}
+          onChange={(e) => {
+            if (!signing) cancelFlow();
+            setOp(e.target.value as Op);
+          }}
+        >
           <option value="open">Open trove</option>
           <option value="add">Add collateral</option>
           <option value="draw">Draw stable</option>
@@ -184,22 +209,30 @@ export function PowercityCdpPanel() {
       {op === "open" || op === "add" ? (
         <label className="hint">
           {pc.collateralSymbol} collateral
-          <input value={coll} onChange={(e) => {
-            flow.cancel();
-            setColl(e.target.value);
-          }} />
+          <input
+            value={coll}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setColl(e.target.value);
+            }}
+          />
         </label>
       ) : null}
       {op === "open" || op === "draw" || op === "repay" ? (
         <label className="hint">
           {pc.stableSymbol}
-          <input value={stable} onChange={(e) => {
-            flow.cancel();
-            setStable(e.target.value);
-          }} />
+          <input
+            value={stable}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setStable(e.target.value);
+            }}
+          />
         </label>
       ) : null}
-      <button type="button" onClick={arm}>
+      <button type="button" disabled={signing} onClick={arm}>
         Preview {op}
       </button>
       {flow.preview ? (
@@ -228,14 +261,14 @@ export function PowercityCdpPanel() {
           <div className="title-row" style={{ gap: 6 }}>
             <button
               type="button"
-              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              disabled={!flow.canBroadcast || signing}
               onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
-              {flow.phase === "signing"
+              {signing
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button type="button" disabled={signing} onClick={flow.cancel}>
               Cancel
             </button>
           </div>

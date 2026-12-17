@@ -108,11 +108,16 @@ export function reviewPulseXLiquidity(chainId: number, to: string, data: Hex, va
 }
 
 function deadlineTs(deadlineSec?: number): bigint {
-  return BigInt(deadlineSec ?? Math.floor(Date.now() / 1000) + 20 * 60);
+  const v =
+    typeof deadlineSec === "number" && Number.isFinite(deadlineSec)
+      ? Math.floor(deadlineSec)
+      : Math.floor(Date.now() / 1000) + 20 * 60;
+  return BigInt(Math.max(0, v));
 }
 
 export function minWithSlippage(amount: bigint, slippageBps: number): bigint {
-  const slip = BigInt(Math.max(0, Math.min(10_000, slippageBps)));
+  const safeSlip = Number.isFinite(slippageBps) ? Math.floor(slippageBps) : 0;
+  const slip = BigInt(Math.max(0, Math.min(10_000, safeSlip)));
   return amount - (amount * slip) / 10_000n;
 }
 

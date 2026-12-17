@@ -57,7 +57,7 @@ def bridge_dex_quotes_table() -> dict:
             {"key": "readPath", "label": "Read path"},
             {"key": "notes", "label": "Notes"},
         ],
-        "rows": list(_BRIDGE_DEX_READS),
+        "rows": [dict(row) for row in _BRIDGE_DEX_READS],
         "provenance": {
             "readKind": "offchain-research",
             "sources": [OPENBB_PROVIDER_ID, "lab/openbb/bridge_dex_quotes.py"],

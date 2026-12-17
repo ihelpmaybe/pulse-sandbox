@@ -19,15 +19,17 @@ export function weiStamp(
   at?: number,
 ): HopLiveStamp | null {
   if (!amountInWei || !amountOutWei) return null;
-  if (!/^\d+$/.test(amountInWei.trim()) || !/^\d+$/.test(amountOutWei.trim())) {
+  const inTrim = amountInWei.trim();
+  const outTrim = amountOutWei.trim();
+  if (!/^\d+$/.test(inTrim) || !/^\d+$/.test(outTrim)) {
     return null;
   }
   try {
-    if (BigInt(amountInWei) <= 0n || BigInt(amountOutWei) < 0n) return null;
+    if (BigInt(inTrim) <= 0n || BigInt(outTrim) < 0n) return null;
   } catch {
     return null;
   }
-  return { amountInWei: amountInWei.trim(), amountOutWei: amountOutWei.trim(), at, label };
+  return { amountInWei: inTrim, amountOutWei: outTrim, at, label };
 }
 
 export function markQuoteLegs(legs: FeeLeg[], live: boolean): FeeLeg[] {
@@ -80,18 +82,25 @@ export function readTradeLastQuote(
   node: Node,
   nodeVenue?: "pulsex" | "piteas" | "9mm",
 ): TradeDeskLastQuote | null {
-  const lq = (node.data as { lastQuote?: TradeDeskLastQuote | null }).lastQuote;
+  const lq = (node.data as { lastQuote?: TradeDeskLastQuote | null } | undefined)?.lastQuote;
   if (!lq?.amountInWei || !lq?.amountOutWei) return null;
-  if (!/^\d+$/.test(lq.amountInWei) || !/^\d+$/.test(lq.amountOutWei)) return null;
+  const inTrim = lq.amountInWei.trim();
+  const outTrim = lq.amountOutWei.trim();
+  if (!/^\d+$/.test(inTrim) || !/^\d+$/.test(outTrim)) return null;
+  try {
+    if (BigInt(inTrim) <= 0n) return null;
+  } catch {
+    return null;
+  }
   if (lq.venueId && nodeVenue && lq.venueId !== nodeVenue) return null;
-  return lq;
+  return { ...lq, amountInWei: inTrim, amountOutWei: outTrim };
 }
 
 export function foreignStampDetail(
   node: Node,
   nodeVenue: "pulsex" | "piteas" | "9mm",
 ): string | null {
-  const raw = (node.data as { lastQuote?: TradeDeskLastQuote | null }).lastQuote;
+  const raw = (node.data as { lastQuote?: TradeDeskLastQuote | null } | undefined)?.lastQuote;
   if (!raw?.venueId || raw.venueId === nodeVenue) return null;
   if (!raw.amountInWei || !raw.amountOutWei) return null;
   return `ignored lastQuote · stamp venue ${raw.venueId} ≠ node ${nodeVenue}`;

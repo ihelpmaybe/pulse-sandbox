@@ -22,7 +22,8 @@ import { toFunctionSelector } from "viem";
 import { HEX_TOKEN } from "../src/chain/hexGlobal.ts";
 import { PULSE_COINS } from "../src/modules/coins.ts";
 import { portfolioReport } from "../src/desk/portfolioReport.ts";
-import { encodeWalkCode, previewPastedWalk, readWalkPreview } from "../src/modules/walkPackCode.ts";
+import { encodeWalkCode, parseWalkText, previewPastedWalk, readWalkPreview } from "../src/modules/walkPackCode.ts";
+import { buildDeskExportEnvelope } from "../src/lib/deskExportEnvelope.ts";
 import { expandWalk } from "../src/desk/expandWalk.ts";
 import {
   MODULE_PACK_SIGNER_ALLOWLIST,
@@ -153,9 +154,10 @@ async function main(): Promise<void> {
     const shared = await readWalkPreview(report.files["walk-pack.json"]!);
     const renderBag = (input: typeof shared) => renderToStaticMarkup(createElement(WalkPackPosterFromV1, { pack: input }));
     const holdings = renderBag(await readWalkPreview(await encodeWalkCode(shared)));
-    assert(holdings.includes('<option value="pack" selected="">Saved pack</option>')
-      && holdings.includes("Public PulseChain RPC") && holdings.includes("My mini RPC"),
-      "shared holdings default to saved bytes and offer recipient-selected live sources");
+    assert(holdings.includes('<option value="pack" selected="">Saved pack (no live RPC)</option>')
+      && !holdings.includes("Public PulseChain RPC")
+      && holdings.includes("My mini / pasted RPC"),
+      "shared holdings default to saved bytes and avoid baked public RPC");
     assert(holdings.includes('aria-label="Holdings from pack"') && holdings.includes(">PLSX</th>")
       && !holdings.includes("Check up to 3 balances") && reads === 0, "standalone shared holdings render from bytes without RPC");
     const failedBag = renderBag({ ...shared, audit: { status: "fail" } });
@@ -224,6 +226,124 @@ async function main(): Promise<void> {
     assert(readAudit.status === "pass" && readAudit.notes.includes("900"), "pack provenance contract read spot-check");
   } finally {
     globalThis.fetch = readFetch;
+  }
+
+  // Provenance preservation, export envelope round-trip, and re-share deduplication
+  const richPack = {
+    ...built,
+    provenance: {
+      ...built.provenance,
+      author: "desk-publisher",
+      preferAttachedMiniRpc: true,
+      packAuditRpc: "http://127.0.0.1:8545",
+    },
+  };
+  richPack.provenance = { ...richPack.provenance, sha256: await walkPackDigest(richPack) };
+  const code1 = await encodeWalkCode(richPack);
+  const rawEnvelope = (await parseWalkText(code1)) as Record<string, unknown>;
+  assert(
+    typeof rawEnvelope.exportInfo === "object" &&
+      rawEnvelope.exportInfo !== null &&
+      typeof (rawEnvelope.provenance as Record<string, unknown>)?.notice === "string" &&
+      (rawEnvelope.provenance as Record<string, unknown>)?.packHash === richPack.provenance.sha256,
+    "walk share code carries export envelope metadata and original packHash",
+  );
+  const reimported = await readWalkPreview(code1);
+  assert(
+    reimported.provenance.author === "desk-publisher" &&
+      reimported.provenance.preferAttachedMiniRpc === true &&
+      reimported.provenance.packAuditRpc === "http://127.0.0.1:8545",
+    "walk share code preserves walk provenance fields",
+  );
+  const reencoded = await readWalkPreview(await encodeWalkCode(reimported));
+  assert(
+    reencoded.provenance.sources.filter((s) => s === "walk-share-code").length === 1,
+    "re-encoding a walk share code deduplicates sources",
+  );
+
+  const jsonExport = await buildDeskExportEnvelope(richPack, {
+    chainId: richPack.provenance.chainId,
+    sources: ["walk-pack"],
+    packHash: richPack.provenance.sha256,
+  });
+  const fromExportedJson = await readWalkPreview(JSON.stringify(jsonExport));
+  assert(fromExportedJson.walk.id === richPack.walk.id, "buildDeskExportEnvelope walk JSON round-trips through readWalkPreview");
+  const tamperedExport = { ...jsonExport, walk: { ...jsonExport.walk, title: "Tampered" } };
+  await rejects(() => readWalkPreview(JSON.stringify(tamperedExport)), /checksum mismatch/);
+
+  // Tampered input checksum refused on encodeWalkCode
+  await rejects(
+    () => encodeWalkCode({ ...built, provenance: { ...built.provenance, sha256: "0".repeat(64) } }),
+    /checksum mismatch/,
+  );
+
+  // Prototype pollution, non-plain objects, NaN, audit-strip, and checksum-strip rejections
+  const protoStepJson = JSON.stringify(built).replace(
+    '"service":"bank deposit"',
+    '"__proto__":{"polluted":true},"service":"bank deposit"',
+  );
+  assert(validateWalkPack(JSON.parse(protoStepJson)) === null, "__proto__ in step params rejected");
+  const protoBagJson = JSON.stringify({
+    ...built,
+    data: { bag: { v: 1, address: "0x" + "1".repeat(40), holdings: [] } },
+  }).replace('"v":1,"address"', '"__proto__":{"polluted":true},"v":1,"address"');
+  assert(validateWalkPack(JSON.parse(protoBagJson)) === null, "__proto__ in bag data rejected");
+  assert(validateWalkPack(new Date()) === null, "non-plain object rejected");
+  assert(
+    validateWalkPack({ ...built, provenance: { ...built.provenance, chainId: Number.NaN } }) === null,
+    "NaN chainId rejected",
+  );
+  assert(
+    validateWalkPack({ ...built, provenance: { ...built.provenance, sha256: null as unknown as string } }) === null,
+    "non-string sha256 cannot strip checksum check",
+  );
+  assert(
+    validateWalkPack({ ...built, audit: { status: "error" as "fail" } }) === null,
+    "invalid audit status rejected instead of silently dropped",
+  );
+
+  // Empty/malformed/huge inputs and BOM handling
+  await rejects(() => readWalkPreview(""), /valid walk pack/i);
+  await rejects(() => readWalkPreview("\uFEFF"), /valid walk pack/i);
+  await rejects(() => readWalkPreview("{not-json"), /valid walk pack/i);
+  await rejects(() => readWalkPreview("walk1.not!valid"), /Invalid walk code/i);
+  await rejects(() => readWalkPreview("walk1.AAAA"), /Invalid walk code/i);
+  await rejects(() => readWalkPreview("{" + " ".repeat(1024 * 1024 + 32) + "}"), /size limit/i);
+  await rejects(() => previewPastedWalk(`hotwalk:${"a".repeat(64)}`, "not a url"), /HTTPS walk pack directory/i);
+  assert((await readWalkPreview("\uFEFF" + JSON.stringify(built))).walk.id === built.walk.id, "raw JSON with UTF-8 BOM parses");
+
+  // Canonical JSON stability edge cases
+  assert(
+    stableJsonStringify({ b: 1, a: { d: 2, c: 3 } }) === stableJsonStringify({ a: { c: 3, d: 2 }, b: 1 }),
+    "stableJsonStringify sorts nested keys",
+  );
+  assert(
+    stableJsonStringify({ t: new Date("2026-01-01T00:00:00.000Z") }) === '{"t":"2026-01-01T00:00:00.000Z"}',
+    "stableJsonStringify honors toJSON on Date",
+  );
+  assert(stableJsonStringify(undefined) === "null", "stableJsonStringify(undefined) returns string");
+  const cyclic: Record<string, unknown> = {};
+  cyclic.self = cyclic;
+  let circularCaught = false;
+  try {
+    stableJsonStringify(cyclic);
+  } catch (e) {
+    circularCaught = e instanceof TypeError;
+  }
+  assert(circularCaught, "stableJsonStringify throws TypeError on circular structures");
+
+  // Audit RPC error & wrong-chain fallback paths
+  const errFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("network down");
+  };
+  try {
+    const bagErr = await checkWalkBag(pack, "https://err.invalid");
+    assert(bagErr.status === "warn", "checkWalkBag degrades to warn on RPC error");
+    const hexErr = await spotCheckPackContractRead(stakePack, "https://err.invalid");
+    assert(hexErr.status === "warn", "spotCheckPackContractRead degrades to warn on RPC error");
+  } finally {
+    globalThis.fetch = errFetch;
   }
 
   if (fail) process.exit(1);

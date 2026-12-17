@@ -348,7 +348,7 @@ export function defaultEntryNodeData(def: EntryDef): OnrampNodeData {
   };
 }
 
-/** WAVE-500 #95 — each entry door must own a distinct Fee Map hop id. */
+/** Each entry door must own a distinct Fee Map hop id. */
 function assertUniqueEntryHopIds(defs: readonly EntryDef[]): void {
   const seen = new Set<string>();
   for (const def of defs) {

@@ -69,7 +69,7 @@ const positionRouterAbi = [
   {
     type: "function",
     name: "createDecreasePosition",
-    stateMutability: "nonpayable",
+    stateMutability: "payable",
     inputs: [
       { name: "_path", type: "address[]" },
       { name: "_indexToken", type: "address" },
@@ -131,8 +131,9 @@ function parseUint(raw: string, label: string): bigint | { error: string } {
   const s = raw.trim();
   if (!s) return { error: `${label} required` };
   try {
-    if (s.startsWith("0x")) return BigInt(s);
-    return BigInt(s);
+    const v = BigInt(s);
+    if (v < 0n || v > maxUint256) return { error: `${label}: must fit uint256` };
+    return v;
   } catch {
     return { error: `${label}: bad number` };
   }

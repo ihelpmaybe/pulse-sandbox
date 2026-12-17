@@ -1,6 +1,6 @@
 /**
  * ENTRY-BREAK corridor — honest Trezor spine after Wallet + PulseX land on the map.
- * Suite → Init Connect → Get address → re-Quote → Swap (Connect path; Lab HD is not Trezor).
+ * Suite → Init Connect → Get address → re-Quote → Swap (Connect path; local test wallets stay preview-only).
  */
 import { useCallback, useMemo, useState } from "react";
 import type { Node } from "@xyflow/react";

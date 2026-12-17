@@ -1,7 +1,7 @@
 /**
  * Modular HEX chart — hexchart.com data (CoinTrader / CoinMarketCap) + Lightweight Charts.
  */
-import { useCallback, useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import {
   HEX_CHART_PAIRS,
   HEX_CHART_RESOLUTIONS,
@@ -28,6 +28,14 @@ type Props = {
   height?: number;
 };
 
+type LoadedSeries = {
+  pair: HexChartPair;
+  resolution: HexChartResolution;
+  bars: HexChartBar[];
+  source: "live" | "snapshot";
+  ticker: HexChartTicker | null;
+};
+
 function lastBarDateLabel(bars: HexChartBar[]): string | null {
   const last = bars[bars.length - 1];
   if (!last || !Number.isFinite(last.t)) return null;
@@ -41,27 +49,45 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
   const [pair, setPair] = useState<HexChartPair>("USD");
   const [resolution, setResolution] = useState<HexChartResolution>("1D");
   const [logScale, setLogScale] = useState(true);
-  const [bars, setBars] = useState<HexChartBar[]>([]);
-  const [ticker, setTicker] = useState<HexChartTicker | null>(null);
-  const [source, setSource] = useState<"live" | "snapshot" | null>(null);
+  const [loaded, setLoaded] = useState<LoadedSeries | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [canvasErr, setCanvasErr] = useState<string | null>(null);
+  const [canvasRetry, setCanvasRetry] = useState(0);
   const [Canvas, setCanvas] = useState<ComponentType<CanvasProps> | null>(
     null,
   );
+  const reqIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reqIdRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     if (!open || Canvas) return;
     let cancelled = false;
-    void import("./HexChartCanvas").then((m) => {
-      if (!cancelled) setCanvas(() => m.HexChartCanvas);
-    });
+    setCanvasErr(null);
+    void import("./HexChartCanvas")
+      .then((m) => {
+        if (!cancelled && mountedRef.current) setCanvas(() => m.HexChartCanvas);
+      })
+      .catch(() => {
+        if (!cancelled && mountedRef.current) {
+          setCanvasErr("Chart module failed to load");
+        }
+      });
     return () => {
       cancelled = true;
     };
-  }, [Canvas, open]);
+  }, [Canvas, open, canvasRetry]);
 
   const load = useCallback(async () => {
+    const reqId = ++reqIdRef.current;
     setBusy(true);
     setErr(null);
     try {
@@ -69,25 +95,47 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
         fetchHexChartHistory(pair, resolution),
         fetchHexChartTicker(pair),
       ]);
-      setBars(hist.bars);
-      setSource(hist.source);
-      setTicker(tick);
+      if (!mountedRef.current || reqIdRef.current !== reqId) return;
+      setLoaded({
+        pair,
+        resolution,
+        bars: hist.bars,
+        source: hist.source,
+        ticker: tick,
+      });
     } catch (e) {
-      setBars([]);
-      setSource(null);
+      if (!mountedRef.current || reqIdRef.current !== reqId) return;
+      setLoaded(null);
       setErr(e instanceof Error ? e.message : "chart load failed");
     } finally {
-      setBusy(false);
+      if (mountedRef.current && reqIdRef.current === reqId) {
+        setBusy(false);
+      }
     }
   }, [pair, resolution]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      reqIdRef.current += 1;
+      setBusy(false);
+      return;
+    }
     void load();
   }, [open, load]);
 
-  const price =
+  const active =
+    loaded && loaded.pair === pair && loaded.resolution === resolution
+      ? loaded
+      : null;
+  const bars = active?.bars ?? [];
+  const source = active?.source ?? null;
+  const ticker = active?.ticker ?? null;
+  const lastBarDate = lastBarDateLabel(bars);
+  const rawPrice =
     ticker?.price ?? (bars.length ? bars[bars.length - 1]!.c : null);
+  const price =
+    rawPrice != null && Number.isFinite(rawPrice) ? rawPrice : null;
+  const shownErr = err ?? canvasErr;
 
   return (
     <div className="hex-chart-panel nodrag nowheel">
@@ -144,6 +192,7 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
               disabled={busy}
               onClick={() => {
                 clearHexChartCache();
+                if (!Canvas) setCanvasRetry((n) => n + 1);
                 void load();
               }}
             >
@@ -171,9 +220,9 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
                     ? "loading…"
                     : ""}
             </span>
-            {lastBarDateLabel(bars) ? (
+            {lastBarDate ? (
               <span className="muted" title="Last candle time (UTC date)">
-                last bar {lastBarDateLabel(bars)}
+                last bar {lastBarDate}
               </span>
             ) : null}
             {source === "snapshot" ? (
@@ -189,10 +238,10 @@ export function HexChartPanel({ defaultOpen = true, height = 300 }: Props) {
               hexchart.com
             </a>
           </div>
-          {err ? <div className="hint hex-err">{err}</div> : null}
+          {shownErr ? <div className="hint hex-err">{shownErr}</div> : null}
           {bars.length >= 2 && Canvas ? (
             <Canvas bars={bars} logScale={logScale} height={height} />
-          ) : !err ? (
+          ) : !shownErr ? (
             <div className="hex-chart-loading" style={{ height }}>
               {busy || (open && !Canvas)
                 ? "Loading candles…"

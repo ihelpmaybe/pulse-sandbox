@@ -1,4 +1,5 @@
 /** PHUX Vault — raw swap / join / exit paste fields. */
+import { useEffect, useRef, useState } from "react";
 import type { Address } from "viem";
 import {
   PHUX_EXAMPLE_POOL_ID,
@@ -90,7 +91,53 @@ export function PhuxVaultRawPaste({
   wpls,
   flow,
 }: Props) {
+  const [digBusy, setDigBusy] = useState(false);
+  const mountedRef = useRef(true);
+  const digEpochRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      digEpochRef.current += 1;
+    };
+  }, []);
+
+  const signing = flow.phase === "signing";
+
+  const cancelDraft = () => {
+    if (!signing) flow.cancel();
+  };
+  const onEdit = <T,>(setter: (v: T) => void) => (v: T) => {
+    cancelDraft();
+    setter(v);
+  };
+
+  const digPool = async (token: Address) => {
+    if (signing) return;
+    const epoch = ++digEpochRef.current;
+    setDigBusy(true);
+    try {
+      const r = await digPhuxPoolIdForToken(token, 0);
+      if (!mountedRef.current || digEpochRef.current !== epoch) return;
+      if ("error" in r) {
+        flow.setError(r.error);
+        return;
+      }
+      cancelDraft();
+      setPoolId(r.poolId);
+    } catch (e) {
+      if (!mountedRef.current || digEpochRef.current !== epoch) return;
+      flow.setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (mountedRef.current && digEpochRef.current === epoch) {
+        setDigBusy(false);
+      }
+    }
+  };
+
   const arm = () => {
+    if (signing) return;
     let plan;
     if (op === "swap") {
       plan = preparePhuxVaultSwapRaw({
@@ -148,7 +195,9 @@ export function PhuxVaultRawPaste({
       <button
         type="button"
         className="nodrag"
+        disabled={signing}
         onClick={() => {
+          cancelDraft();
           setPoolId(PHUX_EXAMPLE_POOL_ID);
         }}
       >
@@ -157,44 +206,30 @@ export function PhuxVaultRawPaste({
       <button
         type="button"
         className="nodrag"
-        onClick={() => {
-          void (async () => {
-            const r = await digPhuxPoolIdForToken(PROVEX_PULSE_USDC as Address, 0);
-            if ("error" in r) {
-              flow.setError(r.error);
-              return;
-            }
-            setPoolId(r.poolId);
-          })();
-        }}
+        disabled={digBusy || signing}
+        onClick={() => void digPool(PROVEX_PULSE_USDC as Address)}
       >
-        Dig USDC pool 0
+        {digBusy ? "Reading pool…" : "Dig USDC pool 0"}
       </button>
       <button
         type="button"
         className="nodrag"
-        onClick={() => {
-          void (async () => {
-            const r = await digPhuxPoolIdForToken(wpls, 0);
-            if ("error" in r) {
-              flow.setError(r.error);
-              return;
-            }
-            setPoolId(r.poolId);
-          })();
-        }}
+        disabled={digBusy || signing}
+        onClick={() => void digPool(wpls)}
       >
-        Dig WPLS pool 0
+        {digBusy ? "Reading pool…" : "Dig WPLS pool 0"}
       </button>
       <button
         type="button"
         className="nodrag"
+        disabled={signing}
         onClick={() => {
           const r = phuxPinnedJoinSample();
           if ("error" in r) {
             flow.setError(r.error);
             return;
           }
+          cancelDraft();
           setOp("join");
           setPoolId(r.poolId);
           setUserData(r.userData);
@@ -212,7 +247,8 @@ export function PhuxVaultRawPaste({
         Op
         <select
           value={op}
-          onChange={(e) => setOp(e.target.value as Op)}
+          disabled={signing}
+          onChange={(e) => onEdit(setOp)(e.target.value as Op)}
           className="nodrag"
         >
           <option value="swap">swap</option>
@@ -222,123 +258,114 @@ export function PhuxVaultRawPaste({
       </label>
       <label className="hint">
         poolId (bytes32)
-        <input value={poolId} onChange={(e) => setPoolId(e.target.value)} />
+        <input value={poolId} disabled={signing} onChange={(e) => onEdit(setPoolId)(e.target.value)} />
       </label>
       <label className="hint">
         userData (hex)
-        <input value={userData} onChange={(e) => setUserData(e.target.value)} />
+        <input value={userData} disabled={signing} onChange={(e) => onEdit(setUserData)(e.target.value)} />
       </label>
       <label className="hint">
         sender
-        <input value={sender} onChange={(e) => setSender(e.target.value)} />
+        <input value={sender} disabled={signing} onChange={(e) => onEdit(setSender)(e.target.value)} />
       </label>
       <label className="hint">
         recipient
-        <input
-          value={recipient}
-          onChange={(e) => setRecipient(e.target.value)}
-        />
+        <input value={recipient} disabled={signing} onChange={(e) => onEdit(setRecipient)(e.target.value)} />
       </label>
       {op === "swap" ? (
         <>
           <label className="hint">
             kind (0=in · 1=out)
-            <input value={kind} onChange={(e) => setKind(e.target.value)} />
+            <input value={kind} disabled={signing} onChange={(e) => onEdit(setKind)(e.target.value)} />
           </label>
           <label className="hint">
             assetIn
-            <input
-              value={assetIn}
-              onChange={(e) => setAssetIn(e.target.value)}
-            />
+            <input value={assetIn} disabled={signing} onChange={(e) => onEdit(setAssetIn)(e.target.value)} />
           </label>
           <label className="hint">
             assetOut
-            <input
-              value={assetOut}
-              onChange={(e) => setAssetOut(e.target.value)}
-            />
+            <input value={assetOut} disabled={signing} onChange={(e) => onEdit(setAssetOut)(e.target.value)} />
           </label>
           <label className="hint">
             amount
-            <input value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input value={amount} disabled={signing} onChange={(e) => onEdit(setAmount)(e.target.value)} />
           </label>
           <label className="hint">
             limit
-            <input value={limit} onChange={(e) => setLimit(e.target.value)} />
+            <input value={limit} disabled={signing} onChange={(e) => onEdit(setLimit)(e.target.value)} />
           </label>
           <label className="hint">
             deadline (unix)
-            <input
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-            />
+            <input value={deadline} disabled={signing} onChange={(e) => onEdit(setDeadline)(e.target.value)} />
           </label>
           <label className="hint">
             <input
               type="checkbox"
+              disabled={signing}
               checked={fromInternal}
-              onChange={(e) => setFromInternal(e.target.checked)}
+              onChange={(e) => onEdit(setFromInternal)(e.target.checked)}
             />
             fromInternalBalance
           </label>
           <label className="hint">
             <input
               type="checkbox"
+              disabled={signing}
               checked={toInternal}
-              onChange={(e) => setToInternal(e.target.checked)}
+              onChange={(e) => onEdit(setToInternal)(e.target.checked)}
             />
             toInternalBalance
           </label>
           <label className="hint">
             msg.value wei (optional)
-            <input
-              value={valueWei}
-              onChange={(e) => setValueWei(e.target.value)}
-            />
+            <input value={valueWei} disabled={signing} onChange={(e) => onEdit(setValueWei)(e.target.value)} />
           </label>
         </>
       ) : (
         <>
           <label className="hint">
             assets (comma-separated)
-            <input value={assets} onChange={(e) => setAssets(e.target.value)} />
+            <input value={assets} disabled={signing} onChange={(e) => onEdit(setAssets)(e.target.value)} />
           </label>
           <label className="hint">
             {op === "join" ? "maxAmountsIn" : "minAmountsOut"}
-            <input value={amounts} onChange={(e) => setAmounts(e.target.value)} />
+            <input value={amounts} disabled={signing} onChange={(e) => onEdit(setAmounts)(e.target.value)} />
           </label>
           {op === "join" ? (
             <>
               <label className="hint">
                 <input
                   type="checkbox"
+                  disabled={signing}
                   checked={fromInternal}
-                  onChange={(e) => setFromInternal(e.target.checked)}
+                  onChange={(e) => onEdit(setFromInternal)(e.target.checked)}
                 />
                 fromInternalBalance
               </label>
               <label className="hint">
                 msg.value wei (optional)
-                <input
-                  value={valueWei}
-                  onChange={(e) => setValueWei(e.target.value)}
-                />
+                <input value={valueWei} disabled={signing} onChange={(e) => onEdit(setValueWei)(e.target.value)} />
               </label>
             </>
           ) : (
             <label className="hint">
               <input
                 type="checkbox"
+                disabled={signing}
                 checked={toInternal}
-                onChange={(e) => setToInternal(e.target.checked)}
+                onChange={(e) => onEdit(setToInternal)(e.target.checked)}
               />
               toInternalBalance
             </label>
           )}
         </>
       )}
-      <button type="button" className="nodrag" onClick={() => arm()}>
+      <button
+        type="button"
+        className="nodrag"
+        disabled={signing}
+        onClick={() => arm()}
+      >
         Preview plan
       </button>
     </details>

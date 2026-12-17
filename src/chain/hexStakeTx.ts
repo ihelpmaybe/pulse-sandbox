@@ -69,7 +69,9 @@ export function parseHexAmount(human: string): bigint | null {
 }
 
 export function parseStakeDays(raw: string): number | null {
-  const n = Number(raw.trim());
+  const t = raw.trim();
+  if (!/^\d+$/.test(t)) return null;
+  const n = Number(t);
   if (!Number.isInteger(n)) return null;
   if (n < HEX_STAKE_DAYS_MIN || n > HEX_STAKE_DAYS_MAX) return null;
   return n;

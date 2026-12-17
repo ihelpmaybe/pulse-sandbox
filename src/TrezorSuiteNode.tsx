@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { TREZOR_SUITE } from "./modules/hardware";
 import {
@@ -48,6 +48,14 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
   const [error, setError] = useState<string | null>(null);
   const [channel, setChannel] = useState<string | null>(null);
   const [probeGate, setProbeGate] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const recheckProbes = useCallback(async (force?: boolean) => {
     if (
@@ -67,6 +75,7 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
       probeSuiteHttp(),
       probeBridgeHttp(),
     ]);
+    if (!mountedRef.current) return;
     setSuiteProbe(suite);
     setBridgeProbe(bridge);
     if (suiteHttpPresent(suite)) {
@@ -82,30 +91,51 @@ export function TrezorSuiteNode({ data }: NodeProps<TrezorSuiteFlowNode>) {
   }, [recheckProbes]);
 
   useEffect(() => {
+    let intervalId: number | null = null;
     const tick = () => {
       const ms = msUntilAllowed("suite-probe-client", POLITE.reachMinClientMs);
       setReprobeWaitSec(ms > 0 ? Math.ceil(ms / 1000) : 0);
+      if (ms <= 0) {
+        setProbeGate(null);
+        if (intervalId !== null) {
+          window.clearInterval(intervalId);
+          intervalId = null;
+        }
+      }
+      return ms;
     };
-    tick();
-    const id = window.setInterval(tick, 500);
-    return () => window.clearInterval(id);
-  }, [suiteProbe.checkedAt, bridgeProbe.checkedAt]);
+    if (tick() > 0) {
+      intervalId = window.setInterval(tick, 500);
+    }
+    return () => {
+      if (intervalId !== null) window.clearInterval(intervalId);
+    };
+  }, [suiteProbe.checkedAt, bridgeProbe.checkedAt, probeGate]);
 
   const warm = useCallback(async () => {
     setConnect("warming");
     setError(null);
-    if (isSuiteConnectInited()) {
-      resetSuiteConnect();
-    }
-    const result = await warmSuiteModule();
-    if (!result.ok) {
+    try {
+      if (isSuiteConnectInited()) {
+        resetSuiteConnect();
+      }
+      const result = await warmSuiteModule();
+      if (!mountedRef.current) return;
+      if (!result.ok) {
+        setConnect("error");
+        setError(plainConnectError(result.error));
+        return;
+      }
+      setChannel(result.channel);
+      setConnect("ready");
+      await recheckProbes(true);
+    } catch (e) {
+      if (!mountedRef.current) return;
       setConnect("error");
-      setError(plainConnectError(result.error));
-      return;
+      setError(
+        plainConnectError(e instanceof Error ? e.message : String(e)),
+      );
     }
-    setChannel(result.channel);
-    setConnect("ready");
-    await recheckProbes(true);
   }, [recheckProbes]);
 
   const dropConnect = useCallback(() => {

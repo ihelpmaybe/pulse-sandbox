@@ -20,11 +20,11 @@ export function tallyDeskFees(nodes: Node[]): DeskFeeTally {
 
   if (rt.entry === "empty" && rt.hops.length === 0) {
     const coast = scoreCoastRoundTrip();
-    const face = `empty · Coinbase keep ~$${rt.keepUsd.toFixed(0)} · ${coast.face} · $${USER_RT_NOTIONAL_USD}→${USER_RT_MULTIPLE}× · Find path`;
+    const keepText = Number.isFinite(rt.keepUsd) ? rt.keepUsd.toFixed(0) : "0";
+    const face = `empty · Coinbase keep ~$${keepText} · ${coast.face} · $${USER_RT_NOTIONAL_USD}→${USER_RT_MULTIPLE}× · Find path`;
     return {
       found: false,
       pathLine: "Suggest · planning defaults",
-      totalBps: null,
       face,
       title: [
         "Empty desk — Suggest opt compares default entry packs (no doors on map yet).",
@@ -61,7 +61,6 @@ export function tallyDeskFees(nodes: Node[]): DeskFeeTally {
   return {
     found: true,
     pathLine,
-    totalBps: null,
     face,
     title,
     nextHop: nextHopCue(nodes, rt.face),

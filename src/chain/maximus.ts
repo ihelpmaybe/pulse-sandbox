@@ -118,14 +118,21 @@ const poolWriteAbi = [
   },
 ] as const;
 
+/** TEAM, HEX, and Maximus pool tokens all have 8 decimals on-chain. */
+const MAXIMUS_DECIMALS = 8;
+
 function parseAmountWei(raw: string, label: string): bigint | { error: string } {
   const s = raw.trim();
   if (!s) return { error: `${label} required` };
   try {
-    if (s.includes(".") && !s.startsWith("0x")) {
-      return parseUnits(s, 18);
+    const v =
+      s.includes(".") && !s.startsWith("0x")
+        ? parseUnits(s, MAXIMUS_DECIMALS)
+        : BigInt(s);
+    if (v <= 0n || v > maxUint256) {
+      return { error: `${label}: must be > 0 and fit uint256` };
     }
-    return BigInt(s);
+    return v;
   } catch {
     return { error: `${label}: bad amount` };
   }
@@ -135,7 +142,11 @@ function parseUint(raw: string, label: string): bigint | { error: string } {
   const s = raw.trim();
   if (!s) return { error: `${label} required` };
   try {
-    return BigInt(s);
+    const v = BigInt(s);
+    if (v < 0n || v > maxUint256) {
+      return { error: `${label}: must fit uint256` };
+    }
+    return v;
   } catch {
     return { error: `${label}: bad uint` };
   }
@@ -385,6 +396,9 @@ export async function fetchMaximusFaceBalances(
       "latest",
     ]);
     if (!call.ok) return { ok: false, error: call.error };
+    if (!call.result || call.result === "0x") {
+      return { ok: false, error: `${t.id} empty balance response` };
+    }
     let bal = 0n;
     try {
       bal = decodeFunctionResult({

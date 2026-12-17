@@ -54,7 +54,7 @@ export function libertyHopFromDesk(data: LibertyNodeData): {
         kind === "live"
           ? "Liberty · live in/out stamp + feePack"
           : kind === "mixed"
-            ? `Liberty · feePack @ ${lq?.protocolPct}% (no wei stamp)`
+            ? `Liberty · feePack${lq?.protocolPct != null && Number.isFinite(lq.protocolPct) ? ` @ ${lq.protocolPct}%` : ""} (no wei stamp)`
             : "Liberty · feePack only — Quote on node for live",
     },
   };
@@ -102,8 +102,6 @@ export function onrampHopFromDesk(data: OnrampNodeData): {
   }
   let kind: LivePullKind = "pack";
   if (stamp) kind = "live";
-  else if (hasQuote && stampedSpread) kind = "mixed";
-  else if (hasQuote && isChangeNow) kind = "mixed";
   else if (hasQuote) kind = "mixed";
 
   let detail = `${data.venueLabel} · feePack / manual legs`;
@@ -127,7 +125,7 @@ export function dexHopFromTradeDeskNode(node: Node): {
   hop: FeeHop;
   note: HopPullNote;
 } {
-  const data = node.data as Partial<TradeNodeData>;
+  const data = (node.data ?? {}) as Partial<TradeNodeData>;
   const venue = data.venueId ?? "pulsex";
   const lq = readTradeLastQuote(node, venue);
   const foreign = foreignStampDetail(node, venue);

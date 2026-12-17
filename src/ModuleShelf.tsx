@@ -85,19 +85,16 @@ export function ModuleShelf({
       cancelled = true;
     };
   }, []);
-  const tree = useMemo(
-    () => buildShelfTree(filter, onMapOnly, onMap, query, source),
-    [filter, onMapOnly, onMap, query, source, realityRevision],
-  );
-  const premier = useMemo(() => {
-    const out: ModuleDef[] = [];
+  const { tree, premier } = useMemo(() => {
+    const nextTree = buildShelfTree(filter, onMapOnly, onMap, query, source);
+    const nextPremier: ModuleDef[] = [];
     for (const id of PREMIER_IDS) {
       const m = MODULE_REGISTRY.find((row) => row.id === id);
       if (!m) continue;
       if (!moduleMatchesFilter(m, filter, onMapOnly, onMap, query, source)) continue;
-      out.push(m);
+      nextPremier.push(m);
     }
-    return out;
+    return { revision: realityRevision, tree: nextTree, premier: nextPremier };
   }, [filter, onMapOnly, onMap, query, source, realityRevision]);
   /** Trees stay shut. Front door is the four buttons above, not an open catalog. */
   const [openGroup, setOpenGroup] = useState<ShelfGroup | null>(null);
@@ -156,13 +153,14 @@ export function ModuleShelf({
     setOpenGroup(group);
     setOpenSub(`${group}:${sub}`);
     setKbdFocusId(deskFocusModuleId);
-    requestAnimationFrame(() => {
+    const raf = requestAnimationFrame(() => {
       rowRefs.current.get(deskFocusModuleId)?.scrollIntoView({ block: "nearest" });
     });
+    return () => cancelAnimationFrame(raf);
   }, [deskFocusModuleId]);
   useEffect(() => {
-    setKbdFocusId(null);
-  }, [filter, onMapOnly, query, source, openGroup, openSub]);
+    setKbdFocusId((cur) => (cur && visibleModuleIds.includes(cur) ? cur : null));
+  }, [visibleModuleIds]);
   const onMapCount = useMemo(() => {
     let n = 0;
     for (const m of SHELF_MODULES) {
@@ -218,12 +216,16 @@ export function ModuleShelf({
         </p>
         <button type="button" disabled={workerStatus === "Checking…"} onClick={async () => {
           setWorkerStatus("Checking…");
-          const probe = await probeResearchWorkerReality();
-          setWorkerStatus(
-            probe.up
-              ? `Online · v${probe.version ?? "?"}`
-              : "Research worker offline. Continue using the desk.",
-          );
+          try {
+            const probe = await probeResearchWorkerReality();
+            setWorkerStatus(
+              probe.up
+                ? `Online · v${probe.version ?? "?"}`
+                : "Research worker offline. Continue using the desk.",
+            );
+          } catch {
+            setWorkerStatus("Research worker check failed. Continue using the desk.");
+          }
         }}>Check health</button>
         <span role="status">{workerStatus}</span>
       </details>

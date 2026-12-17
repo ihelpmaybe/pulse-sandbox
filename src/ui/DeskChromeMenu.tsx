@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import { InstallPwa } from "./InstallPwa";
 import { LocalServeBeat } from "./LocalServeBeat";
 import { TxHistoryBar } from "./TxHistoryBar";
@@ -32,15 +32,39 @@ export function DeskChromeMenu({
   onLoadDesk,
 }: Props) {
   const moreRef = useRef<HTMLDetailsElement | null>(null);
+  const [open, setOpen] = useState(false);
 
-  const close = () => {
+  const close = useCallback(() => {
     if (moreRef.current) moreRef.current.open = false;
-  };
+    setOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && moreRef.current?.contains(target)) return;
+      close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, close]);
 
   return (
     <div className="topbar-tools nodrag">
-      <details ref={moreRef} className="topbar-desk-menu topbar-more-menu">
-        <summary title="Layout, save, history">⋯</summary>
+      <details
+        ref={moreRef}
+        className="topbar-desk-menu topbar-more-menu"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
+        <summary title="Layout, save, history" aria-label="More desk actions">⋯</summary>
         <div className="topbar-desk-menu-body topbar-more-body">
           <div className="topbar-more-section" aria-label="Layout">
             <span className="topbar-more-label">Layout · desktop-first canvas</span>

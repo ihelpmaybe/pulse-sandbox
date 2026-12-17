@@ -116,7 +116,16 @@ export function useDeskCanvas(): DeskCanvasApi {
   const [zoom, setZoom] = useState(1);
   const blankCount = useRef(0);
   const dropCount = useRef(0);
+  const tidyFitTimerRef = useRef<number | null>(null);
   const [shelfDeskFocusId, setShelfDeskFocusId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (tidyFitTimerRef.current !== null) {
+        window.clearTimeout(tidyFitTimerRef.current);
+      }
+    };
+  }, []);
 
   const onMap = useMemo(() => new Set(nodes.map((n) => n.id)), [nodes]);
   const selectedNodeCount = useMemo(
@@ -155,6 +164,8 @@ export function useDeskCanvas(): DeskCanvasApi {
 
   const onReconnect: OnReconnect = useCallback(
     (oldEdge, newConnection) => {
+      if (!newConnection.source || !newConnection.target) return;
+      if (newConnection.source === newConnection.target) return;
       setEdges((eds) =>
         reconnectEdge(oldEdge, newConnection, eds, {
           shouldReplaceId: false,
@@ -170,11 +181,13 @@ export function useDeskCanvas(): DeskCanvasApi {
 
   const placeNearView = useCallback(() => {
     dropCount.current += 1;
-    return placeNearDeskAnchor(nodes, dropCount.current);
+    const liveNodes = rfRef.current?.getNodes() ?? nodes;
+    return placeNearDeskAnchor(liveNodes, dropCount.current);
   }, [nodes]);
 
   const addModule = useCallback(
     (mod: ModuleDef) => {
+      const liveNodes = rfRef.current?.getNodes() ?? nodes;
       const base = placeNearView();
       const needsTrezorEdge =
         mod.id === "trezor-wallet" ||
@@ -182,43 +195,47 @@ export function useDeskCanvas(): DeskCanvasApi {
       const needsCorridor =
         shouldSyncCorridorEdges(mod.id) ||
         (mod.requires ?? []).some((id) => shouldSyncCorridorEdges(id));
+
+      const existingIds = new Set(liveNodes.map((n) => n.id));
+      const nodesToAdd: Node[] = [];
       const addedIds: string[] = [];
+      const reqs = mod.requires ?? [];
+      for (let i = 0; i < reqs.length; i += 1) {
+        const depId = reqs[i]!;
+        if (existingIds.has(depId)) continue;
+        const dep = MODULE_REGISTRY.find((m) => m.id === depId);
+        if (!dep) continue;
+        existingIds.add(depId);
+        nodesToAdd.push(dep.make({ x: base.x - 40, y: base.y - 100 - i * 40 }));
+        addedIds.push(depId);
+      }
+      if (!existingIds.has(mod.id)) {
+        existingIds.add(mod.id);
+        nodesToAdd.push(mod.make(base));
+        addedIds.push(mod.id);
+      }
 
-      setNodes((nds) => {
-        let next = nds;
-        const reqs = mod.requires ?? [];
-        for (let i = 0; i < reqs.length; i += 1) {
-          const depId = reqs[i];
-          if (next.some((n) => n.id === depId)) continue;
-          const dep = MODULE_REGISTRY.find((m) => m.id === depId);
-          if (!dep) continue;
-          next = [
-            ...next,
-            dep.make({ x: base.x - 40, y: base.y - 100 - i * 40 }),
-          ];
-          addedIds.push(depId);
-        }
-        if (!next.some((n) => n.id === mod.id)) {
-          next = [...next, mod.make(base)];
-          addedIds.push(mod.id);
-        }
+      if (nodesToAdd.length > 0) {
+        setNodes((nds) => {
+          const present = new Set(nds.map((n) => n.id));
+          const fresh = nodesToAdd.filter((n) => !present.has(n.id));
+          return fresh.length > 0 ? [...nds, ...fresh] : nds;
+        });
+      }
 
-        if (needsCorridor || needsTrezorEdge) {
-          const onDesk = new Set(next.map((n) => n.id));
-          setEdges((eds) => {
-            let merged = needsCorridor ? mergeCorridorEdges(eds, onDesk) : eds;
-            if (
-              needsTrezorEdge &&
-              !merged.some((e) => e.id === "e-suite-wallet")
-            ) {
-              merged = [...merged, suiteWalletEdge()];
-            }
-            return merged;
-          });
-        }
-
-        return next;
-      });
+      if (needsCorridor || needsTrezorEdge) {
+        const onDesk = new Set(existingIds);
+        setEdges((eds) => {
+          let merged = needsCorridor ? mergeCorridorEdges(eds, onDesk) : eds;
+          if (
+            needsTrezorEdge &&
+            !merged.some((e) => e.id === "e-suite-wallet")
+          ) {
+            merged = [...merged, suiteWalletEdge()];
+          }
+          return merged;
+        });
+      }
 
       if (addedIds.length > 0) {
         const focusId = addedIds[addedIds.length - 1] ?? null;
@@ -232,7 +249,7 @@ export function useDeskCanvas(): DeskCanvasApi {
         });
       }
     },
-    [placeNearView, setEdges, setNodes],
+    [nodes, placeNearView, setEdges, setNodes],
   );
 
   const removeModule = useCallback(
@@ -308,14 +325,22 @@ export function useDeskCanvas(): DeskCanvasApi {
   }, [setNodes]);
 
   const tidyDesk = useCallback(() => {
-    const wired = tidyAndWireDesk(nodes, edges);
+    /* Prefer live RF graph so rapid Tidy + add does not use a stale closure. */
+    const inst = rfRef.current;
+    const liveNodes = inst?.getNodes() ?? nodes;
+    const liveEdges = inst?.getEdges() ?? edges;
+    const wired = tidyAndWireDesk(liveNodes, liveEdges);
     const nextNodes = wired.nodes.map((n) =>
       n.selected ? { ...n, selected: false } : n,
     );
     setNodes(nextNodes);
     setEdges(wired.edges);
     const ids = nextNodes.map((n) => n.id);
-    window.setTimeout(() => {
+    if (tidyFitTimerRef.current !== null) {
+      window.clearTimeout(tidyFitTimerRef.current);
+    }
+    tidyFitTimerRef.current = window.setTimeout(() => {
+      tidyFitTimerRef.current = null;
       if (ids.length > 0) {
         scheduleFitNewNodes(() => rfRef.current, ids, { selectMode: "none" });
       }
@@ -323,7 +348,10 @@ export function useDeskCanvas(): DeskCanvasApi {
   }, [edges, nodes, setEdges, setNodes]);
 
   const ensureLocked = useCallback(() => {
-    const starter = ensureStarterDesk(nodes, edges);
+    const inst = rfRef.current;
+    const liveNodes = inst?.getNodes() ?? nodes;
+    const liveEdges = inst?.getEdges() ?? edges;
+    const starter = ensureStarterDesk(liveNodes, liveEdges);
     const wired = tidyAndWireDesk(starter.nodes, starter.edges);
     setNodes(wired.nodes.map((n) => ({ ...n, selected: false })));
     setEdges(wired.edges);
@@ -336,7 +364,10 @@ export function useDeskCanvas(): DeskCanvasApi {
 
   const stampCexWalk = useCallback(() => {
     /* Walk lives inside Coinbase door — not a separate map module. */
-    const stamped = applyDeskModules(nodes, edges, [
+    const inst = rfRef.current;
+    const liveNodes = inst?.getNodes() ?? nodes;
+    const liveEdges = inst?.getEdges() ?? edges;
+    const stamped = applyDeskModules(liveNodes, liveEdges, [
       ...routeWalkModuleIdsForDeskStamp(),
     ]);
     setNodes(

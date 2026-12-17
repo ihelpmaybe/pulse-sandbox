@@ -1,5 +1,5 @@
 /** Icosa — ICSA/HDRN stake clear-sign (Blockscout verified). */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Address } from "viem";
 import {
   fetchIcosaStakeFace,
@@ -23,12 +23,14 @@ type StakeOp = "start" | "add" | "end";
 
 export function IcosaFold() {
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const { address, rpcUrl } = useDesk();
   const [lane, setLane] = useState<TokenLane>("icsa");
   const [op, setOp] = useState<StakeOp>("start");
   const [amount, setAmount] = useState("");
   const [stakeLine, setStakeLine] = useState<string | null>(null);
   const [stakeErr, setStakeErr] = useState<string | null>(null);
+  const prevRpcRef = useRef(rpcUrl);
 
   const amountPlaceholder = useMemo(
     () => (lane === "icsa" ? "ICSA (18 dec)" : "HDRN (18 dec)"),
@@ -36,28 +38,41 @@ export function IcosaFold() {
   );
 
   useEffect(() => {
+    if (prevRpcRef.current === rpcUrl) return;
+    prevRpcRef.current = rpcUrl;
+    cancelFlow();
+  }, [rpcUrl, cancelFlow]);
+
+  useEffect(() => {
     setStakeLine(null);
     setStakeErr(null);
     publishOnChainReality("hex-icosa", false);
-    if (!address) return;
+    if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) return;
     let cancel = false;
-    void fetchIcosaStakeFace(rpcUrl, address as Address, lane).then((r) => {
-      if (cancel) return;
-      publishOnChainReality("hex-icosa", r.ok);
-      if (!r.ok) {
-        setStakeLine(null);
-        setStakeErr(r.error);
-        return;
-      }
-      setStakeErr(null);
-      setStakeLine(r.none ? "none" : r.line);
-    });
+    void fetchIcosaStakeFace(rpcUrl, address as Address, lane)
+      .then((r) => {
+        if (cancel) return;
+        publishOnChainReality("hex-icosa", r.ok);
+        if (!r.ok) {
+          setStakeLine(null);
+          setStakeErr(r.error);
+          return;
+        }
+        setStakeErr(null);
+        setStakeLine(r.none ? "none" : r.line);
+      })
+      .catch(() => {
+        if (cancel) return;
+        publishOnChainReality("hex-icosa", false);
+        setStakeErr("Stake read failed. Check the desk RPC.");
+      });
     return () => {
       cancel = true;
     };
   }, [address, lane, rpcUrl]);
 
   const arm = useCallback(() => {
+    if (flow.phase === "signing") return;
     let plan;
     if (lane === "icsa") {
       switch (op) {
@@ -96,6 +111,7 @@ export function IcosaFold() {
   }, [amount, flow, lane, op, stakeLine]);
 
   const needsAmount = op !== "end";
+  const signing = flow.phase === "signing";
 
   return (
     <details className="icosa-fold nodrag" open>
@@ -120,7 +136,11 @@ export function IcosaFold() {
           Token
           <select
             value={lane}
-            onChange={(e) => setLane(e.target.value as TokenLane)}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setLane(e.target.value as TokenLane);
+            }}
             className="nodrag"
           >
             <option value="icsa">ICSA</option>
@@ -131,7 +151,11 @@ export function IcosaFold() {
           Op
           <select
             value={op}
-            onChange={(e) => setOp(e.target.value as StakeOp)}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setOp(e.target.value as StakeOp);
+            }}
             className="nodrag"
           >
             <option value="start">
@@ -150,13 +174,22 @@ export function IcosaFold() {
             Amount
             <input
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              disabled={signing}
+              onChange={(e) => {
+                if (!signing) cancelFlow();
+                setAmount(e.target.value);
+              }}
               placeholder={amountPlaceholder}
             />
           </label>
         ) : null}
       </div>
-      <button type="button" className="nodrag" onClick={() => arm()}>
+      <button
+        type="button"
+        className="nodrag"
+        disabled={signing}
+        onClick={() => arm()}
+      >
         Preview plan
       </button>
       {flow.preview ? (
@@ -175,14 +208,14 @@ export function IcosaFold() {
           <div className="title-row" style={{ gap: 6 }}>
             <button
               type="button"
-              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              disabled={!flow.canBroadcast || signing}
               onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
-              {flow.phase === "signing"
+              {signing
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button type="button" disabled={signing} onClick={flow.cancel}>
               Cancel
             </button>
           </div>

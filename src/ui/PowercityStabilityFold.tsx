@@ -1,5 +1,5 @@
 /** POWERCITY Stability Pool — PXDC / HEXDC deposit · withdraw · claim collateral gain. */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type PowercityCdpProduct,
   powercityProduct,
@@ -9,6 +9,7 @@ import {
   preparePcSpDeposit,
   preparePcSpWithdraw,
 } from "../chain/powercitySp";
+import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
@@ -17,12 +18,27 @@ type SpOp = "deposit" | "withdraw" | "claimColl";
 type Props = { product: PowercityCdpProduct };
 
 export function PowercityStabilityFold({ product }: Props) {
+  const { rpcUrl } = useDesk();
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const pc = powercityProduct(product);
   const [op, setOp] = useState<SpOp>("deposit");
   const [stable, setStable] = useState("1000");
+  const prevContextRef = useRef({ rpcUrl, product });
+
+  useEffect(() => {
+    if (
+      prevContextRef.current.rpcUrl === rpcUrl &&
+      prevContextRef.current.product === product
+    ) {
+      return;
+    }
+    prevContextRef.current = { rpcUrl, product };
+    cancelFlow();
+  }, [rpcUrl, product, cancelFlow]);
 
   const arm = useCallback(() => {
+    if (flow.phase === "signing") return;
     flow.setError("");
     let plan;
     if (op === "deposit") {
@@ -39,6 +55,8 @@ export function PowercityStabilityFold({ product }: Props) {
     flow.arm(plan);
   }, [flow, op, product, stable]);
 
+  const signing = flow.phase === "signing";
+
   return (
     <details className="powercity-sp nodrag">
       <summary>
@@ -49,7 +67,14 @@ export function PowercityStabilityFold({ product }: Props) {
       </div>
       <label className="hint">
         Op
-        <select value={op} onChange={(e) => setOp(e.target.value as SpOp)}>
+        <select
+          value={op}
+          disabled={signing}
+          onChange={(e) => {
+            if (!signing) cancelFlow();
+            setOp(e.target.value as SpOp);
+          }}
+        >
           <option value="deposit">Deposit {pc.stableSymbol}</option>
           <option value="withdraw">Withdraw {pc.stableSymbol}</option>
           <option value="claimColl">Claim collateral gain → trove</option>
@@ -58,10 +83,17 @@ export function PowercityStabilityFold({ product }: Props) {
       {op !== "claimColl" ? (
         <label className="hint">
           {pc.stableSymbol}
-          <input value={stable} onChange={(e) => setStable(e.target.value)} />
+          <input
+            value={stable}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setStable(e.target.value);
+            }}
+          />
         </label>
       ) : null}
-      <button type="button" onClick={arm}>
+      <button type="button" disabled={signing} onClick={arm}>
         {op === "deposit"
           ? `Preview deposit ${pc.stableSymbol}`
           : op === "withdraw"
@@ -78,14 +110,14 @@ export function PowercityStabilityFold({ product }: Props) {
           <div className="title-row" style={{ gap: 6 }}>
             <button
               type="button"
-              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              disabled={!flow.canBroadcast || signing}
               onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
-              {flow.phase === "signing"
+              {signing
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button type="button" disabled={signing} onClick={flow.cancel}>
               Cancel
             </button>
           </div>

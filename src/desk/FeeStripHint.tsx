@@ -1,14 +1,7 @@
 /**
- * Fee essays left the status strip (human topbar cut).
- * Keep re-exports so old fee-map helpers still resolve.
+ * Topbar fee essays are gone. This file only re-exports fee-map helpers
+ * so old import paths keep resolving — use `./feeMapNodeRead` for new code.
  */
-
-/** @deprecated Fee strip removed from topbar — import tally from deskFeeTally if needed. */
-export function FeeStripHint(): null {
-  return null;
-}
-
-/** @deprecated Import from `./feeMapNodeRead` — re-export for old paths. */
 export {
   feeMapAmountInFromNodes,
   feeMapPlanningTokenFromNodes,

@@ -1,5 +1,5 @@
 /** PHAME PositionRouter — verified open/close/cancel clear-sign. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getAddress, isAddress, type Address } from "viem";
 import {
   PHAME_POSITION_ROUTER,
@@ -26,6 +26,7 @@ type Op =
 
 export function PhamePerpFold() {
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const { address, rpcUrl } = useDesk();
   const [posLine, setPosLine] = useState<string | null>(null);
   const [posErr, setPosErr] = useState<string | null>(null);
@@ -46,20 +47,35 @@ export function PhamePerpFold() {
   const [withdrawEth, setWithdrawEth] = useState("false");
   const [requestKey, setRequestKey] = useState("");
   const [feeReceiver, setFeeReceiver] = useState("");
+  const prevRpcRef = useRef(rpcUrl);
 
   useEffect(() => {
+    if (prevRpcRef.current === rpcUrl) return;
+    prevRpcRef.current = rpcUrl;
+    cancelFlow();
+  }, [rpcUrl, cancelFlow]);
+
+  useEffect(() => {
+    let cancel = false;
     void (async () => {
-      const r = await digPhameRouterFace();
-      if ("error" in r) return;
-      setWriteHint(formatPhameDigFace(r));
+      try {
+        const r = await digPhameRouterFace();
+        if (cancel || "error" in r) return;
+        setWriteHint(formatPhameDigFace(r));
+      } catch {
+        // Keep static write summary fallback when metadata lookup fails.
+      }
     })();
+    return () => {
+      cancel = true;
+    };
   }, []);
 
   useEffect(() => {
     const first = path.split(",")[0]?.trim() ?? "";
     setPosLine(null);
     setPosErr(null);
-    if (!address || !isAddress(first) || !isAddress(indexToken.trim())) {
+    if (!address || !isAddress(address) || !isAddress(first) || !isAddress(indexToken.trim())) {
       return;
     }
     let cancel = false;
@@ -69,22 +85,27 @@ export function PhamePerpFold() {
       getAddress(first),
       getAddress(indexToken.trim()),
       isLong === "true",
-    ).then((r) => {
-      if (cancel) return;
-      if (!r.ok) {
-        setPosLine(null);
-        setPosErr(r.error);
-        return;
-      }
-      setPosErr(null);
-      setPosLine(r.none ? "none" : r.line);
-    });
+    )
+      .then((r) => {
+        if (cancel) return;
+        if (!r.ok) {
+          setPosLine(null);
+          setPosErr(r.error);
+          return;
+        }
+        setPosErr(null);
+        setPosLine(r.none ? "none" : r.line);
+      })
+      .catch(() => {
+        if (!cancel) setPosErr("Position read failed. Check the desk RPC.");
+      });
     return () => {
       cancel = true;
     };
   }, [address, indexToken, isLong, path, rpcUrl]);
 
   const arm = useCallback(() => {
+    if (flow.phase === "signing") return;
     let plan;
     if (op === "increase") {
       plan = preparePhameIncreasePosition({
@@ -177,11 +198,17 @@ export function PhamePerpFold() {
           Position · path[0] + index + long/short to read this wallet
         </div>
       )}
-      <div className="cs-fold-grid nodrag" onChange={flow.cancel}>
+      <div
+        className="cs-fold-grid nodrag"
+        onChange={() => {
+          if (flow.phase !== "signing") cancelFlow();
+        }}
+      >
         <label>
           Op
           <select
             value={op}
+            disabled={flow.phase === "signing"}
             onChange={(e) => setOp(e.target.value as Op)}
             className="nodrag"
           >
@@ -198,6 +225,7 @@ export function PhamePerpFold() {
               path
               <input
                 value={path}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setPath(e.target.value)}
                 placeholder="0x,0x,…"
               />
@@ -206,6 +234,7 @@ export function PhamePerpFold() {
               indexToken
               <input
                 value={indexToken}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setIndexToken(e.target.value)}
                 placeholder="0x…"
               />
@@ -217,6 +246,7 @@ export function PhamePerpFold() {
             amountIn
             <input
               value={amountIn}
+              disabled={flow.phase === "signing"}
               onChange={(e) => setAmountIn(e.target.value)}
               placeholder="wei"
             />
@@ -228,6 +258,7 @@ export function PhamePerpFold() {
               minOut
               <input
                 value={minOut}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setMinOut(e.target.value)}
                 placeholder="wei"
               />
@@ -236,13 +267,18 @@ export function PhamePerpFold() {
               sizeDelta
               <input
                 value={sizeDelta}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setSizeDelta(e.target.value)}
                 placeholder="wei"
               />
             </label>
             <label>
               Position side
-              <select value={isLong} onChange={(e) => setIsLong(e.target.value)}>
+              <select
+                value={isLong}
+                disabled={flow.phase === "signing"}
+                onChange={(e) => setIsLong(e.target.value)}
+              >
                 <option value="true">Long</option>
                 <option value="false">Short</option>
               </select>
@@ -251,6 +287,7 @@ export function PhamePerpFold() {
               acceptablePrice
               <input
                 value={acceptablePrice}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setAcceptablePrice(e.target.value)}
                 placeholder="paste"
               />
@@ -259,6 +296,7 @@ export function PhamePerpFold() {
               executionFee
               <input
                 value={executionFee}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setExecutionFee(e.target.value)}
                 placeholder="wei"
               />
@@ -270,6 +308,7 @@ export function PhamePerpFold() {
             msg.value
             <input
               value={valueWei}
+              disabled={flow.phase === "signing"}
               onChange={(e) => setValueWei(e.target.value)}
               placeholder="wei"
             />
@@ -281,6 +320,7 @@ export function PhamePerpFold() {
               collateralDelta
               <input
                 value={collateralDelta}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setCollateralDelta(e.target.value)}
                 placeholder="wei"
               />
@@ -289,13 +329,18 @@ export function PhamePerpFold() {
               receiver
               <input
                 value={receiver}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setReceiver(e.target.value)}
                 placeholder="0x…"
               />
             </label>
             <label>
               Withdraw native PLS
-              <select value={withdrawEth} onChange={(e) => setWithdrawEth(e.target.value)}>
+              <select
+                value={withdrawEth}
+                disabled={flow.phase === "signing"}
+                onChange={(e) => setWithdrawEth(e.target.value)}
+              >
                 <option value="false">No</option>
                 <option value="true">Yes</option>
               </select>
@@ -308,6 +353,7 @@ export function PhamePerpFold() {
               requestKey
               <input
                 value={requestKey}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setRequestKey(e.target.value)}
                 placeholder="bytes32"
               />
@@ -316,6 +362,7 @@ export function PhamePerpFold() {
               feeReceiver
               <input
                 value={feeReceiver}
+                disabled={flow.phase === "signing"}
                 onChange={(e) => setFeeReceiver(e.target.value)}
                 placeholder="0x…"
               />
@@ -323,7 +370,12 @@ export function PhamePerpFold() {
           </>
         )}
       </div>
-      <button type="button" className="nodrag" onClick={() => arm()}>
+      <button
+        type="button"
+        className="nodrag"
+        disabled={flow.phase === "signing"}
+        onClick={() => arm()}
+      >
         Preview plan
       </button>
       {flow.preview ? (
@@ -343,7 +395,11 @@ export function PhamePerpFold() {
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button
+              type="button"
+              disabled={flow.phase === "signing"}
+              onClick={flow.cancel}
+            >
               Cancel
             </button>
           </div>

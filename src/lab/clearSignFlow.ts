@@ -2,7 +2,7 @@
  * Clear-Sign Action Kit — one prepare → preview → (approve…) → broadcast loop.
  * Every sovereign action should arm a ClearSignPlan; panels don’t re-invent signing.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
 import {
@@ -38,13 +38,15 @@ function rememberTrustedFromStep(step: ClearSignStep): void {
     rememberTrustedDest(step.to);
     return;
   }
+  const lower = step.data.toLowerCase();
   if (
-    step.data.toLowerCase().startsWith("0x095ea7b3") &&
-    step.data.length >= 74
+    (lower.startsWith("0x095ea7b3") || lower.startsWith("0xa9059cbb")) &&
+    step.data.length >= 74 &&
+    /^0{24}$/.test(step.data.slice(10, 34))
   ) {
-    const spenderHex = `0x${step.data.slice(34, 74)}`;
-    if (/^0x[a-fA-F0-9]{40}$/.test(spenderHex)) {
-      rememberTrustedDest(spenderHex);
+    const targetHex = `0x${step.data.slice(34, 74)}`;
+    if (/^0x[a-fA-F0-9]{40}$/.test(targetHex)) {
+      rememberTrustedDest(targetHex);
     }
   }
 }
@@ -81,6 +83,20 @@ export function useClearSignFlow() {
   const [txHashes, setTxHashes] = useState<string[]>([]);
   /** 1-based while signing multi-step; 0 when idle/preview/done. */
   const [signingStep, setSigningStep] = useState(0);
+  const signingRef = useRef(false);
+  const flowEpochRef = useRef(0);
+  const armedContextRef = useRef<{
+    address: string | null;
+    addressSource: typeof addressSource;
+    chainId: number;
+    fixedChain: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      flowEpochRef.current += 1;
+    };
+  }, []);
 
   const canBroadcast = deskCanBroadcast({
     addressSource,
@@ -95,6 +111,8 @@ export function useClearSignFlow() {
   });
 
   const cancel = useCallback(() => {
+    flowEpochRef.current += 1;
+    armedContextRef.current = null;
     setPlan(null);
     setPreview(null);
     setError(null);
@@ -102,17 +120,27 @@ export function useClearSignFlow() {
     setPhase((p) => (p === "preview" || p === "signing" ? "idle" : p));
   }, []);
 
-  /** hours-026 — disconnect clears signer; drop armed clear-sign so cards do not keep the old address */
+  /** Drop armed clear-sign on disconnect, signer switch, or active chain switch. */
   useEffect(() => {
-    if (address) return;
+    const armed = armedContextRef.current;
+    const signerChanged =
+      !address ||
+      (armed !== null &&
+        (armed.address !== address ||
+          armed.addressSource !== addressSource ||
+          (!armed.fixedChain && armed.chainId !== chainId)));
+    if (!signerChanged) return;
+    flowEpochRef.current += 1;
+    armedContextRef.current = null;
     setPlan(null);
     setPreview(null);
     setError(null);
     setSigningStep(0);
     setPhase("idle");
-  }, [address]);
+  }, [address, addressSource, chainId]);
 
   const arm = useCallback((next: ClearSignPlan) => {
+    flowEpochRef.current += 1;
     setError(null);
     setTxHashes([]);
     setSigningStep(0);
@@ -120,14 +148,20 @@ export function useClearSignFlow() {
       setError("Empty plan — nothing to sign");
       return false;
     }
+    armedContextRef.current = {
+      address,
+      addressSource,
+      chainId,
+      fixedChain: next.broadcastChainId !== undefined,
+    };
     setPlan(next);
     setPreview(planToPreviewLines(next, chainId));
     setPhase("preview");
     return true;
-  }, [chainId]);
+  }, [address, addressSource, chainId]);
 
   const confirm = useCallback(async (event: MouseEvent): Promise<boolean> => {
-    if (phase !== "preview" || !plan || !address) return false;
+    if (signingRef.current || phase !== "preview" || !plan || !address) return false;
     if (
       !(event instanceof MouseEvent) ||
       event.type !== "click" ||
@@ -141,14 +175,18 @@ export function useClearSignFlow() {
       setError(hint);
       return false;
     }
+    signingRef.current = true;
+    const epoch = flowEpochRef.current;
     setPhase("signing");
     setError(null);
     const hashes: string[] = [];
+    const totalSteps = plan.steps.length;
     try {
-      for (let stepIdx = 0; stepIdx < plan.steps.length; stepIdx += 1) {
+      for (let stepIdx = 0; stepIdx < totalSteps; stepIdx += 1) {
+        if (flowEpochRef.current !== epoch) return false;
         const step = plan.steps[stepIdx]!;
         setSigningStep(stepIdx + 1);
-        const stepFace = `step ${stepIdx + 1}/${plan.steps.length}${
+        const stepFace = `step ${stepIdx + 1}/${totalSteps}${
           step.label ? ` · ${step.label}` : ""
         }`;
         const broadcastChainId = plan.broadcastChainId ?? chainId;
@@ -165,8 +203,10 @@ export function useClearSignFlow() {
             chainId: broadcastChainId,
           },
         });
+        if (flowEpochRef.current !== epoch) return false;
         if (!r.ok) {
           if (isConnectUserAbort(r.error)) {
+            armedContextRef.current = null;
             setPlan(null);
             setPreview(null);
             setError(plainConnectError(r.error));
@@ -183,6 +223,11 @@ export function useClearSignFlow() {
             hashes.length > 0
               ? ` · prior ok: ${hashes.map((h) => h.slice(0, 10)).join(", ")}…`
               : "";
+          if (hashes.length > 0) {
+            const remainingSteps = plan.steps.slice(stepIdx);
+            setPlan({ ...plan, steps: remainingSteps });
+            setPreview((prev) => (prev ? prev.slice(stepIdx) : null));
+          }
           setError(`${stepFace} failed — ${base}${prior}`);
           setSigningStep(0);
           setPhase("preview");
@@ -192,6 +237,8 @@ export function useClearSignFlow() {
         hashes.push(r.hash);
         rememberTrustedFromStep(step);
       }
+      if (flowEpochRef.current !== epoch) return false;
+      armedContextRef.current = null;
       setTxHashes(hashes);
       setSigningStep(0);
       setPhase("done");
@@ -199,8 +246,10 @@ export function useClearSignFlow() {
       setPreview(null);
       return true;
     } catch (e) {
+      if (flowEpochRef.current !== epoch) return false;
       const msg = e instanceof Error ? e.message : String(e);
       if (isConnectUserAbort(msg)) {
+        armedContextRef.current = null;
         setPlan(null);
         setPreview(null);
         setError(
@@ -211,11 +260,18 @@ export function useClearSignFlow() {
         setTxHashes(hashes);
         return false;
       }
+      if (hashes.length > 0 && hashes.length < totalSteps) {
+        const remainingSteps = plan.steps.slice(hashes.length);
+        setPlan({ ...plan, steps: remainingSteps });
+        setPreview((prev) => (prev ? prev.slice(hashes.length) : null));
+      }
       setError(addressSource === "trezor" ? plainConnectError(msg) : msg);
       setSigningStep(0);
       setPhase("preview");
       setTxHashes(hashes);
       return false;
+    } finally {
+      signingRef.current = false;
     }
   }, [
     address,

@@ -23,14 +23,23 @@ export function resolvePlanningPriceUsd(corridor: Corridor): number {
   return 1;
 }
 
+function resolveDecimals(corridor: Corridor): number {
+  const d = corridor.amountInDecimals;
+  if (d !== undefined && Number.isInteger(d) && d >= 0 && d <= 36) return d;
+  return 18;
+}
+
 export function computeCorridor(corridor: Corridor, amountInBase: bigint): CorridorComputeResult {
   const warnings: string[] = [];
   const hopsOut: FeeHopOut[] = [];
-  let notional = amountInBase;
+  let notional = amountInBase < 0n ? 0n : amountInBase;
+  if (amountInBase < 0n) {
+    warnings.push('negative amountInBase clamped to 0');
+  }
   let totalCostBaseApprox = 0n;
   const opts: ApplyLegsOpts = {
     priceUsd: resolvePlanningPriceUsd(corridor),
-    decimals: corridor.amountInDecimals ?? 18,
+    decimals: resolveDecimals(corridor),
   };
   const includeSlippage = corridor.includeSlippageLegs !== false;
 
@@ -47,9 +56,10 @@ export function computeCorridor(corridor: Corridor, amountInBase: bigint): Corri
     warnings.push("slippage buffer legs omitted (toggle off)");
   }
 
-  if (corridor.gasPlanningWei && /^\d+$/.test(corridor.gasPlanningWei.trim())) {
+  const trimmedGasPlan = corridor.gasPlanningWei?.trim();
+  if (trimmedGasPlan && /^\d+$/.test(trimmedGasPlan)) {
     warnings.push(
-      `gas planning @ desk gasPrice · ~${corridor.gasPlanningWei} wei simple-xfer (not deducted)`,
+      `gas planning @ desk gasPrice · ~${trimmedGasPlan} wei simple-xfer (not deducted)`,
     );
   }
 
@@ -96,13 +106,18 @@ export function compareCorridors(a: Corridor, b: Corridor, amountInBase: bigint)
 function gasWeiFromLeg(leg: FeeLeg, warnings: string[]): bigint {
   if (leg.kind !== 'gas' || leg.flatWei === undefined) return 0n;
   const trimmed = leg.flatWei.trim();
+  if (!trimmed) return 0n;
   if (!/^-?\d+$/.test(trimmed)) {
     warnings.push(`leg ${leg.id}: invalid gas flatWei "${leg.flatWei}"`);
     return 0n;
   }
   try {
     const v = BigInt(trimmed);
-    return v > 0n ? v : 0n;
+    if (v < 0n) {
+      warnings.push(`leg ${leg.id}: negative gas flatWei ignored`);
+      return 0n;
+    }
+    return v;
   } catch {
     warnings.push(`leg ${leg.id}: gas flatWei out of range`);
     return 0n;
@@ -159,9 +174,12 @@ function baseToUsdApprox(amountBase: bigint, decimals: number, priceUsd: number)
   if (!Number.isFinite(priceUsd) || priceUsd < 0) return null;
   if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) return null;
   if (amountBase < 0n) return null;
+  const base = 10n ** BigInt(decimals);
+  const whole = amountBase / base;
+  const frac = amountBase % base;
   const scale = 10 ** decimals;
   if (!Number.isFinite(scale) || scale === 0) return null;
-  const human = Number(amountBase) / scale;
+  const human = Number(whole) + Number(frac) / scale;
   if (!Number.isFinite(human)) return null;
   const usd = human * priceUsd;
   return Number.isFinite(usd) ? usd : null;
@@ -186,13 +204,18 @@ export function computeProfit({
     warnings.push('negative amountInBase clamped to 0');
   }
 
+  const decimals = resolveDecimals(corridor);
+  const includeSlippage = corridor.includeSlippageLegs !== false;
   const legOpts: ApplyLegsOpts = {
     priceUsd: resolvePlanningPriceUsd(corridor),
-    decimals: corridor.amountInDecimals ?? 18,
+    decimals,
   };
 
   if (corridor.entry?.legs?.length) {
-    const entryApplied = applyLegs(notional, corridor.entry.legs, legOpts);
+    const entryLegs = includeSlippage
+      ? corridor.entry.legs
+      : corridor.entry.legs.filter((l) => l.kind !== 'slippage');
+    const entryApplied = applyLegs(notional, entryLegs, legOpts);
     totalFeeBaseApprox += entryApplied.totalCostBaseApprox;
     notional = entryApplied.notionalAfter;
     entryNotionalAfter = notional;
@@ -205,7 +228,10 @@ export function computeProfit({
   warnings.push(...hopsResult.warnings);
 
   if (corridor.exit?.legs?.length) {
-    const exitApplied = applyLegs(notional, corridor.exit.legs, legOpts);
+    const exitLegs = includeSlippage
+      ? corridor.exit.legs
+      : corridor.exit.legs.filter((l) => l.kind !== 'slippage');
+    const exitApplied = applyLegs(notional, exitLegs, legOpts);
     totalFeeBaseApprox += exitApplied.totalCostBaseApprox;
     notional = exitApplied.notionalAfter;
     exitNotionalAfter = notional;
@@ -213,7 +239,6 @@ export function computeProfit({
   }
 
   const totalGasNote = buildTotalGasNote(corridor, warnings);
-  const decimals = corridor.amountInDecimals ?? 18;
 
   let profitUsdApprox: number | undefined;
   const hasEntryPrice = entryPriceUsd !== undefined;

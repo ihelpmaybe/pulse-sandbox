@@ -67,7 +67,13 @@ export async function rpcCall<T = unknown>(
         let r: Response;
         try {
           r = await post(proxy);
-        } catch {
+        } catch (e) {
+          if (
+            e instanceof DOMException &&
+            (e.name === "TimeoutError" || e.name === "AbortError")
+          ) {
+            throw e;
+          }
           r = await post(rpcUrl);
         }
         if (r.status === 404) r = await post(rpcUrl);
@@ -75,7 +81,10 @@ export async function rpcCall<T = unknown>(
         const j = (await r.json()) as {
           result?: T;
           error?: { message?: string };
-        };
+        } | null;
+        if (typeof j !== "object" || j === null) {
+          return { ok: false as const, error: "Invalid JSON-RPC response" };
+        }
         if (j.error) {
           const message = typeof j.error.message === "string" ? j.error.message : "";
           return { ok: false as const, error: message.replace(/\s+/g, " ").trim().slice(0, 200) || "RPC returned an error" };
@@ -95,7 +104,7 @@ export async function rpcCall<T = unknown>(
   };
 
   if (ttl <= 0) return run();
-  const out = await coalesce(key, ttl, run);
+  const out = await coalesce(key, ttl, run, (value) => value.ok);
   maybeLogPoliteStats("rpc");
   return out;
 }

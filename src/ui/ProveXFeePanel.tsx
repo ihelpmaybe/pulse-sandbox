@@ -3,8 +3,11 @@ import { useReactFlow } from "@xyflow/react";
 import {
   patchProveXFeePack,
   resetProveXFeePack,
+  resolveProveXFeePack,
   type ProveXNodeData,
 } from "../modules/provex";
+
+const MAX_FEE_BPS = 10_000;
 
 type Props = {
   nodeId: string;
@@ -13,7 +16,7 @@ type Props = {
 
 export function ProveXFeePanel({ nodeId, data }: Props) {
   const { updateNodeData } = useReactFlow();
-  const feePack = data.feePack;
+  const feePack = resolveProveXFeePack(data?.feePack);
   const [open, setOpen] = useState(false);
 
   const persistPack = useCallback(
@@ -44,7 +47,7 @@ export function ProveXFeePanel({ nodeId, data }: Props) {
       ? "live"
       : protocol?.source === "manual"
         ? "story"
-        : protocol?.source;
+        : protocol?.source ?? "story";
 
   return (
     <div className="door-fee nodrag">
@@ -88,13 +91,16 @@ export function ProveXFeePanel({ nodeId, data }: Props) {
                   <input
                     type="number"
                     min={0}
+                    max={MAX_FEE_BPS}
                     step={1}
                     value={leg.bps ?? 0}
-                    onChange={(e) =>
-                      patchLeg(leg.id, {
-                        bps: Number.parseInt(e.target.value, 10) || 0,
-                      })
-                    }
+                    onChange={(e) => {
+                      const parsed = Number.parseInt(e.target.value, 10);
+                      const clamped = Number.isFinite(parsed)
+                        ? Math.min(MAX_FEE_BPS, Math.max(0, parsed))
+                        : 0;
+                      patchLeg(leg.id, { bps: clamped });
+                    }}
                   />
                 )}
                 {leg.kind === "gas" && (

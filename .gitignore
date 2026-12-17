@@ -2,8 +2,6 @@
 node_modules/
 dist/
 release/
-.tmp-perch-ref/
-.tmp-provex/
 lab/STOP_WAKES
 lab/STOP_CLONE_WAKES
 *.local
@@ -17,7 +15,6 @@ sandbox-serve-error.txt
 .tmp-perch-ref/
 .tmp-provex/
 out/
-release/
 
 # TypeScript / Vite
 *.tsbuildinfo
@@ -59,11 +56,10 @@ lab/_codex-wake-chain-meta.txt
 worker/.venv/
 .venv/
 
-# one-shot CSS split backup
-src/styles.css.bak
-
-# local scratch scripts
+# local scratch scripts & backups
+*.bak
 tmp_*.py
+tmp-*.css
 tmp-*.js
 tmp-*.html
 tmp-*.mjs

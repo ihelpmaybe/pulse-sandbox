@@ -31,6 +31,10 @@ const ENTRY_IDS = new Set([
   "entry-liberty",
   "entry-changenow",
   "entry-rubic",
+  "entry-simpleswap",
+  "entry-pulseswap",
+  "entry-tokensexpress",
+  "entry-pulsegate",
 ]);
 
 const BRIDGE_IDS = new Set([
@@ -64,9 +68,18 @@ const LANE_ORDER: Record<number, string[]> = {
     "entry-peer",
     "entry-rampnow",
     "entry-rubic",
+    "entry-changenow",
+    "entry-simpleswap",
+    "entry-pulseswap",
+    "entry-tokensexpress",
+    "entry-liberty",
+    "entry-gibs",
+    "entry-umbra",
+    "entry-pulseln",
+    "entry-pulsegate",
   ],
   1: [ETH_NETWORK_ID],
-  2: ["pulse-bridge", "bridge-liberty"],
+  2: ["pulse-bridge", "bridge-liberty", "bridge-tokens-express"],
   /* z-band 3: Network + Lite RPC spawn together (Lite beside Network) */
   3: [NETWORK_ID, LITE_RPC_NODE_ID],
   4: [
@@ -94,7 +107,6 @@ const LANE_ORDER: Record<number, string[]> = {
     "trezor-wallet",
     "wallet-watch",
     "desk-reach",
-    "rpc-pulsechain",
   ],
 };
 
@@ -139,9 +151,14 @@ function laneFor(node: Node): Lane | "wallet-hop" {
     node.type === "wallet-send"
   )
     return "wallet-hop";
-  if (ENTRY_IDS.has(node.id) || node.type === "entry" || node.type === "provex")
+  if (
+    ENTRY_IDS.has(node.id) ||
+    node.type === "entry" ||
+    node.type === "entry-door" ||
+    node.type === "onramp" ||
+    node.type === "provex"
+  )
     return 0;
-  if (node.type === "onramp") return 0;
   if (node.id === ETH_NETWORK_ID || node.type === "network-eth") return 1;
   if (BRIDGE_IDS.has(node.id) || node.type === "bridge") return 2;
   if (node.id === NETWORK_ID || node.type === "network") return 3;
@@ -179,8 +196,8 @@ function stackGap(node: Node): number {
   if (node.type === "portfolio" || node.id === "pulse-portfolio") return 320;
   if (node.type === "bridge" || node.id === "pulse-bridge") return 340;
   if (node.type === "network-eth" || node.id === ETH_NETWORK_ID) return 320;
-  /* Coinbase door holds average-walk fold — leave room */
-  if (node.type === "onramp") return 340;
+  /* Coinbase / shared entry-door faces hold walk fold — leave room */
+  if (node.type === "onramp" || node.type === "entry-door") return 340;
   if (node.type === "provex" || node.id === "bridge-provex") return 360;
   if (node.type === "lite-rpc" || node.id === LITE_RPC_NODE_ID) return 300;
   if (node.type === "revoke" || node.id === "wallet-revoke") return 320;
@@ -206,25 +223,7 @@ function sortLane(nodes: Node[], lane: number): Node[] {
  * Drops retired map cards (tx-history, CEX round-trip banner module).
  */
 export function tidyDeskNodes(nodes: Node[]): Node[] {
-  const live = nodes.filter(
-    (n) =>
-      n.id !== TX_HISTORY_ID &&
-      n.type !== "tx-history" &&
-      n.id !== ROUTE_WALK_ID &&
-      n.type !== "route-walk",
-  );
-  const byLane = new Map<Lane, Node[]>();
-  const walletHop: Node[] = [];
-  for (const n of live) {
-    const lane = laneFor(n);
-    if (lane === "wallet-hop") {
-      walletHop.push(n);
-      continue;
-    }
-    const list = byLane.get(lane) ?? [];
-    list.push(n);
-    byLane.set(lane, list);
-  }
+  const { live, byLane, walletHop } = deskLiveNodes(nodes);
 
   const pos = new Map<string, { x: number; y: number }>();
   const laneTop = FLOW_DESK_ANCHOR.y - 40;
@@ -274,7 +273,7 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
     const w = deskCardWidth(n);
     const nextPos = raw ? clampDeskPos(raw) : n.position;
     const posSame =
-      nextPos.x === n.position.x && nextPos.y === n.position.y;
+      nextPos.x === n.position?.x && nextPos.y === n.position?.y;
     const widthSame = w === undefined || n.style?.width === w;
     if (posSame && widthSame) return n;
     return {
@@ -288,7 +287,11 @@ export function tidyDeskNodes(nodes: Node[]): Node[] {
     : packed;
 }
 
-function deskLiveNodes(nodes: Node[]): { byLane: Map<Lane, Node[]>; walletHop: Node[] } {
+function deskLiveNodes(nodes: Node[]): {
+  live: Node[];
+  byLane: Map<Lane, Node[]>;
+  walletHop: Node[];
+} {
   const live = nodes.filter(
     (n) =>
       n.id !== TX_HISTORY_ID &&
@@ -308,7 +311,7 @@ function deskLiveNodes(nodes: Node[]): { byLane: Map<Lane, Node[]>; walletHop: N
     list.push(n);
     byLane.set(lane, list);
   }
-  return { byLane, walletHop };
+  return { live, byLane, walletHop };
 }
 
 /** Corridor order for walk authoring — lanes left→right, no map positions in file. */

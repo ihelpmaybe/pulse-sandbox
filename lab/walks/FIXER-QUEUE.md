@@ -2,8 +2,8 @@
 
 > Auditor lane feeds this. Fixer bot pops **open** P0→P2, marks `status: done` in `fixer-queue.json`, re-runs check/smoke.
 
-**Last tick:** 2026-12-02T03:31:06.114Z  
-**Note:** walk-audit · +0 new · 5 open · 120 total
+**Last tick:** 2026-12-17T17:32:03.475Z  
+**Note:** walk-audit · +0 new · 2 open · 121 total
 
 ## Open
 
@@ -13,32 +13,15 @@
 - Hint: Zip built from current source, attached to the private GitHub release. Leave the public demo alone unless asked.
 - Seen: 1
 
-### P1 · `hours-043`
-- **9mm V2 exact-out is a quote**
-- Why: Same rule as PulseX: amount out, amount in, clear-sign matches. V3 is a separate sitting.
-- Hint: Same rule as PulseX: amount out, amount in, clear-sign matches. V3 is a separate sitting.
-- Seen: 1
-
-### P2 · `godfile-src-modules-registryShelf.ts`
-- **src/modules/registryShelf.ts at 482 lines (warn band)**
-- Why: Approaching god-file hygiene threshold
-- Hint: Extract one panel/section module before it crosses 500
-- Seen: 6
-
-### P2 · `godfile-src-ui-WalletWatchPanel.tsx`
-- **src/ui/WalletWatchPanel.tsx at 497 lines (warn band)**
-- Why: Approaching god-file hygiene threshold
-- Hint: Extract one panel/section module before it crosses 500
-- Seen: 7
-
 ### P2 · `speculos-no-eth-elf`
 - **Speculos compose has no eth.elf mounted**
 - Why: Ledger lab profile cannot honestly smoke APDU
 - Hint: Drop real Nano ETH app ELF or deep-link-only until then
-- Seen: 10
+- Seen: 19
 
 ## Done (recent)
 
+- [x] P1 Back to PulseChain missing or no inject switch (`evm-pulse-back-missing-inject`)
 - [x] P1 Earn cards point with the money (`hours-001`)
 - [x] P1 A swap arrow shows the coin that came back (`hours-002`)
 - [x] P1 Piteas follows the last quote (`hours-003`)
@@ -58,4 +41,3 @@
 - [x] P1 A token send names the coin (`hours-018`)
 - [x] P1 An approval says who and how much (`hours-019`)
 - [x] P1 Dust in history cannot be copied as the destination (`hours-020`)
-- [x] P1 A lookalike address needs the middle digits (`hours-021`)

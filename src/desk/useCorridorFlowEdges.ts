@@ -16,8 +16,9 @@ const THIN_BG = {
 };
 
 function centerX(node: Node | undefined): number | null {
-  if (!node) return null;
-  const w = node.measured?.width ?? node.width ?? 0;
+  if (!node || !Number.isFinite(node.position.x)) return null;
+  const rawW = node.measured?.width ?? node.width ?? 0;
+  const w = Number.isFinite(rawW) ? rawW : 0;
   return node.position.x + w / 2;
 }
 
@@ -42,7 +43,7 @@ function facingSides(source: Node | undefined, target: Node | undefined) {
   };
 }
 
-/** hours-102 — coin/path labels hide before they smear; line stays */
+/** Hide coin/path labels when zoomed far out so text stays legible; keep edges visible. */
 const LABEL_MIN_ZOOM = 0.55;
 
 /** Corridor bps edge labels — hidden far out; hide when multi-select. */
@@ -57,23 +58,31 @@ export function useCorridorFlowEdges(
     const byId = new Map(nodes.map((n) => [n.id, n]));
     return edges.map((e): Edge => {
       const sides = facingSides(byId.get(e.source), byId.get(e.target));
+      const extraStyle =
+        typeof e.style === "object" && e.style !== null ? e.style : undefined;
       const routed: Edge = {
         ...e,
         ...sides,
         type: "smoothstep",
-        /* hours-105 — hit area wide enough for the gold line */
+        /* Wide hit area so the gold edge stays easy to grab. */
         interactionWidth: 40,
         reconnectable: true,
-        style: { ...deskEdgeStrokeStyle, ...(e.style as object | undefined) },
+        style: { ...deskEdgeStrokeStyle, ...extraStyle },
         markerEnd: e.markerEnd ?? deskEdgeMarkerEnd,
       };
-      if (!showCorridorLabels && e.label) {
-        const { label: _l, labelStyle: _ls, labelBgStyle: _lb, ...rest } =
-          routed;
+      if (!showCorridorLabels && e.label !== undefined) {
+        const {
+          label: _l,
+          labelStyle: _ls,
+          labelBgStyle: _lb,
+          labelBgPadding: _lp,
+          labelBgBorderRadius: _lr,
+          ...rest
+        } = routed;
         return rest;
       }
       if (!showCorridorLabels) return routed;
-      /* hours-107 — money coin OR path label, never both stacked */
+      /* Show either a token flow symbol or a path label, never both stacked. */
       const coin = edgeFlowSymbol(e.data);
       const isMoney =
         typeof e.data === "object" &&

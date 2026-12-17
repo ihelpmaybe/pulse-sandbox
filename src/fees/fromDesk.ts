@@ -94,7 +94,7 @@ function isOnrampDeskNode(node: Node): node is Node<OnrampNodeData, "onramp"> {
   }
   if (node.id === "onramp-coinbase") return true;
   if (node.id.startsWith("entry-")) return true;
-  const d = node.data as Partial<OnrampNodeData>;
+  const d = (node.data ?? {}) as Partial<OnrampNodeData>;
   return typeof d.feeHop === "object" && d.feeHop !== null && Array.isArray(d.feeHop.legs);
 }
 
@@ -111,7 +111,7 @@ function isDexTradeNode(node: Node): boolean {
   if (node.id === tradeModuleId("piteas")) return true;
   if (node.id === tradeModuleId("9mm")) return true;
   if (node.type !== "trade") return false;
-  const d = node.data as Partial<TradeNodeData>;
+  const d = (node.data ?? {}) as Partial<TradeNodeData>;
   return d.venueId === "pulsex" || d.venueId === "piteas" || d.venueId === "9mm";
 }
 
@@ -175,7 +175,7 @@ function findDexByVenue(
   return dexNodes.find(
     (n) =>
       n.id === tradeModuleId(venueId) ||
-      (n.data as TradeNodeData).venueId === venueId,
+      (n.data as Partial<TradeNodeData> | undefined)?.venueId === venueId,
   );
 }
 
@@ -232,8 +232,9 @@ export function pullCorridorHopsFromDesk(
     });
   }
 
+  let ecoPulled = 0;
   for (const eco of nodes.filter(isEcoDoorDeskNode)) {
-    const data = eco.data as { feeHop?: FeeHop; label?: string; status?: string };
+    const data = (eco.data ?? {}) as { feeHop?: FeeHop; label?: string; status?: string };
     if (data.status === "dead") {
       notes.push(`Skipped dead eco-door · ${data.label ?? eco.id}`);
       continue;
@@ -246,6 +247,7 @@ export function pullCorridorHopsFromDesk(
         kind: "pack",
         detail: `eco-door · ${data.label ?? eco.id}`,
       });
+      ecoPulled += 1;
     } else {
       notes.push(`Eco-door ${eco.id} — no catalog hop (missing catalogId?)`);
     }
@@ -257,7 +259,7 @@ export function pullCorridorHopsFromDesk(
   const venueWinnerLabel = new Map<string, string>();
   if (onramps.length > 0) {
     for (const onramp of onramps) {
-      const data = onramp.data as OnrampNodeData;
+      const data = (onramp.data ?? {}) as OnrampNodeData;
       const dedupeKey = `${data.venueId}:${data.feeHop?.id ?? onramp.id}`;
       if (seenVenueHop.has(dedupeKey)) {
         const kept = venueWinnerLabel.get(data.venueId) ?? "earlier door";
@@ -285,7 +287,7 @@ export function pullCorridorHopsFromDesk(
     }
   }
 
-  if (!liberty && !coast && !kraken && onramps.length === 0) {
+  if (!liberty && !coast && !kraken && onramps.length === 0 && ecoPulled === 0) {
     notes.push(
       "No entry node (entry-liberty · entry-0xcoast · entry-kraken · onramp-coinbase · entry-door)",
     );
@@ -294,25 +296,25 @@ export function pullCorridorHopsFromDesk(
   const provex = nodes.find(isProveXDeskNode);
   const bridge = nodes.find(isBridgeDeskNode);
   if (provex) {
-    const provexData = provex.data as ProveXNodeData;
+    const provexData = (provex.data ?? {}) as ProveXNodeData;
     if (!provexRailById(provexData.activeRailId)) {
       notes.push(
         "ProveX on desk — pick a rail chip before Fee Map scores this path.",
       );
     } else {
-    const provexHop = provexFeeHopFromData(provexData);
-    hops.push(cloneHop(provexHop));
-    pullMeta.push({
-      hopId: "hop-provex",
-      kind: "pack",
-      /* Hop label already includes rail when selected (ProveX · Zelle). */
-      detail: `${provexHop.label} · feePack`,
-    });
-    if (bridge) {
-      notes.push(
-        "Bridge node ignored — ProveX P2P leg used instead of token bridge",
-      );
-    }
+      const provexHop = provexFeeHopFromData(provexData);
+      hops.push(cloneHop(provexHop));
+      pullMeta.push({
+        hopId: "hop-provex",
+        kind: "pack",
+        /* Hop label already includes rail when selected (ProveX · Zelle). */
+        detail: `${provexHop.label} · feePack`,
+      });
+      if (bridge) {
+        notes.push(
+          "Bridge node ignored — ProveX P2P leg used instead of token bridge",
+        );
+      }
     }
   } else if (bridge) {
     const planningToken = feeMapPlanningTokenFromNodes(nodes);

@@ -1,5 +1,5 @@
 /** PHUX Vault — guided join + raw swap/join/exit clear-sign. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Address } from "viem";
 import {
   PHUX_ETH_SENTINEL,
@@ -23,8 +23,9 @@ type Op = "swap" | "join" | "exit";
 const PHUX_WPLS = PULSE_COINS.find((c) => c.id === "wpls")!.address as Address;
 
 export function PhuxVaultFold() {
-  const { rpcUrl, address } = useDesk();
+  const { rpcUrl, address, chainId } = useDesk();
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const [op, setOp] = useState<Op>("join");
   const [writeHint, setWriteHint] = useState(phuxVaultWriteSummary());
   const [guidedLine, setGuidedLine] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function PhuxVaultFold() {
   const [assetOut, setAssetOut] = useState("");
   const [amount, setAmount] = useState("");
   const [limit, setLimit] = useState("0");
-  const [deadline, setDeadline] = useState(
+  const [deadline, setDeadline] = useState(() =>
     String(Math.floor(Date.now() / 1000) + 3600),
   );
   const [sender, setSender] = useState("");
@@ -47,14 +48,31 @@ export function PhuxVaultFold() {
   const [fromInternal, setFromInternal] = useState(false);
   const [toInternal, setToInternal] = useState(false);
   const [valueWei, setValueWei] = useState("");
+  const prevRpcRef = useRef(rpcUrl);
 
   useEffect(() => {
+    let cancel = false;
     void (async () => {
-      const r = await digPhuxVaultFace();
-      if ("error" in r) return;
-      setWriteHint(formatPhuxDigFace(r));
+      try {
+        const r = await digPhuxVaultFace();
+        if (cancel || "error" in r) return;
+        setWriteHint(formatPhuxDigFace(r));
+      } catch {
+        // Keep static write summary fallback when metadata lookup fails.
+      }
     })();
+    return () => {
+      cancel = true;
+    };
   }, []);
+
+  useEffect(() => {
+    setGuidedLine(null);
+    if (prevRpcRef.current !== rpcUrl) {
+      prevRpcRef.current = rpcUrl;
+      cancelFlow();
+    }
+  }, [address, chainId, rpcUrl, cancelFlow]);
 
   const guidedSetters = useMemo(
     () => ({
@@ -110,7 +128,7 @@ export function PhuxVaultFold() {
         <button
           type="button"
           className="nodrag"
-          disabled={guidedBusy}
+          disabled={guidedBusy || flow.phase === "signing"}
           onClick={() => void oneClickGuidedJoin("usdc")}
         >
           Join · USDC pool 0
@@ -118,7 +136,7 @@ export function PhuxVaultFold() {
         <button
           type="button"
           className="nodrag"
-          disabled={guidedBusy}
+          disabled={guidedBusy || flow.phase === "signing"}
           onClick={() => void oneClickGuidedJoin("wpls")}
         >
           Join · WPLS pool 0
@@ -126,7 +144,7 @@ export function PhuxVaultFold() {
         <button
           type="button"
           className="nodrag"
-          disabled={guidedBusy}
+          disabled={guidedBusy || flow.phase === "signing"}
           onClick={() => void oneClickGuidedSwap("usdc")}
         >
           Swap · USDC pool 0
@@ -134,7 +152,7 @@ export function PhuxVaultFold() {
         <button
           type="button"
           className="nodrag"
-          disabled={guidedBusy}
+          disabled={guidedBusy || flow.phase === "signing"}
           onClick={() => void oneClickGuidedSwap("wpls")}
         >
           Swap · WPLS pool 0
@@ -207,7 +225,11 @@ export function PhuxVaultFold() {
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button
+              type="button"
+              disabled={flow.phase === "signing"}
+              onClick={flow.cancel}
+            >
               Cancel
             </button>
           </div>

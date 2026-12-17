@@ -32,12 +32,16 @@ import { isAttachedMiniRpc } from "../modules/rpc-endpoints";
 
 /** After reload, rebind EIP-6963 provider from remembered rdns (address alone is not enough). */
 function rebindInjectedProvider(): void {
-  void discoverEip6963Wallets(500).then((list) => {
-    const remembered = readInjectRdns();
-    const pick =
-      (remembered && list.find((w) => w.rdns === remembered)) || list[0];
-    if (pick) setPreferredInjectedProvider(pick.provider);
-  });
+  void discoverEip6963Wallets(500)
+    .then((list) => {
+      const remembered = readInjectRdns();
+      const pick =
+        (remembered && list.find((w) => w.rdns === remembered)) || list[0];
+      if (pick) setPreferredInjectedProvider(pick.provider);
+    })
+    .catch(() => {
+      /* ignore provider discovery error on reload */
+    });
 }
 
 type DeskFields = {
@@ -183,7 +187,7 @@ export function useDeskCanvasPersistEffects({
         packHash: sha256,
       });
     })();
-  }, [edges, nodes]);
+  }, [edges, nodes, rpcUrl]);
 
   const openImport = useCallback(() => {
     importInputRef.current?.click();
@@ -220,7 +224,7 @@ export function useDeskCanvasPersistEffects({
       return;
     }
     loadDesk();
-  }, [loadDesk]);
+  }, [loadDesk, setEdges, setNodes]);
 
   useEffect(() => () => clearFitNewSchedule(), []);
 
@@ -240,17 +244,7 @@ export function useDeskCanvasPersistEffects({
     return () => {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     };
-  }, [
-    nodes,
-    edges,
-    rpcUrl,
-    coinId,
-    address,
-    derivationPath,
-    addressSource,
-    chainId,
-    makeSnapshot,
-  ]);
+  }, [makeSnapshot]);
 
   return {
     saveFlash,

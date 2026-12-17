@@ -5,6 +5,7 @@
 import {
   encodeFunctionData,
   erc20Abi,
+  maxUint256,
   parseEther,
   parseUnits,
   type Address,
@@ -155,7 +156,7 @@ export const LL_DEFAULT_REDEEM_MAX_ITERATIONS = 10n;
 function parseUsdl(amount: string): bigint | { error: string } {
   try {
     const v = parseUnits(amount.trim(), 18);
-    if (v <= 0n) return { error: "USDL amount must be > 0" };
+    if (v <= 0n || v > maxUint256) return { error: "USDL amount must be > 0 and fit uint256" };
     return v;
   } catch {
     return { error: "bad USDL amount" };
@@ -165,7 +166,7 @@ function parseUsdl(amount: string): bigint | { error: string } {
 function parsePls(amount: string): bigint | { error: string } {
   try {
     const v = parseEther(amount.trim());
-    if (v <= 0n) return { error: "PLS amount must be > 0" };
+    if (v <= 0n || v > maxUint256) return { error: "PLS amount must be > 0 and fit uint256" };
     return v;
   } catch {
     return { error: "bad PLS amount" };

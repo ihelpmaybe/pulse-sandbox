@@ -30,6 +30,8 @@ type Props = {
   tick?: number;
 };
 
+const REACH_FETCH_TIMEOUT_MS = 30_000;
+
 export function DeskReachPanel({ tick = 0 }: Props) {
   const [rows, setRows] = useState<ReachRow[]>([]);
   const [probing, setProbing] = useState(false);
@@ -37,6 +39,21 @@ export function DeskReachPanel({ tick = 0 }: Props) {
   const [snapWhen, setSnapWhen] = useState<string | null>(null);
   const [realityRev, setRealityRev] = useState(0);
   const booted = useRef(false);
+  const mountedRef = useRef(true);
+  const reqSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => subscribeReality(() => setRealityRev((n) => n + 1)), []);
 
@@ -53,14 +70,33 @@ export function DeskReachPanel({ tick = 0 }: Props) {
       );
       return;
     }
+    const seq = ++reqSeqRef.current;
+    abortRef.current?.abort();
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let timedOut = false;
+    timerRef.current = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REACH_FETCH_TIMEOUT_MS);
+
     setStatus("probing…");
     setProbing(true);
     try {
       const q = force ? "?force=1" : "";
-      const r = await fetch(`/desk-reach${q}`, { method: "GET" });
+      const r = await fetch(`/desk-reach${q}`, {
+        method: "GET",
+        signal: controller.signal,
+      });
+      if (!mountedRef.current || reqSeqRef.current !== seq) return;
       if (!r.ok) {
         setStatus(`Desk Reach service returned HTTP ${r.status}. Upstream RPC and API status is unknown.`);
         setRows([]);
+        setSnapWhen(null);
         return;
       }
       const j = (await r.json()) as {
@@ -68,8 +104,10 @@ export function DeskReachPanel({ tick = 0 }: Props) {
         when?: string;
         cached?: boolean;
         error?: string;
-      };
-      if (j.error && !(j.rows?.length)) {
+      } | null;
+      if (!mountedRef.current || reqSeqRef.current !== seq) return;
+      const parsedRows = Array.isArray(j?.rows) ? j.rows : [];
+      if (j?.error && parsedRows.length === 0) {
         setRows([]);
         setSnapWhen(null);
         setStatus(
@@ -79,16 +117,15 @@ export function DeskReachPanel({ tick = 0 }: Props) {
         );
         return;
       }
-      const nextRows = j.rows ?? [];
-      setRows(nextRows);
-      setSnapWhen(j.when ?? null);
-      publishDeskReachOverlay(nextRows);
-      const gradeDelta = nextRows.filter((r) => reachGradeDiff(r.id) != null)
+      setRows(parsedRows);
+      setSnapWhen(typeof j?.when === "string" ? j.when : null);
+      publishDeskReachOverlay(parsedRows);
+      const gradeDelta = parsedRows.filter((row) => reachGradeDiff(row.id) != null)
         .length;
-      const up = nextRows.filter((x) => x.ok).length;
-      const n = nextRows.length;
+      const up = parsedRows.filter((x) => x.ok).length;
+      const n = parsedRows.length;
       const reachCache =
-        r.headers.get("x-desk-reach-cache") === "hit" || j.cached
+        r.headers.get("x-desk-reach-cache") === "hit" || j?.cached
           ? " · reach-cache"
           : "";
       const s = politeStats();
@@ -97,17 +134,35 @@ export function DeskReachPanel({ tick = 0 }: Props) {
         : "";
       const delta =
         gradeDelta > 0 ? ` · ${gradeDelta} overlay≠static` : "";
-      const when = j.when ? ` · ${j.when}` : "";
+      const when = j?.when ? ` · ${j.when}` : "";
       setStatus(
-        `${up}/${n} up${when}${reachCache}${delta}${p}${j.error ? ` · note ${j.error}` : ""}`,
+        `${up}/${n} up${when}${reachCache}${delta}${p}${j?.error ? ` · note ${j.error}` : ""}`,
       );
     } catch (e) {
+      if (!mountedRef.current || reqSeqRef.current !== seq) return;
+      const msg = timedOut
+        ? `request timed out after ${REACH_FETCH_TIMEOUT_MS / 1000}s`
+        : e instanceof Error
+          ? e.message
+          : "request failed";
       setStatus(
-        `Desk Reach probe failed · ${e instanceof Error ? e.message : "request failed"}. Upstream status is unknown.`,
+        `Desk Reach probe failed · ${msg}. Upstream status is unknown.`,
       );
       setRows([]);
+      setSnapWhen(null);
     } finally {
-      setProbing(false);
+      if (reqSeqRef.current === seq) {
+        if (timerRef.current !== null) {
+          window.clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        if (mountedRef.current) {
+          setProbing(false);
+        }
+      }
     }
   }, []);
 

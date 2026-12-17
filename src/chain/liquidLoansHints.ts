@@ -108,11 +108,17 @@ export async function resolveLlSortedHints(
   const call0 = await ethCall(rpcUrl, LL_CONTRACTS.sortedVaults, data0);
   if (!call0.ok) return { ok: false, error: call0.error };
 
-  let [upperHint, lowerHint] = decodeFunctionResult({
-    abi: sortedVaultsAbi,
-    functionName: "findInsertPosition",
-    data: call0.data,
-  }) as [Address, Address];
+  let upperHint: Address;
+  let lowerHint: Address;
+  try {
+    [upperHint, lowerHint] = decodeFunctionResult({
+      abi: sortedVaultsAbi,
+      functionName: "findInsertPosition",
+      data: call0.data,
+    }) as [Address, Address];
+  } catch {
+    return { ok: false, error: "findInsertPosition decode failed" };
+  }
 
   const data1 = encodeFunctionData({
     abi: sortedVaultsAbi,
@@ -121,13 +127,17 @@ export async function resolveLlSortedHints(
   });
   const call1 = await ethCall(rpcUrl, LL_CONTRACTS.sortedVaults, data1);
   if (call1.ok) {
-    const refined = decodeFunctionResult({
-      abi: sortedVaultsAbi,
-      functionName: "findInsertPosition",
-      data: call1.data,
-    }) as [Address, Address];
-    upperHint = refined[0];
-    lowerHint = refined[1];
+    try {
+      const refined = decodeFunctionResult({
+        abi: sortedVaultsAbi,
+        functionName: "findInsertPosition",
+        data: call1.data,
+      }) as [Address, Address];
+      upperHint = refined[0];
+      lowerHint = refined[1];
+    } catch {
+      /* keep first-pass bracket */
+    }
   }
 
   return {
@@ -143,11 +153,15 @@ async function readGasCompensation(rpcUrl: string): Promise<bigint | { error: st
   });
   const call = await ethCall(rpcUrl, LL_CONTRACTS.vaultManager, data);
   if (!call.ok) return { error: call.error };
-  return decodeFunctionResult({
-    abi: vaultManagerAbi,
-    functionName: "USDL_GAS_COMPENSATION",
-    data: call.data,
-  }) as bigint;
+  try {
+    return decodeFunctionResult({
+      abi: vaultManagerAbi,
+      functionName: "USDL_GAS_COMPENSATION",
+      data: call.data,
+    }) as bigint;
+  } catch {
+    return { error: "USDL_GAS_COMPENSATION decode failed" };
+  }
 }
 
 async function readBorrowingFee(
@@ -161,11 +175,15 @@ async function readBorrowingFee(
   });
   const call = await ethCall(rpcUrl, LL_CONTRACTS.vaultManager, data);
   if (!call.ok) return { error: call.error };
-  return decodeFunctionResult({
-    abi: vaultManagerAbi,
-    functionName: "getBorrowingFee",
-    data: call.data,
-  }) as bigint;
+  try {
+    return decodeFunctionResult({
+      abi: vaultManagerAbi,
+      functionName: "getBorrowingFee",
+      data: call.data,
+    }) as bigint;
+  } catch {
+    return { error: "getBorrowingFee decode failed" };
+  }
 }
 
 export async function fetchLlEntireDebtColl(
@@ -179,11 +197,17 @@ export async function fetchLlEntireDebtColl(
   });
   const call = await ethCall(rpcUrl, LL_CONTRACTS.vaultManager, data);
   if (!call.ok) return { error: call.error };
-  const [debt, coll] = decodeFunctionResult({
-    abi: vaultManagerAbi,
-    functionName: "getEntireDebtAndColl",
-    data: call.data,
-  }) as [bigint, bigint, bigint, bigint];
+  let debt: bigint;
+  let coll: bigint;
+  try {
+    [debt, coll] = decodeFunctionResult({
+      abi: vaultManagerAbi,
+      functionName: "getEntireDebtAndColl",
+      data: call.data,
+    }) as [bigint, bigint, bigint, bigint];
+  } catch {
+    return { error: "getEntireDebtAndColl decode failed" };
+  }
   if (debt === 0n && coll === 0n) {
     return { error: "no vault at desk address — open first or set Lab address" };
   }
@@ -294,11 +318,16 @@ export async function fetchLlRedemptionFirstHint(
   });
   const call = await ethCall(rpcUrl, LL_CONTRACTS.sortedVaults, data);
   if (!call.ok) return { ok: false, error: call.error };
-  const hint = decodeFunctionResult({
-    abi: sortedVaultsAbi,
-    functionName: "getLast",
-    data: call.data,
-  }) as Address;
+  let hint: Address;
+  try {
+    hint = decodeFunctionResult({
+      abi: sortedVaultsAbi,
+      functionName: "getLast",
+      data: call.data,
+    }) as Address;
+  } catch {
+    return { ok: false, error: "SortedVaults.getLast decode failed" };
+  }
   if (hint === ZERO) {
     return { ok: false, error: "no vaults in SortedVaults" };
   }
@@ -316,11 +345,15 @@ async function readDepositorPlsGain(
   });
   const call = await ethCall(rpcUrl, LL_CONTRACTS.stabilityPool, data);
   if (!call.ok) return { error: call.error };
-  return decodeFunctionResult({
-    abi: stabilityPoolViewsAbi,
-    functionName: "getDepositorPLSGain",
-    data: call.data,
-  }) as bigint;
+  try {
+    return decodeFunctionResult({
+      abi: stabilityPoolViewsAbi,
+      functionName: "getDepositorPLSGain",
+      data: call.data,
+    }) as bigint;
+  } catch {
+    return { error: "getDepositorPLSGain decode failed" };
+  }
 }
 
 /** Hints for withdrawPLSGainToVault — NICR after PLS gain lands in vault. */

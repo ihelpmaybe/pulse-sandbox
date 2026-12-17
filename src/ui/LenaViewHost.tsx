@@ -2,7 +2,10 @@ import { lazy, Suspense, useState, type ComponentType, type ReactNode } from "re
 import { fixtureBars } from "./lenaFixture";
 import { downloadJson } from "../desk/deskPersist";
 import type { WalkPackChart } from "../modules/walkPack";
-import "./lenaHost.css";
+
+if (typeof document !== "undefined") {
+  void import("./lenaHost.css");
+}
 
 const fixture = {
   bars: fixtureBars, symbol: "DEMO", interval: "1m", chartStyle: "candles",
@@ -10,10 +13,19 @@ const fixture = {
   logScale: false, pctScale: false, invertScale: false, live: false,
 };
 
+type LenaChartModule = {
+  LenaChart: ComponentType<Omit<typeof fixture, keyof WalkPackChart> & WalkPackChart>;
+};
+
 // Vite omits the optional chunk when the packaged chart entry is absent.
-const charts = import.meta.glob<{ LenaChart: ComponentType<Omit<typeof fixture, keyof WalkPackChart> & WalkPackChart> }>(
-  "/node_modules/lena-view/dist/lib/chart.js",
-);
+let charts: Record<string, () => Promise<LenaChartModule>> = {};
+try {
+  charts = import.meta.glob<LenaChartModule>(
+    "/node_modules/lena-view/dist/lib/chart.js",
+  );
+} catch {
+  /* Outside Vite (e.g. Node smoke checks), import.meta.glob is unavailable. */
+}
 const loadChart = Object.values(charts)[0];
 function Unavailable() {
   return <p className="hint">Lena chart unavailable. Install the built lena-view 0.1.0 package to display the chart.</p>;
@@ -35,13 +47,14 @@ export function LenaViewHost({ children, chart, source = "walk-pack" }: {
 }) {
   const [open, setOpen] = useState(false);
   const { symbol, interval, bars } = chart ?? fixture;
+  const lastBar = chart?.bars[chart.bars.length - 1];
   return (
     <details className="nodrag" onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>{source === "portfolio" ? "Portfolio value history (optional)" : "Lena View (optional)"}</summary>
       <section className="desk-lena" aria-label="Optional chart host">
         {children ?? (open && <>
           <p className="hint">{chart
-            ? `${source === "portfolio" ? "Session scans" : "Pack snapshot"} · ${chart.symbol} · ${chart.interval} · ${chart.bars.length} bars · last close ${chart.bars[chart.bars.length - 1].close}`
+            ? `${source === "portfolio" ? "Session scans" : "Pack snapshot"} · ${chart.symbol} · ${chart.interval} · ${chart.bars.length} bars${lastBar ? ` · last close ${lastBar.close}` : ""}`
             : "Demo fixture · four one-minute OHLCV bars · external charts preferred"}</p>
           <button type="button" onClick={() => void downloadJson(
             { symbol, interval, bars, source: chart ? source : "demo-fixture" },

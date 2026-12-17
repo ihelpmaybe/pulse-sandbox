@@ -103,7 +103,8 @@ export const ECOSYSTEM_CATALOG_ENTRY: EcosystemItem[] = [
     label: "Peer",
     group: "p2p",
     url: "https://peer.xyz",
-    feeNote: "P2P ~2.95% default rail · ~4.95% some US rails · then Liberty/bridge",
+    feeNote:
+      "≠ ProveX · P2P ~2.95% default rail · ~4.95% some US rails · then Liberty/bridge",
     spreadBps: 295,
     status: "confirmed",
     inApp: "door",

@@ -61,8 +61,60 @@ const DESK_REACH_RAW = path.join(
   "desk-reach-raw.json",
 );
 
+const MAX_RPC_BODY_BYTES = 1024 * 1024;
+const MAX_MCP_RPC_BODY_BYTES = 4096;
+const RPC_UPSTREAM_TIMEOUT_MS = 20_000;
+
+class PayloadTooLargeError extends Error {
+  constructor(limitBytes: number) {
+    super(`Request body exceeds ${limitBytes} bytes`);
+    this.name = "PayloadTooLargeError";
+  }
+}
+
+function sendJson(
+  res: import("http").ServerResponse,
+  status: number,
+  body: unknown,
+) {
+  res.statusCode = status;
+  res.setHeader("content-type", "application/json");
+  res.setHeader("x-content-type-options", "nosniff");
+  res.end(JSON.stringify(body));
+}
+
+function safeParseLocalUrl(rawUrl: string | undefined): URL | null {
+  try {
+    return new URL(rawUrl || "/", "http://127.0.0.1");
+  } catch {
+    return null;
+  }
+}
+
+function createUpstreamSignal(
+  res: import("http").ServerResponse,
+  timeoutMs: number,
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`Upstream timed out after ${timeoutMs}ms`));
+  }, timeoutMs);
+  const onClose = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  res.on("close", onClose);
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      res.off("close", onClose);
+    },
+  };
+}
+
 /** Soft cache so remount / double-open doesn’t stampede origins. */
 let deskReachCache: { at: number; body: object } | null = null;
+let deskReachInflight: Promise<{ when: string; rows: Awaited<ReturnType<typeof probeOne>>[]; cached: false }> | null = null;
 
 async function persistDeskReachRaw(body: object): Promise<void> {
   try {
@@ -113,10 +165,25 @@ async function proxyLocalGetFirst(
   res.end(JSON.stringify({ error: "unreachable" }));
 }
 
-async function readReqBody(req: import("http").IncomingMessage): Promise<Buffer> {
+async function readReqBody(
+  req: import("http").IncomingMessage,
+  maxBytes = MAX_RPC_BODY_BYTES,
+): Promise<Buffer> {
+  const declared = Number(req.headers["content-length"]);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new PayloadTooLargeError(maxBytes);
+  }
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  return Buffer.concat(chunks);
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as string);
+    total += buf.length;
+    if (total > maxBytes) {
+      throw new PayloadTooLargeError(maxBytes);
+    }
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks, total);
 }
 
 /** Dev CORS bypass — forward GET/POST to upstream with desk request body/query. */
@@ -126,18 +193,20 @@ async function proxyHttpPassthrough(
   upstreamUrl: string,
   method: "GET" | "POST",
 ) {
+  const { signal, cleanup } = createUpstreamSignal(res, 20_000);
   try {
     const headers: Record<string, string> = upstreamHeaders({
       accept: req.headers.accept?.toString() ?? "application/json",
     });
     const ct = req.headers["content-type"];
     if (ct) headers["content-type"] = Array.isArray(ct) ? ct[0]! : ct;
-    const body = method === "POST" ? await readReqBody(req) : undefined;
+    const body =
+      method === "POST" ? await readReqBody(req, MAX_RPC_BODY_BYTES) : undefined;
     const upstream = await fetch(upstreamUrl, {
       method,
       headers,
       body: body && body.length > 0 ? body : undefined,
-      signal: AbortSignal.timeout(20_000),
+      signal,
     });
     const text = await upstream.text();
     res.statusCode = upstream.status;
@@ -145,15 +214,18 @@ async function proxyHttpPassthrough(
       "content-type",
       upstream.headers.get("content-type") || "application/json",
     );
+    res.setHeader("x-content-type-options", "nosniff");
     res.end(text);
   } catch (e) {
-    res.statusCode = 502;
-    res.setHeader("content-type", "application/json");
-    res.end(
-      JSON.stringify({
-        error: e instanceof Error ? e.message : "quote proxy fail",
-      }),
-    );
+    if (e instanceof PayloadTooLargeError) {
+      sendJson(res, 413, { error: e.message });
+      return;
+    }
+    sendJson(res, 502, {
+      error: e instanceof Error ? e.message : "quote proxy fail",
+    });
+  } finally {
+    cleanup();
   }
 }
 
@@ -350,12 +422,15 @@ export function pulseRpcProxy(): Plugin {
               req.headers["x-desk-selection"] !== "1") {
             res.statusCode = 403;
           } else if (req.method === "POST" && req.headers.origin === `http://${host}`) {
-            const url = (await readReqBody(req)).toString("utf8");
-            if (rpcProxyAllowed(url, RPC_ALLOW_HOSTS).ok) selectedPulseRpc = url;
-            else res.statusCode = 400;
+            try {
+              const url = (await readReqBody(req, MAX_MCP_RPC_BODY_BYTES)).toString("utf8").trim();
+              if (rpcProxyAllowed(url, RPC_ALLOW_HOSTS).ok) selectedPulseRpc = url;
+              else res.statusCode = 400;
+            } catch (e) {
+              res.statusCode = e instanceof PayloadTooLargeError ? 413 : 400;
+            }
           } else if (req.method === "GET" && !req.headers.origin && !req.headers["sec-fetch-site"]) {
-            res.setHeader("content-type", "application/json");
-            res.end(JSON.stringify({ url: selectedPulseRpc ?? null }));
+            sendJson(res, 200, { url: selectedPulseRpc ?? null });
             return;
           } else {
             res.statusCode = 403;
@@ -365,7 +440,11 @@ export function pulseRpcProxy(): Plugin {
         }
 
         if (path === "/desk-reach" && req.method === "GET") {
-          const full = new URL(req.url || "/", "http://127.0.0.1");
+          const full = safeParseLocalUrl(req.url);
+          if (!full) {
+            sendJson(res, 400, { error: "bad url" });
+            return;
+          }
           const force = full.searchParams.get("force") === "1";
           const now = Date.now();
           /* Shared with polite.ts — portable pack should match these numbers */
@@ -374,39 +453,50 @@ export function pulseRpcProxy(): Plugin {
           if (
             !force &&
             deskReachCache &&
+            now >= deskReachCache.at &&
             now - deskReachCache.at < REACH_TTL_MS
           ) {
-            res.statusCode = 200;
-            res.setHeader("content-type", "application/json");
             res.setHeader("x-desk-reach-cache", "hit");
-            res.end(
-              JSON.stringify({ ...deskReachCache.body, cached: true }),
-            );
+            sendJson(res, 200, { ...deskReachCache.body, cached: true });
             return;
           }
-          const rows: Awaited<ReturnType<typeof probeOne>>[] = [];
-          for (let i = 0; i < DESK_REACH_TARGETS.length; i += REACH_CONCURRENCY) {
-            const chunk = DESK_REACH_TARGETS.slice(i, i + REACH_CONCURRENCY);
-            const part = await Promise.all(chunk.map(probeOne));
-            rows.push(...part);
+          if (!deskReachInflight) {
+            deskReachInflight = (async () => {
+              const rows: Awaited<ReturnType<typeof probeOne>>[] = [];
+              for (let i = 0; i < DESK_REACH_TARGETS.length; i += REACH_CONCURRENCY) {
+                const chunk = DESK_REACH_TARGETS.slice(i, i + REACH_CONCURRENCY);
+                const part = await Promise.all(chunk.map(probeOne));
+                rows.push(...part);
+              }
+              const body = {
+                when: new Date().toISOString(),
+                rows,
+                cached: false as const,
+              };
+              deskReachCache = { at: Date.now(), body };
+              void persistDeskReachRaw(body);
+              return body;
+            })().finally(() => {
+              deskReachInflight = null;
+            });
           }
-          const body = {
-            when: new Date().toISOString(),
-            rows,
-            cached: false,
-          };
-          deskReachCache = { at: now, body };
-          void persistDeskReachRaw(body);
-          res.statusCode = 200;
-          res.setHeader("content-type", "application/json");
+          const body = await deskReachInflight;
           res.setHeader("x-desk-reach-cache", force ? "force" : "miss");
-          res.end(JSON.stringify(body));
+          sendJson(res, 200, body);
           return;
         }
 
         if (path === "/kraken-ticker" && req.method === "GET") {
-          const full = new URL(req.url || "/", "http://127.0.0.1");
-          const pair = full.searchParams.get("pair") || "XETHZUSD";
+          const full = safeParseLocalUrl(req.url);
+          if (!full) {
+            sendJson(res, 400, { error: "bad url" });
+            return;
+          }
+          const pair = (full.searchParams.get("pair") || "XETHZUSD").trim();
+          if (!/^[A-Za-z0-9.,_-]{1,64}$/.test(pair)) {
+            sendJson(res, 400, { error: "invalid ticker pair" });
+            return;
+          }
           await proxyLocalGet(
             `https://api.kraken.com/0/public/Ticker?pair=${encodeURIComponent(pair)}`,
             res,
@@ -735,67 +825,89 @@ export function pulseRpcProxy(): Plugin {
 
         if (!req.url?.startsWith("/rpc-proxy")) return next();
         if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end("POST only");
+          sendJson(res, 405, { error: "POST only" });
           return;
         }
 
+        const { signal, cleanup } = createUpstreamSignal(
+          res,
+          RPC_UPSTREAM_TIMEOUT_MS,
+        );
         try {
-          const full = new URL(req.url, "http://127.0.0.1");
+          const full = safeParseLocalUrl(req.url);
+          if (!full) {
+            sendJson(res, 400, { error: "bad url" });
+            return;
+          }
           const target = full.searchParams.get("url");
           if (!target) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: "missing url" }));
+            sendJson(res, 400, { error: "missing url" });
             return;
           }
           const allowed = rpcProxyAllowed(target, RPC_ALLOW_HOSTS);
           if (!allowed.ok) {
-            res.statusCode = 403;
-            res.end(JSON.stringify({ error: allowed.error }));
+            sendJson(res, 403, { error: allowed.error });
             return;
           }
           if (isPulseBlockscoutRestTarget(target)) {
-            res.statusCode = 403;
-            res.end(
-              JSON.stringify({
-                error:
-                  "Blockscout scan API is not JSON-RPC — use desk Blockscout fetch, not /rpc-proxy",
-              }),
-            );
+            sendJson(res, 403, {
+              error:
+                "Blockscout scan API is not JSON-RPC — use desk Blockscout fetch, not /rpc-proxy",
+            });
             return;
           }
 
-          const body = await readReqBody(req);
+          const body = await readReqBody(req, MAX_RPC_BODY_BYTES);
 
           if (!isLanOrLocal(new URL(target).hostname.replace(/\.$/, ""))) {
             let payload: unknown;
             try {
               payload = JSON.parse(body.toString("utf8"));
             } catch {
-              res.statusCode = 400;
-              res.end(JSON.stringify({ error: "invalid RPC JSON" }));
+              sendJson(res, 400, { error: "invalid RPC JSON" });
+              return;
+            }
+            if (typeof payload !== "object" || payload === null) {
+              sendJson(res, 400, { error: "invalid RPC JSON" });
               return;
             }
             const cost = Array.isArray(payload) ? Math.max(1, payload.length) : 1;
             if (cost > RPC_HOST_MAX_PER_WINDOW) {
-              res.statusCode = 413;
-              res.end(JSON.stringify({ error: `RPC batch exceeds ${RPC_HOST_MAX_PER_WINDOW} calls` }));
+              sendJson(res, 413, {
+                error: `RPC batch exceeds ${RPC_HOST_MAX_PER_WINDOW} calls`,
+              });
               return;
             }
             const budgetHost = rpcProxyBudgetHost(target);
             const now = Date.now();
             let hostTimes = publicCallTimesByHost.get(budgetHost) ?? [];
-            hostTimes = hostTimes.filter((t) => now - t < RPC_HOST_WINDOW_MS);
+            hostTimes = hostTimes.filter(
+              (t) => t <= now && now - t < RPC_HOST_WINDOW_MS,
+            );
             const excess = hostTimes.length + cost - RPC_HOST_MAX_PER_WINDOW;
             if (excess > 0) {
-              const waitMs = hostTimes[excess - 1]! + RPC_HOST_WINDOW_MS - now;
-              res.statusCode = 429;
-              res.setHeader("retry-after", Math.ceil(waitMs / 1000));
-              res.end(JSON.stringify({ error: "Desk public RPC budget exhausted" }));
+              if (hostTimes.length === 0) {
+                publicCallTimesByHost.delete(budgetHost);
+              } else {
+                publicCallTimesByHost.set(budgetHost, hostTimes);
+              }
+              const waitMs =
+                (hostTimes[excess - 1] ?? now) + RPC_HOST_WINDOW_MS - now;
+              res.setHeader("retry-after", Math.max(1, Math.ceil(waitMs / 1000)));
+              sendJson(res, 429, { error: "Desk public RPC budget exhausted" });
               return;
             }
             for (let i = 0; i < cost; i++) hostTimes.push(now);
             publicCallTimesByHost.set(budgetHost, hostTimes);
+            if (publicCallTimesByHost.size > 200) {
+              for (const [k, times] of publicCallTimesByHost) {
+                const live = times.filter(
+                  (t) => t <= now && now - t < RPC_HOST_WINDOW_MS,
+                );
+                if (live.length === 0) publicCallTimesByHost.delete(k);
+                else publicCallTimesByHost.set(k, live);
+              }
+            }
           }
 
           const upstream = await fetch(target, {
@@ -803,18 +915,23 @@ export function pulseRpcProxy(): Plugin {
             redirect: "error",
             headers: upstreamHeaders({ "content-type": "application/json" }),
             body,
+            signal,
           });
           const text = await upstream.text();
           res.statusCode = upstream.status;
           res.setHeader("content-type", "application/json");
+          res.setHeader("x-content-type-options", "nosniff");
           res.end(text);
         } catch (e) {
-          res.statusCode = 502;
-          res.end(
-            JSON.stringify({
-              error: e instanceof Error ? e.message : "proxy fail",
-            }),
-          );
+          if (e instanceof PayloadTooLargeError) {
+            sendJson(res, 413, { error: e.message });
+            return;
+          }
+          sendJson(res, 502, {
+            error: e instanceof Error ? e.message : "proxy fail",
+          });
+        } finally {
+          cleanup();
         }
       });
     },

@@ -40,11 +40,14 @@ export function prepareExactInSwap(args: {
   const feeOnTransfer = args.feeOnTransfer === true;
   const router = args.router ?? PULSEX_V2_ROUTER;
   const path = buildPath(tokenIn, tokenOut);
-  const slip = BigInt(Math.max(0, Math.min(10_000, slippageBps)));
+  const safeSlip = Number.isFinite(slippageBps) ? Math.floor(slippageBps) : 0;
+  const slip = BigInt(Math.max(0, Math.min(10_000, safeSlip)));
   const amountOutMin = amountOut - (amountOut * slip) / 10_000n;
-  const deadline = BigInt(
-    args.deadlineSec ?? Math.floor(Date.now() / 1000) + 20 * 60,
-  );
+  const deadlineVal =
+    typeof args.deadlineSec === "number" && Number.isFinite(args.deadlineSec)
+      ? Math.floor(args.deadlineSec)
+      : Math.floor(Date.now() / 1000) + 20 * 60;
+  const deadline = BigInt(Math.max(0, deadlineVal));
 
   const nativeIn = isNative(tokenIn);
   const nativeOut = isNative(tokenOut);

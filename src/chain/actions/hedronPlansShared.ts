@@ -1,4 +1,4 @@
-import { getAddress, isAddress, type Address } from "viem";
+import { getAddress, isAddress, maxUint256, type Address } from "viem";
 
 export const hedronWriteAbi = [
   {
@@ -167,12 +167,18 @@ export const hsimWriteAbi = [
 export function parseUint(raw: string, label: string): bigint | { error: string } {
   const t = raw.trim();
   if (!/^\d+$/.test(t)) return { error: `bad ${label}` };
-  return BigInt(t);
+  const v = BigInt(t);
+  if (v > maxUint256) return { error: `${label} exceeds uint256` };
+  return v;
 }
 
+const UINT40_MAX = 0xff_ffff_ffff;
+
 export function parseStakeId(raw: string): number | { error: string } {
-  const n = Number(raw.trim());
-  if (!Number.isInteger(n) || n < 0 || n > 0xffff_ffff) {
+  const t = raw.trim();
+  if (!/^\d+$/.test(t)) return { error: "bad stake id (uint40)" };
+  const n = Number(t);
+  if (!Number.isSafeInteger(n) || n < 0 || n > UINT40_MAX) {
     return { error: "bad stake id (uint40)" };
   }
   return n;

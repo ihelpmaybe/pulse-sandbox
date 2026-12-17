@@ -41,7 +41,7 @@ export function atlasDeskModuleId(item: EcosystemItem): string {
   if ((item.wired === "deep" || item.wired === "entry") && item.moduleId) {
     return item.moduleId;
   }
-  return item.moduleId ?? `eco-${item.id}`;
+  return `eco-${item.id}`;
 }
 
 export const ECOSYSTEM_CATALOG: readonly EcosystemItem[] = [
@@ -53,8 +53,15 @@ export const ECOSYSTEM_CATALOG: readonly EcosystemItem[] = [
   ...ECOSYSTEM_CATALOG_PLSTART,
 ];
 
+const ECOSYSTEM_BY_ID = new Map<string, EcosystemItem>();
+for (const item of ECOSYSTEM_CATALOG) {
+  if (!ECOSYSTEM_BY_ID.has(item.id)) {
+    ECOSYSTEM_BY_ID.set(item.id, item);
+  }
+}
+
 export function ecoById(id: string): EcosystemItem | undefined {
-  return ECOSYSTEM_CATALOG.find((e) => e.id === id);
+  return ECOSYSTEM_BY_ID.get(id);
 }
 
 const ECO_STATUS_SET = new Set<string>(ECO_STATUSES);

@@ -75,11 +75,17 @@ export async function fetchPcTroveFace(
   const debtCall = await ethCall(rpcUrl, pc.troveManager, debtData);
   if (!debtCall.ok) return { error: debtCall.error };
 
-  const [debt, coll] = decodeFunctionResult({
-    abi: troveManagerViewsAbi,
-    functionName: "getEntireDebtAndColl",
-    data: debtCall.data,
-  }) as [bigint, bigint, bigint, bigint];
+  let debt: bigint;
+  let coll: bigint;
+  try {
+    [debt, coll] = decodeFunctionResult({
+      abi: troveManagerViewsAbi,
+      functionName: "getEntireDebtAndColl",
+      data: debtCall.data,
+    }) as [bigint, bigint, bigint, bigint];
+  } catch {
+    return { error: `failed to decode ${pc.label} trove debt/collateral` };
+  }
 
   if (debt === 0n && coll === 0n) {
     return {
@@ -95,18 +101,22 @@ export async function fetchPcTroveFace(
   const icrCall = await ethCall(rpcUrl, pc.troveManager, icrData);
   let icrLabel = "—";
   if (icrCall.ok) {
-    const icr = decodeFunctionResult({
-      abi: troveManagerViewsAbi,
-      functionName: "getCurrentICR",
-      data: icrCall.data,
-    }) as bigint;
-    icrLabel = icrToPercent(icr);
+    try {
+      const icr = decodeFunctionResult({
+        abi: troveManagerViewsAbi,
+        functionName: "getCurrentICR",
+        data: icrCall.data,
+      }) as bigint;
+      icrLabel = icrToPercent(icr);
+    } catch {
+      icrLabel = "—";
+    }
   }
 
   const nicr =
     debt > 0n ? ((coll * 10n ** 20n) / debt).toString() : "—";
 
-  const line = `Trove · ${formatUnits(coll, 18)} ${pc.collateralSymbol} coll · ${formatUnits(debt, 18)} ${pc.stableSymbol} debt · ICR ${icrLabel} · NICR ${nicr}`;
+  const line = `Trove · ${formatUnits(coll, pc.collateralDecimals)} ${pc.collateralSymbol} coll · ${formatUnits(debt, 18)} ${pc.stableSymbol} debt · ICR ${icrLabel} · NICR ${nicr}`;
 
   return { line, debt };
 }

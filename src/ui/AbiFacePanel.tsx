@@ -1,7 +1,7 @@
 /**
  * Dig a contract's verified ABI — write functions = what we can clear-sign.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDesk } from "../desk/DeskContext";
 import {
   enqueueAbiWriteBacklog,
@@ -112,10 +112,21 @@ function PulseAbiReader({
     readAbiWriteBacklog(),
   );
   const [backlogMsg, setBacklogMsg] = useState<string | null>(null);
+  const [recent, setRecent] = useState<string[]>(() =>
+    readRecentAbiAddresses(),
+  );
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-  const recent = useMemo(() => readRecentAbiAddresses(), [face]);
   const selectedWriteFace = useMemo(
-    () => face?.writes.find((w) => w.name === selectedWrite) ?? null,
+    () =>
+      face?.writes.find((w) => `${w.name}(${w.inputs})` === selectedWrite) ??
+      null,
     [face, selectedWrite],
   );
 
@@ -124,6 +135,8 @@ function PulseAbiReader({
     setViewOut(null);
     setViewErr(null);
     setViewFn("");
+    setSelectedWrite("");
+    setBacklogMsg(null);
     if (!isAddress(addr.trim())) { setErr("Enter a valid contract address."); return; }
     try {
       const item = parseAbiItem(fragment.trim());
@@ -147,19 +160,28 @@ function PulseAbiReader({
     setViewErr(null);
     setSelectedWrite("");
     setBacklogMsg(null);
-    const r = await fetchContractFace(addr);
-    setBusy(false);
-    if (!r.ok) {
-      setErr(r.error);
-      return;
+    try {
+      const r = await fetchContractFace(addr);
+      if (!mountedRef.current) return;
+      if (!r.ok) {
+        setErr(r.error);
+        return;
+      }
+      rememberAbiDigAddress(r.address);
+      setRecent(readRecentAbiAddresses());
+      setAddr(r.address);
+      setFace(r);
+      const common = ["name", "symbol", "decimals", "totalSupply"].find(name =>
+        r.abi.some(item => isAbiRead(item) && item.name === name && !item.inputs?.length)
+      );
+      setViewFn(common ?? "");
+    } catch (e) {
+      if (mountedRef.current) {
+        setErr(e instanceof Error ? e.message : "ABI lookup failed.");
+      }
+    } finally {
+      if (mountedRef.current) setBusy(false);
     }
-    rememberAbiDigAddress(r.address);
-    setAddr(r.address);
-    setFace(r);
-    const common = ["name", "symbol", "decimals", "totalSupply"].find(name =>
-      r.abi.some(item => isAbiRead(item) && item.name === name && !item.inputs?.length)
-    );
-    setViewFn(common ?? "");
   }, [addr]);
 
   const onReadView = useCallback(async () => {
@@ -167,13 +189,24 @@ function PulseAbiReader({
     setViewBusy(true);
     setViewErr(null);
     setViewOut(null);
-    const r = await ethReadView(rpcUrl, face.address, face.abi, viewFn);
-    setViewBusy(false);
-    if (!r.ok) {
-      setViewErr("Contract read failed · " + r.error);
-      return;
+    try {
+      const r = await ethReadView(rpcUrl, face.address, face.abi, viewFn);
+      if (!mountedRef.current) return;
+      if (!r.ok) {
+        setViewErr("Contract read failed · " + r.error);
+        return;
+      }
+      setViewOut(r.label);
+    } catch (e) {
+      if (mountedRef.current) {
+        setViewErr(
+          "Contract read failed · " +
+            (e instanceof Error ? e.message : "unexpected error"),
+        );
+      }
+    } finally {
+      if (mountedRef.current) setViewBusy(false);
     }
-    setViewOut(r.label);
   }, [face, viewFn, rpcUrl]);
 
   const explorer =
@@ -201,14 +234,24 @@ function PulseAbiReader({
               rpcUrl,
               deskAddress as `0x${string}`,
               chainId,
-            ).then((r) => {
-              setPresetBusy(false);
-              setPresetOut(r.ok ? r.label : r.error);
-              if (r.ok) {
-                setAddr(HEX_STAKES_DESK_PRESET.contract);
-                setFace(null);
-              }
-            });
+            )
+              .then((r) => {
+                if (!mountedRef.current) return;
+                setPresetOut(r.ok ? r.label : r.error);
+                if (r.ok) {
+                  setAddr(HEX_STAKES_DESK_PRESET.contract);
+                  setFace(null);
+                }
+              })
+              .catch((e: unknown) => {
+                if (!mountedRef.current) return;
+                setPresetOut(
+                  e instanceof Error ? e.message : "Stake preset read failed.",
+                );
+              })
+              .finally(() => {
+                if (mountedRef.current) setPresetBusy(false);
+              });
           }}
         >
           {presetBusy ? "Reading stakes…" : HEX_STAKES_DESK_PRESET.label}
@@ -314,23 +357,24 @@ function PulseAbiReader({
               Pick a write to queue for a future ClearSignPlan (inventory only — no broadcast here).
             </p>
             <ul className="abi-write-list">
-              {face.writes.map((w) => (
-                <li key={`${w.name}-${w.inputs}`}>
-                  <button
-                    type="button"
-                    className={
-                      selectedWrite === w.name ? "picked" : undefined
-                    }
-                    disabled={busy || viewBusy}
-                    onClick={() => {
-                      setSelectedWrite(w.name);
-                      setBacklogMsg(null);
-                    }}
-                  >
-                    {w.name}({w.inputs}) [{w.stateMutability}]
-                  </button>
-                </li>
-              ))}
+              {face.writes.map((w) => {
+                const sig = `${w.name}(${w.inputs})`;
+                return (
+                  <li key={`${w.name}-${w.inputs}`}>
+                    <button
+                      type="button"
+                      className={selectedWrite === sig ? "picked" : undefined}
+                      disabled={busy || viewBusy}
+                      onClick={() => {
+                        setSelectedWrite(sig);
+                        setBacklogMsg(null);
+                      }}
+                    >
+                      {w.name}({w.inputs}) [{w.stateMutability}]
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
             {selectedWriteFace ? (
               <div className="abi-write-backlog-bar">

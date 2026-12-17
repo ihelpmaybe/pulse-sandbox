@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDesk } from "./DeskContext";
 import { fetchGasLive } from "../lib/gasLive";
 import {
@@ -30,9 +30,28 @@ export function GasStrip() {
   const [line, setLine] = useState<string | null>(null);
   const [heavy, setHeavy] = useState(false);
   const [copyHint, setCopyHint] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const reqIdRef = useRef(0);
+  const copyTimerRef = useRef<number | null>(null);
+  const didMountRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reqIdRef.current += 1;
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const pull = useCallback(async () => {
+    if (!address) return;
+    const req = ++reqIdRef.current;
     const snap = await fetchGasLive(rpcUrl);
+    if (!mountedRef.current || req !== reqIdRef.current) return;
     if (!snap.ok) {
       setLine(`${chain.label} gas unavailable`);
       setHeavy(false);
@@ -60,27 +79,47 @@ export function GasStrip() {
       if (s.hostWait > 0) next += ` · hostWaits ${s.hostWait}`;
     }
     setLine(next);
-  }, [chain.currency, chain.label, rpcUrl]);
-
-  useEffect(() => {
-    void pull();
-  }, [pull]);
+  }, [address, chain.currency, chain.label, rpcUrl]);
 
   useVisibleInterval(() => void pull(), POLL_MS);
 
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    if (!address) {
+      reqIdRef.current += 1;
+      setLine(null);
+      setHeavy(false);
+      return;
+    }
+    if (typeof document !== "undefined" && document.hidden) return;
+    void pull();
+  }, [address, pull]);
+
   const copyHost = useCallback(async () => {
     const host = rpcHost(rpcUrl);
+    const showHint = (text: string) => {
+      if (!mountedRef.current) return;
+      setCopyHint(text);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        if (mountedRef.current) setCopyHint(null);
+      }, 1500);
+    };
     try {
-      await navigator.clipboard.writeText(host);
-      setCopyHint("rpc host copied");
-      window.setTimeout(() => setCopyHint(null), 1500);
+      const clipboard = navigator.clipboard;
+      if (!clipboard?.writeText) throw new Error("clipboard unavailable");
+      await clipboard.writeText(host);
+      showHint("rpc host copied");
     } catch {
-      setCopyHint("copy failed");
-      window.setTimeout(() => setCopyHint(null), 1500);
+      showHint("copy failed");
     }
   }, [rpcUrl]);
-
-  if (!line) return null;
 
   /* Before a wallet/address, keep the strip quiet — buy path first. */
   if (!address) {
@@ -93,6 +132,8 @@ export function GasStrip() {
       </span>
     );
   }
+
+  if (!line) return null;
 
   const cacheAge = cacheAgeMs(`rpc:${rpcUrl}:eth_gasPrice:[]`, POLITE.rpcTtlMs);
   const cacheTitle =
@@ -116,7 +157,7 @@ export function GasStrip() {
       title={title}
       onClick={() => void copyHost()}
     >
-      {line}
+      {copyHint ? `${line} · ${copyHint}` : line}
     </button>
   );
 }

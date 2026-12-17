@@ -1,0 +1,180 @@
+import type { EcosystemItem } from "./ecosystemCatalogTypes";
+import { plstartItem } from "./ecosystemCatalogPlstartItem";
+
+/** Unverified directory rows — indices, protocols, staking, and lending. */
+export const PLSTART_B_PROTOCOLS: EcosystemItem[] = [
+  plstartItem({
+    id: "plstart-pindexv2-vercel-app",
+    label: "Pulse Index",
+    group: "tool",
+    url: "https://pindexv2.vercel.app/",
+  }),
+  plstartItem({
+    id: "plstart-indexfactory-win",
+    label: "Index Factory",
+    group: "tool",
+    url: "https://www.indexfactory.win/",
+  }),
+  plstartItem({
+    id: "plstart-pulsestrategy369-com",
+    label: "PulseStrategy",
+    group: "tool",
+    url: "https://pulsestrategy369.com/",
+  }),
+  plstartItem({
+    id: "plstart-morbius-io",
+    label: "MORBIUS",
+    group: "tool",
+    url: "https://morbius.io/",
+  }),
+  plstartItem({
+    id: "plstart-app-hocuspocus-finance",
+    label: "Hocus Pocus",
+    group: "tool",
+    url: "https://app.hocuspocus.finance/",
+  }),
+  plstartItem({
+    id: "plstart-moretokens-com",
+    label: "More",
+    group: "tool",
+    url: "https://www.moretokens.com/",
+  }),
+  plstartItem({
+    id: "plstart-radonx-xyz",
+    label: "RadonX",
+    group: "tool",
+    url: "https://radonx.xyz/",
+  }),
+  plstartItem({
+    id: "plstart-tagwall-io",
+    label: "Tagwall.io",
+    group: "tool",
+    url: "https://tagwall.io/",
+  }),
+  plstartItem({
+    id: "plstart-robsidedstaking-netlify-app",
+    label: "ROBsidedStaking",
+    group: "tool",
+    url: "https://robsidedstaking.netlify.app/",
+  }),
+  plstartItem({
+    id: "plstart-experiment0x-xyz",
+    label: "Experiment0x",
+    group: "tool",
+    url: "https://experiment0x.xyz/",
+  }),
+  plstartItem({
+    id: "plstart-goscada-com",
+    label: "SCADA Derivatives Protocol",
+    group: "tool",
+    url: "https://goscada.com/",
+  }),
+  plstartItem({
+    id: "plstart-zerotrust-nexus",
+    label: "Zero Trust Network",
+    group: "tool",
+    url: "https://zerotrust.nexus/hub",
+  }),
+  plstartItem({
+    id: "plstart-agproject-io",
+    label: "Antigravity",
+    group: "tool",
+    url: "https://agproject.io/",
+  }),
+  plstartItem({
+    id: "plstart-carpediempension-com",
+    label: "Carpe Diem Pension",
+    group: "tool",
+    url: "https://carpediempension.com/",
+  }),
+  plstartItem({
+    id: "plstart-mineshafts-xyz",
+    label: "Mineshafts",
+    group: "tool",
+    url: "https://mineshafts.xyz/",
+  }),
+  plstartItem({
+    id: "plstart-dtgc-io",
+    label: "DTGC.io",
+    group: "tool",
+    url: "https://dtgc.io/",
+  }),
+  plstartItem({
+    id: "plstart-pulsebitcoin-app",
+    label: "PulseBitcoin",
+    group: "tool",
+    url: "https://pulsebitcoin.app/",
+  }),
+  plstartItem({
+    id: "plstart-pulselitecoin-app",
+    label: "PulseLitecoin",
+    group: "tool",
+    url: "https://pulselitecoin.app/",
+  }),
+  plstartItem({
+    id: "plstart-0xbuffet-io",
+    label: "MCR369",
+    group: "tool",
+    url: "https://www.0xbuffet.io/",
+  }),
+  plstartItem({
+    id: "plstart-unity-win",
+    label: "Unity.win",
+    group: "tool",
+    url: "https://www.unity.win/",
+  }),
+  plstartItem({
+    id: "plstart-app-finvesta-io",
+    label: "Finvesta",
+    group: "tool",
+    url: "https://app.finvesta.io/",
+  }),
+  plstartItem({
+    id: "plstart-tradebrawl-com",
+    label: "Trade Brawl",
+    group: "tool",
+    url: "https://tradebrawl.com/",
+  }),
+  plstartItem({
+    id: "plstart-dexfinance-com",
+    label: "dexfinance",
+    group: "tool",
+    url: "https://www.dexfinance.com/",
+  }),
+  plstartItem({
+    id: "plstart-plsmax-net",
+    label: "PLSMAX",
+    group: "tool",
+    url: "https://www.plsmax.net/",
+  }),
+  plstartItem({
+    id: "plstart-lending-axel-win",
+    label: "Axel Lending (p2p)",
+    group: "tool",
+    url: "https://lending.axel.win/",
+  }),
+  plstartItem({
+    id: "plstart-pai-mkr-pages-dev",
+    label: "Multi Collateral Pai",
+    group: "tool",
+    url: "https://pai-mkr.pages.dev/",
+  }),
+  plstartItem({
+    id: "plstart-versavault-io",
+    label: "Versa Vault",
+    group: "tool",
+    url: "https://versavault.io/",
+  }),
+  plstartItem({
+    id: "plstart-uscgvet-github-io",
+    label: "JDAI (Gold-Pegged)",
+    group: "tool",
+    url: "https://uscgvet.github.io/jdai-dapp/",
+  }),
+  plstartItem({
+    id: "plstart-0xbarista-io",
+    label: "MCR Barista (PLS)",
+    group: "tool",
+    url: "https://0xbarista.io/",
+  }),
+];

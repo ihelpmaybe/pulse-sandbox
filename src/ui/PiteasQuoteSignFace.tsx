@@ -23,7 +23,7 @@ type Props = {
   quoted: boolean;
   quoteWaitSec: number;
   lastQuoteAge?: string | null;
-  /** Sticky until next quote — hours-003 */
+  /** Sticky until next quote. */
   lastRouter?: string | null;
   signPreview: ClearSignTxLine[] | null;
   error: string | null;

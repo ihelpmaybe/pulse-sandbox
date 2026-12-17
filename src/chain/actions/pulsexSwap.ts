@@ -56,10 +56,7 @@ export function preparePulsexExactInPlan(args: {
   }
 
   const fot = args.feeOnTransfer ? " · fee-on-transfer" : "";
-  const minOut = formatUnits(
-    args.amountOut - (args.amountOut * BigInt(Math.max(0, Math.min(10_000, args.slippageBps)))) / 10_000n,
-    args.tokenOut.decimals,
-  );
+  const minOut = formatUnits(prepared.amountOutMin, args.tokenOut.decimals);
   const quotedOut = formatUnits(args.amountOut, args.tokenOut.decimals);
   /** hours-039 — sold, bought, minimum received match the quote */
   return preparedToPlan(
@@ -80,28 +77,41 @@ export function preparePulsexExactOutPlan(args: {
   slippageBps: number;
   router?: Address;
 }): ClearSignPlan | { error: string } {
+  if (args.tokenIn.id === args.tokenOut.id) {
+    return { error: "same token" };
+  }
   const amountOut = parseAmount(args.amountOutHuman, args.tokenOut.decimals);
   if (amountOut === null) return { error: "bad amount out" };
   if (amountOut <= 0n) return { error: "amount must be > 0" };
   if (args.amountIn <= 0n) return { error: "quoted input must be > 0" };
 
-  const prepared = prepareExactOutSwap({
-    tokenIn: args.tokenIn,
-    tokenOut: args.tokenOut,
-    amountOut,
-    amountIn: args.amountIn,
-    recipient: args.recipient,
-    slippageBps: args.slippageBps,
-    router: args.router ?? PULSEX_V2_ROUTER,
-  });
+  let prepared;
+  try {
+    prepared = prepareExactOutSwap({
+      tokenIn: args.tokenIn,
+      tokenOut: args.tokenOut,
+      amountOut,
+      amountIn: args.amountIn,
+      recipient: args.recipient,
+      slippageBps: args.slippageBps,
+      router: args.router ?? PULSEX_V2_ROUTER,
+    });
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : "swap prepare failed",
+    };
+  }
 
-  const inFace = formatUnits(args.amountIn, args.tokenIn.decimals);
-  /** hours-035 — clear-sign matches receive amount; quote is the sell side */
+  const maxInFace = formatUnits(
+    prepared.amountInMax ?? args.amountIn,
+    args.tokenIn.decimals,
+  );
+  /** hours-035 — clear-sign matches receive amount; max sell matches amountInMax */
   return preparedToPlan(
     "dex.pulsex.exactOut",
-    `PulseX exact-out · receive ${args.amountOutHuman.trim()} ${args.tokenOut.symbol} · sell ≤ ${inFace} ${args.tokenIn.symbol}`,
+    `PulseX exact-out · receive ${args.amountOutHuman.trim()} ${args.tokenOut.symbol} · sell ≤ ${maxInFace} ${args.tokenIn.symbol}`,
     prepared,
-    `swapTokensForExact* · want ${args.amountOutHuman.trim()} ${args.tokenOut.symbol}`,
+    `swapTokensForExact* · want ${args.amountOutHuman.trim()} ${args.tokenOut.symbol} · max ${maxInFace} ${args.tokenIn.symbol}`,
     approvalLabel(args.tokenIn.symbol, args.router),
   );
 }

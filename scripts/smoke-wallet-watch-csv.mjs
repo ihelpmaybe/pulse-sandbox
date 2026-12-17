@@ -1,7 +1,16 @@
 /**
  * WAVE-400 #30 — walletWatchCsv fixture row shape (no network).
+ * Runs under both `node` and `tsx`.
  */
-import { buildWalletWatchCsvLines } from "../src/ui/walletWatchCsv.ts";
+import { register } from "tsx/esm/api";
+
+const unregister = register();
+let buildWalletWatchCsvLines;
+try {
+  ({ buildWalletWatchCsvLines } = await import("../src/ui/walletWatchCsv.ts"));
+} finally {
+  unregister();
+}
 
 const rows = [
   {

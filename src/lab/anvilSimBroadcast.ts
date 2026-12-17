@@ -25,14 +25,16 @@ import type {
 } from "../trezor/signEthereumTx";
 
 function toHex(n: bigint): Hex {
+  if (n < 0n) throw new Error("Transaction value cannot be negative");
   return `0x${n.toString(16)}` as Hex;
 }
 
 function isLocalAnvilRpc(rpcUrl: string): boolean {
   try {
     const u = new URL(rpcUrl);
+    if (u.protocol !== "http:") return false;
     const host = u.hostname;
-    const port = u.port || (u.protocol === "https:" ? "443" : "80");
+    const port = u.port || "80";
     return (
       (host === "127.0.0.1" || host === "localhost") &&
       (port === "8545" || rpcUrl.replace(/\/$/, "") === ANVIL_RPC_URL)
@@ -89,6 +91,13 @@ export async function anvilSimBroadcast(args: {
     };
   }
 
+  if (!Number.isSafeInteger(args.tx.chainId) || args.tx.chainId <= 0) {
+    return { ok: false, error: "Invalid transaction chainId." };
+  }
+  if (args.tx.value < 0n) {
+    return { ok: false, error: "Transaction value cannot be negative." };
+  }
+
   try {
     const account = privateKeyToAccount(ANVIL_ACCOUNT_0_PK);
     const client = createWalletClient({
@@ -98,7 +107,7 @@ export async function anvilSimBroadcast(args: {
     // A Pulse read node can occupy the same local port as the lab fork.
     const probe = createPublicClient({ transport: http(args.rpcUrl) });
     const version = await probe.request({ method: "web3_clientVersion" });
-    if (!isAnvilForkClientVersion(version)) {
+    if (typeof version !== "string" || !isAnvilForkClientVersion(version)) {
       return { ok: false, error: "The local RPC is not Anvil. Practice signing requires the lab fork." };
     }
     if (await client.getChainId() !== args.tx.chainId) {
@@ -120,7 +129,9 @@ export async function anvilSimBroadcast(args: {
       { user: true, bypassCache: true },
     );
     const gas =
-      est.ok && est.result
+      est.ok &&
+      typeof est.result === "string" &&
+      /^0x[0-9a-fA-F]+$/i.test(est.result)
         ? (BigInt(est.result) * 120n) / 100n
         : undefined;
     const hash = await client.sendTransaction({

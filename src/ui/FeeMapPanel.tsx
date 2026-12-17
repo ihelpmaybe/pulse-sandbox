@@ -12,18 +12,12 @@ import {
   type FeeMapRecalcView,
 } from "./FeeMapRecalcFace";
 import { patchCorridor, sumSlippageBps } from "./feeMapCorridorUtils";
-import { pullCorridorHopsFromDesk } from "../fees/fromDesk";
 import { scanDeskQuoteFreshness } from "../fees/deskQuoteScan";
 import { collectInboundQuoteCompare } from "../fees/inboundQuoteCompare";
 import {
   firstLiveStampMismatch,
   liveStampAmountWarnings,
 } from "../fees/liveStampCheck";
-import {
-  onrampHonestyPullHint,
-  stampsAppliedHint,
-  venueMismatchPullHint,
-} from "../fees/livePull";
 import {
   corridorExportPayload,
   corridorImportFailureMessage,
@@ -35,16 +29,11 @@ import {
   saveNamedCorridor,
   type SavedCorridor,
 } from "../fees/corridorStorage";
-import {
-  applyGasHintToCorridor,
-  fetchPlsUsdHint,
-  type PlsUsdHint,
-} from "../fees/gasHintApply";
-import { fetchGasLive } from "../lib/gasLive";
 import { downloadJson } from "../desk/deskPersist";
 import { useDesk } from "../desk/DeskContext";
 import { newHopId, seedHop } from "../modules/fee-map";
 import type { FeeMapNodeData } from "../FeeMapNode";
+import { useFeeMapDeskPull } from "./useFeeMapDeskPull";
 
 type Props = {
   nodeId: string;
@@ -56,22 +45,27 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
   const deskNodes = useNodes();
   const { rpcUrl } = useDesk();
   const [result, setResult] = useState<FeeMapRecalcView | null>(null);
-  const [pullNotes, setPullNotes] = useState<string[] | null>(null);
-  const [stampHint, setStampHint] = useState<string | null>(null);
-  const [lastPulledQuoteAt, setLastPulledQuoteAt] = useState(0);
   const [saveName, setSaveName] = useState("");
   const [saved, setSaved] = useState<SavedCorridor[]>(() => loadSavedCorridors());
-  const [gasBusy, setGasBusy] = useState(false);
-  const [gasPlsUsd, setGasPlsUsd] = useState<PlsUsdHint | null>(null);
-  const [pullToast, setPullToast] = useState<string | null>(null);
-  const pullToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [amountDraft, setAmountDraft] = useState(
     () => corridor.amountInHuman ?? "",
   );
   const amountDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const corridorRef = useRef<Corridor>(corridor);
 
-  const decimals = corridor.amountInDecimals ?? 18;
+  useEffect(() => {
+    corridorRef.current = corridor;
+  }, [corridor]);
+
+  const rawDecimals = corridor.amountInDecimals;
+  const decimals =
+    typeof rawDecimals === "number" &&
+    Number.isInteger(rawDecimals) &&
+    rawDecimals >= 0 &&
+    rawDecimals <= 36
+      ? rawDecimals
+      : 18;
   const planningPrice = resolvePlanningPriceUsd(corridor);
   const includeSlippage = corridor.includeSlippageLegs !== false;
   const slippageTotalBps = useMemo(() => sumSlippageBps(corridor), [corridor]);
@@ -80,8 +74,6 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
     () => scanDeskQuoteFreshness(deskNodes),
     [deskNodes],
   );
-  const quotesNewerThanPull =
-    quoteFresh.maxQuoteAt > 0 && quoteFresh.maxQuoteAt > lastPulledQuoteAt;
 
   const syncCorridor = useCallback(
     (
@@ -90,15 +82,31 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
         | Corridor
         | ((c: Corridor) => Corridor),
     ) => {
+      const base = corridorRef.current;
       const merged =
         typeof next === "function"
-          ? next(corridor)
-          : patchCorridor(corridor, next);
+          ? next(base)
+          : patchCorridor(base, next);
+      corridorRef.current = merged;
       updateNodeData(nodeId, { corridor: merged } satisfies Partial<FeeMapNodeData>);
       setResult(null);
     },
-    [corridor, nodeId, updateNodeData],
+    [nodeId, updateNodeData],
   );
+
+  const {
+    pullNotes,
+    stampHint,
+    lastPulledQuoteAt,
+    gasBusy,
+    gasPlsUsd,
+    pullToast,
+    pullFromDesk,
+    pullGasPlanning,
+  } = useFeeMapDeskPull(getNodes, syncCorridor, rpcUrl);
+
+  const quotesNewerThanPull =
+    quoteFresh.maxQuoteAt > 0 && quoteFresh.maxQuoteAt > lastPulledQuoteAt;
 
   const amountHuman = corridor.amountInHuman ?? "";
 
@@ -146,61 +154,34 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
   );
 
   const stampMismatch = useMemo(() => {
-    const amountInBase = parseAmount(amountHuman, decimals);
+    const amountInBase = parseAmount(amountDraft, decimals);
     if (amountInBase === null) return null;
     return firstLiveStampMismatch(corridor, amountInBase);
-  }, [amountHuman, corridor, decimals]);
-
-  const pullFromDesk = useCallback(() => {
-    const pulled = pullCorridorHopsFromDesk(getNodes());
-    setPullNotes(pulled.notes.length ? pulled.notes : null);
-    if (pullToastTimer.current) clearTimeout(pullToastTimer.current);
-    if (!pulled.found) {
-      setPullToast(null);
-      setStampHint(null);
-      return;
-    }
-    const stampLine = stampsAppliedHint(pulled.pullMeta);
-    const mismatchLine = venueMismatchPullHint(pulled.pullMeta);
-    const honestyLine = onrampHonestyPullHint(pulled.pullMeta);
-    setStampHint(stampLine);
-    const alertBits = [mismatchLine, honestyLine].filter(Boolean);
-    const toastLine = alertBits.length
-      ? `${stampLine ?? "Pulled"} · ${alertBits.join(" · ")}`
-      : (stampLine ?? "Pulled · fee packs only");
-    setPullToast(toastLine);
-    pullToastTimer.current = setTimeout(() => {
-      setPullToast((cur) => (cur === toastLine ? null : cur));
-      pullToastTimer.current = null;
-    }, alertBits.length ? 3200 : 1500);
-    setResult(null);
-    const fresh = scanDeskQuoteFreshness(getNodes());
-    if (fresh.maxQuoteAt > 0) setLastPulledQuoteAt(fresh.maxQuoteAt);
-    syncCorridor((c) => ({
-      ...c,
-      hops: pulled.hops,
-    }));
-  }, [getNodes, syncCorridor]);
-
-  const pullGasPlanning = useCallback(async () => {
-    setGasBusy(true);
-    const snap = await fetchGasLive(rpcUrl);
-    if (!snap.ok) {
-      setGasBusy(false);
-      return;
-    }
-    const plsUsd = await fetchPlsUsdHint();
-    setGasPlsUsd(plsUsd);
-    setGasBusy(false);
-    syncCorridor((c) => applyGasHintToCorridor(c, snap, plsUsd));
-  }, [rpcUrl, syncCorridor]);
+  }, [amountDraft, corridor, decimals]);
 
   const runRecalc = useCallback(() => {
-    const amountInBase = parseAmount(amountHuman, decimals);
-    const priceUsd = resolvePlanningPriceUsd(corridor);
+    if (amountDebounceRef.current) {
+      clearTimeout(amountDebounceRef.current);
+      amountDebounceRef.current = null;
+    }
+    const activeAmount = amountDraft;
+    const baseCorridor = corridorRef.current;
+    const activeCorridor =
+      activeAmount !== (baseCorridor.amountInHuman ?? "")
+        ? patchCorridor(baseCorridor, { amountInHuman: activeAmount })
+        : baseCorridor;
+    if (activeCorridor !== baseCorridor) {
+      corridorRef.current = activeCorridor;
+      updateNodeData(nodeId, {
+        corridor: activeCorridor,
+      } satisfies Partial<FeeMapNodeData>);
+    }
+
+    const amountInBase = parseAmount(activeAmount, decimals);
+    const priceUsd = resolvePlanningPriceUsd(activeCorridor);
     if (amountInBase === null) {
       setResult({
-        amountIn: amountHuman || "—",
+        amountIn: activeAmount || "—",
         amountOut: "—",
         totalCost: "—",
         priceUsd,
@@ -209,8 +190,8 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
       });
       return;
     }
-    const stampWarn = liveStampAmountWarnings(corridor, amountInBase);
-    const out = computeCorridor(corridor, amountInBase);
+    const stampWarn = liveStampAmountWarnings(activeCorridor, amountInBase);
+    const out = computeCorridor(activeCorridor, amountInBase);
     const allWarnings = [...stampWarn, ...out.warnings];
     setResult({
       amountIn: formatUnits(amountInBase, decimals, 8),
@@ -223,7 +204,7 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
       ),
       warnings: allWarnings.length ? allWarnings.slice(0, 10) : [],
     });
-  }, [amountHuman, corridor, decimals]);
+  }, [amountDraft, decimals, nodeId, updateNodeData]);
 
   const setAmountFromStamp = useCallback(() => {
     if (!stampMismatch) return;
@@ -294,7 +275,8 @@ export function FeeMapPanel({ nodeId, corridor }: Props) {
       );
       if (!ok) return;
       syncCorridor(imported);
-      if (name && !saveName.trim()) setSaveName(name);
+      const trimmedName = name.trim();
+      if (trimmedName && !saveName.trim()) setSaveName(trimmedName);
     },
     [saveName, syncCorridor],
   );

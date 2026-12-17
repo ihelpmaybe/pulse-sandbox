@@ -10,6 +10,7 @@ type Props = {
   slippagePct: number;
   quoteOut: bigint | null;
   routeHint: string | null;
+  disabled?: boolean;
   onTokenInChange: (id: string) => void;
   onTokenOutChange: (id: string) => void;
   onFlip: () => void;
@@ -26,6 +27,7 @@ export function PiteasQuoteFace({
   slippagePct,
   quoteOut,
   routeHint,
+  disabled = false,
   onTokenInChange,
   onTokenOutChange,
   onFlip,
@@ -43,10 +45,17 @@ export function PiteasQuoteFace({
             coins={coins}
             value={tokenIn.id}
             excludeId={tokenOut.id}
+            disabled={disabled}
             onChange={onTokenInChange}
           />
         </label>
-        <button type="button" className="flip" onClick={onFlip} title="Flip">
+        <button
+          type="button"
+          className="flip"
+          disabled={disabled}
+          onClick={onFlip}
+          title="Flip"
+        >
           ↔
         </button>
         <label>
@@ -55,6 +64,7 @@ export function PiteasQuoteFace({
             coins={coins}
             value={tokenOut.id}
             excludeId={tokenIn.id}
+            disabled={disabled}
             onChange={onTokenOutChange}
           />
         </label>
@@ -64,6 +74,7 @@ export function PiteasQuoteFace({
         Amount ({tokenIn.symbol})
         <input
           value={amountHuman}
+          disabled={disabled}
           onChange={(e) => onAmountChange(e.target.value)}
           inputMode="decimal"
           placeholder="0.0"
@@ -74,7 +85,11 @@ export function PiteasQuoteFace({
         Slippage
         <select
           value={slippagePct}
-          onChange={(e) => onSlippageChange(Number(e.target.value))}
+          disabled={disabled}
+          onChange={(e) => {
+            const next = Number(e.target.value);
+            if (Number.isFinite(next)) onSlippageChange(next);
+          }}
         >
           <option value={0.5}>0.5%</option>
           <option value={1}>1%</option>
@@ -97,15 +112,21 @@ function CoinSelect({
   coins,
   value,
   excludeId,
+  disabled = false,
   onChange,
 }: {
   coins: CoinDef[];
   value: string;
   excludeId?: string;
+  disabled?: boolean;
   onChange: (id: string) => void;
 }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    >
       {coins
         .filter((c) => c.id !== excludeId)
         .map((c) => (

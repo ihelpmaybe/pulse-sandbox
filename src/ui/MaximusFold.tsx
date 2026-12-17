@@ -1,5 +1,5 @@
 /** Maximus TEAM + perpetual pool clear-sign (Blockscout verified). */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Address } from "viem";
 import {
   MAXIMUS_POOLS,
@@ -31,6 +31,7 @@ type PoolOp = "pledge" | "stakeHex" | "redeem" | "endStake";
 
 export function MaximusFold() {
   const flow = useClearSignFlow();
+  const cancelFlow = flow.cancel;
   const { address, rpcUrl } = useDesk();
   const [balRows, setBalRows] = useState<MaximusBalanceRow[]>([]);
   const [balErr, setBalErr] = useState<string | null>(null);
@@ -45,36 +46,58 @@ export function MaximusFold() {
   const [poolStakeId, setPoolStakeId] = useState("");
   const [ticker, setTicker] = useState("MAXI");
   const [pool, setPool] = useState<string>(MAXIMUS_POOLS[0]!.id);
+  const prevRpcRef = useRef(rpcUrl);
 
   useEffect(() => {
+    if (prevRpcRef.current === rpcUrl) return;
+    prevRpcRef.current = rpcUrl;
+    cancelFlow();
+  }, [rpcUrl, cancelFlow]);
+
+  useEffect(() => {
+    let cancel = false;
     void (async () => {
-      const r = await coalesce("maximus:team-face", POLITE.blockscoutTtlMs, digMaximusTeamFace);
-      if ("error" in r) {
-        setTeamFaceErr(r.error);
-        return;
+      try {
+        const r = await coalesce("maximus:team-face", POLITE.blockscoutTtlMs, digMaximusTeamFace);
+        if (cancel) return;
+        if ("error" in r) {
+          setTeamFaceErr(r.error);
+          return;
+        }
+        setTeamFaceErr(null);
+        setWriteHint(formatMaximusTeamFace(r));
+      } catch (e) {
+        if (!cancel) setTeamFaceErr(e instanceof Error ? e.message : "TEAM face read failed");
       }
-      setTeamFaceErr(null);
-      setWriteHint(formatMaximusTeamFace(r));
     })();
+    return () => {
+      cancel = true;
+    };
   }, []);
 
   useEffect(() => {
     setBalRows([]);
     setBalErr(null);
     publishOnChainReality("stake-maximus", false);
-    if (!address) return;
+    if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) return;
     let cancel = false;
-    void fetchMaximusFaceBalances(rpcUrl, address as Address).then((r) => {
-      if (cancel) return;
-      publishOnChainReality("stake-maximus", r.ok);
-      if (!r.ok) {
-        setBalRows([]);
-        setBalErr(r.error);
-        return;
-      }
-      setBalErr(null);
-      setBalRows(r.rows);
-    });
+    void fetchMaximusFaceBalances(rpcUrl, address as Address)
+      .then((r) => {
+        if (cancel) return;
+        publishOnChainReality("stake-maximus", r.ok);
+        if (!r.ok) {
+          setBalRows([]);
+          setBalErr(r.error);
+          return;
+        }
+        setBalErr(null);
+        setBalRows(r.rows);
+      })
+      .catch(() => {
+        if (cancel) return;
+        publishOnChainReality("stake-maximus", false);
+        setBalErr("Balance read failed. Check the desk RPC.");
+      });
     return () => {
       cancel = true;
     };
@@ -91,6 +114,7 @@ export function MaximusFold() {
   }, [lane, poolOp, teamOp]);
 
   const arm = useCallback(() => {
+    if (flow.phase === "signing") return;
     let plan;
     if (lane === "team") {
       switch (teamOp) {
@@ -158,6 +182,12 @@ export function MaximusFold() {
       ? teamOp !== "claim"
       : poolOp === "pledge" || poolOp === "redeem";
 
+  const signing = flow.phase === "signing";
+  const selectedPoolAddress = MAXIMUS_POOLS.find((p) => p.id === pool)?.address;
+  const trustedAddresses = selectedPoolAddress
+    ? [MAXIMUS_TEAM, selectedPoolAddress]
+    : [MAXIMUS_TEAM];
+
   return (
     <details className="maximus-fold nodrag">
       <summary>Maximus TEAM / pools</summary>
@@ -190,7 +220,11 @@ export function MaximusFold() {
           Lane
           <select
             value={lane}
-            onChange={(e) => setLane(e.target.value as Lane)}
+            disabled={signing}
+            onChange={(e) => {
+              if (!signing) cancelFlow();
+              setLane(e.target.value as Lane);
+            }}
             className="nodrag"
           >
             <option value="team">TEAM</option>
@@ -202,7 +236,11 @@ export function MaximusFold() {
             Op
             <select
               value={teamOp}
-              onChange={(e) => setTeamOp(e.target.value as TeamOp)}
+              disabled={signing}
+              onChange={(e) => {
+                if (!signing) cancelFlow();
+                setTeamOp(e.target.value as TeamOp);
+              }}
               className="nodrag"
             >
               <option value="stake">stakeTeam</option>
@@ -217,7 +255,11 @@ export function MaximusFold() {
               Pool
               <select
                 value={pool}
-                onChange={(e) => setPool(e.target.value)}
+                disabled={signing}
+                onChange={(e) => {
+                  if (!signing) cancelFlow();
+                  setPool(e.target.value);
+                }}
                 className="nodrag"
               >
                 {MAXIMUS_POOLS.map((p) => (
@@ -231,7 +273,11 @@ export function MaximusFold() {
               Op
               <select
                 value={poolOp}
-                onChange={(e) => setPoolOp(e.target.value as PoolOp)}
+                disabled={signing}
+                onChange={(e) => {
+                  if (!signing) cancelFlow();
+                  setPoolOp(e.target.value as PoolOp);
+                }}
                 className="nodrag"
               >
                 <option value="pledge">pledgeHEX</option>
@@ -247,7 +293,11 @@ export function MaximusFold() {
             Ticker
             <input
               value={ticker}
-              onChange={(e) => setTicker(e.target.value)}
+              disabled={signing}
+              onChange={(e) => {
+                if (!signing) cancelFlow();
+                setTicker(e.target.value);
+              }}
               placeholder="MAXI"
             />
           </label>
@@ -262,7 +312,11 @@ export function MaximusFold() {
             stakeID
             <input
               value={stakeId}
-              onChange={(e) => setStakeId(e.target.value)}
+              disabled={signing}
+              onChange={(e) => {
+                if (!signing) cancelFlow();
+                setStakeId(e.target.value);
+              }}
               placeholder="uint"
             />
           </label>
@@ -273,7 +327,11 @@ export function MaximusFold() {
               stakeIndex
               <input
                 value={stakeIndex}
-                onChange={(e) => setStakeIndex(e.target.value)}
+                disabled={signing}
+                onChange={(e) => {
+                  if (!signing) cancelFlow();
+                  setStakeIndex(e.target.value);
+                }}
                 placeholder="uint"
               />
             </label>
@@ -281,7 +339,11 @@ export function MaximusFold() {
               stakeId
               <input
                 value={poolStakeId}
-                onChange={(e) => setPoolStakeId(e.target.value)}
+                disabled={signing}
+                onChange={(e) => {
+                  if (!signing) cancelFlow();
+                  setPoolStakeId(e.target.value);
+                }}
                 placeholder="uint40"
               />
             </label>
@@ -292,13 +354,22 @@ export function MaximusFold() {
             Amount
             <input
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              disabled={signing}
+              onChange={(e) => {
+                if (!signing) cancelFlow();
+                setAmount(e.target.value);
+              }}
               placeholder={amountPlaceholder}
             />
           </label>
         ) : null}
       </div>
-      <button type="button" className="nodrag" onClick={() => arm()}>
+      <button
+        type="button"
+        className="nodrag"
+        disabled={signing}
+        onClick={() => arm()}
+      >
         Preview plan
       </button>
       {flow.preview ? (
@@ -309,22 +380,22 @@ export function MaximusFold() {
             footer={flow.hint}
           />
           <TxRiskStrip
-            tokenAddress={MAXIMUS_TEAM}
+            tokenAddress={lane === "pool" ? (selectedPoolAddress ?? MAXIMUS_TEAM) : MAXIMUS_TEAM}
             amountHuman={needsAmount ? amount : null}
             fromAddress={address}
-            trustedAddresses={[MAXIMUS_TEAM]}
+            trustedAddresses={trustedAddresses}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button
               type="button"
-              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              disabled={!flow.canBroadcast || signing}
               onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
-              {flow.phase === "signing"
+              {signing
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button type="button" disabled={signing} onClick={flow.cancel}>
               Cancel
             </button>
           </div>

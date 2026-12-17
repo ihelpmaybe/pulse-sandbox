@@ -11,7 +11,7 @@
 
 1. Download **`pulse-sandbox-*-web.zip`** from [Releases](https://github.com/ihelpmaybe/pulse-sandbox/releases).
 2. Unzip → double-click **`Open-Pulse-Sandbox.cmd`** (no black window).
-3. Browser opens the desk. Use **Install** in the top bar (Chrome/Edge) if you want a desktop / Start-menu app.
+3. Browser opens the desk. Use **Install** in the top bar (Chrome / Chromium) if you want a desktop / Start-menu app.
 4. When done: **close the browser tab** (server stops in a few seconds), or hit **Quit**.  
    If Windows says the folder is in use: double-click **Stop-Pulse-Sandbox.cmd**, then delete.
 

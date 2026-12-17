@@ -84,9 +84,13 @@ export function parseAmount(human: string, decimals: number): bigint | null {
 }
 
 export function formatUnits(amount: bigint, decimals: number, digits = 6): string {
+  if (decimals <= 0) return amount.toString();
+  const neg = amount < 0n;
+  const abs = neg ? -amount : amount;
   const base = 10n ** BigInt(decimals);
-  const whole = amount / base;
-  const frac = amount % base;
+  const whole = abs / base;
+  const frac = abs % base;
   const fracStr = frac.toString().padStart(decimals, "0").slice(0, digits).replace(/0+$/, "");
-  return fracStr ? `${whole}.${fracStr}` : whole.toString();
+  const body = fracStr ? `${whole}.${fracStr}` : whole.toString();
+  return neg && (whole > 0n || fracStr !== "") ? `-${body}` : body;
 }

@@ -2,7 +2,7 @@
  * Desk RPC — top corner. Up or down, plus which endpoint.
  * Not a card on the map.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useDesk } from "../desk/DeskContext";
 import { pingHttpRpcWithFailover } from "../lib/rpcPing";
 import { customRpcPasteAllowed } from "../lib/rpcUrlPolicy";
@@ -63,7 +63,7 @@ function readCustom(): string[] {
   }
 }
 
-/** hours-090 — keep pasted RPCs, cap, no duplicate row */
+/** Keep pasted RPC URLs deduplicated up to the cap. */
 function rememberCustom(url: string, customs: string[]) {
   if (!customRpcPasteAllowed(url).ok) {
     return { urls: customs, saved: false };
@@ -102,7 +102,19 @@ export function RpcCorner() {
   const [failover, setFailover] = useState<{ url: string; from: string; chainId: number } | null>(null);
   const [reachPipeDown, setReachPipeDown] = useState(false);
   const [anvilCopyHint, setAnvilCopyHint] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const customsRef = useRef(customs);
+  customsRef.current = customs;
   const customsKey = customs.join("|");
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const sync = () => setReachPipeDown(isPublicRpcReachDown());
@@ -111,11 +123,14 @@ export function RpcCorner() {
   }, []);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected) {
+      setPing(null);
+      return;
+    }
     let cancel = false;
     setPing(null);
     void (async () => {
-      const candidates = [...optionUrls, ...customs].filter(
+      const candidates = [...optionUrls, ...customsRef.current].filter(
         (u) => u && u !== selected && !isLocalRpc(u) && !isLiteHostedRpc(u),
       );
       const result = await pingHttpRpcWithFailover(
@@ -154,8 +169,6 @@ export function RpcCorner() {
     return () => {
       cancel = true;
     };
-    // customsKey stands in for customs[]
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- customs via key
   }, [chainId, selected, optionUrls, customsKey, setRpcUrl, retry]);
 
   const from = failover?.chainId === chainId && failover.url === selected ? failover.from : undefined;
@@ -234,7 +247,7 @@ export function RpcCorner() {
       ) : null}
       <span role="status" className={`rpc-corner-state rpc-corner-${state}`}>{label}</span>
       <span
-        className={`rpc-corner-detail${ping?.kind === "mismatch" ? " rpc-corner-mismatch" : ""}${ping?.kind === "up" && ping.failover ? " rpc-corner-failover" : ""}`}
+        className={`rpc-corner-detail${ping?.kind === "mismatch" ? " rpc-corner-mismatch" : ""}${ping?.kind === "up" && (ping.failover || from) ? " rpc-corner-failover" : ""}`}
       >
         {detail}
       </span>
@@ -345,12 +358,24 @@ export function RpcCorner() {
             type="button"
             title={`Copy ${LAB_ANVIL_SCRIPT} · run with -KeepAnvil from repo root`}
             onClick={() => {
-              void navigator.clipboard.writeText(LAB_ANVIL_SCRIPT).then(
-                () => {
-                  setAnvilCopyHint("Anvil script path copied");
-                  window.setTimeout(() => setAnvilCopyHint(null), 2500);
-                },
-                () => setAnvilCopyHint("Copy failed — select manually"),
+              const showHint = (text: string) => {
+                setAnvilCopyHint(text);
+                if (copyTimerRef.current !== null) {
+                  window.clearTimeout(copyTimerRef.current);
+                }
+                copyTimerRef.current = window.setTimeout(() => {
+                  copyTimerRef.current = null;
+                  setAnvilCopyHint(null);
+                }, 2500);
+              };
+              const clipboard = navigator.clipboard;
+              if (!clipboard?.writeText) {
+                showHint("Copy failed — select manually");
+                return;
+              }
+              void clipboard.writeText(LAB_ANVIL_SCRIPT).then(
+                () => showHint("Anvil script path copied"),
+                () => showHint("Copy failed — select manually"),
               );
             }}
           >

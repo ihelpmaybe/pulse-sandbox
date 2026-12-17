@@ -16,6 +16,7 @@ import {
   PULSE_MULTICALL3,
   type RpcBlockTag,
 } from "../lib/multicall3";
+import { PULSE_COINS } from "../modules/coins";
 import type { ClearSignTxLine } from "../ui/ClearSignTxSummary";
 
 export function isTemperSimulationAvailable(): boolean {
@@ -80,10 +81,11 @@ function balanceTargets(
     const key = token.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
+    const known = PULSE_COINS.find((c) => c.address.toLowerCase() === key);
     out.push({
       key,
-      label: "Token",
-      decimals: 18,
+      label: known?.symbol ?? `Token ${token.slice(0, 6)}…`,
+      decimals: known?.decimals ?? 18,
       call: {
         target: token,
         callData: encodeFunctionData({
@@ -112,7 +114,9 @@ async function readBalancesAt(
     })),
     blockTag,
   );
-  if (!batch.ok) return targets.map(() => null);
+  if (!batch.ok || batch.rows.length !== targets.length) {
+    return targets.map(() => null);
+  }
   return batch.rows.map((row) =>
     row.success && row.returnData !== "0x"
       ? decodeUint256(row.returnData)

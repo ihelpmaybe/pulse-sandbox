@@ -21,106 +21,176 @@ export type InboundCompareRow = {
   isBest?: boolean;
 };
 
+type ParsedInboundCandidate = {
+  venue: string;
+  destHumanLabel?: string;
+  destWeiLabel?: string;
+  humanMicro: bigint | null;
+  weiRaw: bigint | null;
+  detail: string;
+  at: number;
+};
+
 function parseBigIntSafe(raw: string | undefined): bigint | null {
-  if (!raw || !/^\d+$/.test(raw.trim())) return null;
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
   try {
-    return BigInt(raw.trim());
+    const val = BigInt(trimmed);
+    return val > 0n ? val : null;
   } catch {
     return null;
   }
 }
 
-function rowFromParts(
+function parseHumanToMicro(raw: string | undefined): bigint | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  const [w, f = ""] = trimmed.split(".");
+  const frac = (f + "000000").slice(0, 6);
+  const units = `${w}${frac}`.replace(/^0+(?=\d)/, "");
+  try {
+    const val = BigInt(units || "0");
+    return val > 0n ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+function candidateFromParts(
   venue: string,
   destHuman: string | undefined,
   destWei: string | undefined,
   detail: string,
   at: number,
-): InboundCompareRow | null {
-  const destAmount =
-    parseBigIntSafe(destWei) ??
-    (destHuman && /^\d+(\.\d+)?$/.test(destHuman.trim())
-      ? (() => {
-          const [w, f = ""] = destHuman.trim().split(".");
-          const frac = (f + "000000").slice(0, 6);
-          const units = `${w}${frac}`.replace(/^0+(?=\d)/, "");
-          try {
-            return BigInt(units || "0");
-          } catch {
-            return null;
-          }
-        })()
-      : null);
-  if (destAmount === null || destAmount <= 0n) return null;
+): ParsedInboundCandidate | null {
+  if (!Number.isFinite(at) || at <= 0) return null;
+  const humanMicro = parseHumanToMicro(destHuman);
+  const weiRaw = parseBigIntSafe(destWei);
+  if (humanMicro === null && weiRaw === null) return null;
   return {
     venue,
-    destLabel: destHuman ?? destWei ?? "—",
-    destAmount,
+    destHumanLabel: destHuman?.trim() || undefined,
+    destWeiLabel: destWei?.trim() || undefined,
+    humanMicro,
+    weiRaw,
     detail,
     at,
   };
 }
 
-function rowFromDeskCompareLine(line: VenueQuoteCompareLine): InboundCompareRow | null {
-  const out = String(line.amountOut);
-  const destWei = /^\d+$/.test(out) ? out : undefined;
-  const destHuman = destWei ? undefined : out !== "—" ? out : undefined;
-  return rowFromParts(line.venue, destHuman, destWei, line.detail ?? "", line.at);
+function candidateFromDeskCompareLine(
+  line: VenueQuoteCompareLine,
+): ParsedInboundCandidate | null {
+  if (line.destHuman !== undefined || line.destWei !== undefined) {
+    return candidateFromParts(
+      line.venue,
+      line.destHuman,
+      line.destWei,
+      line.detail ?? "",
+      line.at,
+    );
+  }
+  const out = String(line.amountOut).trim();
+  if (!out || out === "—") return null;
+  const isPureInt = /^\d+$/.test(out);
+  return candidateFromParts(
+    line.venue,
+    isPureInt ? undefined : out,
+    isPureInt ? out : undefined,
+    line.detail ?? "",
+    line.at,
+  );
 }
 
 export function collectInboundQuoteCompare(nodes: Node[]): {
   rows: InboundCompareRow[];
   hint: string | null;
 } {
-  const rows: InboundCompareRow[] = [];
+  const candidates: ParsedInboundCandidate[] = [];
 
   const { liberty, rubic } = libertyRubicDeskCompare(nodes);
   for (const line of [liberty, rubic]) {
     if (!line) continue;
-    const r = rowFromDeskCompareLine(line);
-    if (r) rows.push(r);
+    const c = candidateFromDeskCompareLine(line);
+    if (c) candidates.push(c);
   }
 
   for (const node of nodes) {
     if (
       node.type === "entry-door" &&
+      node.data &&
+      typeof node.data === "object" &&
       (node.data as OnrampNodeData).venueId
     ) {
       const data = node.data as OnrampNodeData;
       const lq = quoteForVenue(data.lastQuote, data.venueId);
       if (!lq) continue;
       if (data.venueId !== "changenow") continue;
-      const r = rowFromParts(
+      const c = candidateFromParts(
         data.venueLabel || data.venueId,
         lq.destAmount,
         lq.destAmountWei,
         lq.providerType + (lq.percentFee != null ? ` · ${lq.percentFee}%` : ""),
         lq.at,
       );
-      if (r) rows.push(r);
+      if (c) candidates.push(c);
     }
   }
 
   const now = Date.now();
-  const fresh = rows.filter((r) => now - r.at <= INBOUND_STALE_MS);
-  const staleCount = rows.length - fresh.length;
+  const freshCandidates = candidates.filter((r) => now - r.at <= INBOUND_STALE_MS);
+  const staleCount = candidates.length - freshCandidates.length;
+
+  if (freshCandidates.length === 0) {
+    const hint =
+      candidates.length > 0
+        ? `${candidates.length} stamp(s) older than 10m — re-quote on desk`
+        : "Quote Liberty / Rubic / ChangeNOW on desk — stamps compare here";
+    return { rows: [], hint };
+  }
+
+  // Pick a shared comparison scale across all fresh rows to prevent 18-dec wei
+  // from overpowering 6-dec micro-human amounts.
+  const allHaveHuman = freshCandidates.every((c) => c.humanMicro !== null);
+  const allHaveWei = freshCandidates.every((c) => c.weiRaw !== null);
+  const comparable = allHaveHuman || allHaveWei;
+  const useHuman = allHaveHuman;
+
+  const fresh: InboundCompareRow[] = freshCandidates.map((c) => {
+    const pickHuman = useHuman
+      ? true
+      : allHaveWei
+        ? false
+        : c.humanMicro !== null;
+    return {
+      venue: c.venue,
+      destLabel: pickHuman
+        ? (c.destHumanLabel ?? c.destWeiLabel ?? "—")
+        : (c.destWeiLabel ?? c.destHumanLabel ?? "—"),
+      destAmount: pickHuman ? c.humanMicro! : c.weiRaw!,
+      detail: c.detail,
+      at: c.at,
+    };
+  });
+
+  const staleNote =
+    staleCount > 0 ? ` · ${staleCount} stale (>10m) hidden` : "";
+
+  if (!comparable) {
+    return {
+      rows: fresh,
+      hint: `mixed units (human vs wei) — re-quote in matching units to rank${staleNote}`,
+    };
+  }
 
   fresh.sort((a, b) =>
     a.destAmount < b.destAmount ? 1 : a.destAmount > b.destAmount ? -1 : 0,
   );
 
-  if (fresh.length === 0) {
-    const hint =
-      rows.length > 0
-        ? `${rows.length} stamp(s) older than 10m — re-quote on desk`
-        : "Quote Liberty / Rubic / ChangeNOW on desk — stamps compare here";
-    return { rows: [], hint };
-  }
-
   const best = fresh[0]!;
   best.isBest = true;
-  const staleNote =
-    staleCount > 0 ? ` · ${staleCount} stale (>10m) hidden` : "";
   return {
     rows: fresh,
     hint: `best net ≈ ${best.venue} · ${best.destLabel} (notional; amounts may differ${staleNote})`,

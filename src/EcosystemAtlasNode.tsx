@@ -37,13 +37,53 @@ export function EcosystemAtlasNode({
   const { getNodes, setNodes, fitView } = useReactFlow();
 
   const [registry, setRegistry] = useState<readonly ModuleDef[]>([]);
+  const [registryError, setRegistryError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
   useEffect(() => {
-    void import("./modules/registry").then(({ MODULE_REGISTRY }) => setRegistry(MODULE_REGISTRY));
-  }, []);
+    let cancelled = false;
+    import("./modules/registry")
+      .then(({ MODULE_REGISTRY }) => {
+        if (cancelled) return;
+        setRegistry(MODULE_REGISTRY);
+        setRegistryError(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setRegistryError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Could not load module registry.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadAttempt]);
 
   const onMapIds = useStore(
     (state) => new Set(state.nodeLookup.keys()),
     (a, b) => a.size === b.size && [...a].every((id) => b.has(id)),
+  );
+
+  const focusExistingNode = useCallback(
+    (existing: Node) => {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === existing.id
+            ? { ...n, selected: true }
+            : { ...n, selected: false },
+        ),
+      );
+      window.requestAnimationFrame(() => {
+        void fitView({
+          nodes: [existing],
+          padding: 0.35,
+          duration: 280,
+        });
+      });
+    },
+    [fitView, setNodes],
   );
 
   const onAddItem = useCallback(
@@ -69,31 +109,22 @@ export function EcosystemAtlasNode({
           ids.has("bridge-provex")
         ) {
           const railId = item.id.replace("provex-rail-", "");
+          const existing = nodes.find((n) => n.id === "bridge-provex");
           setNodes((nds) =>
             nds.map((n) =>
               n.id === "bridge-provex"
                 ? {
                     ...n,
+                    selected: true,
                     data: {
                       ...(n.data as object),
                       activeRailId: railId,
                     },
                   }
-                : n,
+                : { ...n, selected: false },
             ),
           );
-          return;
-        }
-        if (ids.has(item.moduleId)) {
-          const existing = nodes.find((n) => n.id === item.moduleId);
           if (existing) {
-            setNodes((nds) =>
-              nds.map((n) =>
-                n.id === existing.id
-                  ? { ...n, selected: true }
-                  : { ...n, selected: false },
-              ),
-            );
             window.requestAnimationFrame(() => {
               void fitView({
                 nodes: [existing],
@@ -102,6 +133,11 @@ export function EcosystemAtlasNode({
               });
             });
           }
+          return;
+        }
+        if (ids.has(item.moduleId)) {
+          const existing = nodes.find((n) => n.id === item.moduleId);
+          if (existing) focusExistingNode(existing);
           return;
         }
         const mod = registry.find((m) => m.id === item.moduleId);
@@ -118,6 +154,7 @@ export function EcosystemAtlasNode({
               ...nds,
               {
                 ...node,
+                selected: true,
                 data: {
                   ...(node.data as object),
                   activeRailId: railId,
@@ -134,33 +171,24 @@ export function EcosystemAtlasNode({
       }
 
       const ecoId = atlasDeskModuleId(item);
-      if (ids.has(ecoId)) {
-        const existing = nodes.find((n) => n.id === ecoId);
-        if (existing) {
-          setNodes((nds) =>
-            nds.map((n) =>
-              n.id === existing.id
-                ? { ...n, selected: true }
-                : { ...n, selected: false },
-            ),
-          );
-          window.requestAnimationFrame(() => {
-            void fitView({
-              nodes: [existing],
-              padding: 0.35,
-              duration: 280,
-            });
-          });
-        }
+      const existing =
+        nodes.find((n) => n.id === ecoId) ??
+        (item.moduleId ? nodes.find((n) => n.id === item.moduleId) : undefined);
+      if (existing) {
+        focusExistingNode(existing);
         return;
       }
       const door = makeEcoDoorNode(item.id, base);
-      setNodes((nds) => [...nds, door]);
+      setNodes((nds) =>
+        nds.some((n) => n.id === door.id)
+          ? nds
+          : [...nds, { ...door, selected: true }],
+      );
       window.requestAnimationFrame(() => {
         void fitView({ padding: 0.2, duration: 200 });
       });
     },
-    [fitView, getNodes, setNodes, registry],
+    [fitView, focusExistingNode, getNodes, setNodes, registry],
   );
 
   return (
@@ -172,6 +200,20 @@ export function EcosystemAtlasNode({
         </div>
       </div>
       <div className="meta">{data.law || ECOSYSTEM_ATLAS_MODULE.law}</div>
+      {registryError ? (
+        <div className="warn nodrag" role="alert">
+          Module registry unavailable ({registryError}).{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setRegistryError(null);
+              setLoadAttempt((n) => n + 1);
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
       <EcosystemAtlasPanel registry={registry} onAddItem={onAddItem} onMapIds={onMapIds} />
       <Handle type="source" position={Position.Right} id="out" />
     </div>

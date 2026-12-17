@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-02T03:31:06.114Z",
-  "tickNote": "walk-audit · +0 new · 5 open · 120 total",
+  "updated": "2026-12-17T17:32:03.475Z",
+  "tickNote": "walk-audit · +0 new · 2 open · 121 total",
   "items": [
+    {
+      "id": "evm-pulse-back-missing-inject",
+      "sev": "P1",
+      "title": "Back to PulseChain missing or no inject switch",
+      "why": "Symmetric with Ethereum arm for EVM-native desk",
+      "hint": "Primary Back button + ensureInjectedChain(369)",
+      "status": "done",
+      "seen": 3,
+      "created": "2026-12-17T16:56:35.865Z",
+      "lastSeen": "2026-12-17T17:07:12.635Z",
+      "note": "Verified in src/NetworkNode.tsx: primary 'Back to PulseChain' button calls selectChain(369) -> armDeskChain -> ensureInjectedChain"
+    },
     {
       "id": "hours-001",
       "sev": "P1",
@@ -595,12 +607,13 @@
       "title": "9mm V2 exact-out is a quote",
       "why": "Same rule as PulseX: amount out, amount in, clear-sign matches. V3 is a separate sitting.",
       "hint": "Same rule as PulseX: amount out, amount in, clear-sign matches. V3 is a separate sitting.",
-      "status": "open",
+      "status": "done",
       "seen": 1,
       "created": "2026-12-01T09:28:24.873Z",
       "lastSeen": "2026-12-01T09:28:24.873Z",
       "zoom": "hours",
-      "order": 43
+      "order": 43,
+      "note": "2026-12-17: wired 9mm V2 exact-out quoting, clear-sign plan, and NineMmQuotePanel toggle; verified live RPC via scripts/smoke-9mm-exact-out-ui.mts"
     },
     {
       "id": "hours-044",
@@ -1642,10 +1655,11 @@
       "title": "src/modules/registryShelf.ts at 482 lines (warn band)",
       "why": "Approaching god-file hygiene threshold",
       "hint": "Extract one panel/section module before it crosses 500",
-      "status": "open",
-      "seen": 6,
+      "status": "done",
+      "seen": 8,
       "created": "2026-12-01T13:40:23.257Z",
-      "lastSeen": "2026-12-02T03:31:06.114Z"
+      "lastSeen": "2026-12-17T16:57:11.356Z",
+      "note": "Verified: src/modules/registryShelf.ts is now 282 lines after extracting src/modules/registryShelfNodes.ts"
     },
     {
       "id": "godfile-src-ui-WalletWatchPanel.tsx",
@@ -1653,10 +1667,11 @@
       "title": "src/ui/WalletWatchPanel.tsx at 497 lines (warn band)",
       "why": "Approaching god-file hygiene threshold",
       "hint": "Extract one panel/section module before it crosses 500",
-      "status": "open",
+      "status": "done",
       "seen": 7,
       "created": "2026-12-01T13:33:27.045Z",
-      "lastSeen": "2026-12-02T03:31:06.114Z"
+      "lastSeen": "2026-12-02T03:31:06.114Z",
+      "note": "Verified: src/ui/WalletWatchPanel.tsx is now 227 lines after extracting src/ui/walletWatchPortfolioAttach.ts"
     },
     {
       "id": "speculos-no-eth-elf",
@@ -1665,9 +1680,9 @@
       "why": "Ledger lab profile cannot honestly smoke APDU",
       "hint": "Drop real Nano ETH app ELF or deep-link-only until then",
       "status": "open",
-      "seen": 10,
+      "seen": 19,
       "created": "2026-12-01T09:11:24.312Z",
-      "lastSeen": "2026-12-02T03:31:06.114Z"
+      "lastSeen": "2026-12-17T17:32:03.475Z"
     }
   ]
 }

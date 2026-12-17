@@ -4,7 +4,7 @@ import type { WalkPackV1 } from "../modules/walkPack";
 
 function csvCell(value: string | number | null | undefined): string {
   if (value == null) return "";
-  if (typeof value === "number") return String(value);
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
   const text = /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
   return '"' + text.replaceAll('"', '""') + '"';
 }
@@ -12,7 +12,7 @@ function csvCell(value: string | number | null | undefined): string {
 function pricingCoverageSvg(snapshot: DeskBagSnapshot): string {
   const total = snapshot.holdings.length;
   const priced = snapshot.holdings.filter(h => h.priced && h.usd != null && Number.isFinite(h.usd)).length;
-  const width = total ? 420 * priced / total : 0;
+  const width = total ? Number(((420 * priced) / total).toFixed(2)) : 0;
   const caption = total ? `${priced} priced / ${total - priced} unpriced` : "No holdings in snapshot";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="144" viewBox="0 0 480 144" role="img" aria-labelledby="title desc">
   <title id="title">Portfolio pricing coverage</title>
@@ -47,7 +47,7 @@ export function portfolioReport(snapshot: DeskBagSnapshot, includeChart = false,
     data: { bag: snapshot },
     provenance: {
       generator: "pulse-sandbox",
-      generatedAt: new Date().toISOString(),
+      generatedAt: exportedAt,
       chainId: EXPECT_DESK_CHAIN_ID,
       sources: ["pulse-portfolio"],
     },

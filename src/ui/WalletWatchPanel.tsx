@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useReactFlow } from "@xyflow/react";
 import {
   DEFAULT_PORTFOLIO_VENUE,
-  PULSE_PORTFOLIO,
   portfolioOpenUrl,
   portfolioVenueById,
   writeLastPortfolioVenueId,
@@ -25,6 +24,7 @@ import {
   readOverrideSession,
   writeOverrideSession,
 } from "./walletWatchOverride";
+import { ensurePortfolioBesideWatch } from "./walletWatchPortfolioAttach";
 import { useWatchRefreshGate } from "./useWatchRefreshGate";
 import { useWalletWatchRefresh } from "./useWalletWatchRefresh";
 import { WalletActionsPanel } from "./WalletActionsPanel";
@@ -42,7 +42,8 @@ type Props = {
 };
 
 export function WalletWatchPanel({ nodeId, data }: Props) {
-  const { updateNodeData, getNodes, setNodes, setEdges } = useReactFlow();
+  const { updateNodeData, getNodes, getEdges, setNodes, setEdges } =
+    useReactFlow();
   const { address: deskAddress, rpcUrl, addressSource } = useDesk();
   const refreshWaitSec = useWatchRefreshGate();
   const priceMode = data.priceEnrichSource ?? "auto";
@@ -119,39 +120,14 @@ export function WalletWatchPanel({ nodeId, data }: Props) {
   );
 
   const ensurePortfolioOnDesk = useCallback(() => {
-    const nodes = getNodes();
-    if (nodes.some((n) => n.id === PULSE_PORTFOLIO.id)) return;
-    const watch = nodes.find((n) => n.id === nodeId);
-    const pos = watch?.position ?? { x: 40, y: 320 };
-    setNodes((nds) => [
-      ...nds,
-      {
-        id: PULSE_PORTFOLIO.id,
-        type: PULSE_PORTFOLIO.type,
-        position: { x: pos.x + 340, y: pos.y },
-        data: {
-          label: PULSE_PORTFOLIO.label,
-          law: PULSE_PORTFOLIO.law,
-          venueId: DEFAULT_PORTFOLIO_VENUE.id,
-        },
-        deletable: true,
-      },
-    ]);
-    setEdges((eds) => {
-      if (eds.some((e) => e.id === "e-watch-portfolio")) return eds;
-      return [
-        ...eds,
-        {
-          id: "e-watch-portfolio",
-          source: nodeId,
-          target: PULSE_PORTFOLIO.id,
-          sourceHandle: "out",
-          targetHandle: "in",
-          animated: true,
-        },
-      ];
-    });
-  }, [getNodes, nodeId, setEdges, setNodes]);
+    const { nodes, edges } = ensurePortfolioBesideWatch(
+      getNodes(),
+      getEdges(),
+      nodeId,
+    );
+    setNodes(nodes);
+    setEdges(edges);
+  }, [getEdges, getNodes, nodeId, setEdges, setNodes]);
 
   const openAttached = useCallback(() => {
     if (venue.kind === "local") ensurePortfolioOnDesk();

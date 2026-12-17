@@ -9,7 +9,7 @@ function shortAddr(a: string): string {
 }
 
 function escCsv(s: string): string {
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export function buildWalletWatchCsvLines(
@@ -20,7 +20,7 @@ export function buildWalletWatchCsvLines(
 ): string[] {
   const lines: string[] = [`# ${EXPORT_NOTICE}`, "# source: Pulse Sandbox Wallet Watch"];
   if (sourceChip) {
-    lines.push(`# source chip: ${sourceChip}`);
+    lines.push(`# source chip: ${sourceChip.replace(/[\r\n]+/g, " ")}`);
   }
   lines.push("symbol,balance_usd_hint,price_usd,value_usd,quote_source,quote_observed_at");
   for (const r of rows) {

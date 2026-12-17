@@ -41,7 +41,7 @@ export function plainPulsexQuoteError(raw: string): string {
   if (
     lower.includes("insufficient_liquidity") ||
     lower.includes("insufficient liquidity") ||
-    lower.includes("inexufficient_output") ||
+    lower.includes("insufficient_output") ||
     lower.includes("ds-math") ||
     lower.includes("reserve")
   )
@@ -104,7 +104,9 @@ export async function quoteExactIn(
       data: call.result,
     }) as readonly bigint[];
     const amountOut = amounts[amounts.length - 1];
-    if (amountOut === undefined) return { ok: false, error: "bad quote decode" };
+    if (amountOut === undefined || amountOut <= 0n) {
+      return { ok: false, error: "bad quote decode" };
+    }
     return { ok: true, amountOut, path: [...path], amounts: [...amounts] };
   } catch (e) {
     return {

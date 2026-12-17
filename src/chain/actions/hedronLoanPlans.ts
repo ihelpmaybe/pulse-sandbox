@@ -179,6 +179,7 @@ export function prepareHedronProofOfBenevolence(args: {
 }): ClearSignPlan | { error: string } {
   const amount = parseUint(args.amountWei, "HDRN amount (wei)");
   if (typeof amount === "object") return amount;
+  if (amount <= 0n) return { error: "HDRN burn amount must be > 0" };
 
   const data = encodeFunctionData({
     abi: hedronWriteAbi,

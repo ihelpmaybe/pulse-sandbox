@@ -19,9 +19,11 @@ export type DeskQuoteFreshness = {
 };
 
 function readQuoteAt(node: Node): number | null {
-  const lq = (node.data as { lastQuote?: { at?: number } | null }).lastQuote;
-  if (lq == null || !Number.isFinite(lq.at)) return null;
-  return lq.at as number;
+  const lq = (node.data as { lastQuote?: { at?: number } | null } | undefined)?.lastQuote;
+  if (lq == null || typeof lq.at !== "number" || !Number.isFinite(lq.at) || lq.at <= 0) {
+    return null;
+  }
+  return lq.at;
 }
 
 export function scanDeskQuoteFreshness(nodes: Node[]): DeskQuoteFreshness {
@@ -40,6 +42,10 @@ export type VenueQuoteCompareLine = {
   venue: string;
   amountIn: string;
   amountOut: string;
+  /** Explicit human destination amount when available (avoids wei vs human ambiguity). */
+  destHuman?: string;
+  /** Explicit base-unit wei destination amount when available. */
+  destWei?: string;
   at: number;
   venueId?: TradeVenue["id"];
   detail?: string;
@@ -56,14 +62,17 @@ export function libertyRubicDeskCompare(nodes: Node[]): LibertyRubicCompare {
   let rubic: VenueQuoteCompareLine | null = null;
 
   for (const n of nodes) {
+    if (!n.data || typeof n.data !== "object") continue;
     if (n.type === "liberty" || n.id === "entry-liberty") {
       const data = n.data as LibertyNodeData;
       const lq = quoteForVenue(data.lastQuote, "liberty");
-      if (lq && Number.isFinite(lq.at)) {
+      if (lq && Number.isFinite(lq.at) && lq.at > 0) {
         liberty = {
           venue: "Liberty",
           amountIn: lq.amountInWei ?? "—",
-          amountOut: lq.destAmountWei ?? lq.destHuman,
+          amountOut: lq.destAmountWei ?? lq.destHuman ?? "—",
+          destHuman: lq.destHuman,
+          destWei: lq.destAmountWei,
           at: lq.at,
           detail: `${lq.protocolPct}% · ${lq.routeType}`,
         };
@@ -73,11 +82,13 @@ export function libertyRubicDeskCompare(nodes: Node[]): LibertyRubicCompare {
       const data = n.data as OnrampNodeData;
       if (data.venueId !== "rubic") continue;
       const lq = quoteForVenue(data.lastQuote, data.venueId);
-      if (lq && Number.isFinite(lq.at)) {
+      if (lq && Number.isFinite(lq.at) && lq.at > 0) {
         rubic = {
           venue: data.venueLabel || "Rubic",
           amountIn: lq.amountIn ?? "—",
           amountOut: lq.destAmount ?? lq.destAmountWei ?? "—",
+          destHuman: lq.destAmount,
+          destWei: lq.destAmountWei,
           at: lq.at,
           detail:
             lq.percentFee != null
@@ -110,7 +121,7 @@ export function listDeskDexVenues(nodes: Node[]): DeskDexVenue[] {
     if (n.id === tradeModuleId("piteas")) dexIds.add("piteas");
     if (n.id === tradeModuleId("9mm")) dexIds.add("9mm");
     if (n.type === "trade") {
-      const v = (n.data as { venueId?: string }).venueId;
+      const v = (n.data as { venueId?: string } | undefined)?.venueId;
       if (v === "pulsex" || v === "piteas" || v === "9mm") dexIds.add(v);
     }
   }
@@ -153,7 +164,7 @@ export function nineMmPulsexDeskCompare(nodes: Node[]): NineMmPulsexCompare {
   let nineMm: VenueQuoteCompareLine | null = null;
 
   for (const n of nodes) {
-    if (n.type !== "trade") continue;
+    if (n.type !== "trade" || !n.data || typeof n.data !== "object") continue;
     const data = n.data as {
       venueId?: TradeVenue["id"];
       lastQuote?: TradeLastQuote | null;

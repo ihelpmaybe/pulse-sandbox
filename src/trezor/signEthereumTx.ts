@@ -18,7 +18,53 @@ import {
 } from "./suiteConnect";
 
 function toHex(n: bigint): Hex {
+  if (n < 0n) throw new Error("Transaction quantity cannot be negative");
   return `0x${n.toString(16)}` as Hex;
+}
+
+function parseHexBigInt(raw: unknown): bigint | null {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  if (!/^0x[0-9a-fA-F]+$/i.test(s)) return null;
+  return BigInt(s);
+}
+
+function parseChainId(raw: unknown): number | null {
+  if (typeof raw === "number") {
+    return Number.isSafeInteger(raw) && raw > 0 ? raw : null;
+  }
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^0x[0-9a-fA-F]+$/i.test(s)) {
+      const parsed = Number.parseInt(s, 16);
+      return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+    }
+    if (/^\d+$/.test(s)) {
+      const parsed = Number.parseInt(s, 10);
+      return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+    }
+  }
+  return null;
+}
+
+function parseSigV(raw: string | number | undefined): bigint | null {
+  if (typeof raw === "number") {
+    return Number.isSafeInteger(raw) && raw >= 0 ? BigInt(raw) : null;
+  }
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^0x[0-9a-fA-F]+$/i.test(s)) return BigInt(s);
+    if (/^\d+$/.test(s)) return BigInt(s);
+    if (/^[0-9a-fA-F]+$/.test(s)) return BigInt(`0x${s}`);
+  }
+  return null;
+}
+
+function normalizeSigPart(raw: string | undefined): Hex | null {
+  if (typeof raw !== "string") return null;
+  const s = raw.trim();
+  const hex = /^0x/i.test(s) ? `0x${s.slice(2)}` : `0x${s}`;
+  return /^0x[0-9a-fA-F]{1,64}$/.test(hex) ? (hex as Hex) : null;
 }
 
 function deviceSignError(payload: unknown): string {
@@ -71,6 +117,33 @@ async function gatherFees(
   from: Address,
   tx: UnsignedTx,
 ): Promise<GatheredFees> {
+  if (!Number.isSafeInteger(tx.chainId) || tx.chainId <= 0) {
+    return { ok: false, error: "Invalid transaction chainId." };
+  }
+  if (tx.value < 0n) {
+    return { ok: false, error: "Transaction value cannot be negative." };
+  }
+
+  const chainRes = await rpcCall<Hex>(
+    rpcUrl,
+    "eth_chainId",
+    [],
+    { user: true, bypassCache: true },
+  );
+  if (!chainRes.ok) {
+    return { ok: false, error: `chainId check failed: ${chainRes.error}` };
+  }
+  const rpcChainId = parseChainId(chainRes.result);
+  if (rpcChainId === null) {
+    return { ok: false, error: "RPC returned an invalid chainId." };
+  }
+  if (rpcChainId !== tx.chainId) {
+    return {
+      ok: false,
+      error: `RPC is on chain ${rpcChainId}, but the reviewed transaction targets chain ${tx.chainId}. Switch network RPC and retry.`,
+    };
+  }
+
   const nonceRes = await rpcCall<Hex>(
     rpcUrl,
     "eth_getTransactionCount",
@@ -78,6 +151,10 @@ async function gatherFees(
     { user: true, bypassCache: true },
   );
   if (!nonceRes.ok) return { ok: false, error: nonceRes.error };
+  const nonce = parseHexBigInt(nonceRes.result);
+  if (nonce === null || nonce > BigInt(Number.MAX_SAFE_INTEGER)) {
+    return { ok: false, error: "RPC returned an invalid account nonce." };
+  }
 
   const est = await rpcCall<Hex>(
     rpcUrl,
@@ -93,10 +170,13 @@ async function gatherFees(
     { user: true, bypassCache: true },
   );
   if (!est.ok) return { ok: false, error: `estimateGas: ${est.error}` };
+  const estGas = parseHexBigInt(est.result);
+  if (estGas === null || estGas <= 0n) {
+    return { ok: false, error: "estimateGas returned an invalid gas limit." };
+  }
 
-  const gasLimit = (BigInt(est.result) * 120n) / 100n; // +20%
+  const gasLimit = (estGas * 120n) / 100n; // +20%
   const fair = await readFairTxFees(rpcUrl);
-  const nonce = BigInt(nonceRes.result);
   if (fair.kind === "eip1559") {
     return {
       ok: true,
@@ -185,25 +265,22 @@ export async function signAndBroadcastLegacy(args: {
 
     let raw: Hex;
     if (res.payload?.serializedTx) {
-      raw = (
-        res.payload.serializedTx.startsWith("0x")
-          ? res.payload.serializedTx
-          : `0x${res.payload.serializedTx}`
-      ) as Hex;
-    } else {
-      const r = res.payload?.r;
-      const s = res.payload?.s;
-      const vRaw = res.payload?.v;
-      if (!r || !s || vRaw === undefined) {
-        return { ok: false, error: "Trezor returned no signature" };
+      const sTx = res.payload.serializedTx.trim();
+      const prefixed = /^0x/i.test(sTx) ? `0x${sTx.slice(2)}` : `0x${sTx}`;
+      if (!/^0x[0-9a-fA-F]+$/.test(prefixed)) {
+        return { ok: false, error: "Trezor returned malformed serialized transaction" };
       }
-      const vBig =
-        typeof vRaw === "string"
-          ? BigInt(vRaw.startsWith("0x") ? vRaw : `0x${vRaw}`)
-          : BigInt(vRaw);
+      raw = prefixed as Hex;
+    } else {
+      const rHex = normalizeSigPart(res.payload?.r);
+      const sHex = normalizeSigPart(res.payload?.s);
+      const vBig = parseSigV(res.payload?.v);
+      if (!rHex || !sHex || vBig === null) {
+        return { ok: false, error: "Trezor returned no valid signature" };
+      }
       const sig = {
-        r: (r.startsWith("0x") ? r : `0x${r}`) as Hex,
-        s: (s.startsWith("0x") ? s : `0x${s}`) as Hex,
+        r: rHex,
+        s: sHex,
         v: vBig,
       };
       if (fees.kind === "eip1559") {
@@ -234,8 +311,16 @@ export async function signAndBroadcastLegacy(args: {
       }
     }
 
-    const sent = await rpcCall<Hex>(args.rpcUrl, "eth_sendRawTransaction", [raw]);
+    const sent = await rpcCall<Hex>(
+      args.rpcUrl,
+      "eth_sendRawTransaction",
+      [raw],
+      { user: true, bypassCache: true },
+    );
     if (!sent.ok) return { ok: false, error: sent.error };
+    if (typeof sent.result !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(sent.result)) {
+      return { ok: false, error: "RPC returned no valid transaction hash" };
+    }
     return { ok: true, hash: sent.result };
   } catch (e) {
     return {

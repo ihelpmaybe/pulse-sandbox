@@ -67,13 +67,17 @@ export function walkPreviewAuditReport(pack: WalkPackV1) {
   };
 }
 
+function isPulseChainIdResult(value: unknown): boolean {
+  return typeof value === "string" && /^0x[0-9a-f]+$/i.test(value) && Number(value) === PULSECHAIN.chainId;
+}
+
 export async function checkWalkBag(
   pack: WalkPackV1,
   rpcUrl?: string,
   fullRefresh = false,
   deskRpcUrl?: string,
 ): Promise<WalkPackAuditResult> {
-  const url = rpcUrl ?? resolvePackAuditRpcUrl(pack, deskRpcUrl);
+  const url = rpcUrl?.trim() || resolvePackAuditRpcUrl(pack, deskRpcUrl);
   const bag = pack.data?.bag;
   if (pack.provenance.chainId !== PULSECHAIN.chainId || !bag ||
       typeof bag.address !== "string" || !/^0x[0-9a-f]{40}$/i.test(bag.address) ||
@@ -82,7 +86,7 @@ export async function checkWalkBag(
   }
   const sample = new Map<CoinDef, number>();
   for (const row of bag.holdings) {
-    if (!row || !Number.isFinite(row.amount) || row.amount < 0) continue;
+    if (!row || typeof row !== "object" || !Number.isFinite(row.amount) || row.amount < 0) continue;
     const coin = row.kind === "native" && row.symbol === "PLS" && !row.tokenAddress
       ? PULSE_COINS.find(c => c.id === "pls")
       : PULSE_COINS.find(c => c.id !== "pls" && typeof row.tokenAddress === "string" &&
@@ -91,11 +95,24 @@ export async function checkWalkBag(
     if (!fullRefresh && sample.size === 3) break;
   }
   if (!sample.size) return { status: "warn", notes: "No holdings eligible for a registered-coin balance check." };
-  const chain = await rpcCall<string>(url, "eth_chainId");
-  if (!chain.ok || Number(chain.result) !== PULSECHAIN.chainId) {
+  let chain: Awaited<ReturnType<typeof rpcCall<string>>>;
+  try {
+    chain = await rpcCall<string>(url, "eth_chainId");
+  } catch {
     return { status: "warn", notes: "Could not confirm PulseChain on this RPC. No balances checked." };
   }
-  const balances = await fetchCoinBalances(url, [...sample.keys()], bag.address);
+  if (!chain.ok || !isPulseChainIdResult(chain.result)) {
+    return { status: "warn", notes: "Could not confirm PulseChain on this RPC. No balances checked." };
+  }
+  let balances: Awaited<ReturnType<typeof fetchCoinBalances<CoinDef>>>;
+  try {
+    balances = await fetchCoinBalances(url, [...sample.keys()], bag.address);
+  } catch {
+    return { status: "warn", notes: "Balance check failed on this RPC." };
+  }
+  if (!balances.length) {
+    return { status: "warn", notes: "Balance check returned no results." };
+  }
   let differs = false;
   let unavailable = false;
   const notes = balances.map(({ coin, r }) => {
@@ -128,7 +145,7 @@ export async function spotCheckPackContractRead(
   rpcUrl?: string,
   deskRpcUrl?: string,
 ): Promise<WalkPackAuditResult> {
-  const url = rpcUrl ?? resolvePackAuditRpcUrl(pack, deskRpcUrl);
+  const url = rpcUrl?.trim() || resolvePackAuditRpcUrl(pack, deskRpcUrl);
   if (pack.provenance.chainId !== PULSECHAIN.chainId) {
     return {
       status: "warn",
@@ -146,8 +163,16 @@ export async function spotCheckPackContractRead(
       notes: "No declared contract read in pack provenance to sample.",
     };
   }
-  const chain = await rpcCall<string>(url, "eth_chainId");
-  if (!chain.ok || Number(chain.result) !== PULSECHAIN.chainId) {
+  let chain: Awaited<ReturnType<typeof rpcCall<string>>>;
+  try {
+    chain = await rpcCall<string>(url, "eth_chainId");
+  } catch {
+    return {
+      status: "warn",
+      notes: "Could not confirm PulseChain on this RPC. Declared read skipped.",
+    };
+  }
+  if (!chain.ok || !isPulseChainIdResult(chain.result)) {
     return {
       status: "warn",
       notes: "Could not confirm PulseChain on this RPC. Declared read skipped.",

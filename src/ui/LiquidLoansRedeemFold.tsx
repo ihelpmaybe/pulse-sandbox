@@ -1,5 +1,5 @@
 /** Liquid Loans — redeem USDL for PLS collateral (VaultManager). */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LL_CONTRACTS, prepareLlRedeemUsdl } from "../chain/liquidLoans";
 import { fetchLlRedemptionFirstHint } from "../chain/liquidLoansHints";
 import { useDesk } from "../desk/DeskContext";
@@ -9,48 +9,87 @@ import { ClearSignTxSummary } from "./ClearSignTxSummary";
 
 export function LiquidLoansRedeemFold() {
   const flow = useClearSignFlow();
-  const { rpcUrl } = useDesk();
+  const cancelFlow = flow.cancel;
+  const { address, chainId, rpcUrl } = useDesk();
   const [usdl, setUsdl] = useState("1000");
   const [hintLine, setHintLine] = useState<string | null>(null);
   const [readErr, setReadErr] = useState<string | null>(null);
   const [arming, setArming] = useState(false);
 
+  const mountedRef = useRef(true);
+  const armEpochRef = useRef(0);
+  const prevRpcRef = useRef(rpcUrl);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      armEpochRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    armEpochRef.current += 1;
+    setHintLine(null);
+    setReadErr(null);
+    setArming(false);
+    if (prevRpcRef.current !== rpcUrl) {
+      prevRpcRef.current = rpcUrl;
+      cancelFlow();
+    }
+  }, [address, chainId, rpcUrl, cancelFlow]);
+
   const arm = useCallback(async () => {
+    if (flow.phase === "signing") return;
     flow.setError("");
     setHintLine(null);
     setReadErr(null);
+    const epoch = ++armEpochRef.current;
     setArming(true);
 
-    const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
-    let firstHint;
     try {
-      const hres = await fetchLlRedemptionFirstHint(rpc);
-      if (hres.ok) {
-        firstHint = hres.hint;
-        setHintLine(
-          `firstRedemptionHint ${hres.hint.slice(0, 8)}… (SortedVaults.getLast)`,
-        );
-      } else {
-        setReadErr(
-          `Redemption hint · ${hres.error} · arming with first hint 0x0`,
-        );
+      const rpc = rpcUrl.trim() || DEFAULT_RPC_URL;
+      let firstHint;
+      try {
+        const hres = await fetchLlRedemptionFirstHint(rpc);
+        if (!mountedRef.current || armEpochRef.current !== epoch) return;
+        if (hres.ok) {
+          firstHint = hres.hint;
+          setHintLine(
+            `firstRedemptionHint ${hres.hint.slice(0, 8)}… (SortedVaults.getLast)`,
+          );
+        } else {
+          setReadErr(
+            `Redemption hint · ${hres.error} · arming with first hint 0x0`,
+          );
+        }
+      } catch (e) {
+        if (!mountedRef.current || armEpochRef.current !== epoch) return;
+        const msg = e instanceof Error ? e.message : String(e);
+        setReadErr(`Redemption hint · RPC failed · ${msg} · arming with 0x0`);
       }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setReadErr(`Redemption hint · RPC failed · ${msg} · arming with 0x0`);
-    }
 
-    const plan = prepareLlRedeemUsdl({
-      amountUsdl: usdl,
-      firstRedemptionHint: firstHint,
-    });
-    setArming(false);
-    if (plan && "error" in plan) {
-      flow.setError(plan.error);
-      return;
+      if (!mountedRef.current || armEpochRef.current !== epoch) return;
+      const plan = prepareLlRedeemUsdl({
+        amountUsdl: usdl,
+        firstRedemptionHint: firstHint,
+      });
+      if (plan && "error" in plan) {
+        flow.setError(plan.error);
+        return;
+      }
+      flow.arm(plan);
+    } catch (e) {
+      if (!mountedRef.current || armEpochRef.current !== epoch) return;
+      flow.setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (mountedRef.current && armEpochRef.current === epoch) {
+        setArming(false);
+      }
     }
-    flow.arm(plan);
   }, [flow, rpcUrl, usdl]);
+
+  const signing = flow.phase === "signing";
 
   return (
     <details className="liquid-loans-redeem nodrag">
@@ -63,9 +102,22 @@ export function LiquidLoansRedeemFold() {
       {hintLine ? <div className="hint addr-live">{hintLine}</div> : null}
       <label className="hint">
         USDL to redeem
-        <input value={usdl} onChange={(e) => setUsdl(e.target.value)} />
+        <input
+          value={usdl}
+          disabled={signing}
+          onChange={(e) => {
+            setUsdl(e.target.value);
+            if (!signing) {
+              armEpochRef.current += 1;
+              setArming(false);
+              setHintLine(null);
+              setReadErr(null);
+              cancelFlow();
+            }
+          }}
+        />
       </label>
-      <button type="button" onClick={() => void arm()} disabled={arming}>
+      <button type="button" onClick={() => void arm()} disabled={arming || signing}>
         {arming ? "Reading hint…" : "Preview redeem"}
       </button>
       {flow.preview ? (
@@ -78,14 +130,14 @@ export function LiquidLoansRedeemFold() {
           <div className="title-row" style={{ gap: 6 }}>
             <button
               type="button"
-              disabled={!flow.canBroadcast || flow.phase === "signing"}
+              disabled={!flow.canBroadcast || signing}
               onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
-              {flow.phase === "signing"
+              {signing
                 ? flow.signingFace ?? "Signing…"
                 : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button type="button" disabled={signing} onClick={flow.cancel}>
               Cancel
             </button>
           </div>

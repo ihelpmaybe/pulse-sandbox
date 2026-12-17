@@ -8,6 +8,10 @@
 
 type CacheEntry<T> = { at: number; value: T };
 
+const CACHE_MAX_ENTRIES = 500;
+const LAST_AT_MAX_ENTRIES = 200;
+const HOST_BUDGET_MAX_HOSTS = 200;
+
 const cache = new Map<string, CacheEntry<unknown>>();
 const inflight = new Map<string, Promise<unknown>>();
 const lastAt = new Map<string, number>();
@@ -78,12 +82,20 @@ export async function waitRpcHostBudget(rpcUrl: string): Promise<void> {
   for (;;) {
     const now = Date.now();
     let times = hostCallTimes.get(host) ?? [];
-    times = times.filter((t) => now - t < RPC_HOST_WINDOW_MS);
-    hostCallTimes.set(host, times);
+    times = times.filter((t) => t <= now && now - t < RPC_HOST_WINDOW_MS);
     if (times.length < RPC_HOST_MAX_PER_WINDOW) {
       times.push(now);
+      hostCallTimes.set(host, times);
+      if (hostCallTimes.size > HOST_BUDGET_MAX_HOSTS) {
+        for (const [k, list] of hostCallTimes) {
+          const live = list.filter((t) => t <= now && now - t < RPC_HOST_WINDOW_MS);
+          if (live.length === 0) hostCallTimes.delete(k);
+          else hostCallTimes.set(k, live);
+        }
+      }
       return;
     }
+    hostCallTimes.set(host, times);
     statsHostWait += 1;
     const oldest = times[0]!;
     const wait = RPC_HOST_WINDOW_MS - (now - oldest) + 50;
@@ -125,7 +137,8 @@ export const POLITE = {
 export function cacheGet<T>(key: string, ttlMs: number): T | undefined {
   const hit = cache.get(key);
   if (!hit) return undefined;
-  if (Date.now() - hit.at > ttlMs) {
+  const age = Date.now() - hit.at;
+  if (age < 0 || age > ttlMs) {
     cache.delete(key);
     return undefined;
   }
@@ -137,7 +150,7 @@ export function cacheAgeMs(key: string, ttlMs: number): number | null {
   const hit = cache.get(key);
   if (!hit) return null;
   const age = Date.now() - hit.at;
-  if (age > ttlMs) {
+  if (age < 0 || age > ttlMs) {
     cache.delete(key);
     return null;
   }
@@ -157,7 +170,13 @@ export function isPoliteDebug(): boolean {
 }
 
 export function cacheSet<T>(key: string, value: T): void {
+  if (cache.has(key)) cache.delete(key);
   cache.set(key, { at: Date.now(), value });
+  while (cache.size > CACHE_MAX_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey === undefined) break;
+    cache.delete(oldestKey);
+  }
 }
 
 /** Drop expired + optional prefix clear (tests / hard refresh). */
@@ -178,6 +197,7 @@ export async function coalesce<T>(
   key: string,
   ttlMs: number,
   run: () => Promise<T>,
+  shouldCache?: (value: T) => boolean,
 ): Promise<T> {
   const cached = cacheGet<T>(key, ttlMs);
   if (cached !== undefined) {
@@ -195,11 +215,13 @@ export async function coalesce<T>(
   const p = Promise.resolve()
     .then(run)
     .then((value) => {
-      cacheSet(key, value);
+      if (!shouldCache || shouldCache(value)) {
+        cacheSet(key, value);
+      }
       return value;
     })
     .finally(() => {
-      inflight.delete(key);
+      if (inflight.get(key) === p) inflight.delete(key);
     });
   inflight.set(key, p);
   return p;
@@ -209,14 +231,22 @@ export async function coalesce<T>(
 export function allowNow(key: string, minMs: number): boolean {
   const prev = lastAt.get(key) ?? 0;
   const now = Date.now();
-  if (now - prev < minMs) return false;
+  if (now >= prev && now - prev < minMs) return false;
+  if (lastAt.has(key)) lastAt.delete(key);
   lastAt.set(key, now);
+  while (lastAt.size > LAST_AT_MAX_ENTRIES) {
+    const oldestKey = lastAt.keys().next().value;
+    if (oldestKey === undefined) break;
+    lastAt.delete(oldestKey);
+  }
   return true;
 }
 
 export function msUntilAllowed(key: string, minMs: number): number {
   const prev = lastAt.get(key) ?? 0;
-  return Math.max(0, minMs - (Date.now() - prev));
+  const elapsed = Date.now() - prev;
+  if (elapsed < 0) return 0;
+  return Math.max(0, minMs - elapsed);
 }
 
 async function takeRpcSlot(): Promise<void> {

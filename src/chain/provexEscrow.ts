@@ -66,7 +66,7 @@ function parseBytes(raw: string, label: string): Hex | { error: string } {
   let s = raw.trim();
   if (!s) return "0x" as Hex;
   if (!s.startsWith("0x")) s = `0x${s}`;
-  if (!isHex(s)) return { error: `${label}: invalid hex` };
+  if (!isHex(s) || s.length % 2 !== 0) return { error: `${label}: invalid hex` };
   return s as Hex;
 }
 
@@ -81,8 +81,9 @@ function parseUint(raw: string, label: string): bigint | { error: string } {
   const s = raw.trim();
   if (!s) return { error: `${label} required` };
   try {
-    if (s.startsWith("0x")) return BigInt(s);
-    return BigInt(s);
+    const v = BigInt(s);
+    if (v < 0n || v > maxUint256) return { error: `${label}: must fit uint256` };
+    return v;
   } catch {
     return { error: `${label}: bad number` };
   }
@@ -308,7 +309,7 @@ export function prepareProveXEscrowRaw(args: {
 
   let data = args.calldata.trim();
   if (!data.startsWith("0x")) data = `0x${data}`;
-  if (!isHex(data)) return { error: "calldata hex required" };
+  if (!isHex(data) || data.length % 2 !== 0) return { error: "calldata hex required" };
 
   let value = 0n;
   if (args.valueWei?.trim()) {
@@ -317,6 +318,7 @@ export function prepareProveXEscrowRaw(args: {
     } catch {
       return { error: "value wei" };
     }
+    if (value < 0n || value > maxUint256) return { error: "value wei" };
   }
 
   const title =

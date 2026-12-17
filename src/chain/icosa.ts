@@ -92,14 +92,21 @@ const icosaWriteAbi = [
   },
 ] as const;
 
+/** ICSA and HDRN both have 9 decimals on-chain. */
+const ICOSA_DECIMALS = 9;
+
 function parseAmountWei(raw: string, label: string): bigint | { error: string } {
   const s = raw.trim();
   if (!s) return { error: `${label} required` };
   try {
-    if (s.includes(".") && !s.startsWith("0x")) {
-      return parseUnits(s, 18);
+    const v =
+      s.includes(".") && !s.startsWith("0x")
+        ? parseUnits(s, ICOSA_DECIMALS)
+        : BigInt(s);
+    if (v <= 0n || v > maxUint256) {
+      return { error: `${label}: must be > 0 and fit uint256` };
     }
-    return BigInt(s);
+    return v;
   } catch {
     return { error: `${label}: bad amount` };
   }
@@ -331,7 +338,7 @@ async function fetchLaneStake(
     }
     const endDay = (lockedDay + stakedDays).toString();
     const symbol = lane === "icsa" ? "ICSA" : "HDRN";
-    const amount = formatUnits(stakedAmount, 18);
+    const amount = formatUnits(stakedAmount, ICOSA_DECIMALS);
     const line = `${amount} ${symbol} · end day ${endDay}`;
     return { ok: true, none: false, lane, amount, endDay, line };
   } catch {

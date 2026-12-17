@@ -99,6 +99,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
           <button
             type="button"
             className="topbar-modules-btn"
+            aria-expanded={shelfOpen}
             onClick={() => setShelfOpen((v) => !v)}
             title="Show or hide the module shelf"
           >
@@ -150,7 +151,13 @@ export function DeskAppShell(props: DeskAppShellProps) {
             }}
             onMove={(_e, viewport) => setZoom(viewport.zoom)}
             onMoveEnd={(_event, viewport) => {
-              try { localStorage.setItem(viewportKey, JSON.stringify(viewport)); } catch { /* Private mode. */ }
+              if (
+                Number.isFinite(viewport.x) &&
+                Number.isFinite(viewport.y) &&
+                Number.isFinite(viewport.zoom)
+              ) {
+                try { localStorage.setItem(viewportKey, JSON.stringify(viewport)); } catch { /* Private mode. */ }
+              }
             }}
             defaultViewport={initialViewport}
             nodeTypes={nodeTypes}

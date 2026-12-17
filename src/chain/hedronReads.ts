@@ -1,10 +1,11 @@
 /**
- * Hedron hive readers — view encoders for Hedron / HSIM (no wallet).
+ * Hedron view encoders and readers for Hedron / HSIM (no wallet).
  * Mirrors HEX-watch read faces; used by desk smoke + future watch wire.
  */
 import {
   decodeFunctionResult,
   encodeFunctionData,
+  formatUnits,
   type Address,
   type Hex,
 } from "viem";
@@ -169,6 +170,9 @@ export async function fetchHsimHsiList(
       "latest",
     ]);
     if (!listCall.ok) return { ok: false, error: listCall.error };
+    if (!listCall.result || listCall.result === "0x") {
+      return { ok: false, error: `empty hsiLists[${i}]` };
+    }
     try {
       const addr = decodeFunctionResult({
         abi: hsimReadAbi,
@@ -181,4 +185,15 @@ export async function fetchHsimHsiList(
     }
   }
   return { ok: true, count, rows, truncated: count > take };
+}
+
+/** Format raw HDRN wei string (9 decimals) for display/risk copy. */
+export function formatHdrnWeiHuman(raw: string): string | null {
+  const t = raw.trim();
+  if (!/^\d+$/.test(t)) return null;
+  try {
+    return formatUnits(BigInt(t), 9);
+  } catch {
+    return null;
+  }
 }

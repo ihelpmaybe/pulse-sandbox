@@ -29,6 +29,45 @@ export default defineConfig(({ command }) => ({
         tape: path.resolve(root, "tape.html"),
         bubbles: path.resolve(root, "bubbles.html"),
       },
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          const normalized = id.replace(/\\/g, "/");
+          if (
+            normalized.includes("/node_modules/react/") ||
+            normalized.includes("/node_modules/react-dom/") ||
+            normalized.includes("/node_modules/scheduler/")
+          ) {
+            return "vendor-react";
+          }
+          if (
+            normalized.includes("/node_modules/@xyflow/") ||
+            normalized.includes("/node_modules/d3-") ||
+            normalized.includes("/node_modules/zustand/")
+          ) {
+            return "vendor-xyflow";
+          }
+          if (
+            normalized.includes("/node_modules/viem/") ||
+            normalized.includes("/node_modules/abitype/") ||
+            normalized.includes("/node_modules/@noble/") ||
+            normalized.includes("/node_modules/@scure/") ||
+            normalized.includes("/node_modules/ox/")
+          ) {
+            return "vendor-viem";
+          }
+          if (normalized.includes("/node_modules/lightweight-charts/")) {
+            return "vendor-charts";
+          }
+          if (
+            normalized.includes("/node_modules/@trezor/") ||
+            normalized.includes("/node_modules/events/")
+          ) {
+            return "vendor-trezor";
+          }
+          return undefined;
+        },
+      },
     },
   },
   server: {

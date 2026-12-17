@@ -103,11 +103,16 @@ export async function readPulsexV2Pool(
   const pairCall = await ethCall(rpcUrl, PULSEX_V2_FACTORY, pairData);
   if (!pairCall.ok) return { ok: false, error: pairCall.error };
 
-  const pair = decodeFunctionResult({
-    abi: factoryAbi,
-    functionName: "getPair",
-    data: pairCall.data,
-  }) as Address;
+  let pair: Address;
+  try {
+    pair = decodeFunctionResult({
+      abi: factoryAbi,
+      functionName: "getPair",
+      data: pairCall.data,
+    }) as Address;
+  } catch {
+    return { ok: false, error: "getPair decode failed" };
+  }
 
   if (pair.toLowerCase() === ZERO_PAIR.toLowerCase()) {
     return { ok: false, error: "no v2 pair with WPLS" };
@@ -115,32 +120,42 @@ export async function readPulsexV2Pool(
 
   const [reservesCall, t0Call, t1Call, supplyCall] = await readPairFields(rpcUrl, pair);
 
-  if (!reservesCall.ok) return { ok: false, error: reservesCall.error };
-  if (!t0Call.ok) return { ok: false, error: t0Call.error };
-  if (!t1Call.ok) return { ok: false, error: t1Call.error };
-  if (!supplyCall.ok) return { ok: false, error: supplyCall.error };
+  if (!reservesCall?.ok) return { ok: false, error: reservesCall?.error ?? "reserves read failed" };
+  if (!t0Call?.ok) return { ok: false, error: t0Call?.error ?? "token0 read failed" };
+  if (!t1Call?.ok) return { ok: false, error: t1Call?.error ?? "token1 read failed" };
+  if (!supplyCall?.ok) return { ok: false, error: supplyCall?.error ?? "totalSupply read failed" };
 
-  const [reserve0, reserve1, blockTimestampLast] = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "getReserves",
-    data: reservesCall.data,
-  }) as [bigint, bigint, number];
+  let reserve0: bigint;
+  let reserve1: bigint;
+  let blockTimestampLast: number;
+  let token0: Address;
+  let token1: Address;
+  let totalSupply: bigint;
+  try {
+    [reserve0, reserve1, blockTimestampLast] = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "getReserves",
+      data: reservesCall.data,
+    }) as [bigint, bigint, number];
 
-  const token0 = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "token0",
-    data: t0Call.data,
-  }) as Address;
-  const token1 = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "token1",
-    data: t1Call.data,
-  }) as Address;
-  const totalSupply = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "totalSupply",
-    data: supplyCall.data,
-  }) as bigint;
+    token0 = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "token0",
+      data: t0Call.data,
+    }) as Address;
+    token1 = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "token1",
+      data: t1Call.data,
+    }) as Address;
+    totalSupply = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "totalSupply",
+      data: supplyCall.data,
+    }) as bigint;
+  } catch {
+    return { ok: false, error: "pair fields decode failed" };
+  }
 
   const wplsLc = WPLS.toLowerCase();
   let wplsReserve = 0n;
@@ -212,11 +227,16 @@ export async function readPulsexV2TokenPair(
   const pairCall = await ethCall(rpcUrl, PULSEX_V2_FACTORY, pairData);
   if (!pairCall.ok) return { ok: false, error: pairCall.error };
 
-  const pair = decodeFunctionResult({
-    abi: factoryAbi,
-    functionName: "getPair",
-    data: pairCall.data,
-  }) as Address;
+  let pair: Address;
+  try {
+    pair = decodeFunctionResult({
+      abi: factoryAbi,
+      functionName: "getPair",
+      data: pairCall.data,
+    }) as Address;
+  } catch {
+    return { ok: false, error: "getPair decode failed" };
+  }
 
   if (pair.toLowerCase() === ZERO_PAIR.toLowerCase()) {
     return { ok: false, error: "no v2 pair for these tokens" };
@@ -224,32 +244,41 @@ export async function readPulsexV2TokenPair(
 
   const [reservesCall, t0Call, t1Call, supplyCall] = await readPairFields(rpcUrl, pair);
 
-  if (!reservesCall.ok) return { ok: false, error: reservesCall.error };
-  if (!t0Call.ok) return { ok: false, error: t0Call.error };
-  if (!t1Call.ok) return { ok: false, error: t1Call.error };
-  if (!supplyCall.ok) return { ok: false, error: supplyCall.error };
+  if (!reservesCall?.ok) return { ok: false, error: reservesCall?.error ?? "reserves read failed" };
+  if (!t0Call?.ok) return { ok: false, error: t0Call?.error ?? "token0 read failed" };
+  if (!t1Call?.ok) return { ok: false, error: t1Call?.error ?? "token1 read failed" };
+  if (!supplyCall?.ok) return { ok: false, error: supplyCall?.error ?? "totalSupply read failed" };
 
-  const [reserve0, reserve1] = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "getReserves",
-    data: reservesCall.data,
-  }) as [bigint, bigint, number];
+  let reserve0: bigint;
+  let reserve1: bigint;
+  let token0: Address;
+  let token1: Address;
+  let totalSupply: bigint;
+  try {
+    [reserve0, reserve1] = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "getReserves",
+      data: reservesCall.data,
+    }) as [bigint, bigint, number];
 
-  const token0 = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "token0",
-    data: t0Call.data,
-  }) as Address;
-  const token1 = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "token1",
-    data: t1Call.data,
-  }) as Address;
-  const totalSupply = decodeFunctionResult({
-    abi: pairAbi,
-    functionName: "totalSupply",
-    data: supplyCall.data,
-  }) as bigint;
+    token0 = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "token0",
+      data: t0Call.data,
+    }) as Address;
+    token1 = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "token1",
+      data: t1Call.data,
+    }) as Address;
+    totalSupply = decodeFunctionResult({
+      abi: pairAbi,
+      functionName: "totalSupply",
+      data: supplyCall.data,
+    }) as bigint;
+  } catch {
+    return { ok: false, error: "pair fields decode failed" };
+  }
 
   if (reserve0 === 0n || reserve1 === 0n) {
     return { ok: false, error: "empty reserves" };

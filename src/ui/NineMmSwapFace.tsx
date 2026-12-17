@@ -28,7 +28,9 @@ type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
 type Props = {
   tokenIn: CoinDef;
   tokenOut: CoinDef;
+  swapMode?: "exactIn" | "exactOut";
   quoteOut: bigint | null;
+  quoteIn?: bigint | null;
   quoteRoute?: "v2" | "v3" | null;
   quoteHint: string | null;
   lastQuoteAge?: string | null;
@@ -49,7 +51,9 @@ type Props = {
 export function NineMmSwapFace({
   tokenIn,
   tokenOut,
+  swapMode = "exactIn",
   quoteOut,
+  quoteIn = null,
   quoteRoute = null,
   quoteHint,
   lastQuoteAge = null,
@@ -92,7 +96,16 @@ export function NineMmSwapFace({
       {lastQuoteAge ? (
         <div className="hint addr-live">last quote · {lastQuoteAge}</div>
       ) : null}
-      {quoteOut !== null ? (
+      {swapMode === "exactOut" ? (
+        quoteIn !== null ? (
+          <div className="quote-out">
+            need ≈ {formatUnits(quoteIn, tokenIn.decimals)} {tokenIn.symbol}
+            {quoteRoute ? ` · ${quoteRoute.toUpperCase()} exact-out` : " · V2 exact-out"}
+            {quoteHint ? ` · ${quoteHint}` : null}
+            {isNative(tokenIn) ? " · native PLS → WPLS" : null}
+          </div>
+        ) : null
+      ) : quoteOut !== null ? (
         <div className="quote-out">
           ≈ {formatUnits(quoteOut, tokenOut.decimals)} {tokenOut.symbol}
           {quoteRoute ? ` · ${quoteRoute.toUpperCase()} quote` : null}
@@ -125,11 +138,17 @@ export function NineMmSwapFace({
             9mm {routerLabel} {routerShort}
           </div>
           <TxRiskStrip
-            tokenAddress={tokenOut.address}
+            tokenAddress={
+              swapMode === "exactOut" ? tokenIn.address : tokenOut.address
+            }
             amountHuman={
-              quoteOut != null
-                ? formatUnits(quoteOut, tokenOut.decimals)
-                : null
+              swapMode === "exactOut"
+                ? quoteIn != null
+                  ? formatUnits(quoteIn, tokenIn.decimals)
+                  : null
+                : quoteOut != null
+                  ? formatUnits(quoteOut, tokenOut.decimals)
+                  : null
             }
           />
         </>

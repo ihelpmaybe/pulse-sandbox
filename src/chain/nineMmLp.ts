@@ -153,8 +153,16 @@ export type PreparedNineMmV3Lp = {
   approvals: { token: Address; data: Hex; symbol: string }[];
 };
 
+const UINT128_MAX = (1n << 128n) - 1n;
+const V3_MIN_TICK = -887_272;
+const V3_MAX_TICK = 887_272;
+
 function deadlineTs(deadlineSec?: number): bigint {
-  return BigInt(deadlineSec ?? Math.floor(Date.now() / 1000) + 20 * 60);
+  const v =
+    typeof deadlineSec === "number" && Number.isFinite(deadlineSec)
+      ? Math.floor(deadlineSec)
+      : Math.floor(Date.now() / 1000) + 20 * 60;
+  return BigInt(Math.max(0, v));
 }
 
 export function nineMmLpCoins(): CoinDef[] {
@@ -221,6 +229,24 @@ export function prepareMintNineMmV3Lp(args: {
 }): PreparedNineMmV3Lp | { error: string } {
   const gate = npmArmGate();
   if (gate) return { error: gate };
+  if (
+    args.tokenA.id === args.tokenB.id ||
+    pathToken(args.tokenA).toLowerCase() === pathToken(args.tokenB).toLowerCase()
+  ) {
+    return { error: "pick two different tokens" };
+  }
+  if (
+    !Number.isInteger(args.tickLower) ||
+    !Number.isInteger(args.tickUpper) ||
+    args.tickLower < V3_MIN_TICK ||
+    args.tickUpper > V3_MAX_TICK ||
+    args.tickLower >= args.tickUpper
+  ) {
+    return { error: "ticks must be integers with tickLower < tickUpper in V3 range" };
+  }
+  if (args.amountA < 0n || args.amountB < 0n) {
+    return { error: "amounts must be >= 0" };
+  }
   const sorted = sortTokens(args.tokenA, args.tokenB);
   const aIs0 = sorted.token0.id === args.tokenA.id;
   const amount0Desired = aIs0 ? args.amountA : args.amountB;
@@ -271,6 +297,14 @@ export function prepareIncreaseNineMmV3Lp(args: {
 }): PreparedNineMmV3Lp | { error: string } {
   const gate = npmArmGate();
   if (gate) return { error: gate };
+  if (args.tokenId < 0n) return { error: "bad tokenId" };
+  if (
+    args.amount0Desired < 0n ||
+    args.amount1Desired < 0n ||
+    (args.amount0Desired === 0n && args.amount1Desired === 0n)
+  ) {
+    return { error: "amounts must be > 0" };
+  }
   const amount0Min = minWithSlippage(args.amount0Desired, args.slippageBps);
   const amount1Min = minWithSlippage(args.amount1Desired, args.slippageBps);
   const data = encodeFunctionData({
@@ -307,7 +341,13 @@ export function prepareDecreaseNineMmV3Lp(args: {
 }): PreparedNineMmV3Lp | { error: string } {
   const gate = npmArmGate();
   if (gate) return { error: gate };
-  if (args.liquidity <= 0n) return { error: "liquidity must be > 0" };
+  if (args.tokenId < 0n) return { error: "bad tokenId" };
+  if (args.liquidity <= 0n || args.liquidity > UINT128_MAX) {
+    return { error: "liquidity must be > 0 and fit uint128" };
+  }
+  const min0 = args.amount0Min ?? 0n;
+  const min1 = args.amount1Min ?? 0n;
+  if (min0 < 0n || min1 < 0n) return { error: "min amounts must be >= 0" };
   const data = encodeFunctionData({
     abi: npmAbi,
     functionName: "decreaseLiquidity",
@@ -315,8 +355,8 @@ export function prepareDecreaseNineMmV3Lp(args: {
       {
         tokenId: args.tokenId,
         liquidity: args.liquidity,
-        amount0Min: args.amount0Min ?? 0n,
-        amount1Min: args.amount1Min ?? 0n,
+        amount0Min: min0,
+        amount1Min: min1,
         deadline: deadlineTs(args.deadlineSec),
       },
     ],
@@ -338,8 +378,12 @@ export function prepareCollectNineMmV3Lp(args: {
 }): PreparedNineMmV3Lp | { error: string } {
   const gate = npmArmGate();
   if (gate) return { error: gate };
-  const max0 = args.amount0Max ?? 2n ** 128n - 1n;
-  const max1 = args.amount1Max ?? 2n ** 128n - 1n;
+  if (args.tokenId < 0n) return { error: "bad tokenId" };
+  const max0 = args.amount0Max ?? UINT128_MAX;
+  const max1 = args.amount1Max ?? UINT128_MAX;
+  if (max0 < 0n || max0 > UINT128_MAX || max1 < 0n || max1 > UINT128_MAX) {
+    return { error: "collect max must fit uint128" };
+  }
   const data = encodeFunctionData({
     abi: npmAbi,
     functionName: "collect",

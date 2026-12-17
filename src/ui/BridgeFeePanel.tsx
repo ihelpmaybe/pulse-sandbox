@@ -45,13 +45,17 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
 
   const selectDirection = useCallback(
     (next: OfficialBridgeDirection) => {
+      if (next === direction) return;
       const nextPack = resolveOfficialBridgeFeePack(
         next,
         data.officialFeePacks,
-        next === direction ? data.feePack : undefined,
+        undefined,
       );
       const officialFeePacks: OfficialBridgeFeePackMap = {
         ...data.officialFeePacks,
+        ...(data.feePack && !data.officialFeePacks?.[direction]
+          ? { [direction]: data.feePack }
+          : {}),
         [next]: nextPack,
       };
       updateNodeData(nodeId, {
@@ -61,7 +65,7 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
         lastOnChainFee: null,
       });
     },
-    [data.feePack, data.officialFeePacks, nodeId, updateNodeData],
+    [data.feePack, data.officialFeePacks, direction, nodeId, updateNodeData],
   );
 
   const patchLeg = useCallback(
@@ -128,7 +132,7 @@ export function BridgeFeePanel({ nodeId, data }: Props) {
                 value={leg.bps ?? 0}
                 onChange={(e) =>
                   patchLeg(leg.id, {
-                    bps: Number.parseInt(e.target.value, 10) || 0,
+                    bps: Math.max(0, Number.parseInt(e.target.value, 10) || 0),
                   })
                 }
               />

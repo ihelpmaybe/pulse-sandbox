@@ -1,84 +1,84 @@
 {
-  "when": "2026-12-07T20:30:04.672Z",
+  "when": "2026-12-17T17:32:01.408Z",
   "seed": 5262419,
-  "iters": 200,
+  "iters": 2000,
   "labOnly": true,
   "mainnet": false,
   "buckets": [
     {
       "name": "wrap.failClosed",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "parseAmount.failClosed",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "pulsex.directHub",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "pulsex.exactIn.encodeOrReject",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "hex.stakeStart.encodeOrReject",
-      "iters": 800,
-      "pass": 800,
+      "iters": 8000,
+      "pass": 8000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "anvilSim.gateRejectsForeign",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "anvilSim.liteOn8545NoLabBroadcast",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "lend.liquidloans.repay.encodeOrReject",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "lend.powercity.open.encodeOrReject",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "dex.phux.exit.encodeOrReject",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     },
     {
       "name": "signer.confirmCopy",
-      "iters": 200,
-      "pass": 200,
+      "iters": 2000,
+      "pass": 2000,
       "fail": 0,
       "samples": []
     }
@@ -87,7 +87,7 @@
     "files": [
       {
         "path": "src/App.tsx",
-        "lines": 16,
+        "lines": 21,
         "over": false
       },
       {
@@ -97,38 +97,38 @@
       },
       {
         "path": "src/TrezorSuiteNode.tsx",
-        "lines": 217,
+        "lines": 247,
         "over": false
       },
       {
         "path": "src/ui/PulseXTradePanel.tsx",
-        "lines": 268,
+        "lines": 274,
         "over": false
       },
       {
         "path": "src/ui/FeeMapPanel.tsx",
-        "lines": 417,
+        "lines": 399,
         "over": false
       },
       {
         "path": "src/ui/WalletWatchPanel.tsx",
-        "lines": 252,
+        "lines": 228,
         "over": false
       },
       {
         "path": "src/modules/registryShelf.ts",
-        "lines": 502,
-        "over": true
+        "lines": 283,
+        "over": false
       },
       {
         "path": "src/desk/tidyDeskLayout.ts",
-        "lines": 337,
+        "lines": 340,
         "over": false
       }
     ],
-    "overCount": 1
+    "overCount": 0
   },
-  "pass": false,
+  "pass": true,
   "softPass": true,
-  "note": "Footguns clean; god-file LOC over threshold (hygiene warn)"
+  "note": "Footguns + god-file LOC within warn band"
 }

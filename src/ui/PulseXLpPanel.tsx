@@ -65,37 +65,17 @@ export function PulseXLpPanel() {
 
   const onPoolError = useCallback((msg: string | null) => setError(msg), []);
   const poolRead = usePulseXLpPoolRead({
-    rpcUrl,
-    lpMode,
-    addKind,
-    token,
-    tokenB,
-    onError: onPoolError,
+    rpcUrl, lpMode, addKind, token, tokenB, onError: onPoolError,
   });
   const {
-    pool,
-    tokenPair,
-    poolStatus,
-    poolAt,
-    liqUsd,
-    nineMmUsd,
-    poolStale,
-    refreshPool,
+    pool, tokenPair, poolStatus, poolAt, liqUsd, nineMmUsd, poolStale, refreshPool,
   } = poolRead;
 
   const onAddPlsError = useCallback((msg: string | null) => setError(msg), []);
 
   const addPls = usePulseXLpAddPls({
-    rpcUrl,
-    address,
-    addressSource,
-    derivationPath,
-    chainId,
-    token,
-    plsHuman,
-    tokenHuman,
-    slippageBps,
-    onError: onAddPlsError,
+    rpcUrl, address, addressSource, derivationPath, chainId,
+    token, plsHuman, tokenHuman, slippageBps, onError: onAddPlsError,
   });
 
   const runRemovePreview = useCallback(() => {
@@ -244,6 +224,19 @@ export function PulseXLpPanel() {
       pairAddress: pair,
     });
   }, [pool, tokenPair, updateNodeData]);
+
+  const { clearPreview: clearAddPlsPreview } = addPls;
+  const { cancel: cancelAddPair } = addPairFlow;
+  const { cancel: cancelRemove } = removeFlow;
+
+  useEffect(() => {
+    clearAddPlsPreview();
+    cancelAddPair();
+    cancelRemove();
+  }, [
+    lpMode, addKind, tokenId, tokenBId, plsHuman, tokenHuman, tokenBHuman,
+    lpHuman, address, chainId, clearAddPlsPreview, cancelAddPair, cancelRemove,
+  ]);
 
   const txHash = addPls.txHash;
 

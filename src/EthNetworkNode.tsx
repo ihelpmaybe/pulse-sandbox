@@ -1,7 +1,7 @@
 /**
  * Ethereum network card — first-class EVM peer home (CEX land + Omni ETH side).
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Handle,
   Position,
@@ -25,31 +25,48 @@ export type EthNetworkFlowNode = Node<EthNetworkNodeData, "network-eth">;
 
 export function EthNetworkNode({ data, id }: NodeProps<EthNetworkFlowNode>) {
   const { updateNodeData } = useReactFlow();
-  const { chainId, setDeskChain, setRpcUrl, addressSource } = useDesk();
+  const { chainId, pulseRpcUrl, setDeskChain, setRpcUrl, addressSource } = useDesk();
   const selected = data.selectedUrl || ETH_NETWORK_MODULE.defaultRpcUrl;
   const armed = chainId === ETH_NETWORK_MODULE.chainId;
   const [armHint, setArmHint] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
+  const mountedRef = useRef(true);
+  const switchSeqRef = useRef(0);
   const health = useRpcHealth(
     selected,
     ETH_NETWORK_MODULE.chainId,
     "eth-net-health",
   );
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const armDesk = useCallback(() => {
+    const seq = ++switchSeqRef.current;
     setArmHint(null);
     setSwitching(true);
     updateNodeData(id, { armCue: null });
     void armDeskChain({
       chainId: armed ? DEFAULT_DESK_CHAIN_ID : ETH_NETWORK_MODULE.chainId,
       setDeskChain,
-      ...(armed ? {} : { setRpcUrl, rpcUrl: selected }),
+      rpcUrl: armed ? pulseRpcUrl : selected,
+      ...(armed ? {} : { setRpcUrl }),
       addressSource,
       label: armed ? "PulseChain" : "Ethereum",
-    }).then((r) => {
-      setArmHint(r.hint);
-    }).finally(() => setSwitching(false));
-  }, [armed, addressSource, id, selected, setDeskChain, setRpcUrl, updateNodeData]);
+    })
+      .then((r) => {
+        if (!mountedRef.current || switchSeqRef.current !== seq) return;
+        setArmHint(r.hint);
+      })
+      .finally(() => {
+        if (!mountedRef.current || switchSeqRef.current !== seq) return;
+        setSwitching(false);
+      });
+  }, [armed, addressSource, id, pulseRpcUrl, selected, setDeskChain, setRpcUrl, updateNodeData]);
 
   return (
     <div className="react-flow__node-network react-flow__node-network-eth">

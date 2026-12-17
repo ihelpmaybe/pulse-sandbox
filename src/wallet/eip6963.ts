@@ -21,16 +21,18 @@ type AnnounceDetail = {
 
 export function discoverEip6963Wallets(timeoutMs = 400): Promise<DiscoveredWallet[]> {
   if (typeof window === "undefined") return Promise.resolve([]);
+  const waitMs = Number.isFinite(timeoutMs) ? Math.max(0, timeoutMs) : 400;
 
   return new Promise((resolve) => {
     const byRdns = new Map<string, DiscoveredWallet>();
 
     const onAnnounce = (event: Event) => {
       const detail = (event as CustomEvent<AnnounceDetail>).detail;
-      if (!detail?.provider || !detail.info?.rdns) return;
-      byRdns.set(detail.info.rdns, {
-        rdns: detail.info.rdns,
-        name: detail.info.name || detail.info.rdns,
+      const rdns = typeof detail?.info?.rdns === "string" ? detail.info.rdns.trim() : "";
+      if (!rdns || typeof detail?.provider?.request !== "function") return;
+      byRdns.set(rdns, {
+        rdns,
+        name: detail.info.name?.trim() || rdns,
         icon: detail.info.icon,
         provider: detail.provider,
       });
@@ -61,6 +63,6 @@ export function discoverEip6963Wallets(timeoutMs = 400): Promise<DiscoveredWalle
         }
       }
       resolve([...byRdns.values()]);
-    }, timeoutMs);
+    }, waitMs);
   });
 }

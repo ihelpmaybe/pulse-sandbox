@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Handle,
   Position,
@@ -34,8 +34,8 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
   const {
     chainId,
     rpcUrl,
+    pulseRpcUrl,
     setDeskChain,
-    setRpcUrl,
     isPulseHome,
     addressSource,
   } = useDesk();
@@ -45,6 +45,16 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
   const [showTestnets, setShowTestnets] = useState(false);
   const [fullCatalog, setFullCatalog] = useState(false);
   const [homeHint, setHomeHint] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const mountedRef = useRef(true);
+  const switchSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const chainChoices = useMemo(
     () =>
@@ -83,20 +93,30 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
   const selectChain = useCallback(
     (next: number) => {
       if (next === chainId) return;
+      const seq = ++switchSeqRef.current;
       setHomeHint(null);
-      const nextRpc = deskChainProfile(next).defaultRpcUrl || selected;
+      setSwitching(true);
+      const nextRpc =
+        next === PULSECHAIN.chainId
+          ? pulseRpcUrl
+          : deskChainProfile(next).defaultRpcUrl || selected;
       void armDeskChain({
         chainId: next,
         setDeskChain,
-        setRpcUrl,
         rpcUrl: nextRpc,
         addressSource,
         label: deskChainProfile(next).label,
-      }).then((r) => {
-        setHomeHint(r.hint);
-      });
+      })
+        .then((r) => {
+          if (!mountedRef.current || switchSeqRef.current !== seq) return;
+          setHomeHint(r.hint);
+        })
+        .finally(() => {
+          if (!mountedRef.current || switchSeqRef.current !== seq) return;
+          setSwitching(false);
+        });
     },
-    [addressSource, chainId, selected, setDeskChain, setRpcUrl],
+    [addressSource, chainId, pulseRpcUrl, selected, setDeskChain],
   );
 
   return (
@@ -189,6 +209,17 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
           <span className="hint"> · PulseChain modules use chain 369</span>
         ) : null}
       </div>
+      {!isPulseHome ? (
+        <button
+          type="button"
+          className="nodrag primary"
+          disabled={switching}
+          title="Restore PulseChain (369) on the desk and request a browser wallet switch"
+          onClick={() => selectChain(PULSECHAIN.chainId)}
+        >
+          {switching ? "Switching…" : "Back to PulseChain"}
+        </button>
+      ) : null}
       {homeHint ? <div className="hint warn">{homeHint}</div> : null}
       {isPulseHome ? <ValidatorDepositFold /> : null}
       <Handle type="source" position={Position.Right} id="out" />

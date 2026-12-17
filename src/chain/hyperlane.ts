@@ -78,6 +78,9 @@ export function encodeHyperlaneQuoteCall(opts: {
   } catch {
     return { ok: false, error: "bad amount" };
   }
+  if (amountWei <= 0n) {
+    return { ok: false, error: "amount too small for 6-decimal USDC" };
+  }
   const data = encodeFunctionData({
     abi: QUOTE_ABI,
     functionName: "quoteTransferRemote",

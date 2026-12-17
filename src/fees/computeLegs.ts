@@ -6,6 +6,9 @@ import {
 } from './types';
 
 const BPS_DENOM = 10_000n;
+const MAX_BPS = 10_000;
+const SUB_BPS_SCALE = 100;
+const SUB_BPS_DENOM = BPS_DENOM * BigInt(SUB_BPS_SCALE);
 
 /** USD → base wei using manual planning price (USD per 1 human unit). */
 export function flatUsdToWei(
@@ -18,7 +21,7 @@ export function flatUsdToWei(
   if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) return null;
   const human = flatUsd / priceUsd;
   if (!Number.isFinite(human) || human < 0) return null;
-  const places = Math.min(decimals, 12);
+  const places = Math.min(decimals, 18);
   const fixed = human.toFixed(places);
   if (!/^\d+(\.\d+)?$/.test(fixed)) return null;
   const [w, f = ''] = fixed.split('.');
@@ -50,7 +53,14 @@ function legPctCost(remaining: bigint, bps: number, legId: string, warnings: str
     return 0n;
   }
   if (bps === 0) return 0n;
-  return (remaining * BigInt(Math.trunc(bps))) / BPS_DENOM;
+  let effectiveBps = bps;
+  if (effectiveBps > MAX_BPS) {
+    warnings.push(`leg ${legId}: bps ${bps} exceeds ${MAX_BPS} (100%), clamped to ${MAX_BPS}`);
+    effectiveBps = MAX_BPS;
+  }
+  const scaled = Math.round(effectiveBps * SUB_BPS_SCALE);
+  if (scaled <= 0) return 0n;
+  return (remaining * BigInt(scaled)) / SUB_BPS_DENOM;
 }
 
 function pushLegOut(
@@ -83,7 +93,15 @@ export function applyLegs(
   let remaining = notionalIn < 0n ? 0n : notionalIn;
   let totalCostBaseApprox = 0n;
   const priceUsd = opts.priceUsd;
-  const decimals = opts.decimals ?? 18;
+  const rawDecimals = opts.decimals;
+  let decimals = 18;
+  if (rawDecimals !== undefined) {
+    if (Number.isInteger(rawDecimals) && rawDecimals >= 0 && rawDecimals <= 36) {
+      decimals = rawDecimals;
+    } else {
+      warnings.push(`invalid decimals ${String(rawDecimals)}, defaulted to 18`);
+    }
+  }
   const canPrice =
     priceUsd !== undefined && Number.isFinite(priceUsd) && priceUsd > 0;
 
@@ -107,8 +125,9 @@ export function applyLegs(
       }
       case 'flat': {
         let cost: bigint | null = null;
-        if (leg.flatWei !== undefined) {
-          cost = parseWeiString(leg.flatWei, leg.id, warnings);
+        const hasFlatWei = leg.flatWei !== undefined && leg.flatWei.trim() !== '';
+        if (hasFlatWei) {
+          cost = parseWeiString(leg.flatWei!, leg.id, warnings);
         } else if (leg.flatUsd !== undefined) {
           if (canPrice) {
             cost = flatUsdToWei(leg.flatUsd, priceUsd!, decimals);
@@ -142,6 +161,9 @@ export function applyLegs(
           pushLegOut(legOuts, leg, 0n, false);
           break;
         }
+        if (cost > remaining) {
+          warnings.push(`leg ${leg.id}: flat fee exceeds remaining notional; output clamped to 0`);
+        }
         totalCostBaseApprox += cost;
         remaining = remaining > cost ? remaining - cost : 0n;
         pushLegOut(legOuts, leg, cost, true);
@@ -149,11 +171,13 @@ export function applyLegs(
       }
       case 'gas': {
         let cost = 0n;
-        if (leg.flatWei !== undefined) {
-          const parsed = parseWeiString(leg.flatWei, leg.id, warnings);
-          if (parsed !== null && parsed >= 0n) cost = parsed;
-        } else if (leg.flatUsd !== undefined) {
-          if (canPrice) {
+        const hasFlatWei = leg.flatWei !== undefined && leg.flatWei.trim() !== '';
+        // Prefer USD conversion into corridor base units so 18-dec native gas wei
+        // is never mixed directly into non-18-dec token totals (e.g. 6-dec USDC).
+        if (leg.flatUsd !== undefined && canPrice) {
+          if (!Number.isFinite(leg.flatUsd) || leg.flatUsd < 0) {
+            warnings.push(`leg ${leg.id}: invalid gas flatUsd ${String(leg.flatUsd)} ignored`);
+          } else {
             const converted = flatUsdToWei(leg.flatUsd, priceUsd!, decimals);
             if (converted !== null) {
               cost = converted;
@@ -163,11 +187,24 @@ export function applyLegs(
             } else {
               warnings.push(`leg ${leg.id}: gas flatUsd convert failed`);
             }
-          } else {
-            warnings.push(
-              `leg ${leg.id}: gas flatUsd=$${leg.flatUsd} held — set planning $/unit`,
-            );
           }
+        } else if (hasFlatWei) {
+          const parsed = parseWeiString(leg.flatWei!, leg.id, warnings);
+          if (parsed !== null && parsed < 0n) {
+            warnings.push(`leg ${leg.id}: negative gas flatWei ignored`);
+          } else if (parsed !== null && parsed > 0n) {
+            if (decimals !== 18) {
+              warnings.push(
+                `leg ${leg.id}: native 18-dec gas flatWei (${parsed.toString()} wei) not added to ${decimals}-dec corridor total — set gas flatUsd`,
+              );
+            } else {
+              cost = parsed;
+            }
+          }
+        } else if (leg.flatUsd !== undefined) {
+          warnings.push(
+            `leg ${leg.id}: gas flatUsd=$${leg.flatUsd} held — set planning $/unit`,
+          );
         } else {
           warnings.push(`leg ${leg.id}: gas missing flatWei / flatUsd`);
         }

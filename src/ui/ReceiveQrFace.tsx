@@ -3,7 +3,7 @@
  * Sandbox is not a mobile app; the screen is the bridge.
  * hours-022: QR + face name the armed chain (EIP-681 with chain id).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { isAddress } from "viem";
 import { useDesk } from "../desk/DeskContext";
@@ -16,13 +16,26 @@ type Props = {
   hint?: string | null;
 };
 
+function parseValidReceiveAddress(raw: string): ReturnType<typeof splitAddrForVerify> {
+  const s = raw.trim();
+  if (!/^0x[0-9a-fA-F]{40}$/i.test(s)) return null;
+  const body = s.slice(2);
+  const isAllUpper = /^[0-9A-F]{40}$/.test(body);
+  const normalized = isAllUpper ? `0x${body.toLowerCase()}` : `0x${body}`;
+  if (!isAddress(normalized, { strict: true })) return null;
+  return splitAddrForVerify(normalized);
+}
+
 export function ReceiveQrFace({ address, hint }: Props) {
   const { chainId } = useDesk();
   if (!address) return null;
-  const raw = address.trim();
-  const parts = isAddress(raw) ? splitAddrForVerify(raw) : null;
+  const parts = parseValidReceiveAddress(address);
   if (!parts) {
-    return <div className="hint law">Enter a valid receive address to show its QR.</div>;
+    return (
+      <div className="hint law">
+        Enter a valid receive address (or valid checksum) to show its QR.
+      </div>
+    );
   }
   return (
     <ReceiveDestination
@@ -43,8 +56,21 @@ function ReceiveDestination({ parts, chainId, hint }: {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   /** EIP-681 — embeds chain so wallet apps don't default to the wrong net. */
   const qrPayload = `ethereum:${parts.checksum}@${chainId}`;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+        copiedTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,11 +97,29 @@ function ReceiveDestination({ parts, chainId, hint }: {
   }, [qrPayload]);
 
   const onCopy = () => {
-    void navigator.clipboard.writeText(parts.checksum).then(() => {
-      setCopied(true);
-      setErr(null);
-      window.setTimeout(() => setCopied(false), 1600);
-    });
+    if (!navigator.clipboard?.writeText) {
+      setErr("Clipboard unavailable — select and copy the address manually.");
+      return;
+    }
+    void navigator.clipboard
+      .writeText(parts.checksum)
+      .then(() => {
+        if (!mountedRef.current) return;
+        setCopied(true);
+        setErr(null);
+        if (copiedTimerRef.current !== null) {
+          window.clearTimeout(copiedTimerRef.current);
+        }
+        copiedTimerRef.current = window.setTimeout(() => {
+          copiedTimerRef.current = null;
+          if (mountedRef.current) setCopied(false);
+        }, 1600);
+      })
+      .catch(() => {
+        if (!mountedRef.current) return;
+        setCopied(false);
+        setErr("Clipboard copy blocked — select and copy the address manually.");
+      });
   };
 
   return (

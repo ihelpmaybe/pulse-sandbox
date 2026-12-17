@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TapeFrame, TapeQuoteUnit } from "../lib/tapeFeed";
 import { PULSE_COINS } from "../modules/coins";
 import { PulseMark } from "./PulseMark";
@@ -35,8 +35,10 @@ const TOOLS = [
 
 const CONTRACTS = ["wpls", "plsx", "hex", "inc", "prvx"] as const;
 
+const NOOP = () => {};
+
 function dayCount() {
-  return Math.floor((Date.now() - LAUNCH) / 86_400_000);
+  return Math.max(0, Math.floor((Date.now() - LAUNCH) / 86_400_000));
 }
 
 const SORT_OPTS: { id: TapeSort; label: string }[] = [
@@ -126,29 +128,38 @@ export function PulseHome() {
   const [deadPlsx, setDeadPlsx] = useState<number | null>(null);
   const [copied, setCopied] = useState("");
   const [copyError, setCopyError] = useState("");
+  const copyTimerRef = useRef<number | null>(null);
   const [oled, setOled] = useState(() => {
     try { return localStorage.getItem("tape-oled") === "1"; } catch { return false; }
   });
 
   useEffect(() => {
     let stop = false;
+    let timer: number | undefined;
     const tick = async () => {
       try {
         const { loadPulseHomeChain } = await import("../lib/pulseHomeChain");
         const live = await loadPulseHomeChain();
         if (stop) return;
-        setBlock(live.block);
-        setDeadPlsx(live.deadPlsx);
+        if (live.block) setBlock(live.block);
+        if (live.deadPlsx != null && Number.isFinite(live.deadPlsx)) {
+          setDeadPlsx(live.deadPlsx);
+        }
       } catch {
         /* strip stays quiet */
+      } finally {
+        if (!stop) timer = window.setTimeout(() => void tick(), 12_000);
       }
     };
     void tick();
-    const id = window.setInterval(() => void tick(), 12_000);
     return () => {
       stop = true;
-      window.clearInterval(id);
+      if (timer != null) window.clearTimeout(timer);
     };
+  }, []);
+
+  useEffect(() => () => {
+    if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -181,7 +192,11 @@ export function PulseHome() {
     try {
       await navigator.clipboard.writeText(addr);
       setCopied(addr);
-      window.setTimeout(() => setCopied((c) => (c === addr ? "" : c)), 1600);
+      if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopied((c) => (c === addr ? "" : c));
+      }, 1600);
     } catch {
       setCopied("");
       setCopyError(addr);
@@ -268,7 +283,7 @@ export function PulseHome() {
           draw={draw}
           frame={frame}
           openId={null}
-          onOpen={() => {}}
+          onOpen={NOOP}
           expand={false}
           quote={quote}
           deadPlsx={deadPlsx}
@@ -304,7 +319,15 @@ export function PulseHome() {
               <div><dt>Explorer</dt><dd>https://scan.pulsechain.com</dd></div>
             </dl>
             </details>
-            <button type="button" className="ph-go" onClick={() => void import("../lib/pulseHomeChain").then(({ addPulseChain }) => addPulseChain())}>
+            <button
+              type="button"
+              className="ph-go"
+              onClick={() =>
+                void import("../lib/pulseHomeChain")
+                  .then(({ addPulseChain }) => addPulseChain())
+                  .catch(() => {})
+              }
+            >
               Add PulseChain
             </button>
           </article>

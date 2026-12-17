@@ -35,6 +35,8 @@ export function readAbiWriteBacklog(): AbiWriteBacklogEntry[] {
       if (
         typeof r.id !== "string" ||
         typeof r.chainId !== "number" ||
+        !Number.isFinite(r.chainId) ||
+        r.chainId <= 0 ||
         typeof r.address !== "string" ||
         !isAddress(r.address) ||
         typeof r.writeName !== "string" ||
@@ -58,6 +60,7 @@ export function readAbiWriteBacklog(): AbiWriteBacklogEntry[] {
 }
 
 function persist(entries: AbiWriteBacklogEntry[]): void {
+  if (typeof localStorage === "undefined") return;
   localStorage.setItem(
     STORAGE_KEY,
     JSON.stringify(entries.slice(0, MAX_ENTRIES)),

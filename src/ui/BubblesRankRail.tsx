@@ -14,9 +14,13 @@ type Props = {
   onHover: (coin: BubbleCoin | null) => void;
 };
 
+function absChange(value: number | null): number {
+  return value != null && Number.isFinite(value) ? Math.abs(value) : 0;
+}
+
 export function BubblesRankRail({ coins, activeId, onHover }: Props) {
   const ranked = [...coins].sort(
-    (a, b) => Math.abs(b.changePct ?? 0) - Math.abs(a.changePct ?? 0),
+    (a, b) => absChange(b.changePct) - absChange(a.changePct),
   );
 
   return (
@@ -36,9 +40,11 @@ export function BubblesRankRail({ coins, activeId, onHover }: Props) {
               className={`bubbles-rail-row${on ? " on" : ""}`}
               onMouseEnter={() => onHover(c)}
               onMouseLeave={() => onHover(null)}
-              onClick={() =>
-                window.open(c.dexUrl, "_blank", "noopener,noreferrer")
-              }
+              onClick={() => {
+                if (/^https?:\/\//i.test(c.dexUrl)) {
+                  window.open(c.dexUrl, "_blank", "noopener,noreferrer");
+                }
+              }}
             >
               <span className="bubbles-rail-rank">{i + 1}</span>
               {c.imageUrl ? (

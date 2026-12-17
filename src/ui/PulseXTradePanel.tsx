@@ -160,6 +160,12 @@ export function PulseXTradePanel({ nodeId }: PulseXPanelProps) {
     fetchSwapGasEstimate,
   });
 
+  const { clearPreview: clearSignPreview } = sign;
+
+  useEffect(() => {
+    clearSignPreview();
+  }, [address, chainId, coinId, tradeIntent, clearSignPreview]);
+
   const feeLegs = useMemo(() => {
     if (swapMode === "exactIn") {
       if (quoteOut === null) return null;

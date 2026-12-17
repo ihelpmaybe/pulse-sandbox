@@ -43,10 +43,13 @@ export function deskBroadcastHint(args: {
   if (args.addressSource === "injected") {
     return "Confirm in browser wallet (extension / device popup)";
   }
-  if (canAnvilSimBroadcast(args.rpcUrl, args.from)) {
+  if (args.addressSource === "lab" && canAnvilSimBroadcast(args.rpcUrl, args.from)) {
     return "Anvil sim · Test HD #0 · local fork only";
   }
-  return "Practice money — preview only · pick Anvil :8545 + Practice money (Anvil #0) to broadcast sim";
+  if (args.addressSource === "lab") {
+    return "Practice money — preview only · pick Anvil :8545 + Practice money (Anvil #0) to broadcast sim";
+  }
+  return "No signer — Browser wallet, Trezor Connect, or Practice money";
 }
 
 function logBroadcastPath(
@@ -86,7 +89,7 @@ export async function signAndBroadcastDesk(args: {
     return { ok: false, error: "Transaction changed. Rebuild the preview and review it again." };
   }
 
-  /** Lab HD never routes through Connect / Trezor (`dont-pretend`). */
+  /** Lab HD never routes through Connect — local test-wallet sessions stay on the Anvil simulation path. */
   if (args.addressSource === "lab") {
     if (!canAnvilSimBroadcast(args.rpcUrl, args.from)) {
       return {

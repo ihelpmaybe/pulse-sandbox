@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import type { Address, Hex } from "viem";
 import { useDesk } from "../desk/DeskContext";
@@ -36,6 +36,16 @@ type Phase = "idle" | "quoting" | "preview" | "signing" | "done";
 /** Aggregator HTTP can hang under desk polite budget — never leave Quoting forever. */
 const PITEAS_QUOTE_MS = 15_000;
 
+function parseOptionalWei(raw?: string): bigint | null {
+  const s = raw?.trim() ?? "";
+  if (!/^(?:\d+|0x[0-9a-fA-F]+)$/.test(s)) return null;
+  try {
+    return BigInt(s);
+  } catch {
+    return null;
+  }
+}
+
 type PiteasPanelProps = { nodeId: string };
 
 export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
@@ -59,22 +69,62 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
   const [pendingSwap, setPendingSwap] = useState<PreparedPiteasSwap | null>(null);
   const [pendingAmountIn, setPendingAmountIn] = useState<bigint | null>(null);
 
+  const mountedRef = useRef(true);
+  const reqEpochRef = useRef(0);
+  const signingRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reqEpochRef.current += 1;
+    };
+  }, []);
+
   const tokenIn = coins.find((c) => c.id === tokenInId) ?? coins[0];
   const tokenOut =
     coins.find((c) => c.id === tokenOutId) ??
     coins.find((c) => c.id !== tokenIn.id) ??
     coins[1];
 
+  const resetPreviewState = useCallback(() => {
+    setSignPreview(null);
+    setPendingSwap(null);
+    setPendingAmountIn(null);
+  }, []);
+
+  const clearPreview = useCallback(() => {
+    if (signingRef.current) return;
+    resetPreviewState();
+    setPhase((p) => (p === "preview" ? "idle" : p));
+  }, [resetPreviewState]);
+
   const clearQuote = useCallback(() => {
+    if (signingRef.current) return;
+    reqEpochRef.current += 1;
     setQuoteOut(null);
     setLastQuote(null);
     setRouteHint(null);
     setTxHash(null);
-  }, []);
+    resetPreviewState();
+    setPhase((p) => (p === "quoting" || p === "preview" ? "idle" : p));
+  }, [resetPreviewState]);
   useSyncTradeLastQuote(nodeId, "piteas", clearQuote);
 
+  /** Drop stale quote and preview when signer, chain, or RPC changes. */
   useEffect(() => {
-    if (!tradeIntent) return;
+    reqEpochRef.current += 1;
+    setQuoteOut(null);
+    setLastQuote(null);
+    setRouteHint(null);
+    setTxHash(null);
+    setError(null);
+    resetPreviewState();
+    setPhase("idle");
+  }, [address, addressSource, chainId, rpcUrl, resetPreviewState]);
+
+  useEffect(() => {
+    if (!tradeIntent || signingRef.current) return;
     const inOk = coins.some((c) => c.id === tradeIntent.inId);
     const outOk = coins.some((c) => c.id === tradeIntent.outId);
     if (!inOk || !outOk) return;
@@ -83,14 +133,16 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
     clearQuote();
   }, [tradeIntent, coins, clearQuote]);
 
-  // Flip keeps slippage; clears quote
+  // Flip keeps slippage; clears quote and preview
   const flip = useCallback(() => {
+    if (signingRef.current) return;
     setTokenInId(tokenOut.id);
     setTokenOutId(tokenIn.id);
     clearQuote();
   }, [tokenIn.id, tokenOut.id, clearQuote]);
 
   const runQuote = useCallback(async () => {
+    if (signingRef.current) return;
     setError(null);
     setTxHash(null);
     clearQuote();
@@ -99,6 +151,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
       setError("bad amount");
       return;
     }
+    const epoch = ++reqEpochRef.current;
     setPhase("quoting");
     try {
       const q = await raceMs(
@@ -109,6 +162,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         PITEAS_QUOTE_MS,
         "timeout — aggregator did not answer",
       );
+      if (!mountedRef.current || reqEpochRef.current !== epoch) return;
       if (!q.ok) {
         setError(q.error);
         return;
@@ -121,7 +175,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
           amountOutWei: q.amountOut.toString(),
           at: Date.now(),
           venueId: "piteas",
-          /** hours-003 — sticky until next quote */
+          /** Sticky until next quote. */
           ...(q.router ? { router: q.router } : {}),
         },
       });
@@ -137,9 +191,12 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
               : "aggregator route",
       );
     } catch (e) {
+      if (!mountedRef.current || reqEpochRef.current !== epoch) return;
       setError(e instanceof Error ? e.message : "quote failed");
     } finally {
-      setPhase("idle");
+      if (mountedRef.current && reqEpochRef.current === epoch) {
+        setPhase("idle");
+      }
     }
   }, [
     address,
@@ -157,14 +214,8 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
     [runQuote],
   );
 
-  const clearPreview = useCallback(() => {
-    setSignPreview(null);
-    setPendingSwap(null);
-    setPendingAmountIn(null);
-    setPhase((p) => (p === "preview" || p === "signing" ? "idle" : p));
-  }, []);
-
   const runSwap = useCallback(async () => {
+    if (signingRef.current) return;
     setError(null);
     setTxHash(null);
     clearPreview();
@@ -178,10 +229,11 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
       return;
     }
 
+    const epoch = ++reqEpochRef.current;
     setPhase("quoting");
-    let q: Awaited<ReturnType<typeof quotePiteas>>;
+    let armed = false;
     try {
-      q = await raceMs(
+      const q = await raceMs(
         quotePiteas(tokenIn, tokenOut, amountIn, {
           allowedSlippage: slippagePct,
           account: address as Address,
@@ -189,65 +241,70 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         PITEAS_QUOTE_MS,
         "timeout — aggregator did not answer",
       );
-    } catch (e) {
-      setPhase("idle");
-      setError(e instanceof Error ? e.message : "quote failed");
-      return;
-    }
-    if (!q.ok) {
-      setPhase("idle");
-      setError(q.error);
-      return;
-    }
-    setQuoteOut(q.amountOut);
-    setLastQuote(q);
-
-    const prep = preparePiteasSwap({ quote: q, tokenIn, amountIn });
-    if (!prep.ok) {
-      setPhase("idle");
-      setError(prep.error);
-      return;
-    }
-    const prepared = prep.prepared;
-
-    const lines: ClearSignTxLine[] = [];
-    if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
-      const allow = await readAllowance(
-        rpcUrl,
-        prepared.approveTo,
-        address as Address,
-        prepared.router,
-      );
-      if (!allow.ok) {
-        setPhase("idle");
-        setError(allow.error);
+      if (!mountedRef.current || reqEpochRef.current !== epoch) return;
+      if (!q.ok) {
+        setError(q.error);
         return;
       }
-      if (allow.allowance < amountIn) {
-        lines.push({
-          chainId,
-          label: `Approve ${formatUnits(amountIn, tokenIn.decimals)} ${tokenIn.symbol} for Piteas quote spender`,
-          to: prepared.approveTo,
-          valueWei: 0n,
-          data: prepared.approveData,
-        });
+      setQuoteOut(q.amountOut);
+      setLastQuote(q);
+
+      const prep = preparePiteasSwap({ quote: q, tokenIn, amountIn });
+      if (!prep.ok) {
+        setError(prep.error);
+        return;
+      }
+      const prepared = prep.prepared;
+
+      const lines: ClearSignTxLine[] = [];
+      if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
+        const allow = await readAllowance(
+          rpcUrl,
+          prepared.approveTo,
+          address as Address,
+          prepared.router,
+        );
+        if (!mountedRef.current || reqEpochRef.current !== epoch) return;
+        if (!allow.ok) {
+          setError(allow.error);
+          return;
+        }
+        if (allow.allowance < amountIn) {
+          lines.push({
+            chainId,
+            label: `Approve ${formatUnits(amountIn, tokenIn.decimals)} ${tokenIn.symbol} for Piteas quote spender`,
+            to: prepared.approveTo,
+            valueWei: 0n,
+            data: prepared.approveData,
+          });
+        }
+      }
+      const minOutWei = parseOptionalWei(q.summary.amountOutMin);
+      const estimatedMin =
+        minOutWei === null
+          ? ""
+          : ` · calculated slippage floor ${formatUnits(minOutWei, tokenOut.decimals)} ${tokenOut.symbol}`;
+      lines.push({
+        chainId,
+        label: `Piteas swap ${formatUnits(amountIn, tokenIn.decimals)} ${tokenIn.symbol} · quoted output ${formatUnits(q.amountOut, tokenOut.decimals)} ${tokenOut.symbol}${estimatedMin}`,
+        to: prepared.to,
+        valueWei: prepared.value,
+        data: prepared.data as Hex,
+      });
+
+      setSignPreview(lines);
+      setPendingSwap(prepared);
+      setPendingAmountIn(amountIn);
+      setPhase("preview");
+      armed = true;
+    } catch (e) {
+      if (!mountedRef.current || reqEpochRef.current !== epoch) return;
+      setError(e instanceof Error ? e.message : "quote failed");
+    } finally {
+      if (mountedRef.current && reqEpochRef.current === epoch && !armed) {
+        setPhase("idle");
       }
     }
-    const estimatedMin = q.summary.amountOutMin === undefined
-      ? ""
-      : ` · calculated slippage floor ${formatUnits(BigInt(q.summary.amountOutMin), tokenOut.decimals)} ${tokenOut.symbol}`;
-    lines.push({
-      chainId,
-      label: `Piteas swap ${formatUnits(amountIn, tokenIn.decimals)} ${tokenIn.symbol} · quoted output ${formatUnits(q.amountOut, tokenOut.decimals)} ${tokenOut.symbol}${estimatedMin}`,
-      to: prepared.to,
-      valueWei: prepared.value,
-      data: prepared.data as Hex,
-    });
-
-    setSignPreview(lines);
-    setPendingSwap(prepared);
-    setPendingAmountIn(amountIn);
-    setPhase("preview");
   }, [
     chainId,
     address,
@@ -266,86 +323,89 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
   });
 
   const runConfirmSign = useCallback(async () => {
-    if (!pendingSwap || pendingAmountIn === null || !address) return;
+    if (signingRef.current || !pendingSwap || pendingAmountIn === null || !address) return;
     if (!canBroadcast) {
       setError(deskBroadcastHint({ addressSource, rpcUrl, from: address }));
       return;
     }
 
+    signingRef.current = true;
+    const epoch = reqEpochRef.current;
+    setError(null);
     setPhase("signing");
     const prepared = pendingSwap;
     const amountIn = pendingAmountIn;
     const errOf = (e: string) =>
       addressSource === "trezor" ? plainConnectError(e) : e;
 
-    if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
-      const allow = await readAllowance(
+    try {
+      if (prepared.needsApprove && prepared.approveTo && prepared.approveData) {
+        const allow = await readAllowance(
+          rpcUrl,
+          prepared.approveTo,
+          address as Address,
+          prepared.router,
+        );
+        if (!mountedRef.current || reqEpochRef.current !== epoch) return;
+        if (!allow.ok) {
+          setPhase("preview");
+          setError(allow.error);
+          return;
+        }
+        if (allow.allowance < amountIn) {
+          if (!signPreview?.some(line => line.to === prepared.approveTo && line.data === prepared.approveData)) {
+            resetPreviewState();
+            setPhase("idle");
+            setError("Allowance changed. Preview the swap again to review the approval.");
+            return;
+          }
+          const appr = await signAndBroadcastDesk({
+            reviewed: signPreview,
+            rpcUrl,
+            from: address as Address,
+            addressSource,
+            derivationPath,
+            tx: { to: prepared.approveTo, data: prepared.approveData, value: 0n, chainId },
+          });
+          if (!mountedRef.current || reqEpochRef.current !== epoch) return;
+          if (!appr.ok) {
+            setError(`approve: ${errOf(appr.error)}`);
+            setPhase("preview");
+            return;
+          }
+        }
+      }
+
+      const swap = await signAndBroadcastDesk({
+        reviewed: signPreview,
         rpcUrl,
-        prepared.approveTo,
-        address as Address,
-        prepared.router,
-      );
-      if (!allow.ok) {
+        from: address as Address,
+        addressSource,
+        derivationPath,
+        tx: { to: prepared.to, data: prepared.data as Hex, value: prepared.value, chainId },
+      });
+      if (!mountedRef.current || reqEpochRef.current !== epoch) return;
+
+      if (!swap.ok) {
+        setError(errOf(swap.error));
         setPhase("preview");
-        setError(allow.error);
         return;
       }
-      if (allow.allowance < amountIn) {
-        if (!signPreview?.some(line => line.to === prepared.approveTo && line.data === prepared.approveData)) {
-          clearPreview();
-          setPhase("idle");
-          setError("Allowance changed. Preview the swap again to review the approval.");
-          return;
-        }
-        const appr = await signAndBroadcastDesk({
-          reviewed: signPreview,
-          rpcUrl,
-          from: address as Address,
-          addressSource,
-          derivationPath,
-          tx: {
-            to: prepared.approveTo,
-            data: prepared.approveData,
-            value: 0n,
-            chainId,
-          },
-        });
-        if (!appr.ok) {
-          setError(`approve: ${errOf(appr.error)}`);
-          setPhase("preview");
-          return;
-        }
-      }
-    }
 
-    const swap = await signAndBroadcastDesk({
-      reviewed: signPreview,
-      rpcUrl,
-      from: address as Address,
-      addressSource,
-      derivationPath,
-      tx: {
-        to: prepared.to,
-        data: prepared.data as Hex,
-        value: prepared.value,
-        chainId,
-      },
-    });
-
-    if (!swap.ok) {
-      setError(errOf(swap.error));
+      setTxHash(swap.hash);
+      resetPreviewState();
+      setPhase("done");
+    } catch (e) {
+      if (!mountedRef.current || reqEpochRef.current !== epoch) return;
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(errOf(msg));
       setPhase("preview");
-      return;
+    } finally {
+      signingRef.current = false;
     }
-
-    setTxHash(swap.hash);
-    setSignPreview(null);
-    setPendingSwap(null);
-    setPendingAmountIn(null);
-    setPhase("done");
   }, [
     signPreview,
-    clearPreview,
+    resetPreviewState,
     address,
     addressSource,
     canBroadcast,
@@ -370,6 +430,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         slippagePct={slippagePct}
         quoteOut={quoteOut}
         routeHint={routeHint}
+        disabled={phase === "signing"}
         onTokenInChange={(id) => {
           setTokenInId(id);
           clearQuote();
@@ -401,9 +462,7 @@ export function PiteasQuotePanel({ nodeId }: PiteasPanelProps) {
         signPreview={signPreview}
         error={error}
         txHash={txHash}
-        tokenOutAddress={
-          coins.find((c) => c.id === tokenOutId)?.address ?? null
-        }
+        tokenOutAddress={tokenOut.address ?? null}
         amountHuman={amountHuman}
         onQuote={() => void runQuote()}
         onConfirmSign={() => void runConfirmSign()}

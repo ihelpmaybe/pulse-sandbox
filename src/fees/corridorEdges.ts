@@ -164,8 +164,10 @@ function entryFeeMapRules(): CorridorEdgeRule[] {
   const entryIds = new Set(ENTRY_MODULE_IDS);
   const fromDefs = ENTRY_DOORS.map((d) => d.moduleId);
   const sources = [
-    CORRIDOR_ONRAMP_ID,
-    ...fromDefs.filter((id) => entryIds.has(id)),
+    ...new Set([
+      CORRIDOR_ONRAMP_ID,
+      ...fromDefs.filter((id) => entryIds.has(id)),
+    ]),
   ];
   return sources.map((source) => ({
     id: edgeId("feemap", source),
@@ -311,15 +313,17 @@ function ruleToEdge(rule: CorridorEdgeRule): Edge {
   };
 }
 
+const CEX_BRIDGE_FALLBACK_IDS = new Set(
+  CEX_EVM_ENTRY_IDS.map((id) => edgeId("bridge", id)),
+);
+const CORRIDOR_RULE_IDS = new Set(CORRIDOR_EDGE_RULES.map((r) => r.id));
+
 export function corridorEdgesForDesk(nodeIds: ReadonlySet<string>): Edge[] {
   const hasEth = nodeIds.has(CORRIDOR_ETH_ID);
-  const cexBridgeFallbackIds = new Set(
-    CEX_EVM_ENTRY_IDS.map((id) => edgeId("bridge", id)),
-  );
   const out: Edge[] = [];
   for (const rule of CORRIDOR_EDGE_RULES) {
     /* With Ethereum hop: CEX→ETH→Bridge→Pulse — skip CEX→Bridge short-cuts */
-    if (hasEth && cexBridgeFallbackIds.has(rule.id)) continue;
+    if (hasEth && CEX_BRIDGE_FALLBACK_IDS.has(rule.id)) continue;
     if (rule.requires.every((id) => nodeIds.has(id))) {
       out.push(ruleToEdge(rule));
     }
@@ -352,11 +356,10 @@ export function mergeCorridorEdges(
   nodeIds: ReadonlySet<string>,
 ): Edge[] {
   const wanted = corridorEdgesForDesk(nodeIds);
-  const ruleIds = new Set(CORRIDOR_EDGE_RULES.map((r) => r.id));
   const byId = new Map(edges.map((e) => [e.id, e]));
   const keep = edges.filter(
     (e) =>
-      (!ruleIds.has(e.id) || e.data?.hand === true) &&
+      (!CORRIDOR_RULE_IDS.has(e.id) || e.data?.hand === true) &&
       !isRetiredRpcHop(e.id) &&
       /* hours-106 — no arrow end on a deleted card; no self-loop */
       e.source !== e.target &&
@@ -367,7 +370,13 @@ export function mergeCorridorEdges(
   const merged = wanted.filter((edge) => !keptIds.has(edge.id)).map((w) => {
     const prev = byId.get(w.id);
     if (!prev) return w;
-    if (!nodeIds.has(prev.source) || !nodeIds.has(prev.target)) return w;
+    if (
+      prev.source === prev.target ||
+      !nodeIds.has(prev.source) ||
+      !nodeIds.has(prev.target)
+    ) {
+      return w;
+    }
     /*
      * hours-103 / 104 — dragged ends stay through tidy and new-card wire.
      * Handles may refresh so the line still meets the cards.

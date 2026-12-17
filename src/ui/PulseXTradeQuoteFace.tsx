@@ -41,7 +41,7 @@ type Props = {
   /** Node lastQuote stamp age — parity with Trade Recheck line. */
   lastQuoteAge?: string | null;
   slippageBps?: number;
-  /** hours-038 — amount/coin change cleared quote; sign waits */
+  /** False when amount or coins changed since last quote; sign waits. */
   quoteFresh?: boolean;
   address: string | null;
   addressSource: string | null | undefined;
@@ -94,13 +94,14 @@ export function PulseXTradeQuoteFace({
   const gasAge =
     gasEstimateAt != null ? formatAgeLabel(gasEstimateAt) : null;
   const routerShort = `${PULSEX_V2_ROUTER.slice(0, 8)}…${PULSEX_V2_ROUTER.slice(-4)}`;
-  const slipPct = slippageBps / 100;
-  const maxIn = quoteIn === null ? null : maxExactOutInput(quoteIn, slippageBps);
+  const safeSlippageBps = Number.isFinite(slippageBps)
+    ? Math.max(0, Math.min(10_000, Math.round(slippageBps)))
+    : 0;
+  const slipPct = safeSlippageBps / 100;
+  const maxIn =
+    quoteIn === null ? null : maxExactOutInput(quoteIn, safeSlippageBps);
   const slipOut =
-    quoteOut != null
-      ? (quoteOut * BigInt(Math.max(0, Math.min(10_000, slippageBps)))) /
-        10_000n
-      : null;
+    quoteOut != null ? (quoteOut * BigInt(safeSlippageBps)) / 10_000n : null;
   const minOut =
     quoteOut != null && slipOut != null ? quoteOut - slipOut : null;
 
@@ -128,7 +129,7 @@ export function PulseXTradeQuoteFace({
           </div>
           {slipOut != null && minOut != null ? (
             <div className="hint law">
-              Slip {slippageBps} bps ({slipPct}%) · might lose ≈{" "}
+              Slip {safeSlippageBps} bps ({slipPct}%) · might lose ≈{" "}
               {formatUnits(slipOut, tokenOut.decimals)} {tokenOut.symbol} · min{" "}
               {formatUnits(minOut, tokenOut.decimals)} {tokenOut.symbol}
             </div>
@@ -265,8 +266,12 @@ export function PulseXTradeQuoteFace({
             )}
           </button>
         ) : null}
-        {phase === "preview" ? (
-          <button type="button" onClick={onClearPreview}>
+        {phase === "preview" || phase === "signing" ? (
+          <button
+            type="button"
+            disabled={phase === "signing"}
+            onClick={onClearPreview}
+          >
             Dismiss preview
           </button>
         ) : null}

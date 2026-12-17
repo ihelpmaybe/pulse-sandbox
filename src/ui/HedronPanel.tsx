@@ -23,11 +23,13 @@ import {
 import {
   fetchHedronCurrentDay,
   fetchHsimHsiList,
+  formatHdrnWeiHuman,
+  HDRN_TOKEN,
   type HsimHsiRow,
 } from "../chain/hedronReads";
+import { HEX_TOKEN } from "../chain/hexGlobal";
 import { useDesk } from "../desk/DeskContext";
 import { useClearSignFlow } from "../lab/clearSignFlow";
-import { HDRN_TOKEN } from "../chain/hedronReads";
 import { ClearSignTxSummary } from "./ClearSignTxSummary";
 import { HsiDeskChecklist } from "./HsiDeskChecklist";
 import { HedronHubStrip } from "./HedronHubStrip";
@@ -121,12 +123,10 @@ export function HedronPanel() {
   }, [rpcUrl]);
 
   useEffect(() => {
-    if (!address) {
-      setHsiRows([]);
-      setHsiCount(null);
-      setHsiListErr(null);
-      return;
-    }
+    setHsiRows([]);
+    setHsiCount(null);
+    setHsiListErr(null);
+    if (!address) return;
     let cancel = false;
     void fetchHsimHsiList(rpcUrl, address as Address).then((r) => {
       if (cancel) return;
@@ -286,7 +286,10 @@ export function HedronPanel() {
             type="button"
             className={op === row.id ? "primary" : undefined}
             aria-pressed={op === row.id}
-            onClick={() => setOp(row.id)}
+            onClick={() => {
+              setOp(row.id);
+              flow.cancel();
+            }}
             title={row.id}
           >
             {row.label}
@@ -448,19 +451,16 @@ export function HedronPanel() {
             footer={flow.hint}
           />
           <TxRiskStrip
-            tokenAddress={HDRN_TOKEN}
+            tokenAddress={op === "hsimStart" ? HEX_TOKEN : HDRN_TOKEN}
             amountHuman={
               op === "proofOfBenevolence"
-                ? hdrnBurnWei
+                ? formatHdrnWeiHuman(hdrnBurnWei)
                 : op === "hsimStart"
                   ? amountHex
                   : null
             }
             fromAddress={address}
-            trustedAddresses={[
-              HEDRON_CONTRACTS.hedron,
-              HEDRON_CONTRACTS.hsim,
-            ]}
+            trustedAddresses={[HEDRON_CONTRACTS.hedron, HEDRON_CONTRACTS.hsim]}
           />
           <div className="title-row" style={{ gap: 6 }}>
             <button
@@ -468,11 +468,9 @@ export function HedronPanel() {
               disabled={!flow.canBroadcast || flow.phase === "signing"}
               onClick={(event) => void flow.confirm(event.nativeEvent)}
             >
-              {flow.phase === "signing"
-                ? flow.signingFace ?? "Signing…"
-                : "Confirm"}
+              {flow.phase === "signing" ? flow.signingFace ?? "Signing…" : "Confirm"}
             </button>
-            <button type="button" onClick={flow.cancel}>
+            <button type="button" disabled={flow.phase === "signing"} onClick={flow.cancel}>
               Cancel
             </button>
           </div>

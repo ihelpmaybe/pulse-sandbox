@@ -87,10 +87,12 @@ export async function readFairTxFees(rpcUrl: string): Promise<FairTxFees> {
       }
     }
     const maxFee = capAbsurdGasPrice(base * 2n + tip, base);
+    const maxFeePerGas = maxFee > 0n ? maxFee : FLOOR_WEI;
+    const maxPriorityFeePerGas = tip > maxFeePerGas ? maxFeePerGas : tip;
     return {
       kind: "eip1559",
-      maxFeePerGas: maxFee > 0n ? maxFee : FLOOR_WEI,
-      maxPriorityFeePerGas: tip,
+      maxFeePerGas,
+      maxPriorityFeePerGas,
     };
   }
 

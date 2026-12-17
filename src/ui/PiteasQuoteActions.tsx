@@ -72,7 +72,7 @@ export function PiteasQuoteActions({
         <button
           type="button"
           className={phase === "signing" ? "primary busy" : "primary"}
-          disabled={!isPulseHome || phase === "signing"}
+          disabled={!isPulseHome || phase === "signing" || !quoted}
           onClick={() => void onConfirmSign()}
         >
           {confirmBroadcastLabel(
@@ -83,8 +83,12 @@ export function PiteasQuoteActions({
           )}
         </button>
       ) : null}
-      {phase === "preview" ? (
-        <button type="button" onClick={onClearPreview}>
+      {phase === "preview" || phase === "signing" ? (
+        <button
+          type="button"
+          disabled={phase === "signing"}
+          onClick={onClearPreview}
+        >
           Dismiss preview
         </button>
       ) : null}

@@ -1,7 +1,7 @@
 /**
  * Crypto Bubbles board — PCS controls (Market Cap / 24H / Volume).
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   bubblesWaitSec,
   loadBubbleBoard,
@@ -41,22 +41,37 @@ export function BubblesBoard({
   const [hover, setHover] = useState<BubbleCoin | null>(null);
   const [upCount, setUp] = useState(0);
   const [downCount, setDown] = useState(0);
-  const [asOf, setAsOf] = useState<string | null>(null);
+  const reqIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      reqIdRef.current += 1;
+    };
+  }, []);
 
   const refresh = useCallback(
     async (force?: boolean) => {
+      const reqId = ++reqIdRef.current;
       setBusy(true);
       try {
         const board = await loadBubbleBoard({ metric, max, force });
+        if (!mountedRef.current || reqIdRef.current !== reqId) return;
         setCoins(board.coins);
         setNote(board.note);
         setError(board.error ?? null);
-        setAsOf(board.asOf);
         setUp(board.upCount);
         setDown(board.downCount);
+      } catch (e) {
+        if (!mountedRef.current || reqIdRef.current !== reqId) return;
+        setError(e instanceof Error ? e.message : "Failed to load bubble data");
       } finally {
-        setBusy(false);
-        setWaitSec(bubblesWaitSec());
+        if (mountedRef.current && reqIdRef.current === reqId) {
+          setBusy(false);
+          setWaitSec(bubblesWaitSec());
+        }
       }
     },
     [metric, max],
@@ -67,9 +82,14 @@ export function BubblesBoard({
   }, [refresh]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setWaitSec(bubblesWaitSec()), 500);
+    if (waitSec <= 0) return;
+    const id = window.setInterval(() => {
+      const next = bubblesWaitSec();
+      setWaitSec(next);
+      if (next <= 0) window.clearInterval(id);
+    }, 500);
     return () => window.clearInterval(id);
-  }, [asOf]);
+  }, [waitSec]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -88,6 +108,7 @@ export function BubblesBoard({
                 key={m.id}
                 type="button"
                 className={metric === m.id ? "on" : ""}
+                aria-pressed={metric === m.id}
                 onClick={() => onMetric?.(m.id)}
               >
                 {m.label}

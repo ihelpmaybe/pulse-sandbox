@@ -18,7 +18,7 @@ export async function readPairCalls(
   }));
   if (calls.length > 1 && chainId === PULSE_DESK_CHAIN_ID) {
     const batch = await aggregate3(rpcUrl, calls);
-    if (batch.ok) {
+    if (batch.ok && batch.rows.length === fields.length) {
       return batch.rows.map((row, index) =>
         row.success && row.returnData !== "0x"
           ? { ok: true as const, data: row.returnData }

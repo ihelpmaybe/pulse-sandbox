@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { Handle, Position, useReactFlow, type Node, type NodeProps } from "@xyflow/react";
+import { Handle, Position, useStore, type Node, type NodeProps } from "@xyflow/react";
 import { feeFaceFromLegs } from "./fees/feeFace";
 import {
   defaultEntryNodeData,
@@ -34,22 +34,34 @@ function lastQuoteOneLiner(lq: OnrampLastQuote): string {
   return bits.join(" · ");
 }
 
+function safeHttpOrigin(raw: string | undefined): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:"
+      ? parsed.toString()
+      : "";
+  } catch {
+    return "";
+  }
+}
+
 export function EntryDoorNode({ data, id }: Props) {
-  const { getNodes } = useReactFlow();
-  const origin = data.origin || "";
-  const duplicateVenueDoor = useMemo(() => {
-    return getNodes().some(
+  const origin = safeHttpOrigin(data.origin);
+  const duplicateVenueDoor = useStore((s) =>
+    s.nodes.some(
       (n) =>
         n.type === "entry-door" &&
         n.id !== id &&
-        (n.data as OnrampNodeData).venueId === data.venueId,
-    );
-  }, [data.venueId, getNodes, id]);
+        (n.data as OnrampNodeData | undefined)?.venueId === data.venueId,
+    ),
+  );
   const isRubic = data.venueId === "rubic";
   const isPulseSwapBridge = data.venueId === "pulseswap-bridge";
   const isTokensExpress = data.venueId === "tokensexpress";
   const isChangeNow = data.venueId === "changenow";
-  /* hours-115 — door until a real quote stamps; never wear live badge empty */
+  /* Keep door state until a real quote stamps; never show a live badge when empty. */
   const quote = data.lastQuote;
   const savedQuote = (isRubic || isChangeNow) && quote && Number.isFinite(quote.at) &&
     (!quote.venueId || quote.venueId === data.venueId) ? quote : null;
@@ -88,7 +100,7 @@ export function EntryDoorNode({ data, id }: Props) {
   }, [origin]);
 
   const claimGrade =
-    data.feeHop.legs[0]?.note?.match(/claim_grade:\s*(\w+)/)?.[1] ?? null;
+    data.feeHop?.legs?.[0]?.note?.match(/claim_grade:\s*(\w+)/)?.[1] ?? null;
   const feeFace = useMemo(() => {
     const plan = feeFaceFromLegs(data.feeHop?.legs);
     if (isOldGlory) return "Fees unconfirmed";
@@ -113,7 +125,7 @@ export function EntryDoorNode({ data, id }: Props) {
       </button>
       <div className="meta">
         {data.venueId === "peer"
-          ? "Buy USDC on Peer, then choose a bridge. Fees depend on the payment method."
+          ? "≠ ProveX · buy USDC on Peer, then bridge. Fees depend on the payment method."
           : isOldGlory
             ? "NxtGen program information · desk has no bank quote"
             : isLiveQuote

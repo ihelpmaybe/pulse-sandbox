@@ -68,7 +68,10 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [phase, setPhase] = useState<"idle" | "scanning">("idle");
   const [scanErr, setScanErr] = useState<string | null>(null);
-  const scanVersion = useRef(0);
+  const scanScope = useRef<{ seq: number; alive: boolean }>({
+    seq: 0,
+    alive: true,
+  });
 
   const resolved = useMemo(
     () => resolveOwner(owner, overrideAddress, deskAddress),
@@ -95,31 +98,37 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
 
   const cancel = flow.cancel;
   useEffect(() => {
+    const scope = { seq: 0, alive: true };
+    scanScope.current = scope;
     setRows([]);
     setSelected(new Set());
     setScanErr(null);
     setPhase("idle");
     cancel();
-    return () => { scanVersion.current++; };
+    return () => {
+      scope.alive = false;
+    };
   }, [resolved, chainId, rpcUrl, cancel]);
 
   const onScan = useCallback(async () => {
     if (!resolved || !canScan) return;
-    const version = ++scanVersion.current;
+    const scope = scanScope.current;
+    const version = ++scope.seq;
     setPhase("scanning");
     setScanErr(null);
     setRows([]);
     setSelected(new Set());
-    flow.cancel();
+    cancel();
     try {
       const watch = onTest ? await testnetRevokeWatch(rpcUrl, resolved) : null;
+      if (!scope.alive || version !== scope.seq) return;
       const { rows, failed, total } = await scanWalletAllowances(
         rpcUrl,
         resolved,
         watch?.tokens ?? SCAN_TOKENS,
         watch?.spenders,
       );
-      if (version !== scanVersion.current) return;
+      if (!scope.alive || version !== scope.seq) return;
       setRows(rows);
       setSelected(new Set(rows.map(rowKey)));
       if (failed) {
@@ -128,20 +137,27 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
         setScanErr("No open allowances for the tokens and spenders checked.");
       }
     } catch {
-      if (version === scanVersion.current) setScanErr("Allowance scan failed. Try scanning again.");
+      if (scope.alive && version === scope.seq) {
+        setScanErr("Allowance scan failed. Try scanning again.");
+      }
     } finally {
-      if (version === scanVersion.current) setPhase("idle");
+      if (scope.alive && version === scope.seq) setPhase("idle");
     }
-  }, [canScan, flow, onTest, resolved, rowKey, rpcUrl]);
+  }, [canScan, cancel, onTest, resolved, rowKey, rpcUrl]);
 
-  const toggle = useCallback((key: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }, []);
+  const toggle = useCallback(
+    (key: string) => {
+      if (flow.phase === "signing") return;
+      if (flow.phase === "preview") cancel();
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+    },
+    [cancel, flow.phase],
+  );
 
   const onPreviewRevoke = useCallback(() => {
     const plan = prepareBatchRevokePlan(selectedRows, chainId);
@@ -178,7 +194,7 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
         {rows.length > 0 ? (
           <button
             type="button"
-            disabled={!selectedRows.length}
+            disabled={!selectedRows.length || flow.phase === "signing"}
             onClick={onPreviewRevoke}
           >
             Revoke selected ({selectedRows.length})
@@ -204,6 +220,7 @@ export function RevokePanel({ owner, nodeId, overrideAddress = "" }: Props) {
                 <input
                   type="checkbox"
                   checked={selected.has(key)}
+                  disabled={flow.phase === "signing"}
                   onChange={() => toggle(key)}
                 />
                 <span className="sym">{r.symbol}</span>

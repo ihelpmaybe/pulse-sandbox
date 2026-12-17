@@ -116,38 +116,53 @@ export function BridgeOnChainFeePanel({ nodeId, data }: Props) {
   const quoteWaitSec = useQuoteGate("omnibridge");
   const [state, setState] = useState<ReadState>({ phase: "idle" });
 
-  const request = useRef(0);
+  const activeRun = useRef<{ seq: number; alive: boolean }>({
+    seq: 0,
+    alive: true,
+  });
   useEffect(() => {
+    const token = { seq: 0, alive: true };
+    activeRun.current = token;
     setState({ phase: "idle" });
     return () => {
-      request.current++;
+      token.alive = false;
     };
   }, [nodeId, rpcUrl]);
 
   const planningToken = feeMapPlanningTokenFromNodes(getNodes());
 
   const run = useCallback(async () => {
-    const sequence = ++request.current;
+    const token = activeRun.current;
+    const sequence = ++token.seq;
     setState({ phase: "busy" });
-    const token = feeMapPlanningTokenFromNodes(getNodes());
-    const read = await readOmnibridgeFees(rpcUrl);
-    if (sequence !== request.current) return;
-    if (!read.ok) {
+    try {
+      const planning = feeMapPlanningTokenFromNodes(getNodes());
+      const read = await readOmnibridgeFees(rpcUrl);
+      if (!token.alive || sequence !== token.seq) return;
+      if (!read.ok) {
+        publishOnChainReality("pulse-bridge", false);
+        setState({ phase: "err", error: read.error });
+        return;
+      }
+      publishOnChainReality("pulse-bridge", true);
+      const at = Date.now();
+      updateNodeData(nodeId, (node) => ({
+        ...stampPacks(node.data, read, planning),
+        lastOnChainFee: {
+          foreignToHomeBps: read.foreignToHomeBps,
+          homeToForeignBps: read.homeToForeignBps,
+          at,
+        },
+      }));
+      setState({ phase: "ok", read, at });
+    } catch (e) {
+      if (!token.alive || sequence !== token.seq) return;
       publishOnChainReality("pulse-bridge", false);
-      setState({ phase: "err", error: read.error });
-      return;
+      setState({
+        phase: "err",
+        error: e instanceof Error ? e.message : "Fee read failed",
+      });
     }
-    publishOnChainReality("pulse-bridge", true);
-    const at = Date.now();
-    updateNodeData(nodeId, (node) => ({
-      ...stampPacks(node.data, read, token),
-      lastOnChainFee: {
-        foreignToHomeBps: read.foreignToHomeBps,
-        homeToForeignBps: read.homeToForeignBps,
-        at,
-      },
-    }));
-    setState({ phase: "ok", read, at });
   }, [getNodes, nodeId, rpcUrl, updateNodeData]);
 
   const direction: OfficialBridgeDirection =

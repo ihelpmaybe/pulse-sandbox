@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
 } from "react";
@@ -78,8 +79,21 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
   const [showOnDevice, setShowOnDevice] = useState(false);
   const [probeGate, setProbeGate] = useState<string | null>(null);
   const [reprobeWaitSec, setReprobeWaitSec] = useState(0);
+  const mountedRef = useRef(true);
+  const busyRef = useRef(false);
   const finish = colorFor(data.colorId);
   const name = data.deviceName?.trim() || data.label || "Trezor";
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (addressSource !== "trezor") setShowReceive(false);
+  }, [addressSource]);
 
   const refresh = useCallback(async (force?: boolean) => {
     if (
@@ -93,9 +107,11 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
       return;
     }
     setProbeGate(null);
-    setStatus("checking");
+    if (!busyRef.current) setStatus("checking");
     const probe = await probeSuiteHttp();
+    if (!mountedRef.current) return;
     setSuiteProbe(probe);
+    if (busyRef.current) return;
 
     if (!suiteHttpPresent(probe) && !isSuiteConnectInited()) {
       setStatus("need-suite");
@@ -113,37 +129,63 @@ export function TrezorWalletNode({ id, data }: NodeProps<TrezorWalletFlowNode>) 
   }, [refresh]);
 
   useEffect(() => {
+    let intervalId: number | null = null;
     const tick = () => {
       const ms = msUntilAllowed("suite-probe-client", POLITE.reachMinClientMs);
       setReprobeWaitSec(ms > 0 ? Math.ceil(ms / 1000) : 0);
-      if (ms <= 0) setProbeGate(null);
+      if (ms <= 0) {
+        setProbeGate(null);
+        if (intervalId !== null) {
+          window.clearInterval(intervalId);
+          intervalId = null;
+        }
+      }
+      return ms;
     };
-    tick();
-    const id = window.setInterval(tick, 500);
-    return () => window.clearInterval(id);
-  }, [suiteProbe?.checkedAt]);
+    if (tick() > 0) {
+      intervalId = window.setInterval(tick, 500);
+    }
+    return () => {
+      if (intervalId !== null) window.clearInterval(intervalId);
+    };
+  }, [suiteProbe?.checkedAt, probeGate]);
 
   const getAddress = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     setStatus("busy");
-    if (!isSuiteConnectInited()) {
-      const warm = await warmSuiteModule();
-      if (!warm.ok) {
-        setError(plainConnectError(warm.error));
-        setStatus("need-init");
+    try {
+      if (!isSuiteConnectInited()) {
+        const warm = await warmSuiteModule();
+        if (!mountedRef.current) return;
+        if (!warm.ok) {
+          setError(plainConnectError(warm.error));
+          setStatus("need-init");
+          return;
+        }
+      }
+      const result = await exportAddressFromGesture(accountIndex, {
+        showOnTrezor: showOnDevice,
+      });
+      if (!mountedRef.current) return;
+      if (!result.ok) {
+        setError(plainConnectError(result.error));
+        busyRef.current = false;
+        await refresh(true);
         return;
       }
+      setAddress(result.address, result.derivationPath);
+      setStatus("link-ready");
+    } catch (e) {
+      if (!mountedRef.current) return;
+      setError(
+        plainConnectError(e instanceof Error ? e.message : String(e)),
+      );
+      setStatus(isSuiteConnectInited() ? "link-ready" : "need-init");
+    } finally {
+      busyRef.current = false;
     }
-    const result = await exportAddressFromGesture(accountIndex, {
-      showOnTrezor: showOnDevice,
-    });
-    if (!result.ok) {
-      setError(plainConnectError(result.error));
-      await refresh(true);
-      return;
-    }
-    setAddress(result.address, result.derivationPath);
-    setStatus("link-ready");
   }, [accountIndex, refresh, setAddress, showOnDevice]);
 
   const statusLabel =

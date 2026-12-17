@@ -7,6 +7,7 @@ import {
   decodeFunctionResult,
   encodeFunctionData,
   erc20Abi,
+  maxUint256,
   parseEther,
   parseUnits,
   type Address,
@@ -147,7 +148,7 @@ function parseAmt(
       decimals === 18
         ? parseEther(amount.trim())
         : parseUnits(amount.trim(), decimals);
-    if (v <= 0n) return { error: "amount must be > 0" };
+    if (v <= 0n || v > maxUint256) return { error: "amount must be > 0 and fit uint256" };
     return v;
   } catch {
     return { error: "bad amount" };

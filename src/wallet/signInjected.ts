@@ -10,15 +10,42 @@ import {
 } from "./eip1193";
 
 function toHex(n: bigint): Hex {
+  if (n < 0n) throw new Error("Transaction value cannot be negative");
   return `0x${n.toString(16)}` as Hex;
+}
+
+function parseChainIdResponse(raw: unknown): number {
+  if (typeof raw === "number") {
+    return Number.isSafeInteger(raw) && raw > 0 ? raw : NaN;
+  }
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^0x[0-9a-fA-F]+$/i.test(s)) {
+      const parsed = Number.parseInt(s, 16);
+      return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : NaN;
+    }
+    if (/^\d+$/.test(s)) {
+      const parsed = Number.parseInt(s, 10);
+      return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : NaN;
+    }
+  }
+  return NaN;
 }
 
 function plainInjectError(e: unknown): string {
   if (!e) return "browser wallet rejected";
   if (typeof e === "string") return e;
   if (typeof e === "object") {
-    const o = e as { message?: string; shortMessage?: string; code?: number };
-    if (o.code === 4001) return "Rejected in wallet";
+    const o = e as {
+      message?: string;
+      shortMessage?: string;
+      code?: number | string;
+      cause?: { code?: number | string };
+    };
+    const code = o.code ?? o.cause?.code;
+    if (code === 4001 || code === "4001" || code === "ACTION_REJECTED") {
+      return "Rejected in wallet";
+    }
     if (o.shortMessage) return o.shortMessage;
     if (o.message) return o.message;
   }
@@ -42,22 +69,28 @@ export async function signAndBroadcastInjected(args: {
       error: "No browser wallet — install MetaMask / Rabby / Frame",
     };
   }
+  if (!Number.isSafeInteger(args.chainId) || args.chainId <= 0) {
+    return { ok: false, error: "Invalid desk chainId for browser wallet" };
+  }
+  if (args.tx.chainId !== args.chainId) {
+    return {
+      ok: false,
+      error: `Transaction chain ${args.tx.chainId} does not match target chain ${args.chainId}. Rebuild preview and retry.`,
+    };
+  }
 
   try {
     await ensureInjectedChain(args.chainId, args.rpcUrl, provider);
 
     const chainRaw = await provider.request({ method: "eth_chainId" });
-    const chainHex =
-      typeof chainRaw === "string"
-        ? chainRaw
-        : typeof chainRaw === "number"
-          ? `0x${chainRaw.toString(16)}`
-          : "";
-    const walletChain = chainHex ? Number.parseInt(chainHex, 16) : NaN;
-    if (
-      Number.isFinite(walletChain) &&
-      walletChain !== args.chainId
-    ) {
+    const walletChain = parseChainIdResponse(chainRaw);
+    if (!Number.isFinite(walletChain)) {
+      return {
+        ok: false,
+        error: "Could not verify browser wallet chainId — check network and retry.",
+      };
+    }
+    if (walletChain !== args.chainId) {
       return {
         ok: false,
         error: `Browser wallet still on chain ${walletChain} — desk wants ${args.chainId}. Switch network in the wallet, then retry.`,
@@ -68,11 +101,14 @@ export async function signAndBroadcastInjected(args: {
     const accounts = Array.isArray(accountsRaw)
       ? accountsRaw.filter((a): a is string => typeof a === "string")
       : [];
+    if (accounts.length === 0) {
+      return {
+        ok: false,
+        error: "Browser wallet is locked or disconnected — reconnect Browser wallet",
+      };
+    }
     const fromN = normAddr(args.from);
-    if (
-      accounts.length > 0 &&
-      !accounts.some((a) => normAddr(a) === fromN)
-    ) {
+    if (!accounts.some((a) => normAddr(a) === fromN)) {
       return {
         ok: false,
         error:
@@ -92,8 +128,8 @@ export async function signAndBroadcastInjected(args: {
         },
       ],
     });
-    if (typeof hash !== "string" || !hash.startsWith("0x")) {
-      return { ok: false, error: "Wallet returned no tx hash" };
+    if (typeof hash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
+      return { ok: false, error: "Wallet returned no valid tx hash" };
     }
     return { ok: true, hash: hash as Hex };
   } catch (e) {

@@ -127,7 +127,7 @@ function parseToken(amount: string, symbol: string, decimals = 18): bigint | { e
       return { error: `Use up to ${decimals} decimal places for ${symbol}` };
     }
     const v = parseUnits(amount.trim(), decimals);
-    if (v <= 0n) return { error: `${symbol} amount must be > 0` };
+    if (v <= 0n || v > maxUint256) return { error: `${symbol} amount must be > 0 and fit uint256` };
     return v;
   } catch {
     return { error: `bad ${symbol} amount` };
@@ -256,7 +256,7 @@ export function preparePcWithdrawStable(args: {
     title: `POWERCITY ${pc.label} · draw stable`,
     steps: [
       {
-        label: `${pc.label} ? borrow ${args.amountStable} ${pc.stableSymbol} ? max fee ${formatUnits(args.maxFee ?? PC_DEFAULT_MAX_FEE, 16)}%`,
+        label: `${pc.label} · borrow ${args.amountStable} ${pc.stableSymbol} · max fee ${formatUnits(args.maxFee ?? PC_DEFAULT_MAX_FEE, 16)}%`,
         to: pc.borrowerOperations,
         data: data as Hex,
         value: 0n,

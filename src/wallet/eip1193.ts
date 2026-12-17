@@ -36,8 +36,8 @@ export function setPreferredInjectedProvider(
 }
 
 export function getInjectedProvider(): Eip1193Provider | null {
-  if (typeof window === "undefined") return null;
   if (preferredInjected) return preferredInjected;
+  if (typeof window === "undefined") return null;
   const eth = window.ethereum;
   if (!eth) return null;
   const multi = eth.providers;
@@ -59,7 +59,47 @@ export function injectedProviderHint(): string {
 }
 
 function toHexChainId(chainId: number): `0x${string}` {
-  return `0x${Math.floor(chainId).toString(16)}`;
+  if (!Number.isSafeInteger(chainId) || chainId <= 0) {
+    throw new Error(`Invalid chainId: ${String(chainId)}`);
+  }
+  return `0x${chainId.toString(16)}`;
+}
+
+function readProviderErrorCode(e: unknown): number {
+  if (!e || typeof e !== "object") return NaN;
+  const bag = e as {
+    code?: unknown;
+    data?: { originalError?: { code?: unknown } };
+    cause?: { code?: unknown };
+  };
+  const nested = bag.data?.originalError?.code ?? bag.cause?.code;
+  if (nested !== undefined && nested !== null) {
+    const n = Number(nested);
+    if (Number.isFinite(n)) return n;
+  }
+  if (bag.code !== undefined && bag.code !== null) {
+    const n = Number(bag.code);
+    if (Number.isFinite(n)) return n;
+  }
+  return NaN;
+}
+
+function isUserRejection(e: unknown, code: number): boolean {
+  if (code === 4001) return true;
+  const msg =
+    e instanceof Error
+      ? e.message
+      : e && typeof e === "object" && "message" in e
+        ? String((e as { message?: unknown }).message ?? "")
+        : typeof e === "string"
+          ? e
+          : "";
+  return /reject|denied|cancel|dismiss|user refused/i.test(msg);
+}
+
+function httpRpcOrFallback(rpcUrl: string, fallback: string): string {
+  const trimmed = rpcUrl.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : fallback;
 }
 
 /** Pulse home — used when wallet needs wallet_addEthereumChain. */
@@ -80,8 +120,11 @@ export const ANVIL_WALLET_ADD = {
 } as const;
 
 export async function requestInjectedAccounts(
-  provider: Eip1193Provider = getInjectedProvider()!,
+  provider: Eip1193Provider | null = getInjectedProvider(),
 ): Promise<string[]> {
+  if (!provider) {
+    throw new Error("No browser wallet — install MetaMask / Rabby / Frame");
+  }
   const raw = await provider.request({ method: "eth_requestAccounts" });
   if (!Array.isArray(raw)) return [];
   return raw.filter((a): a is string => typeof a === "string");
@@ -90,8 +133,11 @@ export async function requestInjectedAccounts(
 export async function ensureInjectedChain(
   chainId: number,
   rpcUrl: string,
-  provider: Eip1193Provider = getInjectedProvider()!,
+  provider: Eip1193Provider | null = getInjectedProvider(),
 ): Promise<void> {
+  if (!provider) {
+    throw new Error("No browser wallet — install MetaMask / Rabby / Frame");
+  }
   const hexId = toHexChainId(chainId);
   try {
     await provider.request({
@@ -100,10 +146,8 @@ export async function ensureInjectedChain(
     });
     return;
   } catch (e) {
-    const code =
-      e && typeof e === "object" && "code" in e
-        ? Number((e as { code: unknown }).code)
-        : NaN;
+    const code = readProviderErrorCode(e);
+    if (isUserRejection(e, code)) throw e;
     if (code !== 4902 && code !== -32603) throw e;
   }
 
@@ -117,8 +161,10 @@ export async function ensureInjectedChain(
           ...(local ? ANVIL_WALLET_ADD : PULSE_WALLET_ADD),
           chainId: hexId,
           rpcUrls: [
-            rpcUrl ||
-              (local ? "http://127.0.0.1:8545" : PULSE_WALLET_ADD.rpcUrls[0]!),
+            httpRpcOrFallback(
+              rpcUrl,
+              local ? "http://127.0.0.1:8545" : PULSE_WALLET_ADD.rpcUrls[0]!,
+            ),
           ],
         },
       ],
@@ -140,11 +186,12 @@ export async function ensureInjectedChain(
           decimals: 18,
         },
         rpcUrls: [
-          rpcUrl ||
-            profile.defaultRpcUrl ||
-            "https://ethereum-rpc.publicnode.com",
+          httpRpcOrFallback(
+            rpcUrl,
+            profile.defaultRpcUrl || "https://ethereum-rpc.publicnode.com",
+          ),
         ],
-        blockExplorerUrls: profile.explorer ? [profile.explorer] : [],
+        ...(profile.explorer ? { blockExplorerUrls: [profile.explorer] } : {}),
       },
     ],
   });

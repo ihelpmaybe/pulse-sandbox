@@ -23,7 +23,9 @@ function DoorPromotionChecklist({ item, registry }: {
   item: EcosystemItem;
   registry: readonly ShelfModuleRow[];
 }) {
-  const row = registry.find((entry) => entry.id === item.moduleId);
+  const row = item.moduleId
+    ? registry.find((entry) => entry.id === item.moduleId)
+    : undefined;
   const issues = row ? moduleAuditIssues(row, registry) : [];
   return (
     <details>
@@ -54,7 +56,7 @@ function isEarnLendAtlasRow(item: EcosystemItem): boolean {
     return true;
   }
   if (!item.id.startsWith("plstart-")) return false;
-  const blob = `${item.label} ${item.feeNote}`.toLowerCase();
+  const blob = `${item.label ?? ""} ${item.feeNote ?? ""}`.toLowerCase();
   return /liquid|lend|phiat|powercity|phux|phame|vault|borrow|cdp|usdl/.test(blob);
 }
 
@@ -102,38 +104,73 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
 
   const rows = useMemo(() => {
     const qq = q.trim().toLowerCase();
-    return ECOSYSTEM_CATALOG.filter((e) => {
+    const matched: Array<{ item: EcosystemItem; reviewedStatus: EcoStatus }> = [];
+    for (const e of ECOSYSTEM_CATALOG) {
       const reviewedStatus = capitalReviewStatus(e, registry);
-      if (reviewDoorsOnly && !canReviewDoorIntegration(e, reviewedStatus)) return false;
-      if (earnLendOnly && !isEarnLendAtlasRow(e)) return false;
-      if (earnLiveOnly && (reviewedStatus === "dead" || !isEarnLendAtlasRow(e) || e.wired !== "deep")) return false;
+      if (reviewDoorsOnly && !canReviewDoorIntegration(e, reviewedStatus)) continue;
+      if (earnLendOnly && !isEarnLendAtlasRow(e)) continue;
+      if (earnLiveOnly && (reviewedStatus === "dead" || !isEarnLendAtlasRow(e) || e.wired !== "deep")) continue;
       if (group === "aggregators") {
-        if (!e.aggregator) return false;
-      } else if (group !== "all" && e.group !== group) return false;
-      if (status !== "all" && reviewedStatus !== status) return false;
-      if (capitalOnly && !isCapitalSuggestion(e, registry)) return false;
-      if (!qq) return true;
-      const labelHit = e.label.toLowerCase().includes(qq);
-      const idHit = e.id.toLowerCase().includes(qq);
-      if (labelHit || idHit) return true;
-      /* feeNote secondary — only when Notes toggle on */
-      if (searchNotes && e.feeNote.toLowerCase().includes(qq)) return true;
-      return false;
-    });
+        if (!e.aggregator) continue;
+      } else if (group !== "all" && e.group !== group) continue;
+      if (status !== "all" && reviewedStatus !== status) continue;
+      if (capitalOnly && !isCapitalSuggestion(e, registry)) continue;
+      if (qq) {
+        const labelHit = (e.label ?? "").toLowerCase().includes(qq);
+        const idHit = (e.id ?? "").toLowerCase().includes(qq);
+        /* feeNote secondary — only when Notes toggle on */
+        const noteHit = searchNotes && (e.feeNote ?? "").toLowerCase().includes(qq);
+        if (!labelHit && !idHit && !noteHit) continue;
+      }
+      matched.push({ item: e, reviewedStatus });
+    }
+    return matched;
   }, [group, status, q, searchNotes, capitalOnly, earnLendOnly, earnLiveOnly, reviewDoorsOnly, registry]);
 
   const counts = useMemo(() => {
     const c = { confirmed: 0, reported: 0, unverified: 0, dead: 0, total: 0 };
     for (const e of ECOSYSTEM_CATALOG) {
       c.total += 1;
-      c[capitalReviewStatus(e, registry)] += 1;
+      const st = capitalReviewStatus(e, registry);
+      if (st in c) c[st] += 1;
     }
     return c;
   }, [registry]);
 
+  const hasActiveFilters =
+    group !== "all" ||
+    status !== "all" ||
+    q.trim().length > 0 ||
+    searchNotes ||
+    capitalOnly ||
+    earnLendOnly ||
+    earnLiveOnly ||
+    reviewDoorsOnly;
+
+  const p2pActive =
+    group === "p2p" &&
+    status === "all" &&
+    !capitalOnly &&
+    !earnLendOnly &&
+    !earnLiveOnly &&
+    !reviewDoorsOnly &&
+    !q.trim();
+
+  const resetFilters = () => {
+    setGroup("all");
+    setStatus("all");
+    setQ("");
+    setSearchNotes(false);
+    setCapitalOnly(false);
+    setEarnLendOnly(false);
+    setEarnLiveOnly(false);
+    setReviewDoorsOnly(false);
+  };
+
   const toggleCapital = () => {
-    setCapitalOnly(!capitalOnly);
-    if (!capitalOnly) {
+    const next = !capitalOnly;
+    setCapitalOnly(next);
+    if (next) {
       setEarnLendOnly(false);
       setEarnLiveOnly(false);
       setStatus("all");
@@ -142,6 +179,10 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
   };
 
   const showP2pShortcut = () => {
+    if (p2pActive) {
+      setGroup("all");
+      return;
+    }
     setReviewDoorsOnly(false);
     setCapitalOnly(false);
     setEarnLendOnly(false);
@@ -153,35 +194,32 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
   };
 
   const toggleEarnLend = () => {
-    setEarnLendOnly((on) => {
-      const next = !on;
-      if (next) {
-        setEarnLiveOnly(false);
-        setCapitalOnly(false);
-        setGroup("all");
-      }
-      return next;
-    });
+    const next = !earnLendOnly;
+    setEarnLendOnly(next);
+    if (next) {
+      setEarnLiveOnly(false);
+      setCapitalOnly(false);
+      setGroup("all");
+    }
   };
 
   const toggleEarnLive = () => {
-    setEarnLiveOnly((on) => {
-      const next = !on;
-      if (next) {
-        setEarnLendOnly(false);
-        setCapitalOnly(false);
-        setGroup("all");
-        setStatus("confirmed");
-      } else if (status === "confirmed") {
-        setStatus("all");
-      }
-      return next;
-    });
+    const next = !earnLiveOnly;
+    setEarnLiveOnly(next);
+    if (next) {
+      setEarnLendOnly(false);
+      setCapitalOnly(false);
+      setReviewDoorsOnly(false);
+      setGroup("all");
+      setStatus("confirmed");
+    } else if (status === "confirmed") {
+      setStatus("all");
+    }
   };
 
   return (
     <div className="eco-atlas nodrag nowheel">
-      <div className="eco-atlas-summary">
+      <div className="eco-atlas-summary" aria-live="polite">
         {counts.total} mapped · {counts.confirmed} confirmed · {counts.reported}{" "}
         reported · {counts.unverified} unverified · {counts.dead} dead
         {rows.length !== counts.total ? ` · showing ${rows.length}` : ""}
@@ -190,6 +228,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
         <button
           type="button"
           className={group === "p2p" ? "primary" : undefined}
+          aria-pressed={p2pActive}
           onClick={showP2pShortcut}
           title="ProveX rails + Peer side-by-side"
         >
@@ -200,6 +239,12 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
           placeholder="Filter label / id…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && q) {
+              e.stopPropagation();
+              setQ("");
+            }
+          }}
           aria-label="Filter ecosystem"
         />
         <select
@@ -217,13 +262,15 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
         <select
           value={status}
           onChange={(e) => {
-            setStatus(e.target.value as EcoStatus | "all");
-            if (e.target.value === "dead" || e.target.value === "unverified") {
+            const nextStatus = e.target.value as EcoStatus | "all";
+            setStatus(nextStatus);
+            if (nextStatus === "dead" || nextStatus === "unverified") {
               setCapitalOnly(false);
             }
-            if (e.target.value === "dead") {
+            if (nextStatus === "dead") {
               setEarnLendOnly(false);
               setEarnLiveOnly(false);
+              setReviewDoorsOnly(false);
               setGroup("all");
               setQ("");
             }
@@ -283,110 +330,150 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
           <input
             type="checkbox"
             checked={reviewDoorsOnly}
-            onChange={(e) => setReviewDoorsOnly(e.target.checked)}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setReviewDoorsOnly(checked);
+              if (checked) {
+                setEarnLiveOnly(false);
+                if (status === "dead") setStatus("all");
+              }
+            }}
           />
           Doors for integration review
         </label>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            className="eco-atlas-chip"
+            onClick={resetFilters}
+            title="Clear all search text and active filters"
+          >
+            Reset
+          </button>
+        )}
       </div>
-      <div className="eco-atlas-grid">
-        {rows.map((item) => {
-          const reviewedStatus = capitalReviewStatus(item, registry);
-          const dead = reviewedStatus === "dead";
-          const reach = dead ? null : earnReachBadge(item);
-          const deskId = atlasDeskModuleId(item);
-          const liveModuleId =
-            item.moduleId && item.moduleId !== deskId ? item.moduleId : undefined;
-          const onMap =
-            onMapIds.has(deskId) ||
-            Boolean(liveModuleId && onMapIds.has(liveModuleId));
-          /* ProveX·rail atlas rows re-select activeRailId on an existing module */
-          const railReselect =
-            onMap &&
-            item.moduleId === "bridge-provex" &&
-            item.id.startsWith("provex-rail-");
-          const unverifiedBlock = reviewedStatus === "unverified";
-          const disabled =
-            dead ||
-            unverifiedBlock ||
-            (onMap && !railReselect);
-          return (
-            <article
-              key={item.id}
-              className={`eco-atlas-card eco-status-${reviewedStatus}`}
+      {rows.length === 0 ? (
+        <div className="eco-atlas-card" role="status">
+          <p className="eco-atlas-fee">
+            No ecosystem entries match the current filters.
+            {q.trim() && !searchNotes
+              ? " Try enabling Notes to search fee notes, or reset filters."
+              : ""}
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="eco-atlas-chip"
+              onClick={resetFilters}
             >
-              <header>
-                <strong>{item.label}</strong>
-                <span className="eco-atlas-pills">
-                  {reach ? (
-                    <span
-                      className={`eco-reach-pill eco-reach-${reach}`}
-                      title={
-                        reach === "live"
-                          ? "Wired deep — shelf module with on-chain face"
-                          : "Door / atlas — site fallback, not live module"
-                      }
-                    >
-                      {reach === "live" ? "integrated" : "door"}
-                    </span>
-                  ) : null}
-                  <span className={`eco-status-pill eco-status-${reviewedStatus}`}>
-                    {reviewedStatus}
-                  </span>
-                </span>
-              </header>
-              {item.feeNote && <p className="eco-atlas-fee">Catalog fee note · {item.feeNote}</p>}
-              {dead && item.killIf && <p className="warn">{item.killIf}</p>}
-              {canReviewDoorIntegration(item, reviewedStatus) && (
-                <DoorPromotionChecklist item={item} registry={registry} />
-              )}
-              <button
-                type="button"
-                className="eco-atlas-add"
-                disabled={disabled}
-                onClick={() => onAddItem(item)}
-                title={
-                  dead
-                    ? "Dead — not droppable"
-                    : unverifiedBlock
-                      ? "Unverified — map only, no drop"
-                      : railReselect
-                        ? "Select this rail on ProveX"
-                        : onMap
-                          ? "Already on map"
-                          : "Add to desk"
-                }
+              Reset filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="eco-atlas-grid">
+          {rows.map(({ item, reviewedStatus }) => {
+            const dead = reviewedStatus === "dead";
+            const reach = dead ? null : earnReachBadge(item);
+            const deskId = atlasDeskModuleId(item);
+            const liveModuleId =
+              item.moduleId && item.moduleId !== deskId ? item.moduleId : undefined;
+            const onMap =
+              onMapIds.has(deskId) ||
+              Boolean(liveModuleId && onMapIds.has(liveModuleId));
+            /* ProveX·rail atlas rows re-select activeRailId on an existing module */
+            const railReselect =
+              onMap &&
+              item.moduleId === "bridge-provex" &&
+              item.id.startsWith("provex-rail-");
+            const unverifiedBlock = reviewedStatus === "unverified";
+            const disabled =
+              dead ||
+              unverifiedBlock ||
+              (onMap && !railReselect);
+            const buttonLabel = dead
+              ? "Avoid"
+              : unverifiedBlock
+                ? "Unverified"
+                : railReselect
+                  ? "Select rail"
+                  : onMap
+                    ? "On map"
+                    : item.wired === "deep" || item.wired === "entry"
+                      ? "Add module"
+                      : "Add door";
+            return (
+              <article
+                key={item.id}
+                className={`eco-atlas-card eco-status-${reviewedStatus}`}
               >
-                {dead
-                  ? "Avoid"
-                  : unverifiedBlock
-                    ? "Unverified"
-                    : railReselect
-                      ? "Select rail"
-                      : onMap
-                        ? "On map"
-                        : item.wired === "deep" || item.wired === "entry"
-                          ? "Add module"
-                          : "Add door"}
-              </button>
-              <details>
-                <summary>Details</summary>
-                <p>
-                  {item.group} · {item.inApp} · wired {item.wired}
-                </p>
-                {item.chainsIn?.length ? (
-                  <p>in: {item.chainsIn.join(", ")}</p>
-                ) : null}
-                {item.url ? (
-                  <p className="truncate" title={item.url}>
-                    {item.url.replace(/^https:\/\//, "")}
+                <header>
+                  <strong>{item.label}</strong>
+                  <span className="eco-atlas-pills">
+                    {reach ? (
+                      <span
+                        className={`eco-reach-pill eco-reach-${reach}`}
+                        title={
+                          reach === "live"
+                            ? "Wired deep — shelf module with on-chain face"
+                            : "Door / atlas — site fallback, not live module"
+                        }
+                      >
+                        {reach === "live" ? "integrated" : "door"}
+                      </span>
+                    ) : null}
+                    <span className={`eco-status-pill eco-status-${reviewedStatus}`}>
+                      {reviewedStatus}
+                    </span>
+                  </span>
+                </header>
+                {item.feeNote && <p className="eco-atlas-fee">Catalog fee note · {item.feeNote}</p>}
+                {dead && item.killIf && <p className="warn">{item.killIf}</p>}
+                {canReviewDoorIntegration(item, reviewedStatus) && (
+                  <DoorPromotionChecklist item={item} registry={registry} />
+                )}
+                <button
+                  type="button"
+                  className="eco-atlas-add"
+                  disabled={disabled}
+                  aria-label={`${buttonLabel}: ${item.label}`}
+                  onClick={() => {
+                    if (!disabled) onAddItem(item);
+                  }}
+                  title={
+                    dead
+                      ? "Dead — not droppable"
+                      : unverifiedBlock
+                        ? "Unverified — map only, no drop"
+                        : railReselect
+                          ? "Select this rail on ProveX"
+                          : onMap
+                            ? "Already on map"
+                            : "Add to desk"
+                  }
+                >
+                  {buttonLabel}
+                </button>
+                <details>
+                  <summary>Details</summary>
+                  <p>
+                    {item.group} · {item.inApp} · wired {item.wired}
                   </p>
-                ) : null}
-                {!dead && item.killIf ? <p className="warn">kill_if: {item.killIf}</p> : null}
-              </details>
-            </article>
-          );
-        })}
-      </div>
+                  {item.chainsIn?.length ? (
+                    <p>in: {item.chainsIn.join(", ")}</p>
+                  ) : null}
+                  {item.url ? (
+                    <p className="truncate" title={item.url}>
+                      {item.url.replace(/^https?:\/\//, "")}
+                    </p>
+                  ) : null}
+                  {!dead && item.killIf ? <p className="warn">kill_if: {item.killIf}</p> : null}
+                </details>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

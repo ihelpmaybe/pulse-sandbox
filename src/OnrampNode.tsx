@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { takeWalkDeskExpand } from "./desk/pendingWalkExpand";
 import { expandWalk } from "./desk/expandWalk";
 import { Handle, Position, useReactFlow, type Node, type NodeProps } from "@xyflow/react";
+import { MODULE_REGISTRY } from "./modules/registryShelf";
 import { validateWalkPack } from "./modules/walkPack";
 import { feeFaceFromLegs } from "./fees/feeFace";
 import {
@@ -33,8 +34,7 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
     window.open(origin, "_blank", "noopener,noreferrer");
   }, [origin]);
 
-  const placeWalkPack = useCallback(async (walkPack: NonNullable<ReturnType<typeof validateWalkPack>>) => {
-    const { MODULE_REGISTRY } = await import("./modules/registryShelf");
+  const placeWalkPack = useCallback((walkPack: NonNullable<ReturnType<typeof validateWalkPack>>) => {
     const { addedNodes, addedEdges, unmapped } = expandWalk(
       walkPack.walk.steps,
       getNodes(),
@@ -54,7 +54,7 @@ export function OnrampNode({ data, id }: NodeProps<OnrampFlowNode>) {
     if (id !== "onramp-coinbase") return;
     const pending = takeWalkDeskExpand();
     if (!pending?.walk.steps.length) return;
-    void placeWalkPack(pending);
+    placeWalkPack(pending);
   }, [id, placeWalkPack]);
 
   return (

@@ -1,4 +1,4 @@
-"""worker-table-v1 shape checks — HTTP + MCP share one envelope (C + E spine)."""
+"""worker-table-v1 shape checks — shared HTTP and MCP table envelope."""
 from __future__ import annotations
 
 from typing import Any

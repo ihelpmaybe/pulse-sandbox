@@ -112,7 +112,7 @@ export async function fetchHexStakeSummary(
   chainId = PULSE_DESK_CHAIN_ID,
 ): Promise<HexStakeSummary> {
   return coalesce(
-    `hex-stakes:${rpcUrl}:${staker.toLowerCase()}`,
+    `hex-stakes:${chainId}:${rpcUrl}:${staker.toLowerCase()}`,
     POLITE.watchPollMs,
     () => fetchHexStakeSummaryUncached(rpcUrl, staker, chainId),
   );
@@ -171,9 +171,9 @@ async function fetchHexStakeSummaryUncached(
   let totalHearts = 0n;
 
   for (let i = 0; i < take; i++) {
-    const listCall = listResults[i]!;
-    if (!listCall.ok) {
-      return { ok: false, error: listCall.error };
+    const listCall = listResults[i];
+    if (!listCall || !listCall.ok) {
+      return { ok: false, error: listCall ? listCall.error : `missing stakeLists[${i}]` };
     }
     try {
       const decoded = decodeFunctionResult({

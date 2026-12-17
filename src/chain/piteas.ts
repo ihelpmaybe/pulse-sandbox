@@ -131,7 +131,11 @@ export async function quotePiteas(
     return { ok: false, error: "same token in/out" };
   }
 
-  const slip = opts?.allowedSlippage ?? 0.5;
+  const rawSlip = opts?.allowedSlippage ?? 0.5;
+  const slip =
+    typeof rawSlip === "number" && Number.isFinite(rawSlip)
+      ? Math.min(100, Math.max(0, rawSlip))
+      : 0.5;
   const params = new URLSearchParams({
     tokenInAddress: tokenInParam,
     tokenOutAddress: tokenOutParam,
@@ -227,8 +231,8 @@ export async function quotePiteas(
 
   let amountOutMin: string | undefined;
   try {
-    const bps = BigInt(Math.round((100 - slip) * 100));
-    amountOutMin = ((destAmount * bps) / 10_000n).toString(10);
+    const keepBps = Math.min(10_000, Math.max(0, Math.round((100 - slip) * 100)));
+    amountOutMin = ((destAmount * BigInt(keepBps)) / 10_000n).toString(10);
   } catch {
     /* skip */
   }

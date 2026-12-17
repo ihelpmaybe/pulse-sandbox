@@ -81,7 +81,8 @@ export async function addPulseChain(): Promise<void> {
   }
   try {
     await eth.request({ method: "wallet_addEthereumChain", params });
-  } catch {
+  } catch (e) {
+    if ((e as { code?: unknown } | null)?.code === 4001) return;
     window.open(
       "https://chainlist.org/chain/369",
       "_blank",

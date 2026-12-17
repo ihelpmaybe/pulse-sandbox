@@ -77,16 +77,16 @@ export async function estimateGasViaRpc(
       ? (`0x${tx.value.toString(16)}` as Hex)
       : ('0x0' as Hex);
 
-  const est = await rpcCall<Hex>(rpcUrl, 'eth_estimateGas', [
-    {
-      from,
-      to: tx.to,
-      data: tx.data,
-      value: valueHex,
-    },
-  ]);
-  if (!est.ok || !est.result) return null;
   try {
+    const est = await rpcCall<Hex>(rpcUrl, 'eth_estimateGas', [
+      {
+        from,
+        to: tx.to,
+        data: tx.data,
+        value: valueHex,
+      },
+    ]);
+    if (!est.ok || !est.result) return null;
     const gas = BigInt(est.result);
     return gas >= 0n ? gas : null;
   } catch {
@@ -121,6 +121,8 @@ export function summarizePulsexSwapFees(
     gasWei:
       gasLeg && gasLeg.costBaseApprox > 0n
         ? gasLeg.costBaseApprox
-        : gasWei ?? null,
+        : gasWei != null && gasWei > 0n
+          ? gasWei
+          : null,
   };
 }

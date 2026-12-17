@@ -2,6 +2,8 @@ import {
   decodeFunctionData,
   erc20Abi,
   formatEther,
+  getAddress,
+  isAddress,
   type Hex,
 } from "viem";
 import { clearSignFooter, clearSignLeadIn } from "../wallet/confirmCopy";
@@ -63,7 +65,7 @@ function decodeTokenCalldata(data: Hex): ApproveDecode | { recipient: string; am
 /** Address the armed wallet send or approval actually names. */
 export function reviewedWalletRecipient(line: ClearSignTxLine | undefined) {
   if (!line) return null;
-  if (line.data === "0x") return line.to;
+  if (line.data.toLowerCase() === "0x") return line.to;
   const token = decodeTokenCalldata(line.data);
   if (token) return "spender" in token ? token.spender : token.recipient;
   return line.payTo ?? null;
@@ -131,38 +133,53 @@ export function ClearSignTxSummary({
         ) : null}
       </div>
       {lines.map((line, i) => {
+        const lineChainId = line.chainId ?? chainId;
+        const lineChain = deskChainProfile(lineChainId);
         const { bytes, selector } = calldataHints(line.data);
         const tokenCall = decodeTokenCalldata(line.data);
         const approve = tokenCall && "spender" in tokenCall ? tokenCall : null;
         const transfer = tokenCall && "recipient" in tokenCall ? tokenCall : null;
-        const liquidity = reviewPulseXLiquidity(chainId, line.to, line.data, line.valueWei);
-        const swap = reviewRouterSwap(line.chainId ?? chainId, line.to, line.data, line.valueWei);
-        const mintra = reviewMintraCall(line.chainId ?? chainId, line.to, line.data);
+        const liquidity = reviewPulseXLiquidity(lineChainId, line.to, line.data, line.valueWei);
+        const swap = reviewRouterSwap(lineChainId, line.to, line.data, line.valueWei);
+        const mintra = reviewMintraCall(lineChainId, line.to, line.data);
         const listing = mintra?.functionName === "createListing" ? mintra.args[0] : null;
         const marketplace = listing ? splitAddrForVerify(line.to) : null;
-        const creating = !line.to || !line.to.startsWith("0x");
+        const trimmedTo = line.to.trim();
+        const creating = !trimmedTo;
+        const validTo = !creating && isAddress(trimmedTo, { strict: false });
+        const checksumTo = validTo ? getAddress(trimmedTo.toLowerCase()) : trimmedTo;
         /** Empty calldata can send native currency to any recipient, including a contract. */
         const nativeSend =
           !creating &&
-          line.data === "0x";
+          line.data.toLowerCase() === "0x";
         const recipient =
-          approve?.spender ?? transfer?.recipient ?? swap?.recipient ?? liquidity?.recipient ?? (nativeSend ? line.to : line.payTo);
+          approve?.spender ?? transfer?.recipient ?? swap?.recipient ?? liquidity?.recipient ?? (nativeSend ? checksumTo : line.payTo);
         const isApprove = Boolean(approve);
         const toExplorer =
-          !creating && chain.explorer && line.to.startsWith("0x")
-            ? `${chain.explorer.replace(/\/$/, "")}/address/${line.to}`
+          validTo && lineChain.explorer
+            ? `${lineChain.explorer.replace(/\/$/, "")}/address/${checksumTo}`
             : null;
         const recipParts = recipient ? splitAddrForVerify(recipient) : null;
         const contractKind = tokenCall ? "Token" : "Contract";
         const humanKind = isApprove ? "Spender" : "Pay to";
         const checkingApproval = selector.toLowerCase() === APPROVE_SEL;
-        const target = checkingApproval ? approve?.spender : line.to;
+        const target = checkingApproval ? approve?.spender : checksumTo;
         const manifestMatch = manifest && !!target &&
-          manifest.chainId === (line.chainId ?? chainId) &&
-          manifest.addresses.some(address => address.toLowerCase() === target.toLowerCase());
+          manifest.chainId === lineChainId &&
+          manifest.addresses.some((entry) => entry.toLowerCase() === target.toLowerCase());
         return (
           <div key={`${line.label}-${i}`} className="clear-sign-line">
             <div className="clear-sign-label">{line.label}</div>
+            {lineChainId !== chainId ? (
+              <div className="hint warn">
+                Step network · {lineChain.label} ({lineChainId})
+              </div>
+            ) : null}
+            {!creating && !validTo ? (
+              <div className="hint warn">
+                Destination is not a valid EVM address — stop and rebuild preview.
+              </div>
+            ) : null}
             {manifest && (
               <div className={manifestMatch ? "hint" : "hint warn"}>
                 {checkingApproval ? "Spender" : "Contract"} {manifestMatch
@@ -178,7 +195,12 @@ export function ClearSignTxSummary({
                 <div>Mintra Marketplace V2 · Buy listing {String(id)}</div>
                 <div>NFT recipient <code>{mintra.args[1][index]}</code></div>
                 <div>Quantity {String(mintra.args[2][index])}</div>
-                <div>Currency {mintra.args[3][index] === MINTRA_PLS_CURRENCY ? "PLS" : mintra.args[3][index]}</div>
+                <div>
+                  Currency{" "}
+                  {mintra.args[3][index]?.toLowerCase() === MINTRA_PLS_CURRENCY.toLowerCase()
+                    ? "PLS"
+                    : mintra.args[3][index]}
+                </div>
                 <div>Expected total price {String(mintra.args[4][index])} raw</div>
               </div>
             ))}
@@ -193,7 +215,12 @@ export function ClearSignTxSummary({
               <div>Marketplace <code className="addr-verify">{marketplace.head}<span className="addr-mid">{marketplace.mid}</span>{marketplace.tail}</code></div>
               <div>NFT contract <code>{listing.assetContract}</code></div>
               <div>Token ID {String(listing.tokenId)} · Quantity {String(listing.quantity)}</div>
-              <div>Currency {listing.currency === MINTRA_PLS_CURRENCY ? "PLS" : listing.currency}</div>
+              <div>
+                Currency{" "}
+                {listing.currency.toLowerCase() === MINTRA_PLS_CURRENCY.toLowerCase()
+                  ? "PLS"
+                  : listing.currency}
+              </div>
               <div>Price per token {String(listing.pricePerToken)} raw</div>
               <div>Start {String(listing.startTimestamp)} · End {String(listing.endTimestamp)} (Unix seconds)</div>
               <div>Reserved {listing.reserved ? "yes" : "no"}</div>
@@ -203,7 +230,7 @@ export function ClearSignTxSummary({
               {liquidity.details.map((detail, index) => <div key={index}>{detail}</div>)}
             </div>}
             {nativeSend ? (
-              <div className="hint clear-sign-payto" title={line.to}>
+              <div className="hint clear-sign-payto" title={checksumTo}>
                 To{" "}
                 {recipParts ? (
                   <code className="addr-verify">
@@ -212,7 +239,7 @@ export function ClearSignTxSummary({
                     <span className="addr-edge">{recipParts.tail}</span>
                   </code>
                 ) : (
-                  line.to
+                  checksumTo
                 )}
               </div>
             ) : (
@@ -229,10 +256,10 @@ export function ClearSignTxSummary({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        {line.to}
+                        {checksumTo}
                       </a>
                     ) : (
-                      line.to
+                      checksumTo
                     )}
                   </>
                 )}
@@ -280,18 +307,18 @@ export function ClearSignTxSummary({
             >
               {nativeSend ? (
                 <>
-                  Amount {formatEther(line.valueWei)} {chain.currency} ({line.valueWei.toString()} wei)
+                  Amount {formatEther(line.valueWei)} {lineChain.currency} ({line.valueWei.toString()} wei)
                 </>
               ) : tokenCall ? (
                 <>
-                  Native send {formatEther(line.valueWei)} {chain.currency}
+                  Native send {formatEther(line.valueWei)} {lineChain.currency}
                 </>
               ) : (
                 <>
                   Send amount{" "}
                   {line.valueWei > 0n
-                    ? `${formatEther(line.valueWei)} ${chain.currency}`
-                    : `0 ${chain.currency}`}
+                    ? `${formatEther(line.valueWei)} ${lineChain.currency}`
+                    : `0 ${lineChain.currency}`}
                 </>
               )}
             </div>

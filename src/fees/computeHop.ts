@@ -7,16 +7,35 @@ import type {
   HopLiveStamp,
 } from './types';
 
+function parsePositiveDigits(raw: string | undefined): bigint | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  try {
+    const val = BigInt(trimmed);
+    return val > 0n ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseNonNegativeDigits(raw: string | undefined): bigint | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  try {
+    return BigInt(trimmed);
+  } catch {
+    return null;
+  }
+}
+
 function liveStampMatches(
   stamp: HopLiveStamp | null | undefined,
   notionalIn: bigint,
 ): boolean {
-  if (!stamp?.amountInWei) return false;
-  try {
-    return BigInt(stamp.amountInWei) === notionalIn;
-  } catch {
-    return false;
-  }
+  const stampIn = parsePositiveDigits(stamp?.amountInWei);
+  return stampIn !== null && stampIn === notionalIn;
 }
 
 function computeHopFromLiveStamp(
@@ -24,10 +43,8 @@ function computeHopFromLiveStamp(
   notionalIn: bigint,
   stamp: HopLiveStamp,
 ): FeeHopOut & { warnings: string[] } {
-  let amountOut: bigint;
-  try {
-    amountOut = BigInt(stamp.amountOutWei);
-  } catch {
+  const amountOut = parseNonNegativeDigits(stamp.amountOutWei);
+  if (amountOut === null) {
     return {
       hopId: hop.id,
       label: hop.label,
@@ -37,11 +54,15 @@ function computeHopFromLiveStamp(
       warnings: [`hop ${hop.id}: invalid liveStamp.amountOutWei`],
     };
   }
-  if (amountOut < 0n) amountOut = 0n;
   const cost = notionalIn > amountOut ? notionalIn - amountOut : 0n;
   const warnings = [
-    `hop ${hop.id}: live stamp @ ${stamp.amountInWei} → ${stamp.amountOutWei} (quote)`,
+    `hop ${hop.id}: live stamp @ ${stamp.amountInWei.trim()} → ${stamp.amountOutWei.trim()} (quote)`,
   ];
+  if (amountOut > notionalIn) {
+    warnings.push(
+      `hop ${hop.id}: live stamp out > in (${stamp.amountOutWei.trim()} > ${stamp.amountInWei.trim()}) — units/tokens may differ; cost treated as 0`,
+    );
+  }
   return {
     hopId: hop.id,
     label: hop.label,
@@ -65,8 +86,7 @@ function legsForCompute(
   includeSlippage: boolean,
 ): FeeLeg[] {
   if (includeSlippage !== false) return hop.legs;
-  const filtered = hop.legs.filter((leg) => leg.kind !== "slippage");
-  return filtered.length > 0 ? filtered : hop.legs;
+  return hop.legs.filter((leg) => leg.kind !== "slippage");
 }
 
 export function computeHop(

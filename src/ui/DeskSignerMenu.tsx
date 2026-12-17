@@ -3,7 +3,7 @@
  * Replaces the sprawling LabAddressBar on the primary topbar row.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isAddress } from "viem";
+import { getAddress, isAddress } from "viem";
 import { ANVIL_ACCOUNT_0 as ANVIL_LAB_HD_0 } from "../lab/anvilAddress";
 import { useDesk } from "../desk/DeskContext";
 import {
@@ -32,11 +32,23 @@ import { ReceiveQrFace } from "./ReceiveQrFace";
 /** Foundry / Anvil account #0 — for local test-chain practice only. */
 export { ANVIL_LAB_HD_0 };
 
-function normalizePaste(raw: string): string | null {
+type PasteResult =
+  | { ok: true; address: string }
+  | { ok: false; error: string };
+
+function normalizePaste(raw: string): PasteResult {
   const t = raw.trim();
-  if (!t) return null;
-  const with0x = t.startsWith("0x") ? t : `0x${t}`;
-  return isAddress(with0x, { strict: false }) ? with0x : null;
+  if (!t) return { ok: false, error: "Paste a valid 0x address" };
+  const body = /^0x/i.test(t) ? t.slice(2) : t;
+  if (!/^[0-9a-fA-F]{40}$/.test(body)) {
+    return { ok: false, error: "Paste a valid 0x address" };
+  }
+  const with0x = `0x${body}`;
+  const isMonoCase = /^[0-9a-f]{40}$/.test(body) || /^[0-9A-F]{40}$/.test(body);
+  if (!isMonoCase && !isAddress(with0x, { strict: true })) {
+    return { ok: false, error: "Address checksum is invalid — check for a typo" };
+  }
+  return { ok: true, address: getAddress(with0x.toLowerCase()) };
 }
 
 function shortAddr(address: string): string {
@@ -55,6 +67,16 @@ export function DeskSignerMenu() {
   const [pickRdns, setPickRdns] = useState<string>("");
   const [trezorAccount, setTrezorAccount] = useState(0);
   const [showReceive, setShowReceive] = useState(false);
+  const mountedRef = useRef(true);
+  const connectEpochRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      connectEpochRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,27 +127,30 @@ export function DeskSignerMenu() {
   }, [applyLab, close, rpcUrl]);
 
   const applyPasted = useCallback(() => {
-    const n = normalizePaste(draft);
-    if (!n) {
-      setHint("Paste a valid 0x address");
+    const res = normalizePaste(draft);
+    if (!res.ok) {
+      setHint(res.error);
       return;
     }
-    applyLab(n);
+    applyLab(res.address);
     close();
   }, [applyLab, close, draft]);
 
   const connectTrezor = useCallback(async () => {
+    const epoch = ++connectEpochRef.current;
     setConnecting("trezor");
     setHint(null);
     try {
       if (!isSuiteConnectInited()) {
         const warm = await warmSuiteModule();
+        if (!mountedRef.current || connectEpochRef.current !== epoch) return;
         if (!warm.ok) {
           setHint(plainConnectError(warm.error));
           return;
         }
       }
       const result = await exportAddressFromGesture(trezorAccount);
+      if (!mountedRef.current || connectEpochRef.current !== epoch) return;
       if (!result.ok) {
         setHint(plainConnectError(result.error));
         return;
@@ -137,19 +162,25 @@ export function DeskSignerMenu() {
       setHint(null);
       close();
     } catch (e) {
+      if (!mountedRef.current || connectEpochRef.current !== epoch) return;
       setHint(e instanceof Error ? e.message : "Trezor / Suite connect failed");
     } finally {
-      setConnecting(null);
+      if (mountedRef.current && connectEpochRef.current === epoch) {
+        setConnecting(null);
+      }
     }
   }, [close, setAddress, trezorAccount]);
 
   const connectBrowser = useCallback(async () => {
+    const epoch = ++connectEpochRef.current;
     setConnecting("injected");
     setHint(null);
+    let attached = false;
     try {
       let list = wallets;
       if (list.length === 0) {
         list = await discoverEip6963Wallets();
+        if (!mountedRef.current || connectEpochRef.current !== epoch) return;
         setWallets(list);
       }
       const picked = list.find((w) => w.rdns === pickRdns) || list[0] || null;
@@ -157,28 +188,49 @@ export function DeskSignerMenu() {
         setHint(injectedProviderHint());
         return;
       }
-      setPreferredInjectedProvider(picked.provider);
-      rememberInjectRdns(picked.rdns);
-      setPickRdns(picked.rdns);
-      await ensureInjectedChain(chainId, rpcUrl, picked.provider);
+      // Request accounts first so locked wallets authorize before chain switch.
       const accounts = await requestInjectedAccounts(picked.provider);
+      if (!mountedRef.current || connectEpochRef.current !== epoch) return;
       const first = accounts[0];
       if (!first || !isAddress(first, { strict: false })) {
         setHint("Wallet returned no account");
         return;
       }
+      setPreferredInjectedProvider(picked.provider);
+      rememberInjectRdns(picked.rdns);
+      setPickRdns(picked.rdns);
+      attached = true;
+      let chainHint: string | null = null;
+      try {
+        await ensureInjectedChain(chainId, rpcUrl, picked.provider);
+      } catch (e) {
+        chainHint =
+          e instanceof Error
+            ? e.message
+            : "Wallet connected, but network switch was not approved";
+      }
+      if (!mountedRef.current || connectEpochRef.current !== epoch) return;
       setAddress(first, "injected");
       setDraft(first);
-      setHint(null);
-      close();
+      setHint(chainHint);
+      if (!chainHint) close();
     } catch (e) {
+      if (!attached && addressSource !== "injected") {
+        setPreferredInjectedProvider(null);
+        rememberInjectRdns(null);
+      }
+      if (!mountedRef.current || connectEpochRef.current !== epoch) return;
       setHint(e instanceof Error ? e.message : "Browser wallet connect failed");
     } finally {
-      setConnecting(null);
+      if (mountedRef.current && connectEpochRef.current === epoch) {
+        setConnecting(null);
+      }
     }
-  }, [chainId, close, pickRdns, rpcUrl, setAddress, wallets]);
+  }, [addressSource, chainId, close, pickRdns, rpcUrl, setAddress, wallets]);
 
   const clear = useCallback(() => {
+    connectEpochRef.current += 1;
+    setConnecting(null);
     setHint(null);
     setDraft("");
     setShowReceive(false);
@@ -209,11 +261,18 @@ export function DeskSignerMenu() {
       setDraft(next);
     };
 
+    const onDisconnect = () => {
+      clear();
+      setHint("Browser wallet disconnected");
+    };
+
     provider.on("accountsChanged", onAccounts);
+    provider.on("disconnect", onDisconnect);
     return () => {
       provider.removeListener?.("accountsChanged", onAccounts);
+      provider.removeListener?.("disconnect", onDisconnect);
     };
-  }, [addressSource, clear, setAddress]);
+  }, [addressSource, clear, pickRdns, setAddress]);
 
   const active = Boolean(address && addressSource);
   const practiceAccount = addressSource === "lab" && address?.toLowerCase() === ANVIL_LAB_HD_0.toLowerCase();

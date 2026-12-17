@@ -67,7 +67,11 @@ async function fetchProbe(
 ): Promise<LocalProbeResult> {
   const checkedAt = Date.now();
   try {
-    const r = await fetch(path, { method: "GET" });
+    const signal =
+      typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(4000)
+        : undefined;
+    const r = await fetch(path, { method: "GET", ...(signal ? { signal } : {}) });
     if (r.ok) {
       let note = ok.note;
       if (role === "Bridge") {

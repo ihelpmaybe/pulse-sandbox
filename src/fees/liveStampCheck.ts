@@ -7,6 +7,18 @@ export type LiveStampMismatch = {
   corridorIn: bigint;
 };
 
+function parsePositiveStampWei(raw: string | undefined): bigint | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  try {
+    const val = BigInt(trimmed);
+    return val > 0n ? val : null;
+  } catch {
+    return null;
+  }
+}
+
 /** First hop whose liveStamp.amountInWei ≠ corridor amount (for one-click set). */
 export function firstLiveStampMismatch(
   corridor: Corridor,
@@ -15,12 +27,8 @@ export function firstLiveStampMismatch(
   for (const hop of corridor.hops) {
     const stamp = hop.liveStamp;
     if (!stamp?.amountInWei) continue;
-    let stampIn: bigint;
-    try {
-      stampIn = BigInt(stamp.amountInWei);
-    } catch {
-      continue;
-    }
+    const stampIn = parsePositiveStampWei(stamp.amountInWei);
+    if (stampIn === null) continue;
     if (stampIn !== amountInBase) {
       return { hopLabel: hop.label, stamp, stampIn, corridorIn: amountInBase };
     }
@@ -37,16 +45,14 @@ export function liveStampAmountWarnings(
   for (const hop of corridor.hops) {
     const stamp = hop.liveStamp;
     if (!stamp?.amountInWei) continue;
-    let stampIn: bigint;
-    try {
-      stampIn = BigInt(stamp.amountInWei);
-    } catch {
+    const stampIn = parsePositiveStampWei(stamp.amountInWei);
+    if (stampIn === null) {
       warnings.push(`hop ${hop.label}: liveStamp amountInWei invalid`);
       continue;
     }
     if (stampIn !== amountInBase) {
       warnings.push(
-        `${hop.label}: liveStamp in ${stamp.amountInWei} ≠ corridor amount ${amountInBase.toString()} — rank/recalc uses fee legs for this hop`,
+        `${hop.label}: liveStamp in ${stamp.amountInWei.trim()} ≠ corridor amount ${amountInBase.toString()} — rank/recalc uses fee legs for this hop`,
       );
     }
   }

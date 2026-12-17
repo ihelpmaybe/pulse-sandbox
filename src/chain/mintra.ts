@@ -7,6 +7,7 @@ import {
   encodeFunctionData,
   getAddress,
   isAddress,
+  maxUint256,
   type Address,
   type Hex,
 } from "viem";
@@ -104,12 +105,15 @@ function parseAddr(raw: string, label: string): Address | { error: string } {
   return getAddress(s);
 }
 
+const UINT128_MAX = (1n << 128n) - 1n;
+
 function parseUint(raw: string, label: string): bigint | { error: string } {
   const s = raw.trim();
   if (!s) return { error: `${label} required` };
   try {
-    if (s.startsWith("0x")) return BigInt(s);
-    return BigInt(s);
+    const v = BigInt(s);
+    if (v < 0n || v > maxUint256) return { error: `${label}: must fit uint256` };
+    return v;
   } catch {
     return { error: `${label}: bad number` };
   }
@@ -194,8 +198,10 @@ export function prepareMintraCreateListing(args: {
   if (typeof pricePerToken === "object") return pricePerToken;
   const startTs = parseUint(args.startTimestamp, "startTimestamp");
   if (typeof startTs === "object") return startTs;
+  if (startTs > UINT128_MAX) return { error: "startTimestamp: must fit uint128" };
   const endTs = parseUint(args.endTimestamp, "endTimestamp");
   if (typeof endTs === "object") return endTs;
+  if (endTs > UINT128_MAX) return { error: "endTimestamp: must fit uint128" };
   const reserved = parseBool(args.reserved);
   if (typeof reserved === "object") return reserved;
 

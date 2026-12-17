@@ -195,10 +195,10 @@ function parseRubicRoute(
 function destAmountSortKey(amount: string): bigint {
   try {
     const t = amount.trim();
-    if (/^\d+$/.test(t)) return BigInt(t);
+    if (!/^\d+(\.\d+)?$/.test(t)) return 0n;
     const [w, f = ""] = t.split(".");
     const frac = (f + "000000").slice(0, 6);
-    return BigInt(`${w}${frac}`.replace(/^0+(?=\d)/, "") || "0");
+    return BigInt(w) * 1_000_000n + BigInt(frac);
   } catch {
     return 0n;
   }
@@ -273,10 +273,11 @@ export async function quoteRubicCompare(
     )
     .filter((r): r is RubicCompareRoute => r != null);
 
-  parsed.sort(
-    (a, b) =>
-      Number(destAmountSortKey(b.destAmount) - destAmountSortKey(a.destAmount)),
-  );
+  parsed.sort((a, b) => {
+    const ka = destAmountSortKey(a.destAmount);
+    const kb = destAmountSortKey(b.destAmount);
+    return kb > ka ? 1 : kb < ka ? -1 : 0;
+  });
 
   const top = parsed.slice(0, Math.max(1, limit));
   if (!top.length) {

@@ -53,29 +53,33 @@ type AgentHolding = NonNullable<AgentBagJson["holdings"]>[number] & {
 
 function toSnap(address: string, j: AgentBagJson): DeskBagSnapshot {
   if (!Array.isArray(j?.holdings)) throw new Error("Scanner response is missing holdings");
-  if (j.address != null && j.address.toLowerCase() !== address.toLowerCase()) {
+  if (
+    j.address != null &&
+    (typeof j.address !== "string" || j.address.toLowerCase() !== address.toLowerCase())
+  ) {
     throw new Error("Scanner returned holdings for a different wallet");
   }
-  const holdings: DeskBagHolding[] = (j.holdings as AgentHolding[]).map(
-    (h) => {
+  const holdings: DeskBagHolding[] = (j.holdings as AgentHolding[])
+    .filter((h): h is AgentHolding => h != null && typeof h === "object")
+    .map((h) => {
       const tokenAddress = h.tokenAddress || h.address || null;
       const priced = !!h.priced && h.usd != null && Number.isFinite(Number(h.usd));
+      const rawAmount = Number(h.amount);
       return {
         symbol: faceSymbol(h.symbol, tokenAddress),
         kind: String(h.kind || "token"),
-        amount: Number(h.amount) || 0,
+        amount: Number.isFinite(rawAmount) ? rawAmount : 0,
         usd: priced ? Number(h.usd) : null,
         priced,
         tokenAddress,
       };
-    },
-  );
+    });
   const pricedUsd = sumPricedHoldings(holdings);
   const unpricedCount = holdings.filter((h) => !h.priced).length;
   return {
     v: 1,
     address,
-    at: j.at || new Date().toISOString(),
+    at: typeof j.at === "string" && j.at.trim() ? j.at : new Date().toISOString(),
     pricedUsd,
     unpricedCount,
     holdings,
@@ -83,14 +87,26 @@ function toSnap(address: string, j: AgentBagJson): DeskBagSnapshot {
   };
 }
 
-async function loadBagSnapshot(address: string, oursUp: boolean, rpcUrl: string) {
+async function loadBagSnapshot(
+  address: string,
+  oursUp: boolean,
+  rpcUrl: string,
+  signal?: AbortSignal,
+) {
   if (oursUp) {
     try {
-      const response = await fetch(`/portfolio-bag?address=${encodeURIComponent(address)}`);
+      const response = await fetch(
+        `/portfolio-bag?address=${encodeURIComponent(address)}`,
+        { signal },
+      );
       if (response.ok) return toSnap(address, await response.json());
-    } catch {
+    } catch (e) {
+      if (signal?.aborted) throw e;
       // An unavailable scanner or unusable response falls back to desk balances.
     }
+  }
+  if (signal?.aborted) {
+    throw new DOMException("Aborted", "AbortError");
   }
   return buildDegradedBagSnapshot(rpcUrl, address);
 }
@@ -110,6 +126,20 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
   const [selectedKind, setSelectedKind] = useState("");
   const [includeChart, setIncludeChart] = useState(false);
   const [bars, setBars] = useState<WalkPackBar[]>([]);
+  const mountedRef = useRef(true);
+  const reqSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const autoDegraded = useRef<string | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      autoDegraded.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     setShowDust(false);
@@ -136,10 +166,18 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
       setState("err");
       return;
     }
+    const seq = ++reqSeqRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setState("loading");
     setErr(null);
     try {
-      const next = await loadBagSnapshot(address, oursUp, rpcUrl);
+      const next = await loadBagSnapshot(address, oursUp, rpcUrl, controller.signal);
+      if (!mountedRef.current || reqSeqRef.current !== seq || controller.signal.aborted) {
+        return;
+      }
       const time = Math.floor(Date.parse(next.at) / 1000);
       if (next.source === "ours" && Number.isFinite(time) && Number.isFinite(next.pricedUsd)
         && next.holdings.some(h => h.priced)) {
@@ -155,13 +193,19 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
       setState("ok");
       setErr(null);
     } catch (e) {
+      if (!mountedRef.current || reqSeqRef.current !== seq || controller.signal.aborted) {
+        return;
+      }
       setState("err");
       setErr(e instanceof Error ? e.message : "bag failed");
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
     }
   }, [address, oursUp, rpcUrl]);
 
   /** Scanner optional — cold open loads core coins from desk RPC when :3131 is down. */
-  const autoDegraded = useRef<string | null>(null);
   useEffect(() => {
     if (!address || oursUp) return;
     if (readBagSnapshot(address)) return;
@@ -309,13 +353,14 @@ function WalletBagPanel({ address, oursUp, rpcUrl }: Props) {
               key={v.id}
               type="button"
               disabled={!address}
-              onClick={() =>
+              onClick={() => {
+                if (!address) return;
                 window.open(
                   portfolioOpenUrl(v, address),
                   "_blank",
                   "noopener,noreferrer",
-                )
-              }
+                );
+              }}
               title={v.role}
             >
               {v.label}

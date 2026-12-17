@@ -99,14 +99,27 @@ if (fileHas("src/lab/signDeskTx.ts", "anvilSimBroadcast")) {
   if (existsSync(signDeskPath)) {
     const signDesk = readFileSync(signDeskPath, "utf8");
     const labGate = signDesk.indexOf("Lab HD never routes through Connect");
+    const labBranch = signDesk.indexOf('if (args.addressSource === "lab")');
+    const anvilReturn =
+      labBranch >= 0 ? signDesk.indexOf("return anvilSimBroadcast", labBranch) : -1;
+    const trezorGuard = signDesk.indexOf('if (args.addressSource !== "trezor")');
     const connectLegacy = signDesk.indexOf("return signAndBroadcastLegacy");
+    const labSlice =
+      labBranch >= 0 && trezorGuard > labBranch
+        ? signDesk.slice(labBranch, trezorGuard)
+        : "";
+    const labCallsConnect =
+      /signAndBroadcastLegacy|TrezorConnect/.test(labSlice);
     if (
       labGate >= 0 &&
-      connectLegacy >= 0 &&
+      labBranch >= 0 &&
+      anvilReturn > labBranch &&
+      trezorGuard > anvilReturn &&
+      connectLegacy > trezorGuard &&
       labGate < connectLegacy &&
-      signDesk.includes("Lab HD never routes through Connect")
+      !labCallsConnect
     ) {
-      ok("lab-never-connect", "lab branch before Connect legacy in signDeskTx");
+      ok("lab-never-connect", "lab branch returns before Connect legacy in signDeskTx");
     } else {
       fail("lab-never-connect", "signDeskTx lab/Connect order or gate comment");
     }
