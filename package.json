@@ -44,7 +44,7 @@
   "dependencies": {
     "@provex/abis": "2.2.0",
     "@trezor/connect-web": "10.0.1",
-    "@xyflow/react": "12.12.1",
+    "@xyflow/react": "13.1.0",
     "events": "3.3.0",
     "lightweight-charts": "5.0.9",
     "qrcode": "1.5.4",
