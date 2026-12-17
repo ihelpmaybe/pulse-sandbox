@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 license = { text = "UNLICENSED" }
 
 [project.optional-dependencies]
-mcp = ["mcp==1.30.0"]
+mcp = ["mcp==2.3.0"]
 
 [project.scripts]
 pulse-worker = "pulse_worker.serve_health:main"
