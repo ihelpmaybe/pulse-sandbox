@@ -15,7 +15,7 @@ import { portfolioVenueById } from "./src/modules/portfolio";
 import { PULSE_BLOCKSCOUT_API } from "./src/lib/blockscout";
 import { POLITE, RPC_HOST_MAX_PER_WINDOW, RPC_HOST_WINDOW_MS } from "./src/lib/polite";
 import { isLanOrLocal, rpcProxyAllowed } from "./src/lib/rpcUrlPolicy";
-import { deskChainRpcHosts } from "./src/modules/desk-chains";
+import { deskChainRpcHosts } from "./src/modules/desk-chains-full";
 import { RPC_ALLOW_HOSTS as PULSE_ETH_RPC_HOSTS } from "./src/modules/rpc-endpoints";
 
 /** Pulse pack + every viem/chains public HTTP host — multi-chain desk. */

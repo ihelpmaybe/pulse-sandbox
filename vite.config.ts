@@ -48,6 +48,13 @@ export default defineConfig(({ command }) => ({
             return "vendor-xyflow";
           }
           if (
+            (normalized.includes("/node_modules/viem/_esm/chains/") ||
+              normalized.includes("/node_modules/viem/chains/")) &&
+            !normalized.endsWith("/chains/definitions/pulsechain.js")
+          ) {
+            return "vendor-viem-chains";
+          }
+          if (
             normalized.includes("/node_modules/viem/") ||
             normalized.includes("/node_modules/abitype/") ||
             normalized.includes("/node_modules/@noble/") ||

@@ -19,7 +19,6 @@ out/
 # TypeScript / Vite
 *.tsbuildinfo
 .vite/
-node_modules/.vite-temp/
 
 # env / secrets — never commit
 .env
@@ -45,15 +44,11 @@ lab/desk-reach-raw.json
 lab/_swarm-raw/
 lab/_codex*.pid
 lab/_codex*-meta.txt
-lab/_codex*-last-message.txt
 lab/*-last-message.txt
 lab/codex-*.jsonl
-lab/codex-wake-last.jsonl
-lab/codex-exec*.jsonl
 lab/_codex-wake-chain-meta.txt
 
 # local Python env
-worker/.venv/
 .venv/
 
 # local scratch scripts & backups

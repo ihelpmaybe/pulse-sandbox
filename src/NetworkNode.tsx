@@ -11,6 +11,9 @@ import {
   DESK_CHAINS,
   deskChainProfile,
   filterDeskChains,
+  isFullDeskCatalogLoaded,
+  isKnownDeskChain,
+  loadFullDeskChains,
 } from "./modules/desk-chains";
 
 import { PULSE_TEST_CHAIN_ID } from "./chain/testMarket";
@@ -39,15 +42,47 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
     isPulseHome,
     addressSource,
   } = useDesk();
-  const profile = deskChainProfile(chainId);
-  const selected = rpcUrl || profile.defaultRpcUrl;
   const [chainQuery, setChainQuery] = useState("");
   const [showTestnets, setShowTestnets] = useState(false);
   const [fullCatalog, setFullCatalog] = useState(false);
+  const [catalogRev, setCatalogRev] = useState(0);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [homeHint, setHomeHint] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
   const mountedRef = useRef(true);
   const switchSeqRef = useRef(0);
+
+  const profile = useMemo(() => {
+    if (catalogRev < 0) return deskChainProfile(chainId);
+    return deskChainProfile(chainId);
+  }, [catalogRev, chainId]);
+  const selected = rpcUrl || profile.defaultRpcUrl;
+
+  const needFullCatalog = fullCatalog || !isKnownDeskChain(chainId);
+
+  useEffect(() => {
+    if (!needFullCatalog || isFullDeskCatalogLoaded()) return;
+    let active = true;
+    setCatalogLoading(true);
+    setCatalogError(null);
+    void loadFullDeskChains()
+      .then(() => {
+        if (!active) return;
+        setCatalogRev((rev) => rev + 1);
+      })
+      .catch(() => {
+        if (!active) return;
+        setCatalogError("Failed to load full EVM catalog.");
+      })
+      .finally(() => {
+        if (!active) return;
+        setCatalogLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [needFullCatalog]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -56,15 +91,14 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
     };
   }, []);
 
-  const chainChoices = useMemo(
-    () =>
-      filterDeskChains(chainQuery, {
-        includeTestnets: showTestnets,
-        fullCatalog,
-        limit: fullCatalog ? 100 : 8,
-      }),
-    [chainQuery, showTestnets, fullCatalog],
-  );
+  const chainChoices = useMemo(() => {
+    if (catalogRev < 0) return [];
+    return filterDeskChains(chainQuery, {
+      includeTestnets: showTestnets,
+      fullCatalog,
+      limit: fullCatalog ? 100 : 8,
+    });
+  }, [catalogRev, chainQuery, showTestnets, fullCatalog]);
 
   const pulseTestInList = chainChoices.some(
     (c) => c.chainId === PULSE_TEST_CHAIN_ID,
@@ -139,9 +173,17 @@ export function NetworkNode({ id }: NodeProps<NetworkFlowNode>) {
       <div className="net-rpc nodrag">
         <span className="net-rpc-label">
           {fullCatalog
-            ? `Full EVM catalog · ${DESK_CHAINS.length} (not day-one product)`
+            ? catalogLoading
+              ? "Loading full EVM catalog…"
+              : `Full EVM catalog · ${DESK_CHAINS.length} (not day-one product)`
             : "Pulse + Ethereum · no every-L2 sprawl"}
         </span>
+        {catalogLoading ? (
+          <span className="hint" role="status">Loading EVM chain catalog…</span>
+        ) : null}
+        {catalogError ? (
+          <span className="hint warn" role="status">{catalogError}</span>
+        ) : null}
         <input
           type="text"
           className="nodrag nowheel"

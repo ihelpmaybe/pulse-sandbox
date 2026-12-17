@@ -1,52 +1,21 @@
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type Dispatch,
-  type MouseEvent as ReactMouseEvent,
-  type SetStateAction,
+  useCallback, useEffect, useMemo, useRef, useState,
+  type ChangeEvent, type Dispatch, type MouseEvent as ReactMouseEvent, type SetStateAction,
 } from "react";
 import {
-  addEdge,
-  reconnectEdge,
-  useEdgesState,
-  useNodesState,
-  type Connection,
-  type Edge,
-  type Node,
-  type OnConnect,
-  type OnEdgesChange,
-  type OnNodesChange,
-  type OnReconnect,
-  type ReactFlowInstance,
+  addEdge, reconnectEdge, useEdgesState, useNodesState,
+  type Connection, type Edge, type Node, type OnConnect,
+  type OnEdgesChange, type OnNodesChange, type OnReconnect, type ReactFlowInstance,
 } from "@xyflow/react";
 import { useDesk } from "./DeskContext";
-import {
-  buildSnapshot,
-  ensureLockedCore,
-  ensureStarterDesk,
-  saveToLocalStorage,
-} from "./deskPersist";
+import { buildSnapshot, ensureLockedCore, ensureStarterDesk, saveToLocalStorage } from "./deskPersist";
 import { placeNearDeskAnchor } from "./placeNearFlow";
-import {
-  clearDeskSelection,
-  scheduleFitNewNodes,
-} from "./scheduleFitNew";
+import { clearDeskSelection, scheduleFitNewNodes } from "./scheduleFitNew";
 import { applyDeskModules, tidyAndWireDesk } from "./applyDeskModules";
-import {
-  mergeCorridorEdges,
-  shouldSyncCorridorEdges,
-} from "../fees/corridorEdges";
-import {
-  MODULE_REGISTRY,
-  suiteWalletEdge,
-  type ModuleDef,
-} from "../modules/registry";
+import { mergeCorridorEdges, shouldSyncCorridorEdges } from "../fees/corridorEdges";
+import { MODULE_REGISTRY, suiteWalletEdge, type ModuleDef } from "../modules/registry";
 import { LOCKED_DESK_IDS } from "./deskLockedIds";
-import { useCorridorFlowEdges } from "./useCorridorFlowEdges";
+import { LABEL_MIN_ZOOM, useCorridorFlowEdges } from "./useCorridorFlowEdges";
 import { useMoneyArrows } from "./useMoneyArrows";
 import { deskHandEdgeFields } from "./deskEdgeDefaults";
 import { useDeskCanvasPersistEffects } from "./useDeskCanvasPersistEffects";
@@ -63,7 +32,7 @@ export type DeskCanvasApi = {
   flowEdges: Edge[];
   rfRef: React.MutableRefObject<ReactFlowInstance | null>;
   setRf: (inst: ReactFlowInstance | null) => void;
-  setZoom: (z: number) => void;
+  onZoomChange: (z: number) => void;
   shelfOpen: boolean;
   setShelfOpen: Dispatch<SetStateAction<boolean>>;
   saveFlash: boolean;
@@ -113,7 +82,12 @@ export function useDeskCanvas(): DeskCanvasApi {
   const rfRef = useRef<ReactFlowInstance | null>(null);
   rfRef.current = rf;
   const [shelfOpen, setShelfOpen] = useState(true);
-  const [zoom, setZoom] = useState(1);
+  const [zoomShowsLabels, setZoomShowsLabels] = useState(true);
+  const onZoomChange = useCallback((z: number) => {
+    if (!Number.isFinite(z)) return;
+    const next = z >= LABEL_MIN_ZOOM;
+    setZoomShowsLabels((prev) => (prev === next ? prev : next));
+  }, []);
   const blankCount = useRef(0);
   const dropCount = useRef(0);
   const tidyFitTimerRef = useRef<number | null>(null);
@@ -132,7 +106,12 @@ export function useDeskCanvas(): DeskCanvasApi {
     () => nodes.filter((n) => n.selected).length,
     [nodes],
   );
-  const flowEdges = useCorridorFlowEdges(nodes, edges, zoom, selectedNodeCount);
+  const flowEdges = useCorridorFlowEdges(
+    nodes,
+    edges,
+    zoomShowsLabels,
+    selectedNodeCount,
+  );
   useMoneyArrows(nodes, edges, setEdges, address);
 
   const onMinimapClick = useCallback(
@@ -463,7 +442,7 @@ export function useDeskCanvas(): DeskCanvasApi {
     flowEdges,
     rfRef,
     setRf,
-    setZoom,
+    onZoomChange,
     shelfOpen,
     setShelfOpen,
     saveFlash,

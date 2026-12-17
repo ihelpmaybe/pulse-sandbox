@@ -1,10 +1,8 @@
 /**
- * Desk multi-chain — wrap viem/chains (don’t invent a registry).
+ * Desk multi-chain — wrap viem/chains lazily (don’t invent a registry).
  * Pulse (369) = product focus. Ethereum (1) = exit / peer home.
  * Full EVM catalog stays for paste/arm, but day-one UI is not every-L2 sprawl (B21).
  */
-import type { Chain } from "viem";
-import * as viemChains from "viem/chains";
 import {
   DEFAULT_ETH_RPC_URL,
   ETH_MAINNET_CHAIN_ID,
@@ -33,110 +31,86 @@ export type DeskChainProfile = {
   testnet?: boolean;
 };
 
-function httpUrls(chain: Chain): string[] {
-  const http = chain.rpcUrls?.default?.http;
-  return Array.isArray(http) ? http.filter((u) => typeof u === "string") : [];
-}
+const PULSE_TEST_RPC_URL = "https://rpc.v4.testnet.pulsechain.com";
 
-function explorerUrl(chain: Chain): string {
-  const ex = chain.blockExplorers?.default?.url;
-  return typeof ex === "string" ? ex : "";
-}
-
-function fromViem(key: string, chain: Chain): DeskChainProfile | null {
-  const urls = httpUrls(chain);
-  if (!urls.length && chain.id !== PULSECHAIN.chainId) {
-    /* still list — operator pastes RPC if public list empty */
-  }
-  const defaultRpcUrl = urls[0] ?? "";
-  const httpRpcs: RpcEndpoint[] = urls.map((url) => ({
-    url,
-    kind: "http" as const,
-  }));
-  return {
-    chainId: chain.id,
-    label: chain.name,
-    currency: chain.nativeCurrency?.symbol ?? "ETH",
-    explorer: explorerUrl(chain),
-    defaultRpcUrl,
-    httpRpcs,
-    home: chain.id === PULSECHAIN.chainId,
-    key,
-    testnet: Boolean(chain.testnet),
-  };
-}
-
-function isChain(x: unknown): x is Chain {
-  return (
-    typeof x === "object" &&
-    x !== null &&
-    "id" in x &&
-    typeof (x as Chain).id === "number" &&
-    "name" in x
+/** Core startup seed (focus + lab chains) — keeps viem/chains out of initial bundle. */
+function buildCoreSeed(): DeskChainProfile[] {
+  const ethHttpRpcs: RpcEndpoint[] = ETH_RPC_ENDPOINTS.filter(
+    (e) => e.kind === "http",
   );
-}
-
-/** Full EVM catalog from viem — one profile per chain id (first key wins). */
-function buildCatalog(): DeskChainProfile[] {
-  const byId = new Map<number, DeskChainProfile>();
-
-  for (const [key, val] of Object.entries(viemChains)) {
-    if (!isChain(val)) continue;
-    if (byId.has(val.id)) continue;
-    const row = fromViem(key, val);
-    if (row) byId.set(val.id, row);
-  }
-
-  /* Pulse: merge desk RPC pack + Anvil/Lite local on home profile */
-  const pulse = byId.get(PULSECHAIN.chainId);
-  const pulseRpcs: RpcEndpoint[] = [
-    ...networkHttpRpcs(),
-    ...(pulse?.httpRpcs ?? []).filter(
-      (e) => !networkHttpRpcs().some((p) => p.url === e.url),
-    ),
+  return [
+    {
+      chainId: PULSECHAIN.chainId,
+      label: PULSECHAIN.label,
+      currency: PULSECHAIN.currency,
+      explorer: PULSECHAIN.explorer,
+      defaultRpcUrl: DEFAULT_RPC_URL,
+      httpRpcs: networkHttpRpcs(),
+      home: true,
+      key: "pulsechain",
+      testnet: false,
+    },
+    {
+      chainId: ETH_MAINNET_CHAIN_ID,
+      label: "Ethereum",
+      currency: "ETH",
+      explorer: "https://etherscan.io",
+      defaultRpcUrl: DEFAULT_ETH_RPC_URL,
+      httpRpcs: ethHttpRpcs,
+      home: false,
+      key: "mainnet",
+      testnet: false,
+    },
+    {
+      chainId: PULSE_TEST_CHAIN_ID,
+      label: "PulseChain V4",
+      currency: "v4PLS",
+      explorer: "https://scan.v4.testnet.pulsechain.com",
+      defaultRpcUrl: PULSE_TEST_RPC_URL,
+      httpRpcs: [{ url: PULSE_TEST_RPC_URL, kind: "http" }],
+      home: false,
+      key: "pulsechainV4",
+      testnet: true,
+    },
   ];
-  byId.set(PULSECHAIN.chainId, {
-    chainId: PULSECHAIN.chainId,
-    label: PULSECHAIN.label,
-    currency: PULSECHAIN.currency,
-    explorer: PULSECHAIN.explorer,
-    defaultRpcUrl: DEFAULT_RPC_URL,
-    httpRpcs: pulseRpcs,
-    home: true,
-    key: "pulsechain",
-    testnet: false,
-  });
-
-  /* ETH: ensure our allowlisted pack is present */
-  const eth = byId.get(ETH_MAINNET_CHAIN_ID);
-  const ethExtra = ETH_RPC_ENDPOINTS.filter(
-    (e) => e.kind === "http" && !(eth?.httpRpcs.some((x) => x.url === e.url)),
-  );
-  byId.set(ETH_MAINNET_CHAIN_ID, {
-    chainId: ETH_MAINNET_CHAIN_ID,
-    label: eth?.label ?? "Ethereum",
-    currency: eth?.currency ?? "ETH",
-    explorer: eth?.explorer || "https://etherscan.io",
-    defaultRpcUrl: eth?.defaultRpcUrl || DEFAULT_ETH_RPC_URL,
-    httpRpcs: [...(eth?.httpRpcs ?? []), ...ethExtra],
-    /* Peer home — not Pulse product shelf, but first-class arm target */
-    home: false,
-    key: eth?.key ?? "mainnet",
-    testnet: false,
-  });
-
-  return [...byId.values()].sort((a, b) => {
-    if (a.home !== b.home) return a.home ? -1 : 1;
-    if (a.chainId === ETH_MAINNET_CHAIN_ID) return -1;
-    if (b.chainId === ETH_MAINNET_CHAIN_ID) return 1;
-    if (Boolean(a.testnet) !== Boolean(b.testnet)) return a.testnet ? 1 : -1;
-    return a.label.localeCompare(b.label);
-  });
 }
 
-export const DESK_CHAINS: readonly DeskChainProfile[] = buildCatalog();
+const deskChainsStore: DeskChainProfile[] = buildCoreSeed();
 
-const BY_ID = new Map(DESK_CHAINS.map((c) => [c.chainId, c]));
+export const DESK_CHAINS: readonly DeskChainProfile[] = deskChainsStore;
+
+const BY_ID = new Map<number, DeskChainProfile>(
+  deskChainsStore.map((c) => [c.chainId, c]),
+);
+
+let fullCatalogLoaded = false;
+let fullCatalogPromise: Promise<readonly DeskChainProfile[]> | null = null;
+
+export function isFullDeskCatalogLoaded(): boolean {
+  return fullCatalogLoaded;
+}
+
+/** Dynamically load the full viem/chains catalog and merge into DESK_CHAINS / BY_ID in place. */
+export function loadFullDeskChains(): Promise<readonly DeskChainProfile[]> {
+  if (fullCatalogLoaded) return Promise.resolve(DESK_CHAINS);
+  if (!fullCatalogPromise) {
+    fullCatalogPromise = import("./desk-chains-full")
+      .then((m) => {
+        const full = m.buildFullDeskChains();
+        deskChainsStore.length = 0;
+        deskChainsStore.push(...full);
+        BY_ID.clear();
+        for (const c of full) BY_ID.set(c.chainId, c);
+        fullCatalogLoaded = true;
+        return DESK_CHAINS;
+      })
+      .catch((err) => {
+        fullCatalogPromise = null;
+        throw err;
+      });
+  }
+  return fullCatalogPromise;
+}
 
 /** Day-one product arms — Pulse home + Ethereum exit. Not every L2. */
 export const DESK_FOCUS_CHAIN_IDS = [
@@ -171,7 +145,7 @@ export function isKnownDeskChain(chainId: number): boolean {
   return BY_ID.has(chainId);
 }
 
-/** Host allowlist seeds for vite rpc-proxy — every public HTTP RPC in the catalog. */
+/** Host allowlist seeds for loaded chains — server/CLI uses desk-chains-full for complete catalog. */
 export function deskChainRpcHosts(): string[] {
   const hosts = new Set<string>();
   for (const c of DESK_CHAINS) {

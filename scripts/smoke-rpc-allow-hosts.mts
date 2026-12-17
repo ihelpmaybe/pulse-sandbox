@@ -4,7 +4,7 @@
  * Also: obscure viem chain RPC hosts land in deskChainRpcHosts (paste/catalog parity).
  */
 import { gnosis, scroll } from "viem/chains";
-import { deskChainProfile, deskChainRpcHosts } from "../src/modules/desk-chains.ts";
+import { deskChainProfile, deskChainRpcHosts } from "../src/modules/desk-chains-full.ts";
 import { RPC_ALLOW_HOSTS } from "../src/modules/rpc-endpoints.ts";
 import { rpcProxyAllowed } from "../src/lib/rpcUrlPolicy.ts";
 

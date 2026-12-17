@@ -44,16 +44,16 @@ function facingSides(source: Node | undefined, target: Node | undefined) {
 }
 
 /** Hide coin/path labels when zoomed far out so text stays legible; keep edges visible. */
-const LABEL_MIN_ZOOM = 0.55;
+export const LABEL_MIN_ZOOM = 0.55;
 
 /** Corridor bps edge labels — hidden far out; hide when multi-select. */
 export function useCorridorFlowEdges(
   nodes: Node[],
   edges: Edge[],
-  zoom: number,
+  zoomShowsLabels: boolean,
   selectedNodeCount: number,
 ): Edge[] {
-  const showCorridorLabels = zoom >= LABEL_MIN_ZOOM && selectedNodeCount <= 1;
+  const showCorridorLabels = zoomShowsLabels && selectedNodeCount <= 1;
   return useMemo(() => {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     return edges.map((e): Edge => {

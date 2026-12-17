@@ -1,6 +1,6 @@
 /** Write dist/rpc-allow-hosts.json for portable serve-desk.ps1 */
 import { writeFileSync } from "node:fs";
-import { deskChainRpcHosts } from "../src/modules/desk-chains.ts";
+import { deskChainRpcHosts } from "../src/modules/desk-chains-full.ts";
 import { RPC_ALLOW_HOSTS } from "../src/modules/rpc-endpoints.ts";
 
 const out = process.argv[2];

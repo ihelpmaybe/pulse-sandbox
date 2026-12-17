@@ -48,11 +48,7 @@ function DoorPromotionChecklist({ item, registry }: {
 function isEarnLendAtlasRow(item: EcosystemItem): boolean {
   if (item.id.startsWith("earn-") || item.id.startsWith("lend-")) return true;
   if (item.id === "dex-phux" || item.id === "perp-phame") return true;
-  if (
-    item.moduleId?.startsWith("lend-") ||
-    item.moduleId === "phux-vault" ||
-    item.moduleId === "perp-phame"
-  ) {
+  if (item.moduleId?.startsWith("lend-") || item.moduleId === "phux-vault" || item.moduleId === "perp-phame") {
     return true;
   }
   if (!item.id.startsWith("plstart-")) return false;
@@ -65,32 +61,15 @@ type EarnReach = "live" | "door";
 function earnReachBadge(item: EcosystemItem): EarnReach | null {
   if (!isEarnLendAtlasRow(item)) return null;
   if (item.wired === "deep") return "live";
-  if (item.inApp === "door" || item.wired === "atlas" || item.wired === "entry") {
-    return "door";
-  }
+  if (item.inApp === "door" || item.wired === "atlas" || item.wired === "entry") return "door";
   return null;
 }
 
+const ATLAS_PAGE_SIZE = 36;
 const GROUPS: Array<EcoGroup | "all"> = [
-  "all",
-  "fiat",
-  "cex",
-  "bridge",
-  "swap",
-  "dex",
-  "p2p",
-  "wallet",
-  "tool",
-  "dead",
+  "all", "fiat", "cex", "bridge", "swap", "dex", "p2p", "wallet", "tool", "dead",
 ];
-
-const STATUSES: Array<EcoStatus | "all"> = [
-  "all",
-  "confirmed",
-  "reported",
-  "unverified",
-  "dead",
-];
+const STATUSES: Array<EcoStatus | "all"> = ["all", "confirmed", "reported", "unverified", "dead"];
 
 export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
   const [group, setGroup] = useState<EcoGroup | "all" | "aggregators">("all");
@@ -101,6 +80,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
   const [earnLendOnly, setEarnLendOnly] = useState(false);
   const [earnLiveOnly, setEarnLiveOnly] = useState(false);
   const [reviewDoorsOnly, setReviewDoorsOnly] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(ATLAS_PAGE_SIZE);
 
   const rows = useMemo(() => {
     const qq = q.trim().toLowerCase();
@@ -137,24 +117,16 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
     return c;
   }, [registry]);
 
+  const visibleRows = rows.slice(0, visibleCount);
+  const remaining = rows.length - visibleRows.length;
+
   const hasActiveFilters =
-    group !== "all" ||
-    status !== "all" ||
-    q.trim().length > 0 ||
-    searchNotes ||
-    capitalOnly ||
-    earnLendOnly ||
-    earnLiveOnly ||
-    reviewDoorsOnly;
+    group !== "all" || status !== "all" || q.trim().length > 0 ||
+    searchNotes || capitalOnly || earnLendOnly || earnLiveOnly || reviewDoorsOnly;
 
   const p2pActive =
-    group === "p2p" &&
-    status === "all" &&
-    !capitalOnly &&
-    !earnLendOnly &&
-    !earnLiveOnly &&
-    !reviewDoorsOnly &&
-    !q.trim();
+    group === "p2p" && status === "all" && !capitalOnly &&
+    !earnLendOnly && !earnLiveOnly && !reviewDoorsOnly && !q.trim();
 
   const resetFilters = () => {
     setGroup("all");
@@ -165,11 +137,13 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
     setEarnLendOnly(false);
     setEarnLiveOnly(false);
     setReviewDoorsOnly(false);
+    setVisibleCount(ATLAS_PAGE_SIZE);
   };
 
   const toggleCapital = () => {
     const next = !capitalOnly;
     setCapitalOnly(next);
+    setVisibleCount(ATLAS_PAGE_SIZE);
     if (next) {
       setEarnLendOnly(false);
       setEarnLiveOnly(false);
@@ -179,6 +153,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
   };
 
   const showP2pShortcut = () => {
+    setVisibleCount(ATLAS_PAGE_SIZE);
     if (p2pActive) {
       setGroup("all");
       return;
@@ -196,6 +171,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
   const toggleEarnLend = () => {
     const next = !earnLendOnly;
     setEarnLendOnly(next);
+    setVisibleCount(ATLAS_PAGE_SIZE);
     if (next) {
       setEarnLiveOnly(false);
       setCapitalOnly(false);
@@ -206,6 +182,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
   const toggleEarnLive = () => {
     const next = !earnLiveOnly;
     setEarnLiveOnly(next);
+    setVisibleCount(ATLAS_PAGE_SIZE);
     if (next) {
       setEarnLendOnly(false);
       setCapitalOnly(false);
@@ -238,18 +215,25 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
           type="search"
           placeholder="Filter label / id…"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setVisibleCount(ATLAS_PAGE_SIZE);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Escape" && q) {
               e.stopPropagation();
               setQ("");
+              setVisibleCount(ATLAS_PAGE_SIZE);
             }
           }}
           aria-label="Filter ecosystem"
         />
         <select
           value={group}
-          onChange={(e) => setGroup(e.target.value as typeof group)}
+          onChange={(e) => {
+            setGroup(e.target.value as typeof group);
+            setVisibleCount(ATLAS_PAGE_SIZE);
+          }}
           aria-label="Group"
         >
           {GROUPS.map((g) => (
@@ -264,6 +248,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
           onChange={(e) => {
             const nextStatus = e.target.value as EcoStatus | "all";
             setStatus(nextStatus);
+            setVisibleCount(ATLAS_PAGE_SIZE);
             if (nextStatus === "dead" || nextStatus === "unverified") {
               setCapitalOnly(false);
             }
@@ -285,11 +270,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
         </select>
         <button
           type="button"
-          className={
-            capitalOnly
-              ? "eco-atlas-chip active"
-              : "eco-atlas-chip"
-          }
+          className={capitalOnly ? "eco-atlas-chip active" : "eco-atlas-chip"}
           aria-pressed={capitalOnly}
           title="Show confirmed and reported capital paths you can add to the desk"
           onClick={toggleCapital}
@@ -298,9 +279,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
         </button>
         <button
           type="button"
-          className={
-            earnLendOnly ? "eco-atlas-chip active" : "eco-atlas-chip"
-          }
+          className={earnLendOnly ? "eco-atlas-chip active" : "eco-atlas-chip"}
           aria-pressed={earnLendOnly}
           title="Earn, lend, vault, CDP — live modules and doors"
           onClick={toggleEarnLend}
@@ -309,9 +288,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
         </button>
         <button
           type="button"
-          className={
-            earnLiveOnly ? "eco-atlas-chip active" : "eco-atlas-chip"
-          }
+          className={earnLiveOnly ? "eco-atlas-chip active" : "eco-atlas-chip"}
           aria-pressed={earnLiveOnly}
           title="Earn and lend catalog entries with an integrated desk module"
           onClick={toggleEarnLive}
@@ -322,7 +299,10 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
           <input
             type="checkbox"
             checked={searchNotes}
-            onChange={(e) => setSearchNotes(e.target.checked)}
+            onChange={(e) => {
+              setSearchNotes(e.target.checked);
+              setVisibleCount(ATLAS_PAGE_SIZE);
+            }}
           />
           Notes
         </label>
@@ -333,6 +313,7 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
             onChange={(e) => {
               const checked = e.target.checked;
               setReviewDoorsOnly(checked);
+              setVisibleCount(ATLAS_PAGE_SIZE);
               if (checked) {
                 setEarnLiveOnly(false);
                 if (status === "dead") setStatus("all");
@@ -361,118 +342,125 @@ export function EcosystemAtlasPanel({ onAddItem, onMapIds, registry }: Props) {
               : ""}
           </p>
           {hasActiveFilters && (
-            <button
-              type="button"
-              className="eco-atlas-chip"
-              onClick={resetFilters}
-            >
+            <button type="button" className="eco-atlas-chip" onClick={resetFilters}>
               Reset filters
             </button>
           )}
         </div>
       ) : (
-        <div className="eco-atlas-grid">
-          {rows.map(({ item, reviewedStatus }) => {
-            const dead = reviewedStatus === "dead";
-            const reach = dead ? null : earnReachBadge(item);
-            const deskId = atlasDeskModuleId(item);
-            const liveModuleId =
-              item.moduleId && item.moduleId !== deskId ? item.moduleId : undefined;
-            const onMap =
-              onMapIds.has(deskId) ||
-              Boolean(liveModuleId && onMapIds.has(liveModuleId));
-            /* ProveX·rail atlas rows re-select activeRailId on an existing module */
-            const railReselect =
-              onMap &&
-              item.moduleId === "bridge-provex" &&
-              item.id.startsWith("provex-rail-");
-            const unverifiedBlock = reviewedStatus === "unverified";
-            const disabled =
-              dead ||
-              unverifiedBlock ||
-              (onMap && !railReselect);
-            const buttonLabel = dead
-              ? "Avoid"
-              : unverifiedBlock
-                ? "Unverified"
-                : railReselect
-                  ? "Select rail"
-                  : onMap
-                    ? "On map"
-                    : item.wired === "deep" || item.wired === "entry"
-                      ? "Add module"
-                      : "Add door";
-            return (
-              <article
-                key={item.id}
-                className={`eco-atlas-card eco-status-${reviewedStatus}`}
-              >
-                <header>
-                  <strong>{item.label}</strong>
-                  <span className="eco-atlas-pills">
-                    {reach ? (
-                      <span
-                        className={`eco-reach-pill eco-reach-${reach}`}
-                        title={
-                          reach === "live"
-                            ? "Wired deep — shelf module with on-chain face"
-                            : "Door / atlas — site fallback, not live module"
-                        }
-                      >
-                        {reach === "live" ? "integrated" : "door"}
-                      </span>
-                    ) : null}
-                    <span className={`eco-status-pill eco-status-${reviewedStatus}`}>
-                      {reviewedStatus}
-                    </span>
-                  </span>
-                </header>
-                {item.feeNote && <p className="eco-atlas-fee">Catalog fee note · {item.feeNote}</p>}
-                {dead && item.killIf && <p className="warn">{item.killIf}</p>}
-                {canReviewDoorIntegration(item, reviewedStatus) && (
-                  <DoorPromotionChecklist item={item} registry={registry} />
-                )}
-                <button
-                  type="button"
-                  className="eco-atlas-add"
-                  disabled={disabled}
-                  aria-label={`${buttonLabel}: ${item.label}`}
-                  onClick={() => {
-                    if (!disabled) onAddItem(item);
-                  }}
-                  title={
-                    dead
-                      ? "Dead — not droppable"
-                      : unverifiedBlock
-                        ? "Unverified — map only, no drop"
-                        : railReselect
-                          ? "Select this rail on ProveX"
-                          : onMap
-                            ? "Already on map"
-                            : "Add to desk"
-                  }
+        <>
+          <div className="eco-atlas-grid">
+            {visibleRows.map(({ item, reviewedStatus }) => {
+              const dead = reviewedStatus === "dead";
+              const reach = dead ? null : earnReachBadge(item);
+              const deskId = atlasDeskModuleId(item);
+              const liveModuleId =
+                item.moduleId && item.moduleId !== deskId ? item.moduleId : undefined;
+              const onMap =
+                onMapIds.has(deskId) || Boolean(liveModuleId && onMapIds.has(liveModuleId));
+              /* ProveX·rail atlas rows re-select activeRailId on an existing module */
+              const railReselect =
+                onMap && item.moduleId === "bridge-provex" && item.id.startsWith("provex-rail-");
+              const unverifiedBlock = reviewedStatus === "unverified";
+              const disabled = dead || unverifiedBlock || (onMap && !railReselect);
+              const buttonLabel = dead
+                ? "Avoid"
+                : unverifiedBlock
+                  ? "Unverified"
+                  : railReselect
+                    ? "Select rail"
+                    : onMap
+                      ? "On map"
+                      : item.wired === "deep" || item.wired === "entry"
+                        ? "Add module"
+                        : "Add door";
+              return (
+                <article
+                  key={item.id}
+                  className={`eco-atlas-card eco-status-${reviewedStatus}`}
                 >
-                  {buttonLabel}
-                </button>
-                <details>
-                  <summary>Details</summary>
-                  <p>
-                    {item.group} · {item.inApp} · wired {item.wired}
-                  </p>
-                  {item.chainsIn?.length ? (
-                    <p>in: {item.chainsIn.join(", ")}</p>
-                  ) : null}
-                  {item.url ? (
-                    <p className="truncate" title={item.url}>
-                      {item.url.replace(/^https?:\/\//, "")}
-                    </p>
-                  ) : null}
-                  {!dead && item.killIf ? <p className="warn">kill_if: {item.killIf}</p> : null}
-                </details>
-              </article>
-            );
-          })}
-        </div>
+                  <header>
+                    <strong>{item.label}</strong>
+                    <span className="eco-atlas-pills">
+                      {reach ? (
+                        <span
+                          className={`eco-reach-pill eco-reach-${reach}`}
+                          title={
+                            reach === "live"
+                              ? "Wired deep — shelf module with on-chain face"
+                              : "Door / atlas — site fallback, not live module"
+                          }
+                        >
+                          {reach === "live" ? "integrated" : "door"}
+                        </span>
+                      ) : null}
+                      <span className={`eco-status-pill eco-status-${reviewedStatus}`}>
+                        {reviewedStatus}
+                      </span>
+                    </span>
+                  </header>
+                  {item.feeNote && <p className="eco-atlas-fee">Catalog fee note · {item.feeNote}</p>}
+                  {dead && item.killIf && <p className="warn">{item.killIf}</p>}
+                  {canReviewDoorIntegration(item, reviewedStatus) && (
+                    <DoorPromotionChecklist item={item} registry={registry} />
+                  )}
+                  <button
+                    type="button"
+                    className="eco-atlas-add"
+                    disabled={disabled}
+                    aria-label={`${buttonLabel}: ${item.label}`}
+                    onClick={() => { if (!disabled) onAddItem(item); }}
+                    title={
+                      dead
+                        ? "Dead — not droppable"
+                        : unverifiedBlock
+                          ? "Unverified — map only, no drop"
+                          : railReselect
+                            ? "Select this rail on ProveX"
+                            : onMap
+                              ? "Already on map"
+                              : "Add to desk"
+                    }
+                  >
+                    {buttonLabel}
+                  </button>
+                  <details>
+                    <summary>Details</summary>
+                    <p>{item.group} · {item.inApp} · wired {item.wired}</p>
+                    {item.chainsIn?.length ? <p>in: {item.chainsIn.join(", ")}</p> : null}
+                    {item.url ? (
+                      <p className="truncate" title={item.url}>
+                        {item.url.replace(/^https?:\/\//, "")}
+                      </p>
+                    ) : null}
+                    {!dead && item.killIf ? <p className="warn">kill_if: {item.killIf}</p> : null}
+                  </details>
+                </article>
+              );
+            })}
+          </div>
+          {remaining > 0 && (
+            <div className="eco-atlas-filters">
+              <span className="eco-atlas-summary">
+                Showing {visibleRows.length} of {rows.length}
+              </span>
+              <button
+                type="button"
+                className="eco-atlas-chip nodrag"
+                onClick={() => setVisibleCount((n) => n + ATLAS_PAGE_SIZE)}
+              >
+                Show {Math.min(ATLAS_PAGE_SIZE, remaining)} more
+              </button>
+              <button
+                type="button"
+                className="eco-atlas-chip nodrag"
+                onClick={() => setVisibleCount(rows.length)}
+              >
+                Show all ({rows.length})
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

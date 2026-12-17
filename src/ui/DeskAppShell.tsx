@@ -50,7 +50,7 @@ export function DeskAppShell(props: DeskAppShellProps) {
     onConnect,
     onReconnect,
     setRf,
-    setZoom,
+    onZoomChange,
     shelfOpen,
     setShelfOpen,
     saveFlash,
@@ -145,11 +145,12 @@ export function DeskAppShell(props: DeskAppShellProps) {
             onConnect={onConnect}
             onReconnect={onReconnect}
             edgesReconnectable
+            onlyRenderVisibleElements
             onInit={(inst) => {
               setRf(inst);
-              setZoom(inst.getZoom());
+              onZoomChange(initialViewport?.zoom ?? inst.getZoom());
             }}
-            onMove={(_e, viewport) => setZoom(viewport.zoom)}
+            onMove={(_e, viewport) => onZoomChange(viewport.zoom)}
             onMoveEnd={(_event, viewport) => {
               if (
                 Number.isFinite(viewport.x) &&

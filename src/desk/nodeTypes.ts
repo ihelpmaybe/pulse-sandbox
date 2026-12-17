@@ -1,105 +1,93 @@
 /**
  * React Flow node type map — keep App.tsx free of the import wall.
+ * Core startup nodes stay eager; shelf/DeFi/tool nodes load on demand.
  */
+import {
+  Suspense,
+  createElement,
+  lazy,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import type { NodeProps } from "@xyflow/react";
 import { BlankNode } from "../BlankNode";
 import { NetworkNode } from "../NetworkNode";
-import { EthNetworkNode } from "../EthNetworkNode";
-import { TrezorHopNode } from "../TrezorHopNode";
-import { WalletSendNode } from "../WalletSendNode";
-import { TxHistoryNode } from "../TxHistoryNode";
-import { ExplorerNode } from "../ExplorerNode";
-import { PortfolioNode } from "../PortfolioNode";
-import { PerchNode } from "../PerchNode";
-import { TradeNode } from "../TradeNode";
-import { PulseXLpNode } from "../PulseXLpNode";
-import { OnrampNode } from "../OnrampNode";
-import { EntryDoorNode } from "../EntryDoorNode";
-import { ProveXNode } from "../ProveXNode";
-import { LibertyNode } from "../LibertyNode";
-import { CoastNode } from "../CoastNode";
-import { KrakenNode } from "../KrakenNode";
-import { NftNode } from "../NftNode";
-import { BridgeNode } from "../BridgeNode";
-import { CoinsNode } from "../CoinsNode";
-import { HexNode } from "../HexNode";
-import { TrezorSuiteNode } from "../TrezorSuiteNode";
-import { TrezorWalletNode } from "../TrezorWalletNode";
-import { HwPeerNode } from "../HwPeerNode";
-import { WalletWatchNode } from "../WalletWatchNode";
-import { DeskReachNode } from "../DeskReachNode";
-import { ResearchNode } from "../ResearchNode";
-import { EcoDoorNode } from "../EcoDoorNode";
-import { EcosystemAtlasNode } from "../EcosystemAtlasNode";
-import { EcosystemStatsNode } from "../EcosystemStatsNode";
-import { LiquidLoansNode } from "../LiquidLoansNode";
-import { PhiatNode } from "../PhiatNode";
-import { HedronNode } from "../HedronNode";
-import { IcosaNode } from "../IcosaNode";
-import { MaximusNode } from "../MaximusNode";
-import { PhuxNode } from "../PhuxNode";
-import { PhameNode } from "../PhameNode";
-import { PowercityNode } from "../PowercityNode";
-import { LiteRpcNode } from "../LiteRpcNode";
-import { FeeMapNode } from "../FeeMapNode";
-import { RouteOptNode } from "../RouteOptNode";
-import { TapeNode } from "../TapeNode";
-import { BubblesNode } from "../BubblesNode";
-import { GridBotNode } from "../GridBotNode";
-import { HoodiSwapNode } from "../HoodiSwapNode";
-import { TestMarketNode } from "../TestMarketNode";
-import { RevokeNode } from "../RevokeNode";
-import { withFacingHandles } from "./withFacingHandles";
 import { ExampleDoor } from "../modules/exampleDoor";
+import { withFacingHandles } from "./withFacingHandles";
 
 const face = withFacingHandles;
+
+const loadingFallback = createElement(
+  "div",
+  { className: "desk-node-loading" },
+  "Loading…",
+);
+
+type AnyNodeComponent = (props: never) => ReactNode;
+
+function lazyNode<T extends AnyNodeComponent>(
+  loader: () => Promise<{ default: T }>,
+): ComponentType<NodeProps> {
+  const Lazy = lazy(
+    loader as unknown as () => Promise<{ default: ComponentType<NodeProps> }>,
+  );
+  function LazyDeskNode(props: NodeProps) {
+    return createElement(
+      Suspense,
+      { fallback: loadingFallback },
+      createElement(Lazy, props),
+    );
+  }
+  return face(LazyDeskNode);
+}
 
 export const deskNodeTypes = {
   "example-door": face(ExampleDoor),
   blank: face(BlankNode),
   network: face(NetworkNode),
-  "network-eth": face(EthNetworkNode),
-  "trezor-hop": face(TrezorHopNode),
-  "wallet-send": face(WalletSendNode),
-  "tx-history": face(TxHistoryNode),
-  explorer: face(ExplorerNode),
-  bridge: face(BridgeNode),
-  coins: face(CoinsNode),
-  hex: face(HexNode),
-  portfolio: face(PortfolioNode),
-  perch: face(PerchNode),
-  trade: face(TradeNode),
-  "pulsex-lp": face(PulseXLpNode),
-  onramp: face(OnrampNode),
-  "entry-door": face(EntryDoorNode),
-  provex: face(ProveXNode),
-  liberty: face(LibertyNode),
-  coast: face(CoastNode),
-  kraken: face(KrakenNode),
-  nft: face(NftNode),
-  "trezor-suite": face(TrezorSuiteNode),
-  "trezor-wallet": face(TrezorWalletNode),
-  "hw-peer": face(HwPeerNode),
-  "wallet-watch": face(WalletWatchNode),
-  "desk-reach": face(DeskReachNode),
-  research: face(ResearchNode),
-  "eco-door": face(EcoDoorNode),
-  "ecosystem-atlas": face(EcosystemAtlasNode),
-  "ecosystem-stats": face(EcosystemStatsNode),
-  "liquid-loans": face(LiquidLoansNode),
-  phiat: face(PhiatNode),
-  hedron: face(HedronNode),
-  icosa: face(IcosaNode),
-  maximus: face(MaximusNode),
-  phux: face(PhuxNode),
-  phame: face(PhameNode),
-  powercity: face(PowercityNode),
-  "lite-rpc": face(LiteRpcNode),
-  "fee-map": face(FeeMapNode),
-  "route-opt": face(RouteOptNode),
-  tape: face(TapeNode),
-  bubbles: face(BubblesNode),
-  "grid-bot": face(GridBotNode),
-  "hoodi-swap": face(HoodiSwapNode),
-  "test-market": face(TestMarketNode),
-  revoke: face(RevokeNode),
+  "network-eth": lazyNode(() => import("../EthNetworkNode").then((m) => ({ default: m.EthNetworkNode }))),
+  "trezor-hop": lazyNode(() => import("../TrezorHopNode").then((m) => ({ default: m.TrezorHopNode }))),
+  "wallet-send": lazyNode(() => import("../WalletSendNode").then((m) => ({ default: m.WalletSendNode }))),
+  "tx-history": lazyNode(() => import("../TxHistoryNode").then((m) => ({ default: m.TxHistoryNode }))),
+  explorer: lazyNode(() => import("../ExplorerNode").then((m) => ({ default: m.ExplorerNode }))),
+  bridge: lazyNode(() => import("../BridgeNode").then((m) => ({ default: m.BridgeNode }))),
+  coins: lazyNode(() => import("../CoinsNode").then((m) => ({ default: m.CoinsNode }))),
+  hex: lazyNode(() => import("../HexNode").then((m) => ({ default: m.HexNode }))),
+  portfolio: lazyNode(() => import("../PortfolioNode").then((m) => ({ default: m.PortfolioNode }))),
+  perch: lazyNode(() => import("../PerchNode").then((m) => ({ default: m.PerchNode }))),
+  trade: lazyNode(() => import("../TradeNode").then((m) => ({ default: m.TradeNode }))),
+  "pulsex-lp": lazyNode(() => import("../PulseXLpNode").then((m) => ({ default: m.PulseXLpNode }))),
+  onramp: lazyNode(() => import("../OnrampNode").then((m) => ({ default: m.OnrampNode }))),
+  "entry-door": lazyNode(() => import("../EntryDoorNode").then((m) => ({ default: m.EntryDoorNode }))),
+  provex: lazyNode(() => import("../ProveXNode").then((m) => ({ default: m.ProveXNode }))),
+  liberty: lazyNode(() => import("../LibertyNode").then((m) => ({ default: m.LibertyNode }))),
+  coast: lazyNode(() => import("../CoastNode").then((m) => ({ default: m.CoastNode }))),
+  kraken: lazyNode(() => import("../KrakenNode").then((m) => ({ default: m.KrakenNode }))),
+  nft: lazyNode(() => import("../NftNode").then((m) => ({ default: m.NftNode }))),
+  "trezor-suite": lazyNode(() => import("../TrezorSuiteNode").then((m) => ({ default: m.TrezorSuiteNode }))),
+  "trezor-wallet": lazyNode(() => import("../TrezorWalletNode").then((m) => ({ default: m.TrezorWalletNode }))),
+  "hw-peer": lazyNode(() => import("../HwPeerNode").then((m) => ({ default: m.HwPeerNode }))),
+  "wallet-watch": lazyNode(() => import("../WalletWatchNode").then((m) => ({ default: m.WalletWatchNode }))),
+  "desk-reach": lazyNode(() => import("../DeskReachNode").then((m) => ({ default: m.DeskReachNode }))),
+  research: lazyNode(() => import("../ResearchNode").then((m) => ({ default: m.ResearchNode }))),
+  "eco-door": lazyNode(() => import("../EcoDoorNode").then((m) => ({ default: m.EcoDoorNode }))),
+  "ecosystem-atlas": lazyNode(() => import("../EcosystemAtlasNode").then((m) => ({ default: m.EcosystemAtlasNode }))),
+  "ecosystem-stats": lazyNode(() => import("../EcosystemStatsNode").then((m) => ({ default: m.EcosystemStatsNode }))),
+  "liquid-loans": lazyNode(() => import("../LiquidLoansNode").then((m) => ({ default: m.LiquidLoansNode }))),
+  phiat: lazyNode(() => import("../PhiatNode").then((m) => ({ default: m.PhiatNode }))),
+  hedron: lazyNode(() => import("../HedronNode").then((m) => ({ default: m.HedronNode }))),
+  icosa: lazyNode(() => import("../IcosaNode").then((m) => ({ default: m.IcosaNode }))),
+  maximus: lazyNode(() => import("../MaximusNode").then((m) => ({ default: m.MaximusNode }))),
+  phux: lazyNode(() => import("../PhuxNode").then((m) => ({ default: m.PhuxNode }))),
+  phame: lazyNode(() => import("../PhameNode").then((m) => ({ default: m.PhameNode }))),
+  powercity: lazyNode(() => import("../PowercityNode").then((m) => ({ default: m.PowercityNode }))),
+  "lite-rpc": lazyNode(() => import("../LiteRpcNode").then((m) => ({ default: m.LiteRpcNode }))),
+  "fee-map": lazyNode(() => import("../FeeMapNode").then((m) => ({ default: m.FeeMapNode }))),
+  "route-opt": lazyNode(() => import("../RouteOptNode").then((m) => ({ default: m.RouteOptNode }))),
+  tape: lazyNode(() => import("../TapeNode").then((m) => ({ default: m.TapeNode }))),
+  bubbles: lazyNode(() => import("../BubblesNode").then((m) => ({ default: m.BubblesNode }))),
+  "grid-bot": lazyNode(() => import("../GridBotNode").then((m) => ({ default: m.GridBotNode }))),
+  "hoodi-swap": lazyNode(() => import("../HoodiSwapNode").then((m) => ({ default: m.HoodiSwapNode }))),
+  "test-market": lazyNode(() => import("../TestMarketNode").then((m) => ({ default: m.TestMarketNode }))),
+  revoke: lazyNode(() => import("../RevokeNode").then((m) => ({ default: m.RevokeNode }))),
 } as const;
